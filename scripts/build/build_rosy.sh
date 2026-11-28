@@ -102,6 +102,19 @@ xcodebuild \
 mkdir -p "$APP/Contents/Helpers"
 cp "$CLI_SRC" "$APP/Contents/Helpers/osaurus"
 chmod +x "$APP/Contents/Helpers/osaurus"
+# Built for macOS 13, the CLI loads Swift back-deployment libraries (for
+# example libswiftCompatibilitySpan) through @rpath. The app carries them in
+# Contents/Frameworks, which the standalone binary doesn't search: on Rosy
+# build 72 it died with "Library not loaded". The build Mac's own /usr/lib/swift
+# hides this, so it is checked below instead of by running the tool here.
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/Helpers/osaurus"
+for helper in "$APP"/Contents/Helpers/*; do
+  for lib in $(otool -L "$helper" | awk '$1 ~ /^@rpath\// {print $1}'); do
+    [ -e "$APP/Contents/Frameworks/${lib#@rpath/}" ] \
+      && otool -l "$helper" | grep -q "path @executable_path/../Frameworks " \
+      || { echo "✗ $(basename "$helper") can't load $lib from Contents/Frameworks"; exit 1; }
+  done
+done
 
 echo "→ Baking OsaurusCanonicalData = true (use ~/.osaurus on Rosy)…"
 /usr/libexec/PlistBuddy -c "Set :OsaurusCanonicalData true" "$PLIST" 2>/dev/null \

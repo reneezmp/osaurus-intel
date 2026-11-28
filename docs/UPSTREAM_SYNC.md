@@ -474,6 +474,22 @@ mdat and live-folder checks).
   upstream found empty with thinking models; `ChatSession.titleRequest` now
   sends upstream's 96 and switches thinking off where the model has the option.
   The cause on Rosy is inferred, not observed (model unknown). Full suite 7114.
+- **Rosy build 72, round 2 (2026-11-28).** Passed: Write Files = Ask (second
+  card never appears, nothing written), the privacy filter (review window, the
+  e-mail sent as a placeholder in Insights, the reply restored), per-app Apple
+  groups in the Tools tab. Folder Tool Permissions rows are now evenly spaced
+  on Ventura (`W-settings-ventura-gaps` first half confirmed; the Behavior-row
+  overlap is still unchecked). Failed: (1) `osaurus version` aborts with
+  `Library not loaded: @rpath/libswiftCompatibilitySpan.dylib` — a macOS 13
+  target needs Swift back-deployment libraries, and the CLI's rpaths miss
+  `Contents/Frameworks`. The build Mac cannot show this (`/usr/lib/swift` has
+  the library), so running a helper there proves nothing about Ventura.
+  `build_rosy.sh` now adds `@executable_path/../Frameworks` and fails if any
+  helper's `@rpath` library is missing there. (2) Native buttons and menus are
+  white on white (Agent Templates sheet; Insights Copy and ⋯). (3) A chat
+  still kept its first message as title with `deepseek-flash` as Core Model,
+  whose thinking the engine already disables, so the 24-token budget is
+  probably **not** the cause; open.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
