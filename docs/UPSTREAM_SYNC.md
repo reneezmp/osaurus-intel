@@ -548,6 +548,15 @@ mdat and live-folder checks).
   a dark theme, a chat title from a Router Core Model (confirms the 256-token
   budget), and new plugin / MCP tools reaching an Auto agent. Two cosmetic
   findings only: `W-ventura-polish`.
+- **Rosy build 73, older never-tried checks (2026-11-28): passed.** Seatbelt
+  sandbox on Ventura (start and self-test, first ever run on Rosy); local
+  server lists sessions from localhost and refuses an unlisted browser Origin
+  with 403 `browser_origin_refused`; Delete All Data on a throwaway agent.
+  Phone pairing not tested: the owner's iPhone is paired with an Osaurus 1.x
+  Mac through Sync. Rechecked on `upstream/main` `5b78c88bb`:
+  `OsaurusSyncFFI.xcframework` still ships no x86_64 macOS slice, so Sync
+  stays Incompatible. Seen in the session list, cause unconfirmed: one
+  generated chat title looked like leaked model reasoning (Router model).
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
