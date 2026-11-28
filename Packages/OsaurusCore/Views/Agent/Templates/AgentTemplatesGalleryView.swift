@@ -250,22 +250,7 @@ private struct AgentTemplateRow: View {
                     .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                 Button(L("Export File"), action: onExport)
                     .buttonStyle(ThemedBorderedButtonStyle())
-                Menu {
-                    Button(
-                        template.availableToOrchestrator
-                            ? L("Hide from Orchestrator") : L("Show to Orchestrator"),
-                        action: onToggleOrchestrator)
-                    if isBuiltIn {
-                        Button(L("Save to Library"), action: onSaveToLibrary)
-                    } else {
-                        Button(L("Rename…"), action: onRename)
-                        Button(L("Delete"), action: onDelete)
-                    }
-                } label: {
-                    ThemedMenuButtonLabel(title: L("More"))
-                }
-                .themedMenu()
-                .fixedSize()
+                AgentTemplateMoreButton(actions: moreActions)
                 Spacer()
             }
         }
@@ -273,6 +258,91 @@ private struct AgentTemplateRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10).fill(theme.cardBackground))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.cardBorder, lineWidth: 1))
+    }
+
+    private var moreActions: [AgentTemplateMoreButton.Action] {
+        let visibility = AgentTemplateMoreButton.Action(
+            title: template.availableToOrchestrator
+                ? L("Hide from Orchestrator") : L("Show to Orchestrator"),
+            run: onToggleOrchestrator)
+        if isBuiltIn {
+            return [visibility, .init(title: L("Save to Library"), run: onSaveToLibrary)]
+        }
+        return [
+            visibility, .init(title: L("Rename…"), run: onRename), .init(title: L("Delete"), run: onDelete),
+        ]
+    }
+}
+
+// MARK: - More button
+
+/// A row's "More" actions in a popover. Intel: on the lowest rows of a 13-inch
+/// screen Ventura opened a SwiftUI `Menu` here at the top of the screen, far
+/// from its button. A popover is placed against its button and takes another
+/// side when there is no room below.
+private struct AgentTemplateMoreButton: View {
+    struct Action {
+        let title: String
+        let run: () -> Void
+    }
+
+    @Environment(\.theme) private var theme
+
+    let actions: [Action]
+
+    @State private var isShown = false
+
+    var body: some View {
+        Button {
+            isShown.toggle()
+        } label: {
+            ThemedMenuButtonLabel(title: L("More"))
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .popover(isPresented: $isShown, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(actions.enumerated()), id: \.offset) { _, action in
+                    AgentTemplateMoreRow(title: action.title) {
+                        isShown = false
+                        // After the popover closes: Rename opens a sheet.
+                        DispatchQueue.main.async { action.run() }
+                    }
+                }
+            }
+            .padding(6)
+            .frame(width: 240)
+            .background(theme.primaryBackground)
+            .intelSheetChrome(theme)
+        }
+    }
+}
+
+private struct AgentTemplateMoreRow: View {
+    @Environment(\.theme) private var theme
+
+    let title: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundColor(theme.primaryText)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isHovered ? theme.accentColor.opacity(0.14) : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
 
