@@ -557,6 +557,42 @@ mdat and live-folder checks).
   `OsaurusSyncFFI.xcframework` still ships no x86_64 macOS slice, so Sync
   stays Incompatible. Seen in the session list, cause unconfirmed: one
   generated chat title looked like leaked model reasoning (Router model).
+- **Web search missing for agents with a saved tool list (2026-11-28, Rosy
+  build 73; fixed `637f32bcd`).** The model got no `web_search` /
+  `search_and_extract` with Web Search on, and said it had no web tools. The
+  composer's switch grants omitted web search (upstream unions it), and the
+  dispatch check also refused `render_chart`, `search_memory` and
+  `share_artifact` for such agents. Surfaced by build 72: once
+  `listDynamicTools()` returned real tools (`W-tool-list-growth`), the Tools
+  tab began saving lists. Both paths now use
+  `ToolRegistry.switchGrantedBuiltInNames`;
+  `IntelSwitchGrantedToolsTests` compares offered built-ins with and without a
+  saved list. **When porting an ability, check composer and dispatch with a
+  saved list, not only a fresh agent.**
+- **Chat title from reasoning (`c87dd938c`).** Streamed one-shots always said
+  `finish_reason: stop`; they now report `length` / `content_filter`, and
+  `ChatTitleService` (upstream `sanitize` plus rejection of cut replies, think
+  blocks, unmatched brackets and self-talk) keeps the first-message title. The
+  cause on Rosy (deliberation sent as `content` and cut off) is likely, not
+  proven. Side effects: compaction and plugin / host one-shots now see a cut
+  reply. Also: Command Line Tool card full width; the Templates "More" menu is
+  a popover.
+- **`W-1-0-small-fixes` (2026-11-28, upstream 1.x #3366 up to `39dd0c1eb`).**
+  Ported: Bing click-URL unwrapping, GitHub `/tree/<branch>` imports with path
+  checks (a branch containing `/` now fails instead of importing the default
+  branch; the sub-folder is recorded, not read), plugin helper output cap,
+  symlinked watch folders, proxy session drain, OAuth error text and HTTP-200
+  errors, Apple tool output schemas, Mail `until`, built-in tool progress,
+  pairing probe removal. Needs work: fuzzy settings search (Intel's
+  `SearchService` is a substring stub), `FavoriteModelsStore`
+  (`W-onboarding-1-0`), Toast reasons and remote secret queue
+  (`W-attention-center`), per-sign-in refresh gate and MCP clients
+  (`W-keys-credentials`), `DetachedPhoneRuns.scopedId` (workspaces), CLI
+  `mcp` 15-minute timeout (not ported). Also ported #1870: the OAuth callback
+  listener was reachable from the network; it is loopback only now.
+  Full suite on the merged tree: 7,163 passed (6 known issues); the first
+  attempt stalled on `BackgroundTaskAgentGroupCloseTests` (known) and the
+  automatic retry passed.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
@@ -5167,6 +5203,21 @@ symlinks kept after unpacking, strict codesign, canonical `~/.osaurus`,
 Sparkle key `bYYJJqFx…`. Not launched on the build Mac (macOS 27.2 beta
 26B5086k). The public release needs build 67 or higher. Rosy steps: "Release
 candidate 1.0.62 (build 66)" in the Rosy retest checklist.
+
+### Rosy candidate 1.0.62 (build 74) — 2026-11-28
+
+Built from `82c4f4bc7` with `scripts/build/build_rosy.sh` (Debug, thin x86_64,
+macOS 13.0 minimum): build 73 plus the web search grant fix, the chat title
+fix, `W-ventura-polish`, `W-1-0-small-fixes` and the loopback-only sign-in
+listener. Full suite on that commit: 7,163 passed (6 known issues). Archive
+`build/rosy-deploy/Osaurus-Intel-RC-1.0.62-74-2026-11-28.zip` (115,648,740
+bytes, SHA-256 `d5b716c1…bc3a4b`), copied to the build Mac's Desktop; strict
+codesign before and after unpacking, 6 framework symlinks kept, app and CLI
+x86_64 minos 13.0, CLI through a `PATH` symlink prints `Osaurus 1.0.62 (74)`,
+canonical `~/.osaurus`, Sparkle key matches. Not launched on Ventura. Test from
+`ROSY_BUILD_74_SHORT_LIST.md`; it is the intended last candidate before the
+public release. Next build number > 74; the release needs >= 75 plus the signed
+plugin publish.
 
 ### Rosy candidate 1.0.62 (build 73) — 2026-11-28
 
