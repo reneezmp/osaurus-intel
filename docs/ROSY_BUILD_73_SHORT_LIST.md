@@ -8,6 +8,9 @@ Checks that passed on 72 are not repeated. The fix for white and blank controls
 touched about 100 screens, so anything that looks different or odd is worth a
 screenshot (up to 5 per message).
 
+**Result (2026-11-28): A–M passed.** Cosmetic only: see `W-ventura-polish` in
+the backlog.
+
 ## Before installing
 
 Quit Osaurus, then run this once in Terminal on Rosy:

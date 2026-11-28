@@ -541,6 +541,13 @@ mdat and live-folder checks).
   once (`TextRecognition.CRImageReaderError`) and passed on rerun (72 / 72
   with the UI guards); the build Mac's free disk was under 10 GB at the time
   (likely, not proven, cause).
+- **Rosy build 73 (2026-11-28): passed.** All of
+  `ROSY_BUILD_73_SHORT_LIST.md` A–M on Ventura: themed templates sheet and
+  setup wizard, `osaurus version`, pickers, switches, Computer Use arrows and
+  hints, Insights and Tools & MCP controls, share sheet Done, normal pages,
+  a dark theme, a chat title from a Router Core Model (confirms the 256-token
+  budget), and new plugin / MCP tools reaching an Auto agent. Two cosmetic
+  findings only: `W-ventura-polish`.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
