@@ -5218,6 +5218,24 @@ Sparkle key `bYYJJqFx…`. Not launched on the build Mac (macOS 27.2 beta
 26B5086k). The public release needs build 67 or higher. Rosy steps: "Release
 candidate 1.0.62 (build 66)" in the Rosy retest checklist.
 
+### Public release 1.0.62 (build 75) — 2026-11-28
+
+Cut with `BUILD_NUMBER=75 scripts/release/cut_intel_release.sh 1.0.62` from
+`f2a4e692a`: Rosy build 74's code plus the About line (upstream 0.25.33);
+builds 66–74 were its candidates. Notes: `RELEASE_NOTES_INTEL_1.0.62.md`.
+Rosy: build 74 passed (`ROSY_BUILD_74_SHORT_LIST.md`; iPhone pairing not
+tested); build 75 itself was not launched. Verified after publishing: release
+not draft or prerelease; the downloaded `Osaurus-Intel-1.0.62.zip`
+(115,684,497 bytes, SHA-256 `5e2a9cd4…9b9942b`) equals the local zip and the
+appcast `length`; strict codesign after unpacking, x86_64, minimum macOS 13.0,
+canonical `~/.osaurus`, CLI prints `Osaurus 1.0.62 (75)`; the live feed serves
+build 75 and its `edSignature` verifies (CryptoKit, public key only) against
+the app's `SUPublicEDKey`, the same key as 1.0.61. Appcast commit `45017f8e1`.
+**The next release needs a build number above 75.** Note: the script refuses
+untracked files; `.claude/` is now in this clone's `.git/info/exclude`. Open
+after it: `W-ventura-polish` (3), `W-1-0-small-fixes` leftovers, the Intel
+`ToolRegistry` `@MainActor` follow-up.
+
 ### Rosy candidate 1.0.62 (build 74) — 2026-11-28
 
 Built from `82c4f4bc7` with `scripts/build/build_rosy.sh` (Debug, thin x86_64,
