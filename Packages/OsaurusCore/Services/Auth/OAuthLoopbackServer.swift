@@ -106,12 +106,16 @@ public final class OAuthLoopbackServer: @unchecked Sendable {
         self.callbackPath = callbackPath.hasPrefix("/") ? callbackPath : "/" + callbackPath
         self.corsOriginAllowlist = corsOriginAllowlist
         do {
+            let parameters = NWParameters.tcp
+            // RFC 8252 §7.3: bind to the loopback interface only — never all
+            // interfaces (upstream #1870).
+            parameters.requiredInterfaceType = .loopback
             switch port {
             case .fixed(let value):
                 let nwPort = NWEndpoint.Port(rawValue: value) ?? .any
-                self.listener = try NWListener(using: .tcp, on: nwPort)
+                self.listener = try NWListener(using: parameters, on: nwPort)
             case .ephemeral:
-                self.listener = try NWListener(using: .tcp, on: .any)
+                self.listener = try NWListener(using: parameters, on: .any)
             }
         } catch {
             throw OAuthLoopbackError.bindFailed(error.localizedDescription)
