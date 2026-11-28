@@ -6,6 +6,9 @@ Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-74-2026-11-28.zi
 This is the last test build before the public release. Send up to 5 screenshots
 per message.
 
+**Result (2026-11-28): passed** (J not tested). B and I showed nothing on screen
+because Browser Use is hidden by design.
+
 ## Before installing
 
 Quit Osaurus, then run this once in Terminal on Rosy:

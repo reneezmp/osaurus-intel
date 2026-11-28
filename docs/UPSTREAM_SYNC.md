@@ -593,6 +593,13 @@ mdat and live-folder checks).
   Full suite on the merged tree: 7,163 passed (6 known issues); the first
   attempt stalled on `BackgroundTaskAgentGroupCloseTests` (known) and the
   automatic retry passed.
+- **Rosy build 74 (2026-11-28): passed** (A–H, K, L; J, iPhone pairing, not
+  tested): web search with a saved tool list, titles on a Router Core Model,
+  Command Line Tool card, "More" popover, browser sign-in, GitHub branch
+  import. Not a bug: Browser Use opens pages in the agent's own hidden browser
+  (upstream design), so nothing appears on screen; Settings → Browser Use → the
+  agent's session → Open shows it. New cosmetic request: sheets open off-centre
+  and can't be moved (`W-ventura-polish` item 3, deferred past the release).
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
