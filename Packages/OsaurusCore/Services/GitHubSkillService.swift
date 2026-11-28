@@ -17,11 +17,17 @@ public struct GitHubRepo: Sendable {
     public let owner: String
     public let name: String
     public let branch: String
+    /// Folder inside the repo a `/tree/<ref>/<path>` link pointed at.
+    public let path: String
+    /// True when the link named a ref, so branch detection keeps it.
+    public let hasExplicitRef: Bool
 
-    public init(owner: String, name: String, branch: String = "main") {
+    public init(owner: String, name: String, branch: String = "main", path: String = "", hasExplicitRef: Bool = false) {
         self.owner = owner
         self.name = name
         self.branch = branch
+        self.path = path
+        self.hasExplicitRef = hasExplicitRef
     }
 
     /// Raw content URL base
@@ -863,6 +869,73 @@ public enum GitHubSkillError: Error, LocalizedError {
     }
 }
 
+// MARK: - GitHub links
+
+/// Upstream declares this in `ChatImportSourceResolver.swift` (#3366), part of
+/// chat import, which Intel doesn't have. Drop this copy if that is ported.
+struct GitHubLocation: Equatable, Sendable {
+    enum Kind: Sendable { case repo, tree, blob, raw }
+
+    let owner: String
+    let repo: String
+    let kind: Kind
+    /// Path segments after `tree` / `blob` (raw: after the repo). The ref
+    /// may itself contain slashes, so splits are tried in order.
+    let tail: [String]
+
+    struct Candidate: Equatable, Sendable {
+        let ref: String?
+        let path: String
+    }
+
+    var candidates: [Candidate] {
+        guard !tail.isEmpty else { return [Candidate(ref: nil, path: "")] }
+        return (1...min(3, tail.count)).map { split in
+            Candidate(ref: tail.prefix(split).joined(separator: "/"), path: tail.dropFirst(split).joined(separator: "/"))
+        }
+    }
+
+    static func parse(_ url: URL) -> GitHubLocation? {
+        let host = (url.host ?? "").lowercased()
+        let parts = url.path.split(separator: "/").map(String.init).filter { !$0.isEmpty }
+        if host == "raw.githubusercontent.com" {
+            guard parts.count >= 3 else { return nil }
+            return GitHubLocation(owner: parts[0], repo: parts[1], kind: .raw, tail: Array(parts.dropFirst(2)))
+        }
+        guard host == "github.com" || host == "www.github.com", parts.count >= 2 else { return nil }
+        let reserved: Set<String> = [
+            "settings", "orgs", "marketplace", "explore", "topics", "features", "login", "sponsors", "apps",
+        ]
+        guard !reserved.contains(parts[0].lowercased()) else { return nil }
+        var repo = parts[1]
+        if repo.hasSuffix(".git") { repo = String(repo.dropLast(4)) }
+        if parts.count >= 4, parts[2] == "tree" || parts[2] == "blob" {
+            return GitHubLocation(
+                owner: parts[0], repo: repo, kind: parts[2] == "tree" ? .tree : .blob, tail: Array(parts.dropFirst(3)))
+        }
+        guard parts.count == 2 else { return nil }
+        return GitHubLocation(owner: parts[0], repo: repo, kind: .repo, tail: [])
+    }
+
+    /// Intel: the owner, name, ref and path go into API and raw-content URLs,
+    /// so a link must not be able to point outside the repository it names
+    /// (`..` segments, percent-encoded ones too, and URL delimiters).
+    var staysInsideRepository: Bool {
+        func isName(_ s: String) -> Bool {
+            !s.isEmpty && s != "." && s != ".."
+                && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
+        }
+        func isSegment(_ s: String, alsoForbidding extra: String) -> Bool {
+            let forbidden = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "\\?#%" + extra))
+            return s != "." && s != ".." && !s.unicodeScalars.contains { forbidden.contains($0) }
+        }
+        guard isName(owner), isName(repo), let ref = tail.first else { return false }
+        // The first segment is the ref Osaurus uses; the rest is the path.
+        return isSegment(ref, alsoForbidding: " &")
+            && tail.dropFirst().allSatisfy { isSegment($0, alsoForbidding: "") }
+    }
+}
+
 // MARK: - Service
 
 @MainActor
@@ -890,7 +963,14 @@ public final class GitHubSkillService: ObservableObject {
     /// GitHub-token flow takes effect immediately — no app restart. Called by
     /// the token card after saving or clearing the token.
     public func reloadAuthentication() {
-        sessionHolder.withLock { $0 = Self.makeSession() }
+        let replaced = sessionHolder.withLock { current -> URLSession in
+            let old = current
+            current = Self.makeSession()
+            return old
+        }
+        // A URLSession stays alive until invalidated; in-flight requests on
+        // the old one still finish.
+        replaced.finishTasksAndInvalidate()
     }
 
     nonisolated static func makeSession() -> URLSession {
@@ -955,8 +1035,19 @@ public final class GitHubSkillService: ObservableObject {
     /// - `https://github.com/owner/repo.git`
     /// - `github.com/owner/repo`
     /// - `owner/repo`
+    /// - `https://github.com/owner/repo/tree/<ref>/<path>` (ref and path kept)
     public func parseGitHubURL(_ urlString: String) throws -> GitHubRepo {
         var cleaned = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if cleaned.contains("github.com"),
+            let url = URL(string: cleaned.hasPrefix("http") ? cleaned : "https://\(cleaned)"),
+            let location = GitHubLocation.parse(url), let first = location.candidates.first, let ref = first.ref
+        {
+            // Intel: refuse a link that could leave the repository.
+            guard location.staysInsideRepository else { throw GitHubSkillError.invalidURL(urlString) }
+            return GitHubRepo(
+                owner: location.owner, name: location.repo, branch: ref, path: first.path, hasExplicitRef: true)
+        }
 
         // Remove .git suffix if present
         if cleaned.hasSuffix(".git") {
@@ -1862,6 +1953,7 @@ public final class GitHubSkillService: ObservableObject {
     private nonisolated func detectDefaultBranchNonIsolated(
         _ repo: GitHubRepo
     ) async throws -> GitHubRepo {
+        if repo.hasExplicitRef { return repo }
         guard let apiURL = URL(string: repo.apiURL) else { return repo }
         var request = URLRequest(url: apiURL)
         request.setValue("application/vnd.github.v3+json", forHTTPHeaderField: "Accept")
@@ -1927,6 +2019,7 @@ public final class GitHubSkillService: ObservableObject {
     // MARK: - Private Helpers
 
     private func detectDefaultBranch(_ repo: GitHubRepo) async throws -> GitHubRepo {
+        if repo.hasExplicitRef { return repo }
         // First try 'main', then 'master'
         let branches = ["main", "master"]
 
