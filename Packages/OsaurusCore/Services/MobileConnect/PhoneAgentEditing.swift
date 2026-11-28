@@ -59,7 +59,7 @@ enum PhoneAgentEditing {
         var reply: (status: Int, code: String, message: String) {
             switch self {
             case .notEditable:
-                return (403, "agent_not_editable", "Only your own agents can be changed from the phone.")
+                return (403, "agent_not_editable", "Only your own agents can be changed from your iPhone.")
             case .badRequest(let message):
                 return (400, "bad_request", message)
             case .sandboxUnavailable:
