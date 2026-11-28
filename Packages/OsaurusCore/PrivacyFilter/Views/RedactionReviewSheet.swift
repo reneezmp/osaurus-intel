@@ -152,7 +152,7 @@ struct RedactionReviewSheet: View {
                     set: { newValue in state.setApproval(entity, to: newValue) }
                 )
             )
-            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .labelsHidden()
             .fixedSize()
         }

@@ -162,6 +162,7 @@ struct SchedulesView: View {
                     isCreating = false
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $editingSchedule) { schedule in
             ScheduleEditorSheet(
@@ -176,6 +177,7 @@ struct SchedulesView: View {
                     editingSchedule = nil
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $historySchedule) { schedule in
             ScheduleHistorySheet(
@@ -185,6 +187,7 @@ struct SchedulesView: View {
                     exportSummary(for: schedule)
                 }
             )
+            .intelSheetChrome()
         }
         .onAppear {
             scheduleManager.refresh()
@@ -477,8 +480,7 @@ private struct ScheduleCard: View {
                                     .fill(theme.tertiaryBackground)
                             )
                     }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
+                    .themedMenu()
                     .frame(width: 24)
                 }
 
@@ -2508,7 +2510,7 @@ struct ScheduleEditorSheet: View {
                     Spacer()
 
                     Toggle("", isOn: $isEnabled)
-                        .toggleStyle(.switch)
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .controlSize(.small)
                         .labelsHidden()
                 }

@@ -407,7 +407,7 @@ private struct UserConfigFieldRow: View {
                         .font(.system(size: 12))
                         .foregroundColor(theme.secondaryText)
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle())
                 Spacer()
             }
         case .directory, .file:

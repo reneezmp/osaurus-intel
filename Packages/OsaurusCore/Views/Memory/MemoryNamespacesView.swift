@@ -104,6 +104,7 @@
                     }
                 )
                 .frame(minWidth: 720, minHeight: 600)
+                .intelSheetChrome()
             }
         }
 

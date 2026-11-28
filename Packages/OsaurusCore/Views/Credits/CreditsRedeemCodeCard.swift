@@ -62,22 +62,20 @@ struct CreditsRedeemCodeCard: View {
     private var entryView: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 0) {
-                TextField(
-                    text: $redemption.code,
-                    prompt: Text("Enter your code", bundle: .module)
-                ) {
-                    Text("Enter your code", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
-                .foregroundColor(theme.primaryText)
-                .frame(maxWidth: .infinity)
-                .focused($codeFocused)
-                .disabled(!isEnabled || redemption.isSubmitting)
-                .onChange(of: redemption.code) { _ in
-                    redemption.noteCodeEdited()
-                }
-                .onSubmit { submitIfPossible() }
+                TextField("", text: $redemption.code)
+                    .themedPlaceholder(
+                        Text("Enter your code", bundle: .module),
+                        isShown: redemption.code.isEmpty)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14, weight: .medium, design: .monospaced))
+                    .foregroundColor(theme.primaryText)
+                    .frame(maxWidth: .infinity)
+                    .focused($codeFocused)
+                    .disabled(!isEnabled || redemption.isSubmitting)
+                    .onChange(of: redemption.code) { _ in
+                        redemption.noteCodeEdited()
+                    }
+                    .onSubmit { submitIfPossible() }
 
                 Rectangle()
                     .fill(theme.inputBorder.opacity(0.7))

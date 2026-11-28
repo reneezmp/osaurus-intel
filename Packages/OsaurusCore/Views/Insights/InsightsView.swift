@@ -164,8 +164,7 @@ struct InsightsView: View {
                     .frame(width: 32, height: 32)
                     .background(RoundedRectangle(cornerRadius: 8).fill(theme.tertiaryBackground))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .fixedSize()
             .help(Text("Verify or clear the log", bundle: .module))
         }
@@ -956,6 +955,7 @@ private struct InsightsFilterPopover: View {
             HStack {
                 Spacer()
                 Button(action: onDone) { Text("Done", bundle: .module) }
+                    .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -1045,8 +1045,7 @@ private struct InsightsFilterPopover: View {
             .padding(.vertical, 6)
             .background(RoundedRectangle(cornerRadius: 6).fill(theme.tertiaryBackground))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
     }
 }
 

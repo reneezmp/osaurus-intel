@@ -57,7 +57,7 @@ struct IntelSpawnAbilitySection: View {
                             )
                         )
                         .labelsHidden()
-                        .toggleStyle(ThemedSwitchToggleStyle())
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .accessibilityLabel(Text(L("Delegate to subagents")))
                     }
                     if settings?.spawnDelegationEnabled == true {

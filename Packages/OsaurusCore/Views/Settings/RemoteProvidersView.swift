@@ -96,18 +96,18 @@ struct RemoteProvidersView: View {
                 manager.addProvider(provider, apiKey: apiKey, oauthTokens: oauthTokens)
                 refreshCredentialPresence()
             }
-            .environment(\.theme, themeManager.currentTheme)
+            .intelSheetChrome()
         }
         .sheet(item: $editingProvider) { provider in
             RemoteProviderEditSheet(provider: provider) { updatedProvider, apiKey, oauthTokens in
                 manager.updateProvider(updatedProvider, apiKey: apiKey, oauthTokens: oauthTokens)
                 refreshCredentialPresence()
             }
-            .environment(\.theme, themeManager.currentTheme)
+            .intelSheetChrome()
         }
         .sheet(isPresented: $showReorderSheet) {
             RemoteProviderReorderSheet()
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
         }
     }
 
@@ -890,7 +890,7 @@ private struct ProviderCardView: View {
                             set: { onToggleEnabled($0) }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                 }
             }

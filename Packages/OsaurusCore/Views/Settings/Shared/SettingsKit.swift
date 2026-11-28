@@ -497,8 +497,7 @@ struct SettingsPickerRow<Value: Hashable>: View {
                         )
                 )
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .fixedSize()
         }
     }

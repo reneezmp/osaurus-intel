@@ -221,7 +221,7 @@ struct ShareThemeSheet: View {
     }
 
     private func advancedSection(_ outcome: ThemeShareOutcome) -> some View {
-        DisclosureGroup(isExpanded: $advancedExpanded) {
+        ThemedDisclosureGroup(isExpanded: $advancedExpanded) {
             VStack(spacing: 10) {
                 ThemeCopyRow(label: "Theme ID", value: outcome.hash)
                 ThemeCopyRow(label: "Web URL", value: outcome.serverURL.absoluteString)
@@ -232,7 +232,6 @@ struct ShareThemeSheet: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.secondaryText)
         }
-        .accentColor(theme.secondaryText)
     }
 
     private var warningFootnote: some View {

@@ -141,8 +141,7 @@ struct MediaComposerChips: View {
             .padding(.vertical, 5)
             .background(chipBackground)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
         .help(Text(verbatim: title))
     }
@@ -214,11 +213,18 @@ struct MediaComposerChips: View {
             Image(systemName: "number")
                 .font(theme.font(size: CGFloat(theme.captionSize) - 1, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-            TextField(
-                "Seed",
-                text: Binding(get: { settings.seed }, set: { settings.seed = $0.filter(\.isNumber) })
-            )
-            .textFieldStyle(.plain)
+            // The hidden hint keeps the field as wide as the native placeholder did.
+            ZStack(alignment: .leading) {
+                Text(settings.seed.isEmpty ? L("Seed") : settings.seed)
+                    .lineLimit(1)
+                    .hidden()
+                TextField(
+                    "",
+                    text: Binding(get: { settings.seed }, set: { settings.seed = $0.filter(\.isNumber) })
+                )
+                .themedPlaceholder(Text(L("Seed")), isShown: settings.seed.isEmpty)
+                .textFieldStyle(.plain)
+            }
             .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
             .foregroundColor(theme.primaryText)
             .fixedSize()
@@ -276,22 +282,21 @@ struct MediaComposerChips: View {
                 Text("Negative prompt", bundle: .module)
                     .font(theme.font(size: CGFloat(theme.captionSize), weight: .semibold))
                     .foregroundColor(theme.secondaryText)
-                TextField(
-                    text: $settings.negativePrompt,
-                    prompt: Text("e.g. blurry, low quality, extra fingers", bundle: .module),
-                    axis: .vertical
-                ) {
-                    Text("Negative prompt", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .lineLimit(3, reservesSpace: true)
-                .font(theme.font(size: CGFloat(theme.bodySize)))
-                .foregroundColor(theme.primaryText)
-                .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(theme.secondaryBackground.opacity(0.6))
-                )
+                TextField("", text: $settings.negativePrompt, axis: .vertical)
+                    .themedPlaceholder(
+                        Text("e.g. blurry, low quality, extra fingers", bundle: .module),
+                        isShown: settings.negativePrompt.isEmpty,
+                        alignment: .topLeading,
+                        label: Text("Negative prompt", bundle: .module))
+                    .textFieldStyle(.plain)
+                    .lineLimit(3, reservesSpace: true)
+                    .font(theme.font(size: CGFloat(theme.bodySize)))
+                    .foregroundColor(theme.primaryText)
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(theme.secondaryBackground.opacity(0.6))
+                    )
             }
             .padding(12)
             .frame(width: 280)

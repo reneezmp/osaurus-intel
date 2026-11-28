@@ -90,11 +90,13 @@ struct SlashCommandsView: View {
                     template: cmd.template ?? ""
                 )
             }
+            .intelSheetChrome()
         }
         .sheet(item: $editingCommand) { cmd in
             SlashCommandEditorSheet(command: cmd) { updated in
                 registry.update(updated)
             }
+            .intelSheetChrome()
         }
     }
 

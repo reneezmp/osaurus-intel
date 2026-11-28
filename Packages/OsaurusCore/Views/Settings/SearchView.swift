@@ -72,9 +72,11 @@ struct SearchView: View {
         }
         .sheet(item: $connectSheet) { config in
             SearchProviderConnectSheet(initialDefinition: config.definition)
+                .intelSheetChrome()
         }
         .sheet(isPresented: $showCustomEditor) {
             SearchCustomProviderSheet()
+                .intelSheetChrome()
         }
     }
 
@@ -217,7 +219,7 @@ struct SearchView: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .controlSize(.small)
                 .tint(theme.accentColor)
             }
@@ -341,7 +343,8 @@ struct SearchView: View {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 12))
                         .foregroundColor(theme.tertiaryText)
-                    TextField(L("Search the web…"), text: $tryQuery)
+                    TextField("", text: $tryQuery)
+                        .themedPlaceholder(Text(verbatim: L("Search the web…")), isShown: tryQuery.isEmpty)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13))
                         .foregroundColor(theme.primaryText)
@@ -685,7 +688,7 @@ struct SearchView: View {
                     set: { manager.setEnabled($0, for: provider.definitionId) }
                 )
             )
-            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .controlSize(.small)
             .labelsHidden()
         }
@@ -901,8 +904,7 @@ struct SearchView: View {
                     )
             )
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 
@@ -1209,7 +1211,7 @@ private struct SearchProviderCard: View {
                             set: { onToggle($0) }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                 }
             }
@@ -1569,7 +1571,10 @@ private struct SearchProviderConnectSheet: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.primaryText)
 
-            SecureField(field.help ?? L("Paste here"), text: binding(for: field.id))
+            SecureField("", text: binding(for: field.id))
+                .themedPlaceholder(
+                    Text(verbatim: field.help ?? L("Paste here")),
+                    isShown: binding(for: field.id).wrappedValue.isEmpty)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundColor(theme.primaryText)

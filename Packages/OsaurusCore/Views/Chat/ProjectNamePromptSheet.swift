@@ -42,24 +42,25 @@ struct ProjectNamePromptSheet: View {
                 Divider().opacity(0.5)
             }
 
-            TextField(text: $name, prompt: Text(placeholder, bundle: .module)) {
-                Text(placeholder, bundle: .module)
-            }
-            .textFieldStyle(.plain)
-            .font(.system(size: 13))
-            .foregroundColor(theme.primaryText)
-            .focused($isFocused)
-            .onSubmit(submit)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(theme.primaryBackground.opacity(0.5))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            TextField("", text: $name)
+                .themedPlaceholder(
+                    Text(placeholder, bundle: .module),
+                    isShown: name.isEmpty)
+                .textFieldStyle(.plain)
+                .font(.system(size: 13))
+                .foregroundColor(theme.primaryText)
+                .focused($isFocused)
+                .onSubmit(submit)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(theme.primaryBackground.opacity(0.5))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(theme.inputBorder, lineWidth: 1)
+                        )
+                )
 
             HStack {
                 Spacer()
@@ -67,6 +68,7 @@ struct ProjectNamePromptSheet: View {
                     Text(submitLabel, bundle: .module)
                         .font(.system(size: 12, weight: .semibold))
                 }
+                .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                 .disabled(trimmed.isEmpty)
             }
         }
@@ -178,6 +180,7 @@ struct ProjectInstructionsSheet: View {
                     Text("Save", bundle: .module)
                         .font(.system(size: 12, weight: .semibold))
                 }
+                .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
             }
         }
         .onAppear {

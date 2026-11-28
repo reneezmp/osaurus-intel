@@ -168,7 +168,7 @@ struct PrivacyView: View {
                 },
                 onCancel: { customRuleEditorContext = nil }
             )
-            .environment(\.theme, themeManager.currentTheme)
+            .intelSheetChrome()
         }
     }
 
@@ -870,7 +870,7 @@ private struct PrivacyRulesTab: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
 
                 ruleRowIconButton(systemName: "pencil") {
                     customRuleEditorContext = CustomRuleEditorContext(rule: rule)

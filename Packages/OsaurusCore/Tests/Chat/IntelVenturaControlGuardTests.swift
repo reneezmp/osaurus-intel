@@ -82,6 +82,194 @@ struct IntelVenturaControlGuardTests {
         #expect(offenders.isEmpty, "use a `.plain` Menu with the chrome in its label: \(offenders)")
     }
 
+    @Test("Compiled views don't use native menu, pop-up or text-only button styles")
+    func noNativeMenuPickerOrBorderlessStyles() throws {
+        // Ventura paints this native chrome white on the light theme (Rosy,
+        // build 72: the Insights "Copy" and "…" menus). `.menu` Pickers are
+        // `ThemedMenuPicker`, menus are `.themedMenu()`, text buttons `.plain`.
+        let banned = try NSRegularExpression(
+            pattern: "\\.menuStyle\\(\\.borderlessButton\\)|BorderlessButtonMenuStyle\\("
+                + "|\\.pickerStyle\\(\\.menu\\)|(?<![A-Za-z])MenuPickerStyle\\("
+                + "|\\.buttonStyle\\(\\.(borderless|link)\\)"
+        )
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() {
+            let range = NSRange(text.startIndex..., in: text)
+            guard banned.firstMatch(in: text, range: range) != nil else { continue }
+            // The outline drops comments and `#if !OSAURUS_INTEL` code.
+            let source = SwiftOutline(text)
+            offenders += source.matches(banned.pattern).map { "\(path):\(source.line(of: $0))" }
+        }
+        #expect(offenders.isEmpty, "use .themedMenu() / ThemedMenuPicker / .plain: \(offenders)")
+    }
+
+    @Test("Compiled switches use the themed style")
+    func noNativeSwitches() throws {
+        // Ventura's switch is hard to read, and fades out in inactive windows.
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() where text.contains("oggle") {
+            let source = SwiftOutline(text)
+            offenders += source.matches(
+                "\\.toggleStyle\\(\\s*\\.switch\\b|(?<![A-Za-z])SwitchToggleStyle\\("
+            ).map { "\(path):\(source.line(of: $0))" }
+        }
+        #expect(offenders.isEmpty, "use ThemedSwitchToggleStyle: \(offenders)")
+    }
+
+    @Test("Compiled pickers outside menus are themed")
+    func noNativePopUpPickers() throws {
+        // Ventura draws a native pop-up picker blank (only the chevron box),
+        // with or without `.pickerStyle(.menu)`. Inside a menu it is fine.
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() where text.contains("Picker") {
+            let source = SwiftOutline(text)
+            offenders += source.matches("(?<![A-Za-z0-9_])Picker(?=\\s*[({])")
+                .filter { !source.isInMenu(at: $0) }
+                .map { "\(path):\(source.line(of: $0))" }
+        }
+        #expect(offenders.isEmpty, "use ThemedMenuPicker / ThemedSegmentedPicker: \(offenders)")
+    }
+
+    @Test("Compiled views use the themed disclosure group")
+    func noNativeDisclosureGroup() throws {
+        // Ventura draws no arrow, so nothing shows the section can open.
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() where text.contains("DisclosureGroup") {
+            let source = SwiftOutline(text)
+            offenders += source.matches("(?<![A-Za-z0-9_])DisclosureGroup\\b")
+                .map { "\(path):\(source.line(of: $0))" }
+        }
+        #expect(offenders.isEmpty, "use ThemedDisclosureGroup: \(offenders)")
+    }
+
+    @Test("Plain text fields draw their own placeholder")
+    func plainFieldsHaveNoNativePlaceholder() throws {
+        // Ventura shows nothing for the native placeholder of a plain field.
+        // `TextField("", text:)` plus `.themedPlaceholder` (or an overlay).
+        var checked = 0
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() where text.contains("Field") {
+            let source = SwiftOutline(text)
+            for start in source.matches("(?<![A-Za-z0-9_.])(TextField|SecureField)(?=\\s*\\()")
+            where source.isPlainField(at: start) {
+                checked += 1
+                if source.fieldHasNativePlaceholder(at: start) {
+                    offenders.append("\(path):\(source.line(of: start))")
+                }
+            }
+        }
+        #expect(checked > 40, "text field enumeration looks broken")
+        #expect(offenders.isEmpty, "use an empty title and .themedPlaceholder: \(offenders)")
+    }
+
+    @Test("The field outline spots native placeholders on plain fields")
+    func fieldOutlineSelfCheck() {
+        let source = SwiftOutline(
+            """
+            TextField(hint, text: $a).textFieldStyle(.plain)
+            TextField("", text: $a, prompt: Text(hint)).textFieldStyle(.plain)
+            Group { SecureField(hint, text: $a) }.textFieldStyle(PlainTextFieldStyle())
+            TextField("", text: $a).themedPlaceholder(Text(hint), isShown: true).textFieldStyle(.plain)
+            TextField(hint, text: $a).textFieldStyle(.roundedBorder)
+            """)
+        let fields = source.matches("(?<![A-Za-z0-9_.])(TextField|SecureField)(?=\\s*\\()")
+        #expect(fields.map { source.isPlainField(at: $0) } == [true, true, true, true, false])
+        #expect(
+            fields.prefix(4).map { source.fieldHasNativePlaceholder(at: $0) }
+                == [true, true, true, false])
+    }
+
+    @Test("Every sheet gets the theme and the Ventura control repair")
+    func sheetsApplyIntelChrome() throws {
+        // Content that applies `.intelControlRendering` inside its own view.
+        let selfApplying = [
+            "bundleExportPassphraseSheet": "func bundleSheetChrome",
+            "bundleImportPassphraseSheet": "func bundleSheetChrome",
+            "bundleImportReviewSheet": "func bundleSheetChrome",
+            "ThemeEditorView(": ".intelControlRendering(",
+            "KnowledgeCollectionEditorSheet(": ".intelControlRendering(",
+            "KnowledgeCollectionDetailSheet(": ".intelControlRendering(",
+        ]
+        let sources = try Self.compiledSources()
+        for (content, proof) in selfApplying {
+            let name = content.replacingOccurrences(of: "(", with: "")
+            #expect(
+                sources.contains { $0.text.contains(name) && $0.text.contains(proof) },
+                "\(name) no longer applies its own sheet chrome")
+        }
+        var checked = 0
+        var offenders: [String] = []
+        for (path, text) in sources where text.contains(".sheet") {
+            let source = SwiftOutline(text)
+            for start in source.matches("\\.sheet(?=\\s*\\()") {
+                checked += 1
+                let call = source.original(start..<source.endOfCall(after: start + ".sheet".count))
+                let accepted = ["intelSheetChrome(", "intelControlRendering("] + selfApplying.keys
+                if !accepted.contains(where: call.contains) {
+                    offenders.append("\(path):\(source.line(of: start))")
+                }
+            }
+        }
+        #expect(checked > 50, "sheet enumeration looks broken")
+        #expect(offenders.isEmpty, "add .intelSheetChrome() to the sheet content: \(offenders)")
+    }
+
+    @Test("Buttons in sheets, templates and the setup wizard declare a style")
+    func sheetButtonsAreStyled() throws {
+        // An unstyled Button is a native push button: white on white on
+        // Ventura. Scope: every `…Sheet` struct plus the template and setup
+        // wizard screens. Menu, context menu and alert buttons are exempt.
+        var checked = 0
+        var offenders: [String] = []
+        for (path, text) in try Self.compiledSources() {
+            let wholeFile =
+                path.hasPrefix("Views/Agent/Templates/") || path.hasPrefix("Views/Agent/Setup/")
+            guard wholeFile || text.contains("Sheet") else { continue }
+            let source = SwiftOutline(text)
+            let scopes =
+                wholeFile
+                ? [0..<source.count]
+                : source.matches("\\bstruct\\s+[A-Za-z0-9_]*Sheet\\b[^{]*\\{").compactMap {
+                    source.block(openedAfter: $0)
+                }
+            for scope in scopes {
+                for button in source.matches("(?<![A-Za-z0-9_.])Button(?=\\s*[({])")
+                where scope.contains(button) {
+                    checked += 1
+                    if !source.buttonIsStyledOrInMenu(at: button) {
+                        offenders.append("\(path):\(source.line(of: button))")
+                    }
+                }
+            }
+        }
+        #expect(checked > 50, "button enumeration looks broken")
+        #expect(offenders.isEmpty, "add .buttonStyle(…), e.g. ThemedBorderedButtonStyle: \(offenders)")
+    }
+
+    @Test("The sheet outline tells styled, unstyled and menu buttons apart")
+    func sheetOutlineSelfCheck() {
+        let source = SwiftOutline(
+            """
+            #if !OSAURUS_INTEL
+                Button(notCompiled) {}
+            #endif
+            // Button(commented) {}
+            Button(title("bare \\(name) {")) { go() }
+                .disabled(true)
+            Button { go() } label: { Text(styled) }
+                .buttonStyle(.plain)
+            HStack { Button(inherited) {} }
+                .buttonStyle(.plain)
+            Menu(more) { Button(item) {} }
+            Text(x).contextMenu { if a { Button(context) {} } }
+            Text(y).alert(t, isPresented: $b) { Button(ok) {} }
+            """)
+        let buttons = source.matches("(?<![A-Za-z0-9_.])Button(?=\\s*[({])")
+        #expect(
+            buttons.map { source.buttonIsStyledOrInMenu(at: $0) }
+                == [false, true, true, true, true, true])
+    }
+
     @Test("Compiled SF Symbol names exist on macOS 13")
     func symbolsExistOnVentura() throws {
         let tablePath =

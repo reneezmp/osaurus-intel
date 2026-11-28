@@ -82,20 +82,22 @@ struct AccessKeyGeneratorSheet: View {
                 Text("Label", bundle: .module)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                TextField(text: $label, prompt: Text("e.g. Cursor, CLI, my-app", bundle: .module)) {
-                    Text("e.g. Cursor, CLI, my-app", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                TextField("", text: $label)
+                    .themedPlaceholder(
+                        Text("e.g. Cursor, CLI, my-app", bundle: .module),
+                        isShown: label.isEmpty)
+                    .textFieldStyle(.plain)
+                    .foregroundColor(theme.primaryText)
+                    .font(.system(size: 13))
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(theme.inputBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(theme.inputBorder, lineWidth: 1)
+                            )
+                    )
             }
 
             VStack(alignment: .leading, spacing: 6) {

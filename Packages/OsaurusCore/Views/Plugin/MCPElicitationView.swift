@@ -141,20 +141,18 @@ struct MCPElicitationView: View {
                 Toggle(isOn: flagBinding(field.key)) {
                     fieldLabel(field)
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle())
                 .controlSize(.small)
             } else {
                 fieldLabel(field)
                 switch field.kind {
                 case .choice(let choices):
-                    Picker("", selection: textBinding(field.key)) {
-                        Text("Choose…", bundle: .module).tag("")
-                        ForEach(choices, id: \.value) { choice in
-                            Text(choice.label).tag(choice.value)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
+                    ThemedMenuPicker(
+                        selection: textBinding(field.key),
+                        options: [(value: "", title: L("Choose…"))]
+                            + choices.map { (value: $0.value, title: $0.label) }
+                    )
+                    .accessibilityLabel(field.title)
                 default:
                     TextField(placeholder(for: field), text: textBinding(field.key))
                         .textFieldStyle(.roundedBorder)

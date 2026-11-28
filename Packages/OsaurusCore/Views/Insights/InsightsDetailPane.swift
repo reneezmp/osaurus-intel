@@ -218,8 +218,7 @@ struct InsightsDetailPane: View {
                 .padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 6).fill(theme.tertiaryBackground.opacity(0.5)))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .fixedSize()
             .help(Text("Copy request or response JSON", bundle: .module))
         }

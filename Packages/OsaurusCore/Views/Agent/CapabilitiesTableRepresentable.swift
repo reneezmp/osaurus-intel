@@ -667,21 +667,12 @@ struct CapabilitySwitch: View {
 
     var body: some View {
         Button(action: { if !disabled { onToggle() } }) {
-            Capsule()
-                .fill(isOn ? tint : Color.primary.opacity(0.2))
-                .frame(width: 26, height: 15)
-                .overlay(alignment: isOn ? .trailing : .leading) {
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 11, height: 11)
-                        .padding(2)
-                        .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
-                }
-                .animation(.easeInOut(duration: 0.15), value: isOn)
+            // Intel: the shared themed switch (`.primary` drew white on light).
+            ThemedSwitchGraphic(isOn: isOn, isSmall: true, onColor: tint)
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .opacity(disabled ? 0.4 : 1.0)
+        .opacity(disabled ? 0.55 : 1.0)
         .frame(width: 36)
     }
 }

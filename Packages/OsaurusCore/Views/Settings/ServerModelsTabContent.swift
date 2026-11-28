@@ -260,7 +260,7 @@ struct ServerModelsTabContent: View {
             Spacer()
 
             Toggle("", isOn: exposureBinding(for: row))
-                .toggleStyle(ThemedSwitchToggleStyle())
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
         }
         .padding(.vertical, 10)

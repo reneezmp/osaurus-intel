@@ -37,13 +37,10 @@ struct FileHistoryRetentionSection: View {
                     hint: "Deleting a chat always deletes its file history.",
                     anchorId: "storage.fileHistory.retention"
                 ) {
-                    Picker("", selection: ageBinding) {
-                        ForEach(Self.ageChoices, id: \.self) { days in
-                            Text(Self.ageLabel(days)).tag(days)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
+                    ThemedMenuPicker(
+                        selection: ageBinding,
+                        options: Self.ageChoices.map { (value: $0, title: Self.ageLabel($0)) }
+                    )
                     .frame(maxWidth: 260, alignment: .leading)
                 }
 
@@ -52,13 +49,10 @@ struct FileHistoryRetentionSection: View {
                     hint: usageHint,
                     anchorId: "storage.fileHistory.sizeLimit"
                 ) {
-                    Picker("", selection: sizeBinding) {
-                        ForEach(Self.sizeChoices, id: \.self) { bytes in
-                            Text(Self.sizeLabel(bytes)).tag(bytes)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
+                    ThemedMenuPicker(
+                        selection: sizeBinding,
+                        options: Self.sizeChoices.map { (value: $0, title: Self.sizeLabel($0)) }
+                    )
                     .frame(maxWidth: 260, alignment: .leading)
                 }
             }

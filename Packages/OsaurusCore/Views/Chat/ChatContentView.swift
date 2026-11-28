@@ -696,6 +696,7 @@ struct ChatContentView: View {
         .tint(theme.accentColor)
         .sheet(isPresented: $showCreditsTopUp) {
             CreditsTopUpSheet()
+                .intelSheetChrome(theme)
         }
         // Upstream Classic (stage 5c row 14): a Router 402 shows this notice;
         // "Add credits" only opens the existing top-up sheet (no purchase).
@@ -718,9 +719,11 @@ struct ChatContentView: View {
         }
         .sheet(item: $pendingWhatsNew) { release in
             whatsNewContent(release)
+                .intelSheetChrome(theme)
         }
         .sheet(item: $pendingDiscoveredAgent) { agent in
             agentSheetContent(agent)
+                .intelSheetChrome(theme)
         }
     }
 }

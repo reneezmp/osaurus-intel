@@ -173,7 +173,7 @@ struct ToolEnableToggle: View {
                 }
             )
         )
-        .toggleStyle(SwitchToggleStyle())
+        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
         .labelsHidden()
         .scaleEffect(0.85)
         .help(Text("Turn this tool on or off", bundle: .module))

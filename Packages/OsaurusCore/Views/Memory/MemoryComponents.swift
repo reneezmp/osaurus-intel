@@ -1131,26 +1131,28 @@ struct AddOverrideSheet: View {
 
             Divider().opacity(0.5)
 
-            TextField(text: $text, prompt: Text("e.g., My name is Terence", bundle: .module)) {
-                Text("e.g., My name is Terence", bundle: .module)
-            }
-            .textFieldStyle(.plain)
-            .font(.system(size: 13))
-            .focused($isFocused)
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(
-                                isFocused ? theme.accentColor.opacity(0.5) : theme.inputBorder,
-                                lineWidth: isFocused ? 1.5 : 1
-                            )
-                    )
-            )
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            TextField("", text: $text)
+                .themedPlaceholder(
+                    Text("e.g., My name is Terence", bundle: .module),
+                    isShown: text.isEmpty)
+                .textFieldStyle(.plain)
+                .foregroundColor(theme.primaryText)
+                .font(.system(size: 13))
+                .focused($isFocused)
+                .padding(12)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(theme.inputBackground)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(
+                                    isFocused ? theme.accentColor.opacity(0.5) : theme.inputBorder,
+                                    lineWidth: isFocused ? 1.5 : 1
+                                )
+                        )
+                )
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
 
             Divider().opacity(0.5)
 

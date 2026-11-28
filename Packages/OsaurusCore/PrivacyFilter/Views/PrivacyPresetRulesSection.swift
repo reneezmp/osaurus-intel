@@ -231,8 +231,10 @@ private struct PrivacyRegionPicker: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
-                TextField(L("Search regions"), text: $query)
+                TextField("", text: $query)
+                    .themedPlaceholder(Text(verbatim: L("Search regions")), isShown: query.isEmpty)
                     .textFieldStyle(.plain)
+                    .foregroundColor(theme.primaryText)
                     .font(.system(size: 12))
             }
             .padding(.horizontal, 10)
@@ -421,8 +423,12 @@ struct PrivacyPresetRulesSection: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11))
                 .foregroundColor(theme.tertiaryText)
-            TextField(L("Search presets by name, country or type"), text: $searchText)
+            TextField("", text: $searchText)
+                .themedPlaceholder(
+                    Text(verbatim: L("Search presets by name, country or type")),
+                    isShown: searchText.isEmpty)
                 .textFieldStyle(.plain)
+                .foregroundColor(theme.primaryText)
                 .font(.system(size: 12))
             if isSearching {
                 Button {
@@ -685,7 +691,7 @@ struct PrivacyPresetRulesSection: View {
                 )
             )
             .labelsHidden()
-            .toggleStyle(.switch)
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
         }
         .settingsRowChrome()
     }

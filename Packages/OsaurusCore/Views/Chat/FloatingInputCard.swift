@@ -1918,6 +1918,7 @@ extension FloatingInputCard {
             PastedContentSheet(attachment: attachment) {
                 pastedContentPreview = nil
             }
+            .intelSheetChrome(theme)
         }
         .sheet(item: $pastedContentEdit) { attachment in
             PastedContentSheet(
@@ -1930,6 +1931,7 @@ extension FloatingInputCard {
                     pastedContentEdit = nil
                 }
             )
+            .intelSheetChrome(theme)
         }
     }
 

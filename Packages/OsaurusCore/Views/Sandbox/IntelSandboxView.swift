@@ -195,7 +195,7 @@ struct IntelSandboxView: View {
                         get: { networkAllowed },
                         set: { setNetworkAllowed($0) })
                 )
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
             }
         }

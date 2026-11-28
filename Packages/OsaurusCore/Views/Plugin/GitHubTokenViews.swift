@@ -162,7 +162,7 @@ struct GitHubTokenCard: View {
             GitHubTokenPromptSheet {
                 hasToken = true
             }
-            .environment(\.theme, theme)
+            .intelSheetChrome(theme)
         }
     }
 

@@ -241,7 +241,7 @@ struct AgentSetupWizardView: View {
                     refresh(rebuildSteps: false)
                 }
             }
-            .environment(\.theme, theme)
+            .intelSheetChrome(theme)
         }
     }
 
@@ -794,6 +794,7 @@ private struct ReviewStep: View {
                                 Text("I reviewed the risks above", bundle: .module)
                                     .font(.system(size: 12))
                             }
+                            .toggleStyle(ThemedCheckboxToggleStyle())  // Intel: Ventura
                         }
                     }
                 }

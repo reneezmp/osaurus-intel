@@ -110,6 +110,7 @@ struct ProvidersView: View {
                 manager.addProvider(provider, token: token)
                 refreshCredentialPresence()
             }
+            .intelSheetChrome(theme)
         }
         .sheet(item: $editingProvider) { provider in
             ProviderEditSheet(provider: provider) { updatedProvider, token in
@@ -117,6 +118,7 @@ struct ProvidersView: View {
                 refreshCredentialPresence()
                 refreshHealthSnapshots()
             }
+            .intelSheetChrome(theme)
         }
     }
 
@@ -263,8 +265,7 @@ struct ProvidersView: View {
             .frame(minWidth: 22, minHeight: 22)
             .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
         .help(Text("Connection maintenance and diagnostics", bundle: .module))
         .accessibilityLabel(Text("Connection maintenance and diagnostics", bundle: .module))
@@ -788,7 +789,7 @@ private struct ProviderCard: View {
                     set: { onToggleEnabled($0) }
                 )
             )
-            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .labelsHidden()
             .controlSize(.small)
             .help(Text("Enable this service", bundle: .module))
@@ -840,8 +841,9 @@ private struct ProviderCard: View {
                     }
                 }
                 .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
+            .themedMenu()
             .fixedSize()
             .accessibilityLabel(Text("Connection actions", bundle: .module))
         }
@@ -1034,26 +1036,24 @@ private struct ProviderCard: View {
             }
 
             HStack(spacing: 8) {
-                SecureField(
-                    "",
-                    text: $inlineBearerToken,
-                    prompt: Text("Paste API token here", bundle: .module)
-                        .foregroundColor(theme.placeholderText)
-                )
-                .textFieldStyle(.plain)
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundColor(theme.primaryText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
-                .onSubmit(submitInlineBearerToken)
+                SecureField("", text: $inlineBearerToken)
+                    .themedPlaceholder(
+                        Text("Paste API token here", bundle: .module),
+                        isShown: inlineBearerToken.isEmpty)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundColor(theme.primaryText)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(theme.inputBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(theme.inputBorder, lineWidth: 1)
+                            )
+                    )
+                    .onSubmit(submitInlineBearerToken)
 
                 inlineActionButton(L("Save & Retry"), action: submitInlineBearerToken)
                     .disabled(
@@ -3353,7 +3353,7 @@ private struct MCPToggleRow: View {
             Spacer()
 
             Toggle("", isOn: $isOn)
-                .toggleStyle(SwitchToggleStyle(tint: themeManager.currentTheme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
         }
         .padding(12)

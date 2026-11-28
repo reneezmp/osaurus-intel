@@ -33,7 +33,7 @@ struct ComputerUseDiagnosticsPanel: View {
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
     var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
+        ThemedDisclosureGroup(isExpanded: $isExpanded) {
             VStack(alignment: .leading, spacing: 18) {
                 permissionDoctorSection
                 Divider().background(theme.cardBorder)
@@ -53,16 +53,8 @@ struct ComputerUseDiagnosticsPanel: View {
                         .font(.system(size: 11))
                         .foregroundColor(theme.tertiaryText)
                 }
-                Spacer()
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.toggle()
-                }
             }
         }
-        .accentColor(theme.tertiaryText)
         .task(id: inspectorFingerprint) {
             await refreshInspection()
         }
@@ -214,8 +206,7 @@ struct ComputerUseDiagnosticsPanel: View {
             } label: {
                 pickerLabel(verbLabel(previewVerb))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -256,8 +247,7 @@ struct ComputerUseDiagnosticsPanel: View {
             } label: {
                 pickerLabel(previewCeilingPreset?.displayLabel ?? L("No ceiling"))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

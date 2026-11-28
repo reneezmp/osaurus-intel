@@ -168,18 +168,20 @@ struct PrivacyCustomRuleEditor: View {
         }
     }
 
+    private static func localized(_ key: String) -> String {
+        Bundle.module.localizedString(forKey: key, value: key, table: nil)
+    }
+
     private var categoryField: some View {
         VStack(alignment: .leading, spacing: 6) {
             AgentSheetSectionLabel("privacy.custom.editor.category")
-            Picker(selection: $category) {
-                ForEach(EntityCategory.allCases, id: \.self) { c in
-                    Text(LocalizedStringKey(c.localizationKey), bundle: .module)
-                        .tag(c)
+            ThemedMenuPicker(
+                selection: $category,
+                options: EntityCategory.allCases.map {
+                    (value: $0, title: Self.localized($0.localizationKey))
                 }
-            } label: {
-                EmptyView()
-            }
-            .pickerStyle(.menu)
+            )
+            .fixedSize()
             Text(
                 "Hits are filed under this category and use its placeholder prefix in the review sheet.",
                 bundle: .module
@@ -224,7 +226,7 @@ struct PrivacyCustomRuleEditor: View {
                 .foregroundColor(theme.tertiaryText)
             }
         }
-        .toggleStyle(.switch)
+        .toggleStyle(ThemedSwitchToggleStyle())
     }
 
     // MARK: - Regex mode
@@ -249,15 +251,13 @@ struct PrivacyCustomRuleEditor: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 AgentSheetSectionLabel("Match type")
-                Picker(selection: $matchType) {
-                    ForEach(RuleBuilder.MatchType.allCases, id: \.self) { t in
-                        Text(LocalizedStringKey(matchTypeLabel(t)), bundle: .module)
-                            .tag(t)
+                ThemedMenuPicker(
+                    selection: $matchType,
+                    options: RuleBuilder.MatchType.allCases.map {
+                        (value: $0, title: Self.localized(matchTypeLabel($0)))
                     }
-                } label: {
-                    EmptyView()
-                }
-                .pickerStyle(.menu)
+                )
+                .fixedSize()
             }
 
             switch matchType {

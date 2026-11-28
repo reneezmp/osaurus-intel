@@ -169,6 +169,7 @@ struct AgentsView: View {
                     isCreating = false
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(isPresented: $isShowingTemplates) {
             AgentTemplatesGalleryView(
@@ -180,6 +181,7 @@ struct AgentsView: View {
                     DispatchQueue.main.async { useTemplate(template) }
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $setupSubject) { subject in
             AgentSetupWizardView(
@@ -191,7 +193,7 @@ struct AgentsView: View {
                     }
                 }
             )
-            .environment(\.theme, themeManager.currentTheme)
+            .intelSheetChrome()
         }
         .onReceive(managementState.$pendingAgentSetupId) { pending in
             guard let pending else { return }
@@ -204,10 +206,11 @@ struct AgentsView: View {
         }
         .sheet(isPresented: $isShowingBundleImport) {
             BundleImportSheet(onClose: { isShowingBundleImport = false })
+                .intelSheetChrome()
         }
         .sheet(isPresented: $isReordering) {
             AgentReorderSheet()
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
         }
         .themedAlert(
             sandboxCleanupNotice?.title ?? "Sandbox Cleanup",
@@ -688,8 +691,7 @@ private struct AgentCard: View {
                                     .fill(theme.tertiaryBackground)
                             )
                     }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
+                    .themedMenu()
                     .frame(width: 24)
                 }
 
@@ -1717,7 +1719,7 @@ struct AgentDetailView: View {
                     onCancel: { showCreateSchedule = false },
                     initialAgentId: agent.id
                 )
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
             }
             .sheet(item: $editingSchedule) { schedule in
                 ScheduleEditorSheet(
@@ -1729,7 +1731,7 @@ struct AgentDetailView: View {
                     },
                     onCancel: { editingSchedule = nil }
                 )
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
             }
             .sheet(isPresented: $showCreateWatcher) {
                 WatcherEditorSheet(
@@ -1751,7 +1753,7 @@ struct AgentDetailView: View {
                     onCancel: { showCreateWatcher = false },
                     initialAgentId: agent.id
                 )
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
             }
             .sheet(item: $editingWatcher) { watcher in
                 WatcherEditorSheet(
@@ -1763,7 +1765,7 @@ struct AgentDetailView: View {
                     },
                     onCancel: { editingWatcher = nil }
                 )
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
             }
     }
 
@@ -1818,7 +1820,7 @@ struct AgentDetailView: View {
         )
         .sheet(isPresented: $showingShareSheet) {
             ShareAgentSheet(agent: currentAgent)
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
         }
     }
 
@@ -2774,7 +2776,7 @@ struct AgentDetailView: View {
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground))
@@ -3322,7 +3324,7 @@ struct AgentDetailView: View {
     private var claudeCodeSection: some View {
         AgentDetailSection(title: L("Claude Code Options"), icon: "terminal") {
             VStack(alignment: .leading, spacing: 14) {
-                Picker(
+                labeledMenuPicker(
                     L("Claude model"),
                     selection: Binding(
                         get: { claudeCodeConfig.resolvedModel },
@@ -3330,15 +3332,12 @@ struct AgentDetailView: View {
                             claudeCodeConfig.model = model
                             debouncedSave()
                         }
-                    )
-                ) {
-                    ForEach(ClaudeCodeModel.allCases, id: \.rawValue) { model in
-                        Text(verbatim: model.rawValue.capitalized).tag(model.rawValue)
-                    }
-                    if ClaudeCodeModel(rawValue: claudeCodeConfig.resolvedModel) == nil {
-                        Text(verbatim: claudeCodeConfig.resolvedModel).tag(claudeCodeConfig.resolvedModel)
-                    }
-                }
+                    ),
+                    options: ClaudeCodeModel.allCases.map { (value: $0.rawValue, title: $0.rawValue.capitalized) }
+                        + (ClaudeCodeModel(rawValue: claudeCodeConfig.resolvedModel) == nil
+                            ? [(value: claudeCodeConfig.resolvedModel, title: claudeCodeConfig.resolvedModel)]
+                            : [])
+                )
                 .settingsLandingAnchor("agents.claudeCode.model")
 
                 HStack(spacing: 0) {
@@ -3359,7 +3358,7 @@ struct AgentDetailView: View {
                 .foregroundColor(theme.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-                Picker(
+                labeledMenuPicker(
                     L("Claude effort"),
                     selection: Binding(
                         get: { claudeCodeConfig.resolvedEffort?.rawValue ?? "" },
@@ -3367,13 +3366,10 @@ struct AgentDetailView: View {
                             claudeCodeConfig.effort = effort.isEmpty ? nil : effort
                             debouncedSave()
                         }
-                    )
-                ) {
-                    Text("Default", bundle: .module).tag("")
-                    ForEach(ClaudeCodeEffort.allCases, id: \.rawValue) { effort in
-                        Text(verbatim: effort.displayName).tag(effort.rawValue)
-                    }
-                }
+                    ),
+                    options: [(value: "", title: L("Default"))]
+                        + ClaudeCodeEffort.allCases.map { (value: $0.rawValue, title: $0.displayName) }
+                )
                 .settingsLandingAnchor("agents.claudeCode.effort")
 
                 if claudeCodeConfig.mode == .agent {
@@ -3428,13 +3424,37 @@ struct AgentDetailView: View {
         return .missing(id)
     }
 
+    private var runtimeOptions: [(value: AgentRuntime, title: String)] {
+        var options: [(value: AgentRuntime, title: String)] = [
+            (value: .builtIn, title: L("Osaurus (built-in)"))
+        ]
+        options += harnessRuntimeStore.runtimes.map { (value: .harness($0.id), title: $0.displayName) }
+        if case .missing(let id) = selectedHarness {
+            options.append((value: .harness(id), title: L("Missing runtime")))
+        }
+        return options
+    }
+
+    /// A themed menu with its title in front, as the native form `Picker` drew it.
+    private func labeledMenuPicker<Value: Hashable>(
+        _ title: String, selection: Binding<Value>, options: [(value: Value, title: String)]
+    ) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.system(size: 13))
+                .foregroundColor(theme.primaryText)
+            ThemedMenuPicker(selection: selection, options: options)
+                .accessibilityLabel(Text(title))
+        }
+    }
+
     /// Where the agent runs: Osaurus's own loop, or a harness the user
     /// registered. Choosing is always explicit: a new agent starts on the
     /// built-in loop and nothing here picks a runtime for it.
     private var runtimeSection: some View {
         AgentDetailSection(title: L("Runtime"), icon: "terminal") {
             VStack(alignment: .leading, spacing: 10) {
-                Picker(
+                labeledMenuPicker(
                     L("Runs on"),
                     selection: Binding(
                         get: { agentRuntime },
@@ -3443,17 +3463,9 @@ struct AgentDetailView: View {
                             agentManager.updateRuntime(runtime, for: agent.id)
                             showSaveIndicator()
                         }
-                    )
-                ) {
-                    Text("Osaurus (built-in)", bundle: .module).tag(AgentRuntime.builtIn)
-                    ForEach(harnessRuntimeStore.runtimes) { runtime in
-                        Text(verbatim: runtime.displayName).tag(AgentRuntime.harness(runtime.id))
-                    }
-                    if case .missing(let id) = selectedHarness {
-                        Text("Missing runtime", bundle: .module).tag(AgentRuntime.harness(id))
-                    }
-                }
-                .pickerStyle(.menu)
+                    ),
+                    options: runtimeOptions
+                )
                 .settingsLandingAnchor("agents.runtime")
 
                 runtimeExplanation
@@ -3552,7 +3564,7 @@ struct AgentDetailView: View {
             Spacer(minLength: 12)
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
         }
     }
 
@@ -3946,7 +3958,8 @@ struct AgentDetailView: View {
     /// Themed secure field: the native rounded-border style draws unreliably
     /// on Ventura sheets.
     private func bundleSecureField(_ title: LocalizedStringKey, text: Binding<String>) -> some View {
-        SecureField(title, text: text)
+        SecureField("", text: text)
+            .themedPlaceholder(Text(title, bundle: .module), isShown: text.wrappedValue.isEmpty)
             .textFieldStyle(.plain)
             .font(.system(size: 13))
             .foregroundColor(theme.primaryText)
@@ -4190,7 +4203,7 @@ struct AgentDetailView: View {
             }
             Spacer()
             Toggle("", isOn: isOn)
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
                 .onChange(of: isOn.wrappedValue) { _ in debouncedSave() }
         }
@@ -4868,7 +4881,7 @@ struct AgentDetailView: View {
             }
             Spacer()
             Toggle("", isOn: Binding(get: { isOn }, set: onChange))
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
         }
     }
@@ -5009,7 +5022,7 @@ struct AgentDetailView: View {
                             }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                 }
                 .padding(10)
@@ -5107,7 +5120,7 @@ struct AgentDetailView: View {
                         }
                     )
                 )
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
                 .controlSize(.small)
             }
@@ -6142,7 +6155,7 @@ private struct IntelKnowledgeGrantSection: View {
                             }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                     .disabled(selectedIds.isEmpty)
                 }
@@ -6399,6 +6412,15 @@ private struct AgentDetailVoiceSection: View {
     @State private var provider: TTSProvider = TTSConfigurationStore.load().provider
     @State private var systemVoices: [SystemVoiceCatalog.Entry] = []
 
+    private var ttsVoiceOptions: [(value: String, title: String)] {
+        var options = [(value: "", title: L("Default (global)"))]
+        if !ttsVoice.isEmpty, !systemVoices.contains(where: { $0.id == ttsVoice }) {
+            options.append((value: ttsVoice, title: SystemVoiceCatalog.displayName(for: ttsVoice)))
+        }
+        options += systemVoices.map { (value: $0.id, title: SystemVoiceCatalog.label(for: $0)) }
+        return options
+    }
+
     var body: some View {
         AgentDetailSection(title: L("Voice"), icon: "speaker.wave.2") {
             VStack(alignment: .leading, spacing: 12) {
@@ -6416,7 +6438,7 @@ private struct AgentDetailVoiceSection: View {
                     }
                     Spacer()
                     Toggle("", isOn: $autoSpeak)
-                        .toggleStyle(ThemedSwitchToggleStyle())
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .labelsHidden()
                         .onChange(of: autoSpeak) { _ in onSave() }
                 }
@@ -6436,18 +6458,9 @@ private struct AgentDetailVoiceSection: View {
                         .foregroundColor(theme.secondaryText)
                     Spacer()
                     if provider == .system {
-                        Picker("", selection: $ttsVoice) {
-                            Text("Default (global)", bundle: .module).tag("")
-                            if !ttsVoice.isEmpty, !systemVoices.contains(where: { $0.id == ttsVoice }) {
-                                Text(verbatim: SystemVoiceCatalog.displayName(for: ttsVoice)).tag(ttsVoice)
-                            }
-                            ForEach(systemVoices) { voice in
-                                Text(verbatim: SystemVoiceCatalog.label(for: voice)).tag(voice.id)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(MenuPickerStyle())
-                        .frame(maxWidth: 280)
+                        ThemedMenuPicker(selection: $ttsVoice, options: ttsVoiceOptions)
+                            .accessibilityLabel(Text("Voice", bundle: .module))
+                            .frame(maxWidth: 280)
                         .onChange(of: ttsVoice) { _ in onSave() }
                     } else {
                         TextField(L("Default (global)"), text: $ttsVoice)
@@ -6577,7 +6590,7 @@ private struct AgentDetailRelaySection: View {
                             }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                 }
                 .padding(10)
@@ -7113,7 +7126,7 @@ private struct AgentEditorSheet: View {
                             set: { draftMode = $0 ? .auto : .manual }
                         )
                     )
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                 }
 
@@ -7541,9 +7554,11 @@ fileprivate struct AgentSecretRow: View {
     ) -> some View {
         Group {
             if secure {
-                SecureField(placeholder, text: text)
+                SecureField("", text: text)
+                    .themedPlaceholder(Text(verbatim: placeholder), isShown: text.wrappedValue.isEmpty)
             } else {
-                TextField(placeholder, text: text)
+                TextField("", text: text)
+                    .themedPlaceholder(Text(verbatim: placeholder), isShown: text.wrappedValue.isEmpty)
             }
         }
         .textFieldStyle(.plain)
@@ -7753,7 +7768,7 @@ private struct IntelMediaAbilitySection: View {
             Spacer(minLength: 8)
             Toggle("", isOn: Binding(get: { isOn }, set: set))
                 .labelsHidden()
-                .toggleStyle(ThemedSwitchToggleStyle())
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .accessibilityLabel(Text(title))
                 .disabled(disabled)
         }
@@ -7818,8 +7833,7 @@ private struct IntelMediaAbilitySection: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
             )
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 
@@ -7882,7 +7896,7 @@ private struct IntelAppleScriptAbilitySection: View {
                             )
                         )
                         .labelsHidden()
-                        .toggleStyle(ThemedSwitchToggleStyle())
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .accessibilityLabel(Text(L("Mac Automation")))
                     }
                     if settings?.appleScriptEnabled == true {
@@ -7966,8 +7980,7 @@ private struct IntelAppleScriptAbilitySection: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
             )
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 }
@@ -8022,7 +8035,7 @@ private struct IntelBrowserUseAbilitySection: View {
                             )
                         )
                         .labelsHidden()
-                        .toggleStyle(ThemedSwitchToggleStyle())
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .accessibilityLabel(Text(L("Browser Use")))
                     }
                     if settings?.browserUseEnabled == true {
@@ -8077,8 +8090,7 @@ private struct IntelBrowserUseAbilitySection: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
             )
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 

@@ -125,6 +125,7 @@ struct KnowledgeView: View {
                     }
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $editingCollection) { collection in
             KnowledgeCollectionEditorSheet(
@@ -717,7 +718,7 @@ private struct KnowledgeCollectionCard: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .controlSize(.mini)
             }
 
@@ -829,30 +830,31 @@ private struct KnowledgeCollectionCard: View {
 
             HStack {
                 Button("Details", action: onOpenDetail)
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                 Spacer()
                 if collection.gitRemoteURL != nil {
                     // Upstream: fast-forward pull + push for a git repo folder.
                     Button(action: onSync) {
                         Label(localized: "Sync", systemImage: "arrow.triangle.2.circlepath.circle")
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                 }
                 Button(action: onReindex) {
                     Label(localized: "Re-index", systemImage: "arrow.clockwise")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 Button(action: onEdit) {
                     Label(localized: "Edit", systemImage: "pencil")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 Button(role: .destructive, action: onDelete) {
                     Image(systemName: "trash")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .help(Text("Delete collection", bundle: .module))
             }
             .font(.system(size: 11, weight: .medium))
+            .foregroundColor(theme.secondaryText)
         }
         .padding(16)
         .background(
@@ -962,7 +964,10 @@ private struct KnowledgeCollectionEditorSheet: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.primaryText)
                 HStack(spacing: 10) {
-                    TextField("/path/to/knowledge-folder", text: $folderPath)
+                    TextField("", text: $folderPath)
+                        .themedPlaceholder(
+                            Text(verbatim: "/path/to/knowledge-folder"),
+                            isShown: folderPath.isEmpty)
                         .textFieldStyle(.plain)
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundColor(theme.primaryText)
@@ -1011,6 +1016,7 @@ private struct KnowledgeCollectionEditorSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel", action: onCancel)
+                    .buttonStyle(SettingsButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(LocalizedStringKey(saveTitle), action: save)
                     .buttonStyle(SettingsButtonStyle(isPrimary: true))
@@ -1264,7 +1270,7 @@ private struct KnowledgeCollectionDetailSheet: View {
                         set: onEnableChanged
                     )
                 )
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
             }
             .padding(20)
@@ -1401,7 +1407,7 @@ private struct KnowledgeCollectionDetailSheet: View {
                                 get: { granted },
                                 set: { _ in toggleAccess(agent) }
                             ))
-                            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                             .labelsHidden()
                         }
                         .padding(10)

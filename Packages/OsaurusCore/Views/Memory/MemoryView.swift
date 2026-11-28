@@ -1192,6 +1192,7 @@ struct MemoryView: View {
         .sheet(item: $projectContextPreviewItem) { item in
             ContextPreviewSheet(context: item.text)
                 .frame(minWidth: 560, minHeight: 420)
+                .intelSheetChrome()
         }
     }
 
@@ -1299,10 +1300,12 @@ private struct MemoryIdentityTabContent: View {
         .sheet(isPresented: $showEditSheet) {
             IdentityEditSheet(identity: identity, onSave: saveIdentityEdit)
                 .frame(minWidth: 500, minHeight: 400)
+                .intelSheetChrome()
         }
         .sheet(isPresented: $showAddOverride) {
             AddOverrideSheet(onAdd: addOverride)
                 .frame(minWidth: 440, minHeight: 220)
+                .intelSheetChrome()
         }
     }
 
@@ -1675,7 +1678,7 @@ private struct MemorySettingsTabContent: View {
                         })
                 )
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             }
         }
     }
@@ -1727,6 +1730,7 @@ private struct MemorySettingsTabContent: View {
                 Button { downloadModel() } label: {
                     Label(localized: "Download model (~30 MB)", systemImage: "arrow.down.circle")
                 }
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .controlSize(.small)
             }
             if let downloadError {
@@ -1893,6 +1897,7 @@ private struct MemorySettingsTabContent: View {
                 Button(role: .destructive) { presentClearConfirmation() } label: {
                     Text("Clear", bundle: .module)
                 }
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .controlSize(.small)
             }
         }
@@ -1989,7 +1994,7 @@ private struct MemorySettingsTabContent: View {
                             )
                         )
                         .labelsHidden()
-                        .toggleStyle(.switch)
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .disabled(!config.enabled)
                     }
                 }

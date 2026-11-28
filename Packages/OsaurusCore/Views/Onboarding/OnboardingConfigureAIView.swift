@@ -1073,7 +1073,11 @@ struct ProviderConnectDialog: View {
     }
 
     private func keyField(_ preset: ProviderPreset) -> some View {
-        SecureField(L("sk-..."), text: $state.apiKey)
+        SecureField("", text: $state.apiKey)
+            .themedPlaceholder(
+                Text(verbatim: L("sk-...")),
+                isShown: state.apiKey.isEmpty,
+                color: OnboardingPalette.labelSecondary)
             .textFieldStyle(.plain)
             .font(.system(size: 13, design: .monospaced))
             .foregroundColor(OnboardingPalette.labelPrimary)
@@ -1099,7 +1103,11 @@ struct ProviderConnectDialog: View {
         VStack(alignment: .leading, spacing: 10) {
             formField("http://localhost:11434/v1", text: $state.customEndpointURL)
 
-            SecureField(L("API key (optional for local servers)"), text: $state.apiKey)
+            SecureField("", text: $state.apiKey)
+                .themedPlaceholder(
+                    Text(verbatim: L("API key (optional for local servers)")),
+                    isShown: state.apiKey.isEmpty,
+                    color: OnboardingPalette.labelSecondary)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundColor(OnboardingPalette.labelPrimary)
@@ -1134,7 +1142,11 @@ struct ProviderConnectDialog: View {
     }
 
     private func formField(_ placeholder: String, text: Binding<String>) -> some View {
-        TextField(placeholder, text: text)
+        TextField("", text: text)
+            .themedPlaceholder(
+                Text(verbatim: placeholder),
+                isShown: text.wrappedValue.isEmpty,
+                color: OnboardingPalette.labelSecondary)
             .textFieldStyle(.plain)
             .font(.system(size: 13, design: .monospaced))
             .foregroundColor(OnboardingPalette.labelPrimary)

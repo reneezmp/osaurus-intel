@@ -70,6 +70,7 @@ struct AddChatsToProjectSheet: View {
                         Text("Add to Project", bundle: .module)
                             .font(.system(size: 12, weight: .semibold))
                     }
+                    .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                     .disabled(selection.isEmpty)
                 }
             }

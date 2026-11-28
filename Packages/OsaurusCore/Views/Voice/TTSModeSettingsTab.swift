@@ -125,6 +125,15 @@ struct TTSModeSettingsTab: View {
 
     // MARK: - Voice Card
 
+    private var voiceOptions: [(value: String, title: String)] {
+        var options = [(value: "", title: L("Automatic (match the reply's language)"))]
+        if !config.voice.isEmpty, !systemVoices.contains(where: { $0.id == config.voice }) {
+            options.append((value: config.voice, title: SystemVoiceCatalog.displayName(for: config.voice)))
+        }
+        options += systemVoices.map { (value: $0.id, title: SystemVoiceCatalog.label(for: $0)) }
+        return options
+    }
+
     private var voiceCard: some View {
         SettingsSection(title: "Voice", icon: "person.wave.2") {
             VStack(alignment: .leading, spacing: 16) {
@@ -133,18 +142,9 @@ struct TTSModeSettingsTab: View {
                         .font(.system(size: 12))
                         .foregroundColor(theme.secondaryText)
                     Spacer()
-                    Picker("", selection: $config.voice) {
-                        Text("Automatic (match the reply's language)", bundle: .module).tag("")
-                        if !config.voice.isEmpty, !systemVoices.contains(where: { $0.id == config.voice }) {
-                            Text(verbatim: SystemVoiceCatalog.displayName(for: config.voice)).tag(config.voice)
-                        }
-                        ForEach(systemVoices) { voice in
-                            Text(verbatim: SystemVoiceCatalog.label(for: voice)).tag(voice.id)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(MenuPickerStyle())
-                    .frame(maxWidth: 320)
+                    ThemedMenuPicker(selection: $config.voice, options: voiceOptions)
+                        .accessibilityLabel(Text("Voice", bundle: .module))
+                        .frame(maxWidth: 320)
                     .onChange(of: config.voice) { _ in saveSettings() }
                 }
 

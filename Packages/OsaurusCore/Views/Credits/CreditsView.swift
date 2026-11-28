@@ -112,11 +112,11 @@ struct CreditsView: View {
         }
         .sheet(isPresented: $showTopUpSheet) {
             CreditsTopUpSheet()
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
         }
         .sheet(isPresented: $showRouterUsageCenter) {
             RouterAccountUsageCenterView()
-                .environment(\.theme, themeManager.currentTheme)
+                .intelSheetChrome()
                 .fittedSheetFrame(width: 980, height: 760)
         }
         .confirmationDialog(
@@ -230,7 +230,7 @@ struct CreditsView: View {
 
             Toggle("", isOn: routerToggleBinding)
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .controlSize(.small)
                 .tint(theme.accentColor)
         }
@@ -268,7 +268,7 @@ struct CreditsView: View {
                 )
             )
             .labelsHidden()
-            .toggleStyle(.switch)
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .controlSize(.small)
             .tint(theme.accentColor)
         }
@@ -487,7 +487,7 @@ struct CreditsView: View {
                         )
                     )
                     .labelsHidden()
-                    .toggleStyle(.switch)
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .controlSize(.small)
                     .tint(theme.accentColor)
                 }
@@ -589,7 +589,7 @@ struct CreditsView: View {
                                 )
                             )
                             .labelsHidden()
-                            .toggleStyle(.switch)
+                            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                             .controlSize(.small)
                             .tint(theme.accentColor)
                             .disabled(accountService.isUpdatingWebSettings)

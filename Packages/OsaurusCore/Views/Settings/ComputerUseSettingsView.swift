@@ -420,7 +420,7 @@ struct ComputerUseSettingsView: View {
 
     private var advancedCard: some View {
         SettingsSection(title: "Advanced", icon: "gearshape.2") {
-            DisclosureGroup(isExpanded: $showAdvanced) {
+            ThemedDisclosureGroup(isExpanded: $showAdvanced) {
                 VStack(alignment: .leading, spacing: 18) {
                     perAppSection
                     SettingsDivider()
@@ -432,22 +432,10 @@ struct ComputerUseSettingsView: View {
                 }
                 .padding(.top, 16)
             } label: {
-                HStack(spacing: 8) {
-                    Text("Per-app rules, app allowlist, cloud vision, and diagnostics.", bundle: .module)
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.tertiaryText)
-                    Spacer()
-                }
-                .contentShape(Rectangle())
-                // The native DisclosureGroup only toggles on the caret; make the
-                // whole label row toggle it too.
-                .onTapGesture {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        showAdvanced.toggle()
-                    }
-                }
+                Text("Per-app rules, app allowlist, cloud vision, and diagnostics.", bundle: .module)
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.tertiaryText)
             }
-            .accentColor(theme.tertiaryText)
         }
     }
 
@@ -632,8 +620,7 @@ struct ComputerUseSettingsView: View {
             .padding(.vertical, 6)
             .surface(cornerRadius: 6, fill: theme.tertiaryBackground, stroke: theme.inputBorder)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 
@@ -642,7 +629,8 @@ struct ComputerUseSettingsView: View {
         -> some View
     {
         HStack(spacing: 8) {
-            TextField(placeholder, text: text)
+            TextField("", text: text)
+                .themedPlaceholder(Text(verbatim: placeholder), isShown: text.wrappedValue.isEmpty)
                 .textFieldStyle(PlainTextFieldStyle())
                 .font(.system(size: 12))
                 .foregroundColor(theme.primaryText)

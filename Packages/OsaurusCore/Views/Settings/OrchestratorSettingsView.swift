@@ -60,11 +60,11 @@ struct OrchestratorSettingsView: View {
         .environment(\.theme, theme)
         .sheet(isPresented: $showDelegationSheet) {
             OrchestratorDelegationSheet()
-                .environment(\.theme, theme)
+                .intelSheetChrome()
         }
         .sheet(isPresented: $showDeclarativeConfigurationSheet) {
             IntelOrchestratorConfigSheet()
-                .environment(\.theme, theme)
+                .intelSheetChrome()
         }
         .onAppear(perform: load)
         .onReceive(ModelPickerItemCache.shared.$items) { pickerItems = $0 }

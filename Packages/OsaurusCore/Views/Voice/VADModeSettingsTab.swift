@@ -612,7 +612,7 @@ private struct AgentToggleRow: View {
                     set: { onToggle($0) }
                 )
             )
-            .toggleStyle(ThemedSwitchToggleStyle())
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .labelsHidden()
         }
         .padding(14)

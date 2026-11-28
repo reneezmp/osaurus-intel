@@ -542,7 +542,7 @@ struct SidebarCollapsibleSectionHeader: View {
                     set: { _ in action() }
                 )
             )
-            .toggleStyle(.switch)
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .controlSize(.mini)
             .labelsHidden()
             .help(Text(localized: "Show Developer Tools in the sidebar"))

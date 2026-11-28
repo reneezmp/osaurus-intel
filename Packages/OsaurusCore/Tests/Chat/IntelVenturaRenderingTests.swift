@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import OsaurusCore
@@ -16,6 +17,63 @@ struct IntelVenturaRenderingTests {
 
         #expect(light?.name == .aqua)
         #expect(darkAgent?.name == .aqua)
+    }
+
+    @Test("Sheet native controls follow the sheet theme")
+    func sheetAppearanceFollowsTheme() {
+        #expect(IntelNativeWindowRendering.sheetAppearance(isDark: false)?.name == .aqua)
+        #expect(IntelNativeWindowRendering.sheetAppearance(isDark: true)?.name == .darkAqua)
+    }
+
+    @Test("Windows that can't be closed, such as sheets, get no traffic lights")
+    func sheetsGetNoTrafficLights() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 440, height: 300),
+            styleMask: [.titled, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+
+        IntelNativeWindowRendering.restoreManagementTitlebarControls(in: window)
+
+        #expect(IntelNativeWindowRendering.managementTrafficLightStrip(in: window) == nil)
+    }
+
+    @Test("An off switch stands out from the card and the page in every built-in theme")
+    func offSwitchContrast() throws {
+        let themes: [(String, ThemeProtocol)] =
+            [("default light", LightTheme()), ("default dark", DarkTheme())]
+            + CustomTheme.allBuiltInPresets.map {
+                ($0.metadata.name, CustomizableTheme(config: $0, fontScale: 1))
+            }
+        #expect(themes.count > 5)
+        for (name, theme) in themes {
+            let knob = try Self.rgb(.white)
+            let outline = try Self.rgb(theme.tertiaryText)
+            for surface in [theme.cardBackground, theme.primaryBackground] {
+                let below = try Self.rgb(surface)
+                let alpha = ThemedSwitchGraphic.offTrackOpacity
+                let track = zip(outline, below).map { $0 * alpha + $1 * (1 - alpha) }
+                // WCAG asks 3:1 for a control's outline.
+                #expect(Self.contrast(outline, below) >= 3, "\(name): outline")
+                #expect(Self.contrast(track, below) >= 1.8, "\(name): track on surface")
+                #expect(Self.contrast(knob, track) >= 1.8, "\(name): knob on track")
+            }
+        }
+    }
+
+    private static func rgb(_ color: Color) throws -> [Double] {
+        let converted = try #require(NSColor(color).usingColorSpace(.sRGB))
+        return [converted.redComponent, converted.greenComponent, converted.blueComponent].map(Double.init)
+    }
+
+    private static func contrast(_ a: [Double], _ b: [Double]) -> Double {
+        func luminance(_ c: [Double]) -> Double {
+            let linear = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
     }
 
     @Test("Settings unified chrome installs the shared visible traffic lights")

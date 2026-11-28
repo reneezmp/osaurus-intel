@@ -293,10 +293,12 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
     let backgroundColor: NSColor
     let cursorColor: NSColor
     let accentColor: NSColor
+    let followsThemeAppearance: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             isDark: isDark,
+            followsThemeAppearance: followsThemeAppearance,
             backgroundColor: backgroundColor,
             cursorColor: cursorColor,
             accentColor: accentColor
@@ -329,15 +331,18 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
         private var backgroundColor: NSColor
         private var cursorColor: NSColor
         private var accentColor: NSColor
+        private let followsThemeAppearance: Bool
         private weak var hostView: HostingProbeView?
 
         init(
             isDark: Bool,
+            followsThemeAppearance: Bool,
             backgroundColor: NSColor,
             cursorColor: NSColor,
             accentColor: NSColor
         ) {
             self.isDark = isDark
+            self.followsThemeAppearance = followsThemeAppearance
             self.backgroundColor = backgroundColor
             self.cursorColor = cursorColor
             self.accentColor = accentColor
@@ -371,10 +376,13 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             guard let window = hostView.window else { return }
 
             // Keep native controls in the same appearance family as SwiftUI.
-            window.appearance = IntelNativeWindowRendering.appearance(
-                declaredDark: isDark,
-                backgroundColor: backgroundColor
-            )
+            window.appearance =
+                followsThemeAppearance
+                ? IntelNativeWindowRendering.sheetAppearance(isDark: isDark)
+                : IntelNativeWindowRendering.appearance(
+                    declaredDark: isDark,
+                    backgroundColor: backgroundColor
+                )
             window.backgroundColor = backgroundColor
             // `onHover` depends on mouse-move delivery in manually-created
             // settings windows.  Chat windows already set this themselves.
@@ -464,6 +472,12 @@ enum IntelNativeWindowRendering {
         NSAppearance(named: .aqua)
     }
 
+    /// A sheet draws its own theme's surface, so its native controls follow
+    /// that theme: forcing Aqua there would put black text on a dark sheet.
+    static func sheetAppearance(isDark: Bool) -> NSAppearance? {
+        NSAppearance(named: isDark ? .darkAqua : .aqua)
+    }
+
     static func restoreTitlebarControls(in window: NSWindow) {
         guard window.styleMask.contains(.titled) else { return }
         // The native buttons remain the semantic source of the window's style
@@ -519,6 +533,13 @@ enum IntelNativeWindowRendering {
     /// already-correct native-titlebar installation.
     static func restoreManagementTitlebarControls(in window: NSWindow) {
         guard window.styleMask.contains(.titled) else { return }
+        // Sheets run this bridge too and must never grow traffic lights. A
+        // resizable sheet still reports a close button, and its first pass can
+        // run before AppKit attaches it to the parent, so also clear a strip.
+        guard window.styleMask.contains(.closable), window.sheetParent == nil else {
+            managementTrafficLightStrip(in: window)?.removeFromSuperview()
+            return
+        }
         for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             window.standardWindowButton(kind)?.isHidden = true
         }
@@ -618,15 +639,16 @@ enum IntelNativeWindowRendering {
 
 extension View {
     /// Synchronize AppKit controls embedded by SwiftUI with the active theme.
-    /// This is intentionally attached to ManagementView, where the manually
-    /// constructed Settings window owns the affected controls.
-    func intelControlRendering(theme: ThemeProtocol) -> some View {
+    /// ManagementView uses it for the manually constructed Settings window;
+    /// sheets go through `intelSheetChrome`.
+    func intelControlRendering(theme: ThemeProtocol, followsThemeAppearance: Bool = false) -> some View {
         background(
             IntelControlRenderingBridge(
                 isDark: theme.isDark,
                 backgroundColor: NSColor(theme.primaryBackground),
                 cursorColor: NSColor(theme.cursorColor),
-                accentColor: NSColor(theme.accentColor)
+                accentColor: NSColor(theme.accentColor),
+                followsThemeAppearance: followsThemeAppearance
             )
             .frame(width: 0, height: 0)
         )

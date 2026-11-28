@@ -423,24 +423,22 @@ struct TranscriptionSettingsTab: View {
                     }
                 }
 
-                TextField(
-                    text: .constant(""),
-                    prompt: Text("Transcribed text will appear here...", bundle: .module)
-                ) {
-                    Text("Transcribed text will appear here...", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .font(.system(size: 14))
-                .foregroundColor(theme.primaryText)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                TextField("", text: .constant(""))
+                    .themedPlaceholder(
+                        Text("Transcribed text will appear here...", bundle: .module),
+                        isShown: true)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14))
+                    .foregroundColor(theme.primaryText)
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(theme.inputBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(theme.inputBorder, lineWidth: 1)
+                            )
+                    )
 
                 if case .error(let message) = transcriptionService.state {
                     HStack(spacing: 8) {

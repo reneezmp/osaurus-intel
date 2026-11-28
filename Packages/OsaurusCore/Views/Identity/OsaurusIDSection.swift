@@ -245,15 +245,17 @@ struct OsaurusIDSection: View {
             Text(verbatim: "@")
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundColor(theme.tertiaryText)
-            TextField(text: sanitizedHandleBinding, prompt: Text(verbatim: "your-handle")) {
-                Text("Osaurus ID", bundle: .module)
-            }
-            .textFieldStyle(.plain)
-            .font(.system(size: 13, weight: .medium, design: .monospaced))
-            .foregroundColor(theme.primaryText)
-            .focused($handleFocused)
-            .onSubmit { if canClaim { requestClaim() } }
-            .accessibilityIdentifier("identity.osaurusId.handle")
+            TextField("", text: sanitizedHandleBinding)
+                .themedPlaceholder(
+                    Text(verbatim: "your-handle"),
+                    isShown: sanitizedHandleBinding.wrappedValue.isEmpty,
+                    label: Text("Osaurus ID", bundle: .module))
+                .textFieldStyle(.plain)
+                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .foregroundColor(theme.primaryText)
+                .focused($handleFocused)
+                .onSubmit { if canClaim { requestClaim() } }
+                .accessibilityIdentifier("identity.osaurusId.handle")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
@@ -424,19 +426,22 @@ struct OsaurusIDSection: View {
                 Text("Display name", bundle: .module)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                TextField(text: $draftDisplayName, prompt: Text(profile.osaurusID)) {
-                    Text("Display name", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .padding(8)
-                .background(inputChrome)
-                .onChange(of: draftDisplayName) { value in
-                    if value.count > OsaurusIDDisplayName.maxLength {
-                        draftDisplayName = String(value.prefix(OsaurusIDDisplayName.maxLength))
+                TextField("", text: $draftDisplayName)
+                    .themedPlaceholder(
+                        Text(profile.osaurusID),
+                        isShown: draftDisplayName.isEmpty,
+                        label: Text("Display name", bundle: .module))
+                    .textFieldStyle(.plain)
+                    .foregroundColor(theme.primaryText)
+                    .font(.system(size: 13))
+                    .padding(8)
+                    .background(inputChrome)
+                    .onChange(of: draftDisplayName) { value in
+                        if value.count > OsaurusIDDisplayName.maxLength {
+                            draftDisplayName = String(value.prefix(OsaurusIDDisplayName.maxLength))
+                        }
                     }
-                }
-                .accessibilityIdentifier("identity.osaurusId.displayName")
+                    .accessibilityIdentifier("identity.osaurusId.displayName")
             }
 
             VStack(alignment: .leading, spacing: 4) {

@@ -114,7 +114,8 @@ struct SlashCommandEditorSheet: View {
                                 .font(.system(size: 10))
                                 .foregroundColor(theme.tertiaryText)
                         }
-                        TextField(L("/command-name"), text: $name)
+                        TextField("", text: $name)
+                            .themedPlaceholder(Text(verbatim: L("/command-name")), isShown: name.isEmpty)
                             .textFieldStyle(.plain)
                             .font(.system(size: 13, design: .monospaced))
                             .foregroundColor(theme.primaryText)
@@ -151,7 +152,10 @@ struct SlashCommandEditorSheet: View {
                         Text("Description", bundle: .module)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(theme.secondaryText)
-                        TextField(L("Short description shown in the popup"), text: $description)
+                        TextField("", text: $description)
+                            .themedPlaceholder(
+                                Text(verbatim: L("Short description shown in the popup")),
+                                isShown: description.isEmpty)
                             .textFieldStyle(.plain)
                             .font(.system(size: 13))
                             .foregroundColor(theme.primaryText)

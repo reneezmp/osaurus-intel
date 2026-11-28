@@ -427,8 +427,7 @@ struct ThemesView: View {
                     )
             )
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 
@@ -489,8 +488,7 @@ struct ThemesView: View {
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 8))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
         .help(Text("Manage library", bundle: .module))
     }
@@ -1720,7 +1718,7 @@ struct ThemePreviewCard: View {
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
+        .themedMenu()
         .fixedSize()
     }
 

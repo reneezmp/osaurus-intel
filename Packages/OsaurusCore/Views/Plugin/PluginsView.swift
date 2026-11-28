@@ -197,6 +197,7 @@ struct PluginsView: View {
                     secrets: secretsSheetSecrets,
                     onSave: { reload() }
                 )
+                .intelSheetChrome()
             }
         }
     }
@@ -945,6 +946,7 @@ private struct PluginCard: View {
                     onChange?()
                 }
             )
+            .intelSheetChrome()
         }
     }
 
@@ -1058,8 +1060,7 @@ private struct PluginCard: View {
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(theme.tertiaryBackground))
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .frame(width: 24)
         }
     }
@@ -1305,6 +1306,7 @@ private struct PluginDetailView: View {
                     onChange()
                 }
             )
+            .intelSheetChrome()
         }
     }
 

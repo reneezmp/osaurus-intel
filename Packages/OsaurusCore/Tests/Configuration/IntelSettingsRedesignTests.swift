@@ -53,7 +53,8 @@ struct IntelSettingsRedesignTests {
             contentsOf: Self.viewsRoot.appendingPathComponent("SlashCommand/SlashCommandEditorSheet.swift"),
             encoding: .utf8)
         #expect(!source.contains("AppleSiliconOnlyTab"))
-        #expect(source.contains("TextField(L(\"/command-name\")"))
+        // The hint is a themed placeholder (Ventura hides the native one).
+        #expect(source.contains("Text(verbatim: L(\"/command-name\"))"))
     }
 
     @Test func voiceTabsResolveTitlesAndOldNames() {

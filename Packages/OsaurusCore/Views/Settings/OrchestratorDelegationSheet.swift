@@ -110,7 +110,7 @@ struct OrchestratorDelegationSettings: View {
                                 Spacer()
                                 Toggle("", isOn: admissionBinding(for: agent.id))
                                     .labelsHidden()
-                                    .toggleStyle(ThemedSwitchToggleStyle())
+                                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                             }
                         }
                     }
@@ -136,7 +136,7 @@ struct OrchestratorDelegationSettings: View {
                                 Spacer()
                                 Toggle("", isOn: modelAdmissionBinding(for: item.id))
                                     .labelsHidden()
-                                    .toggleStyle(.switch)
+                                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                             }
                         }
                     }
@@ -229,7 +229,7 @@ struct OrchestratorDelegationSettings: View {
                     )
             )
         }
-        .menuStyle(.borderlessButton)
+        .themedMenu()
         .accessibilityLabel("Permission for \(agent.displayName)")
     }
 
@@ -433,11 +433,16 @@ struct OrchestratorDelegationSheet: View {
                     .foregroundColor(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Picker("Target", selection: $selectedTargetID) {
-                    Text("Choose an admitted agent", bundle: .module).tag(UUID?.none)
-                    ForEach(selectableAgents) { agent in
-                        Text(agent.displayName).tag(Optional(agent.id))
-                    }
+                HStack(spacing: 8) {
+                    Text("Target", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(theme.primaryText)
+                    ThemedMenuPicker(
+                        selection: $selectedTargetID,
+                        options: [(value: UUID?.none, title: L("Choose an admitted agent"))]
+                            + selectableAgents.map { (value: Optional($0.id), title: $0.displayName) }
+                    )
+                    .accessibilityLabel(Text("Target", bundle: .module))
                 }
                 .onChange(of: selectableAgents.map(\.id)) { ids in
                     if let selectedTargetID, !ids.contains(selectedTargetID) {

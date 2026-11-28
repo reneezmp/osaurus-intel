@@ -26,7 +26,7 @@ struct ToggleRow: View {
                 }
                 Spacer()
                 Toggle("", isOn: $isOn)
-                    .toggleStyle(SwitchToggleStyle())
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
             }
         }

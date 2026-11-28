@@ -1259,7 +1259,7 @@ private struct AddProviderFlow: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .tint(theme.accentColor)
             }
             .padding(.top, 6)
@@ -2366,7 +2366,7 @@ private struct EditProviderFlow: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .tint(theme.accentColor)
             }
             .padding(.top, 6)
@@ -2778,31 +2778,34 @@ private struct CompactHeaderRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            TextField(text: $header.key, prompt: Text("Key", bundle: .module)) {
-                Text("Key", bundle: .module)
-            }
-            .textFieldStyle(.plain)
-            .font(.system(size: 12, design: .monospaced))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(width: 120)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                    )
-            )
-            .foregroundColor(themeManager.currentTheme.primaryText)
+            TextField("", text: $header.key)
+                .themedPlaceholder(
+                    Text("Key", bundle: .module),
+                    isShown: header.key.isEmpty)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12, design: .monospaced))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(width: 120)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(themeManager.currentTheme.inputBackground)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
+                        )
+                )
+                .foregroundColor(themeManager.currentTheme.primaryText)
 
             Group {
                 if header.isSecret {
-                    SecureField(L("Value"), text: $header.value)
+                    SecureField("", text: $header.value)
+                        .themedPlaceholder(Text(verbatim: L("Value")), isShown: header.value.isEmpty)
                 } else {
-                    TextField(text: $header.value, prompt: Text("Value", bundle: .module)) {
-                        Text("Value", bundle: .module)
-                    }
+                    TextField("", text: $header.value)
+                        .themedPlaceholder(
+                            Text("Value", bundle: .module),
+                            isShown: header.value.isEmpty)
                 }
             }
             .textFieldStyle(.plain)

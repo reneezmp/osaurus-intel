@@ -153,7 +153,7 @@ struct ClaudeCodeSetupStep: View {
                     )
             }
 
-            DisclosureGroup {
+            ThemedDisclosureGroup {
                 Text(verbatim: searchedPath.replacingOccurrences(of: ":", with: "\n"))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundColor(theme.tertiaryText)

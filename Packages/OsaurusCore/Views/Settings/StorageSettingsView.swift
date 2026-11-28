@@ -249,7 +249,7 @@ public struct StorageSettingsView: View {
                 Spacer()
             }
 
-            DisclosureGroup(isExpanded: $showTechnicalDetails) {
+            ThemedDisclosureGroup(isExpanded: $showTechnicalDetails) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Service: com.osaurus.storage", bundle: .module)
                         .font(.system(size: 11, design: .monospaced))
@@ -270,7 +270,6 @@ public struct StorageSettingsView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
             }
-            .accentColor(theme.tertiaryText)
 
             // Upstream's FileVault row (Intel wording: Osaurus encrypts its
             // own data either way; FileVault covers the rest of the disk).
@@ -553,7 +552,7 @@ public struct StorageSettingsView: View {
             .foregroundColor(theme.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
 
-            DisclosureGroup(isExpanded: $showMismatchDetails) {
+            ThemedDisclosureGroup(isExpanded: $showMismatchDetails) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(pluginMismatchTargets, id: \.label) { target in
                         Text(target.label)
@@ -568,7 +567,6 @@ public struct StorageSettingsView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
             }
-            .accentColor(theme.tertiaryText)
 
             Button {
                 showCleanupConfirm = true

@@ -365,6 +365,7 @@ private struct AccessKeysSection: View {
                     keyGenError = nil
                 }
             )
+            .intelSheetChrome(theme)
         }
     }
 
@@ -816,13 +817,10 @@ private struct CodexCLISetupSection: View {
                     .font(.system(size: 12))
                     .foregroundColor(theme.tertiaryText)
             } else {
-                Picker("", selection: $selectedModelId) {
-                    ForEach(modelIds, id: \.self) { id in
-                        Text(id).tag(id)
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
+                ThemedMenuPicker(
+                    selection: $selectedModelId,
+                    options: modelIds.map { (value: $0, title: $0) }
+                )
                 .frame(maxWidth: 360, alignment: .leading)
                 .accessibilityIdentifier("server.codexCLI.model")
             }
@@ -1112,7 +1110,7 @@ private struct RelaysSectionView: View {
                         }
                     )
                 )
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
             } else {
                 Button(action: {

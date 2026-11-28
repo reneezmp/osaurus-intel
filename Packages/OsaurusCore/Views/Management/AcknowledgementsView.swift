@@ -225,8 +225,9 @@ struct AcknowledgementsView: View {
                     }
                 } label: {
                     Text("View on GitHub", bundle: .module)
+                        .foregroundColor(theme.accentColor)
                 }
-                .buttonStyle(.link)
+                .buttonStyle(.plain)
                 .font(.system(size: 12))
             }
         }

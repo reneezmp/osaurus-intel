@@ -657,7 +657,7 @@ struct VoiceSetupTab: View {
                                     )
                             )
                         }
-                        .menuStyle(.borderlessButton)
+                        .themedMenu()
                     }
                 }
             }

@@ -90,8 +90,8 @@ public struct NextRunPanelView: View {
         .onAppear { startTicker() }
         .onDisappear { refreshTask?.cancel() }
         .onChange(of: agentId) { _ in Task { await reload() } }
-        .sheet(isPresented: $showEditInstructions) { editInstructionsSheet }
-        .sheet(isPresented: $showCustomPause) { customPauseSheet }
+        .sheet(isPresented: $showEditInstructions) { editInstructionsSheet.intelSheetChrome(theme) }
+        .sheet(isPresented: $showCustomPause) { customPauseSheet.intelSheetChrome(theme) }
     }
 
     // MARK: Scheduled row
@@ -355,11 +355,19 @@ public struct NextRunPanelView: View {
             Button(localized: "Custom…") { presentCustomPause() }
             Button(localized: "Indefinitely") { applyPause(until: .distantFuture) }
         } label: {
-            Label(localized: "Pause", systemImage: "pause.fill")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(theme.secondaryText)
+            HStack(spacing: 5) {
+                Label(localized: "Pause", systemImage: "pause.fill")
+                    .font(.system(size: 11, weight: .medium))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .semibold))
+            }
+            .foregroundColor(theme.secondaryText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 6).fill(theme.tertiaryBackground))
+            .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
+        .themedMenu()
         .fixedSize()
     }
 

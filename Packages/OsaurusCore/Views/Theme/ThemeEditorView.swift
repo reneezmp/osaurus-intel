@@ -401,7 +401,7 @@ struct ThemeEditorView: View {
                 )
             )
             .labelsHidden()
-            .toggleStyle(ThemedSwitchToggleStyle())
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .disabled(isImageBackground)
         }
     }
@@ -511,7 +511,7 @@ struct ThemeEditorView: View {
             Spacer()
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .toggleStyle(ThemedSwitchToggleStyle())
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
         }
     }
 
@@ -1159,7 +1159,11 @@ struct ThemeEditorView: View {
         weight: Font.Weight = .regular,
         radius: CGFloat
     ) -> some View {
-        TextField(placeholder, text: text)
+        TextField("", text: text)
+            .themedPlaceholder(
+                Text(verbatim: placeholder),
+                isShown: text.wrappedValue.isEmpty,
+                color: currentTheme.placeholderText)
             .textFieldStyle(.plain)
             .font(.system(size: fontSize, weight: weight))
             .padding(.horizontal, 12)

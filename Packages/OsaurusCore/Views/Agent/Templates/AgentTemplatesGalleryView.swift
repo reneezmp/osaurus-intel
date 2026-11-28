@@ -98,7 +98,7 @@ struct AgentTemplatesGalleryView: View {
         }
         .sheet(item: $renaming) { template in
             RenameAgentTemplateSheet(template: template, onDone: { renaming = nil })
-                .environment(\.theme, theme)
+                .intelSheetChrome()
         }
         .sheet(
             isPresented: Binding(get: { importText != nil }, set: { if !$0 { importText = nil } })
@@ -109,6 +109,7 @@ struct AgentTemplatesGalleryView: View {
                     importText = nil
                     if let text { message = text }
                 })
+                .intelSheetChrome()
         }
         .sheet(isPresented: $showingSaveAgent) {
             SaveAgentAsTemplateSheet(
@@ -117,6 +118,7 @@ struct AgentTemplatesGalleryView: View {
                     showingSaveAgent = false
                     if let text { message = text }
                 })
+                .intelSheetChrome()
         }
     }
 
@@ -132,12 +134,15 @@ struct AgentTemplatesGalleryView: View {
             }
             Spacer()
             Button(L("Save an Agent as Template")) { showingSaveAgent = true }
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .disabled(agentManager.agents.allSatisfy { $0.isBuiltIn })
             Button(L("Import Template")) {
                 TemplateFileExport.chooseFile(
                     onText: { importText = $0 }, onError: { message = $0 })
             }
+            .buttonStyle(ThemedBorderedButtonStyle())
             Button(L("Done"), action: onClose)
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
         }
         .padding(20)
@@ -242,8 +247,10 @@ private struct AgentTemplateRow: View {
             }
             HStack(spacing: 8) {
                 Button(L("Use Template"), action: onUse)
+                    .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                 Button(L("Export File"), action: onExport)
-                Menu(L("More")) {
+                    .buttonStyle(ThemedBorderedButtonStyle())
+                Menu {
                     Button(
                         template.availableToOrchestrator
                             ? L("Hide from Orchestrator") : L("Show to Orchestrator"),
@@ -254,7 +261,10 @@ private struct AgentTemplateRow: View {
                         Button(L("Rename…"), action: onRename)
                         Button(L("Delete"), action: onDelete)
                     }
+                } label: {
+                    ThemedMenuButtonLabel(title: L("More"))
                 }
+                .themedMenu()
                 .fixedSize()
                 Spacer()
             }
@@ -320,9 +330,12 @@ private struct ImportTemplateSheet: View {
             }
             HStack {
                 Spacer()
-                Button(L("Cancel")) { onDone(nil) }.keyboardShortcut(.cancelAction)
+                Button(L("Cancel")) { onDone(nil) }
+                    .buttonStyle(ThemedBorderedButtonStyle())
+                    .keyboardShortcut(.cancelAction)
                 if case .success(let template) = parsed {
                     Button(L("Import")) { importIt(template) }
+                        .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                         .disabled(TemplateSigner.status(of: template) == .invalid)
                 }
             }
@@ -414,12 +427,18 @@ private struct SaveAgentAsTemplateSheet: View {
             Text(L("Save an Agent as Template"))
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundColor(theme.primaryText)
-            Picker(L("Agent"), selection: $selectedID) {
-                ForEach(agents) { agent in Text(agent.name).tag(Optional(agent.id)) }
+            HStack(spacing: 8) {
+                Text(L("Agent")).font(.system(size: 12)).foregroundColor(theme.primaryText)
+                ThemedMenuPicker(
+                    selection: $selectedID,
+                    options: agents.map { (value: Optional($0.id), title: $0.name) }
+                )
+                .accessibilityLabel(Text(L("Agent")))
             }
             TextField(L("Template name"), text: $name)
                 .textFieldStyle(.roundedBorder)
             Toggle(L("Show to Orchestrator"), isOn: $visibleToOrchestrator)
+                .toggleStyle(ThemedCheckboxToggleStyle())
             Text(L("Saved answers, secret values and absolute paths never go into a template."))
                 .font(.system(size: 11))
                 .foregroundColor(theme.tertiaryText)
@@ -428,8 +447,11 @@ private struct SaveAgentAsTemplateSheet: View {
             }
             HStack {
                 Spacer()
-                Button(L("Cancel")) { onDone(nil) }.keyboardShortcut(.cancelAction)
+                Button(L("Cancel")) { onDone(nil) }
+                    .buttonStyle(ThemedBorderedButtonStyle())
+                    .keyboardShortcut(.cancelAction)
                 Button(L("Save Template")) { save() }
+                    .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                     .disabled(selectedID == nil || name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }

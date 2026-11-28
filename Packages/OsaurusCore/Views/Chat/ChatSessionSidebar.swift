@@ -1634,22 +1634,23 @@ private struct SessionRow: View {
     private var editingView: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                TextField(text: $editBuffer, prompt: Text("Title", bundle: .module)) {
-                    Text("Title", bundle: .module)
-                }
-                .textFieldStyle(.plain)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.primaryText)
-                .submitLabel(.done)
-                .onSubmit { onConfirmRename(editBuffer) }
-                .focused($isTextFieldFocused)
-                .onExitCommand(perform: onCancelRename)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(theme.primaryBackground.opacity(0.5))
-                )
+                TextField("", text: $editBuffer)
+                    .themedPlaceholder(
+                        Text("Title", bundle: .module),
+                        isShown: editBuffer.isEmpty)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(theme.primaryText)
+                    .submitLabel(.done)
+                    .onSubmit { onConfirmRename(editBuffer) }
+                    .focused($isTextFieldFocused)
+                    .onExitCommand(perform: onCancelRename)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(theme.primaryBackground.opacity(0.5))
+                    )
 
                 // Mouse fallbacks for the Return and Esc shortcuts.
                 SidebarRowActionButton(
@@ -2185,8 +2186,7 @@ struct ChatHistoryList: View {
                                 .fill(theme.secondaryBackground.opacity(0.5))
                         )
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
+                .themedMenu()
                 .tint(theme.secondaryText)
                 .fixedSize()
                 .localizedHelp("Move to Project")

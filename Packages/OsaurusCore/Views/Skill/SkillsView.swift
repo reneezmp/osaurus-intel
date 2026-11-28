@@ -190,6 +190,7 @@ struct SkillsView: View {
                     isCreating = false
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $editingSkill) { skill in
             SkillEditorSheet(
@@ -207,6 +208,7 @@ struct SkillsView: View {
                     editingSkill = nil
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(isPresented: $showGitHubImport) {
             GitHubImportSheet(
@@ -232,6 +234,7 @@ struct SkillsView: View {
                     }
                 }
             )
+            .intelSheetChrome()
         }
         .alert(L("Replace Existing Skill?"), isPresented: $showOverwriteConfirmation) {
             Button(L("Cancel"), role: .cancel) {

@@ -61,7 +61,7 @@ struct IntelComputerUseAbilitySection: View {
                             )
                         )
                         .labelsHidden()
-                        .toggleStyle(ThemedSwitchToggleStyle())
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .accessibilityLabel(Text(L("Computer Use")))
                     }
                     if settings?.computerUseEnabled == true {
@@ -142,7 +142,7 @@ struct IntelComputerUseAbilitySection: View {
                     )
                 )
                 .labelsHidden()
-                .toggleStyle(ThemedSwitchToggleStyle())
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .accessibilityLabel(Text(L("Share screen context")))
             }
             Button {
@@ -182,8 +182,7 @@ struct IntelComputerUseAbilitySection: View {
         } label: {
             menuLabel(label)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 
@@ -210,8 +209,7 @@ struct IntelComputerUseAbilitySection: View {
         } label: {
             menuLabel(label)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
     }
 

@@ -198,7 +198,7 @@ struct ExportChooserSheet: View {
             Spacer()
             Toggle("", isOn: binding)
                 .labelsHidden()
-                .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .disabled(!hasTimingData)
         }
     }

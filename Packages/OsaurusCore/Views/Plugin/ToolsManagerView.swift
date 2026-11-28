@@ -1009,8 +1009,9 @@ private struct RemoteProviderToolsCard: View {
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(theme.tertiaryBackground.opacity(isMenuHovering ? 1 : 0))
                         )
+                        .contentShape(Rectangle())
                 }
-                .menuStyle(.borderlessButton)
+                .themedMenu()
                 .fixedSize()
                 .onHover { isMenuHovering = $0 }
                 .accessibilityLabel(Text("Actions for \(provider.name)", bundle: .module))

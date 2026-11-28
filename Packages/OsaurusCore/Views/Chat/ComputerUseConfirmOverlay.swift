@@ -117,7 +117,7 @@ struct ComputerUseConfirmOverlay: View {
                         .font(.system(size: 11))
                         .foregroundColor(theme.secondaryText)
                     }
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle())
                 }
 
                 HStack(spacing: 10) {

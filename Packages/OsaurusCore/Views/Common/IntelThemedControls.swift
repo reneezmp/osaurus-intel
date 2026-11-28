@@ -68,6 +68,168 @@ struct ThemedSegmentedPicker<Value: Hashable>: View {
     }
 }
 
+// MARK: - Menus
+
+extension View {
+    /// Replacement for `.menuStyle(.borderlessButton)` and for an unstyled
+    /// `Menu`: no AppKit chrome, so the label must draw its own theme colour,
+    /// padding and background (and its own chevron if it wants one).
+    func themedMenu() -> some View {
+        buttonStyle(.plain)
+            .menuIndicator(.hidden)
+    }
+}
+
+/// Label for a text `Menu` that sits beside `ThemedBorderedButtonStyle`
+/// buttons and should look like one, with a chevron. Use with `.themedMenu()`.
+struct ThemedMenuButtonLabel: View {
+    @Environment(\.theme) private var theme
+    let title: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 13, weight: .medium))
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+        }
+        .foregroundColor(theme.primaryText)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 7)
+                .fill(theme.buttonBackground)
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.buttonBorder, lineWidth: 1))
+        )
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Disclosure
+
+/// Replacement for `DisclosureGroup`, whose arrow Ventura doesn't draw. The
+/// whole row toggles. Pass `isExpanded` to own the state; without it the group
+/// starts collapsed.
+struct ThemedDisclosureGroup<Label: View, Content: View>: View {
+    @Environment(\.theme) private var theme
+    @State private var ownExpanded = false
+
+    private let externalExpanded: Binding<Bool>?
+    private let content: Content
+    private let label: Label
+
+    init(
+        isExpanded: Binding<Bool>? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder label: () -> Label
+    ) {
+        self.externalExpanded = isExpanded
+        self.content = content()
+        self.label = label()
+    }
+
+    private var expanded: Binding<Bool> { externalExpanded ?? $ownExpanded }
+
+    var body: some View {
+        let isExpanded = expanded.wrappedValue
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { expanded.wrappedValue.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(theme.tertiaryText)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .frame(width: 12)
+                    label
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(
+                isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+
+            if isExpanded {
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+}
+
+// MARK: - Text field placeholders
+
+extension View {
+    /// Draws a text field's hint in a theme colour. Ventura paints the native
+    /// placeholder invisibly on a plain field, so create the field with an empty
+    /// title (`TextField("", text:)`) and apply this directly to it, before any
+    /// padding. `label` is the accessibility name when it differs from the hint.
+    func themedPlaceholder(
+        _ placeholder: Text,
+        isShown: Bool,
+        alignment: Alignment = .leading,
+        label: Text? = nil,
+        color: Color? = nil
+    ) -> some View {
+        modifier(
+            ThemedPlaceholder(
+                placeholder: placeholder, isShown: isShown, alignment: alignment,
+                label: label, color: color))
+    }
+}
+
+private struct ThemedPlaceholder: ViewModifier {
+    @Environment(\.theme) private var theme
+    let placeholder: Text
+    let isShown: Bool
+    let alignment: Alignment
+    let label: Text?
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(label ?? placeholder)
+            .overlay(alignment: alignment) {
+                if isShown {
+                    placeholder
+                        .foregroundColor(color ?? theme.placeholderText)
+                        // A one-line field truncates; a tall one may wrap.
+                        .lineLimit(alignment == .topLeading ? nil : 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+// MARK: - Sheets
+
+extension View {
+    /// A sheet is its own window: it needs the theme for themed controls and
+    /// the Ventura control repair (caret, and an appearance that matches the
+    /// theme, so native controls aren't drawn white on a light sheet). Pass
+    /// the presenter's theme in chat windows; nil follows the app theme.
+    func intelSheetChrome(_ theme: ThemeProtocol? = nil) -> some View {
+        modifier(IntelSheetChrome(theme: theme))
+    }
+}
+
+private struct IntelSheetChrome: ViewModifier {
+    @ObservedObject private var themeManager = ThemeManager.shared
+    let theme: ThemeProtocol?
+
+    func body(content: Content) -> some View {
+        let resolved = theme ?? themeManager.currentTheme
+        content
+            .environment(\.theme, resolved)
+            .intelControlRendering(theme: resolved, followsThemeAppearance: true)
+    }
+}
+
 // MARK: - Menu picker
 
 /// Replacement for a menu-style `Picker`: a `Menu` with a themed label, the
@@ -135,47 +297,69 @@ struct ThemedMenuPicker<Value: Hashable>: View {
 
 // MARK: - Toggles
 
+/// The drawn switch. Off it has a mid-tone track and a solid outline, so it
+/// still reads as a switch on the light cards and the dark themes (the first
+/// version's pale track left only a faint circle on Ventura).
+struct ThemedSwitchGraphic: View {
+    /// How much of `tertiaryText` fills the off track.
+    static let offTrackOpacity = 0.6
+
+    @Environment(\.theme) private var theme
+    let isOn: Bool
+    var isSmall = false
+    var onColor: Color? = nil
+
+    var body: some View {
+        let on = onColor ?? theme.accentColor
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn ? on : theme.tertiaryText.opacity(Self.offTrackOpacity))
+                .overlay(Capsule().strokeBorder(isOn ? on : theme.tertiaryText, lineWidth: 1))
+            Circle()
+                .fill(Color.white)
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.25), lineWidth: 0.5))
+                .shadow(color: Color.black.opacity(0.25), radius: 1, y: 0.5)
+                .padding(2)
+        }
+        .frame(width: isSmall ? 26 : 32, height: isSmall ? 15 : 18)
+        .animation(.easeOut(duration: 0.15), value: isOn)
+        .contentShape(Capsule())
+    }
+}
+
 /// Replacement for `.toggleStyle(.switch)`. Keeps its colours when the window
 /// is inactive; Ventura's native switch fades to near-invisible there.
 struct ThemedSwitchToggleStyle: ToggleStyle {
+    /// For `Toggle("", isOn:)` rows: a custom style ignores `.labelsHidden()`,
+    /// so this leaves out the label and the gap before the switch.
+    var hidesLabel = false
+
     func makeBody(configuration: Configuration) -> some View {
-        ThemedSwitchBody(configuration: configuration)
+        ThemedSwitchBody(configuration: configuration, hidesLabel: hidesLabel)
     }
 
     private struct ThemedSwitchBody: View {
         @Environment(\.theme) private var theme
         @Environment(\.isEnabled) private var isEnabled
+        @Environment(\.controlSize) private var controlSize
         let configuration: Configuration
+        let hidesLabel: Bool
 
         var body: some View {
             HStack(spacing: 8) {
-                configuration.label
-                    .foregroundColor(theme.primaryText)
+                if !hidesLabel {
+                    configuration.label
+                        .foregroundColor(theme.primaryText)
+                }
                 Button {
                     configuration.isOn.toggle()
                 } label: {
-                    ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                        Capsule()
-                            .fill(configuration.isOn ? theme.accentColor : theme.tertiaryBackground)
-                            .overlay(
-                                Capsule().stroke(
-                                    configuration.isOn ? theme.accentColor : theme.inputBorder,
-                                    lineWidth: 1
-                                )
-                            )
-                        Circle()
-                            .fill(Color.white)
-                            .shadow(color: Color.black.opacity(0.2), radius: 1, y: 0.5)
-                            .padding(2)
-                    }
-                    .frame(width: 32, height: 18)
-                    .animation(.easeOut(duration: 0.15), value: configuration.isOn)
-                    .contentShape(Capsule())
+                    ThemedSwitchGraphic(isOn: configuration.isOn, isSmall: controlSize == .mini)
                 }
                 .buttonStyle(.plain)
                 .accessibilityValue(Text(configuration.isOn ? "On" : "Off", bundle: .module))
             }
-            .opacity(isEnabled ? 1 : 0.5)
+            .opacity(isEnabled ? 1 : 0.55)
         }
     }
 }

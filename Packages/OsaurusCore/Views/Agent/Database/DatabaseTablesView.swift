@@ -149,6 +149,7 @@ struct DatabaseTablesView: View {
                 },
                 onCancel: { editingRow = nil }
             )
+            .intelSheetChrome(theme)
         }
         .confirmationDialog(
             selectedRowKeys.count == 1
@@ -213,8 +214,10 @@ struct DatabaseTablesView: View {
                     Task { await loadTables(applyFocus: false) }
                 } label: {
                     Image(systemName: "arrow.clockwise").font(.system(size: 11))
+                        .foregroundColor(theme.secondaryText)
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .localizedHelp("Refresh the table list")
             }
             .padding(.horizontal, 14)

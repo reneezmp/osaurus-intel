@@ -35,7 +35,8 @@ struct ChatFindBar: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
 
-            TextField(L("Find in conversation"), text: $query)
+            TextField("", text: $query)
+                .themedPlaceholder(Text(verbatim: L("Find in conversation")), isShown: query.isEmpty)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundColor(theme.primaryText)

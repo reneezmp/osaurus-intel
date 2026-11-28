@@ -77,7 +77,7 @@ struct IdentityView: View {
                 onRecovered: handleRecovered,
                 onCancel: { restorePresentation = nil }
             )
-            .environment(\.theme, theme)
+            .intelSheetChrome()
         }
         .sheet(isPresented: $showRecoveryPhraseSheet) {
             RecoveryPhraseSheet(
@@ -85,7 +85,7 @@ struct IdentityView: View {
                 error: recoveryPhraseError,
                 onClose: closeRecoveryPhraseSheet
             )
-            .environment(\.theme, theme)
+            .intelSheetChrome()
         }
         .alert(
             Text("Repair Identity?", bundle: .module),
@@ -1129,6 +1129,7 @@ private struct AgentAddressesSection: View {
                     onGenerate: { generateAccessKey(for: agent) },
                     onCancel: closeGenerator
                 )
+                .intelSheetChrome()
             }
         }
     }

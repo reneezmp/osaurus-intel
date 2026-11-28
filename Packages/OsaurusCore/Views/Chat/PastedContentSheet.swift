@@ -84,6 +84,7 @@ struct PastedContentSheet: View {
         HStack(spacing: 8) {
             Spacer()
             Button(localized: "Cancel", action: onDismiss)
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
             Button(localized: "Save") {
                 onSave?(draft)

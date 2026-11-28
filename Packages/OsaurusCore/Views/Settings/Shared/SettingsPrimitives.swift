@@ -514,7 +514,7 @@ struct SettingsToggle: View {
             // Themed rather than native: Ventura fades the native switch to
             // near-invisible whenever the window is inactive.
             Toggle("", isOn: $isOn)
-                .toggleStyle(ThemedSwitchToggleStyle())
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .labelsHidden()
         }
     }

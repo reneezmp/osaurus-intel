@@ -148,6 +148,10 @@ struct CloudModelBrowserDialog: View {
         .padding(20)
     }
 
+    private static func localized(_ key: String) -> String {
+        Bundle.module.localizedString(forKey: key, value: key, table: nil)
+    }
+
     private func searchAndFilters(categories: [CloudModelCategory]) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             TextField(L("Search model name or provider"), text: $searchText)
@@ -156,23 +160,27 @@ struct CloudModelBrowserDialog: View {
                 .font(theme.font(size: CGFloat(theme.bodySize)))
                 .accessibilityLabel(Text("Search model name or provider", bundle: .module))
             HStack(spacing: 16) {
-                Picker(selection: $categoryFilter) {
-                    ForEach(categories) { category in
-                        Text(LocalizedStringKey(category.label), bundle: .module).tag(category)
-                    }
-                } label: {
+                HStack(spacing: 8) {
                     Text("Category", bundle: .module)
+                    ThemedMenuPicker(
+                        selection: $categoryFilter,
+                        options: categories.map { (value: $0, title: Self.localized($0.label)) }
+                    )
+                    .accessibilityLabel(Text("Category", bundle: .module))
                 }
-                Picker(selection: $contextFilter) {
-                    ForEach(ModelPickerContextFilter.allCases) { filter in
-                        Text(LocalizedStringKey(filter.label), bundle: .module).tag(filter)
-                    }
-                } label: {
+                HStack(spacing: 8) {
                     Text("Context", bundle: .module)
+                    ThemedMenuPicker(
+                        selection: $contextFilter,
+                        options: ModelPickerContextFilter.allCases.map {
+                            (value: $0, title: Self.localized($0.label))
+                        }
+                    )
+                    .accessibilityLabel(Text("Context", bundle: .module))
                 }
             }
-            .pickerStyle(.menu)
             .font(theme.font(size: CGFloat(theme.captionSize)))
+            .foregroundColor(theme.primaryText)
         }
         .padding(.horizontal, 20)
         .padding(.top, 16)

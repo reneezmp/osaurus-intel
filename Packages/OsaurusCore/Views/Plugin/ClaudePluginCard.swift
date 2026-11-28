@@ -277,8 +277,7 @@ struct ClaudePluginCard: View {
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(theme.tertiaryBackground))
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .frame(width: 24)
     }
 

@@ -62,9 +62,11 @@ struct AgentRuntimesView: View {
         }
         .sheet(isPresented: $isCreating) {
             HarnessRuntimeEditorSheet(runtime: nil) { save($0) }
+                .intelSheetChrome()
         }
         .sheet(item: $editingRuntime) { runtime in
             HarnessRuntimeEditorSheet(runtime: runtime) { save($0) }
+                .intelSheetChrome()
         }
         .sheet(item: $signInRuntime) { runtime in
             ClaudeCodeSetupStep(
@@ -78,7 +80,7 @@ struct AgentRuntimesView: View {
             .frame(width: 520, height: 560)
             // The step draws theme text colours but no surface of its own.
             .background(themeManager.currentTheme.primaryBackground)
-            .environment(\.theme, themeManager.currentTheme)
+            .intelSheetChrome()
         }
         .themedAlert(
             L("Delete this runtime?"),
@@ -423,6 +425,7 @@ struct HarnessRuntimeEditorSheet: View {
                         HStack(spacing: 8) {
                             textField(kind.defaultExecutable, text: $executable, monospaced: true)
                             Button(L("Choose…")) { chooseExecutable() }
+                                .buttonStyle(ThemedBorderedButtonStyle())
                         }
                         hint(L("A command on your PATH, or a full path. ~ is allowed."))
                     }
@@ -503,7 +506,8 @@ struct HarnessRuntimeEditorSheet: View {
     }
 
     private func textField(_ placeholder: String, text: Binding<String>, monospaced: Bool = false) -> some View {
-        TextField(placeholder, text: text)
+        TextField("", text: text)
+            .themedPlaceholder(Text(verbatim: placeholder), isShown: text.wrappedValue.isEmpty)
             .textFieldStyle(.plain)
             .font(.system(size: 13, design: monospaced ? .monospaced : .default))
             .foregroundColor(theme.primaryText)

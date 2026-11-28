@@ -282,7 +282,10 @@ struct CreateAgentStepView: View {
             ZStack {
                 nameWidthDriver.hidden()
 
-                TextField(text: $state.name, prompt: defaultNameText) { defaultNameText }
+                TextField("", text: $state.name)
+                    .themedPlaceholder(
+                        defaultNameText, isShown: state.name.isEmpty, alignment: .center,
+                        color: OnboardingPalette.labelSecondary)
                     .textFieldStyle(.plain)
                     .font(OnboardingTypography.nameChip)
                     .foregroundColor(OnboardingPalette.labelPrimary)

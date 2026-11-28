@@ -335,8 +335,7 @@ struct SpawnConfigurationEditor: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
                 )
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .fixedSize()
         }
     }

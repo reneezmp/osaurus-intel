@@ -120,28 +120,20 @@ struct KnowledgeWriteHistoryView: View {
                 Text("Show reverted", bundle: .module)
                     .font(.system(size: 11))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(ThemedSwitchToggleStyle())
             .controlSize(.mini)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The stock macOS pop-up button.
-    ///
-    /// `.fixedSize()` rather than a fixed width: a `.frame(width:)` is wider
-    /// than the button's intrinsic size, and the control centers inside it,
-    /// which is what pushed it out of alignment with the rows below.
+    /// Intel: a themed menu; Ventura draws the stock pop-up button white.
     private var collectionMenu: some View {
-        Picker(selection: $collectionFilter) {
-            Text("All Collections", bundle: .module).tag("")
-            ForEach(collectionOptions, id: \.id) { option in
-                Text(option.name).tag(option.id)
-            }
-        } label: {
-            Text("Collection", bundle: .module)
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
+        ThemedMenuPicker(
+            selection: $collectionFilter,
+            options: [(value: "", title: L("All Collections"))]
+                + collectionOptions.map { (value: $0.id, title: $0.name) }
+        )
+        .accessibilityLabel(Text("Collection", bundle: .module))
         .fixedSize()
     }
 
@@ -245,6 +237,8 @@ struct KnowledgeWriteHistoryView: View {
                         )
                         .font(.system(size: 11, weight: .medium))
                     }
+                    .buttonStyle(ThemedBorderedButtonStyle())
+                    .controlSize(.small)
                 }
             }
 

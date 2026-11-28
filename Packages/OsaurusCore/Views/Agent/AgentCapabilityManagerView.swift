@@ -749,7 +749,7 @@ struct AgentCapabilityManagerView: View {
                     set: { newValue in commit(mode: newValue ? .auto : .manual) }
                 )
             )
-            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .labelsHidden()
         }
         .padding(12)

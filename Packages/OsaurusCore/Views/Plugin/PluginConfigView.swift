@@ -294,7 +294,7 @@ struct PluginConfigView: View {
                     }
                 )
             )
-            .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+            .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
             .labelsHidden()
         }
         .padding(12)
@@ -317,13 +317,11 @@ struct PluginConfigView: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(theme.secondaryText)
 
-            Picker("", selection: binding(for: field.key, default: field.default?.stringValue ?? "")) {
-                ForEach(field.options ?? [], id: \.value) { option in
-                    Text(option.label).tag(option.value)
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
+            ThemedMenuPicker(
+                selection: binding(for: field.key, default: field.default?.stringValue ?? ""),
+                options: (field.options ?? []).map { (value: $0.value, title: $0.label) }
+            )
+            .accessibilityLabel(field.label)
         }
     }
 

@@ -80,8 +80,7 @@ struct NativePluginCard: View {
                         .frame(width: 28, height: 22)
                         .contentShape(Rectangle())
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
+                .themedMenu()
                 .fixedSize()
             }
 

@@ -76,6 +76,7 @@ struct MarkdownImageView: View {
         .sheet(isPresented: $showFullScreen) {
             ImageFullScreenView(image: loadedImage, altText: altText)
                 .imageFullScreenSheetPresentation()
+                .intelSheetChrome(theme)
         }
         .onAppear {
             if loadedImage == nil { loadImage() }

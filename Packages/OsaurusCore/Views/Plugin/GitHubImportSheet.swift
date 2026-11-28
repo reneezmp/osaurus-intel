@@ -515,7 +515,7 @@ struct GitHubImportSheet: View {
                 Spacer()
 
                 Toggle("", isOn: $attachClaudeMd)
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                     .scaleEffect(0.7)
                 Text("CLAUDE.md", bundle: .module)
@@ -523,7 +523,7 @@ struct GitHubImportSheet: View {
                     .foregroundColor(theme.secondaryText)
 
                 Toggle("", isOn: $importMCPProviders)
-                    .toggleStyle(SwitchToggleStyle(tint: theme.accentColor))
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                     .labelsHidden()
                     .scaleEffect(0.7)
                 Text("MCP", bundle: .module)

@@ -137,8 +137,7 @@ struct ProjectDetailView: View {
                     .frame(width: SidebarStyle.actionButtonSize, height: SidebarStyle.actionButtonSize)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
+            .themedMenu()
             .fixedSize()
             .localizedHelp("More")
         }

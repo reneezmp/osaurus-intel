@@ -5174,7 +5174,7 @@ struct ChatView: View {
             // `sheetDismissed()`), and we only clear our payload.
             .sheet(item: $pendingRedactionReview) { state in
                 RedactionReviewSheet(state: state)
-                    .environment(\.theme, windowState.theme)
+                    .intelSheetChrome(windowState.theme)
                     .onDisappear { pendingRedactionReview = nil }
             }
             .task {
@@ -5624,6 +5624,7 @@ struct ChatView: View {
             if let img = userImagePreview {
                 ImageFullScreenView(image: img, altText: "")
                     .imageFullScreenSheetPresentation()
+                    .intelSheetChrome(theme)
             }
         }
         // Compaction dialog (upstream). On Intel it opens only to pick a
@@ -6327,6 +6328,7 @@ private struct BonjourTokenSheet: View {
                 } label: {
                     Text("Cancel", bundle: .module)
                 }
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button {
@@ -6385,6 +6387,7 @@ private struct PairingSheet: View {
                 } label: {
                     Text("Cancel", bundle: .module)
                 }
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 .disabled(isPairing)
                 Spacer()

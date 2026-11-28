@@ -662,7 +662,7 @@ private struct ToastPositionPicker: View {
                     )
             )
         }
-        .menuStyle(.borderlessButton)
+        .themedMenu()
         .onHover { hovering in
             withAnimation(.easeOut(duration: 0.15)) {
                 isHovered = hovering

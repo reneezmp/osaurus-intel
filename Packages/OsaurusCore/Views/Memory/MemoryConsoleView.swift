@@ -142,6 +142,7 @@ struct MemoryManagementConsoleView: View {
                 // parent window's full content area. Keep the inspector
                 // compact and scroll its detail content instead.
                 .frame(width: 720, height: 500)
+                .intelSheetChrome(theme)
         }
         .themedAlert(
             L("Forget Memory?"),
@@ -167,14 +168,13 @@ struct MemoryManagementConsoleView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
 
-                TextField(
-                    "",
-                    text: $searchText,
-                    prompt: Text("Search memories", bundle: .module)
-                )
-                .textFieldStyle(.plain)
-                .font(.system(size: 13))
-                .onSubmit { refresh() }
+                TextField("", text: $searchText)
+                    .themedPlaceholder(
+                        Text("Search memories", bundle: .module), isShown: searchText.isEmpty)
+                    .textFieldStyle(.plain)
+                    .foregroundColor(theme.primaryText)
+                    .font(.system(size: 13))
+                    .onSubmit { refresh() }
 
                 if !searchText.isEmpty {
                     Button {
@@ -374,13 +374,13 @@ struct MemoryManagementConsoleView: View {
             }
 
             HStack(spacing: 10) {
-                Picker("Preview Agent", selection: $previewAgentId) {
-                    Text(Agent.default.displayName).tag(Agent.defaultId.uuidString)
-                    ForEach(agents) { agent in
-                        Text(agent.displayName).tag(agent.id.uuidString)
-                    }
-                }
-                .frame(width: 190)
+                ThemedMenuPicker(
+                    selection: $previewAgentId,
+                    options: [(value: Agent.defaultId.uuidString, title: Agent.default.displayName)]
+                        + agents.map { (value: $0.id.uuidString, title: $0.displayName) },
+                    width: 190
+                )
+                .accessibilityLabel(Text("Preview Agent", bundle: .module))
 
                 Stepper(value: $previewTokenLimit, in: 100...2000, step: 100) {
                     EmptyView()

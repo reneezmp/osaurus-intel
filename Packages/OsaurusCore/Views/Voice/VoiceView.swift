@@ -332,13 +332,13 @@ private struct VoiceModelsTab: View {
                         .font(.system(size: 12))
                         .foregroundColor(theme.secondaryText)
                     Spacer()
-                    Picker("", selection: $selectedId) {
-                        ForEach(modelManager.availableModels) { model in
-                            Text(verbatim: "\(model.name) · \(model.size)").tag(model.id)
+                    ThemedMenuPicker(
+                        selection: $selectedId,
+                        options: modelManager.availableModels.map {
+                            (value: $0.id, title: "\($0.name) · \($0.size)")
                         }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(MenuPickerStyle())
+                    )
+                    .accessibilityLabel(Text("Recognition language", bundle: .module))
                     .frame(maxWidth: 320)
                     .onChange(of: selectedId) { newValue in
                         guard !newValue.isEmpty, newValue != modelManager.selectedModel?.id else { return }

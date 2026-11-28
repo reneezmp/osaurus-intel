@@ -83,7 +83,9 @@ struct BundleImportSheet: View {
             }
             Spacer()
             Button(L("Choose Bundle Folder…"), action: chooseFolder)
+                .buttonStyle(ThemedBorderedButtonStyle())
             Button(L("Done"), action: onClose)
+                .buttonStyle(ThemedBorderedButtonStyle())
                 .keyboardShortcut(.cancelAction)
         }
         .padding(20)
@@ -140,8 +142,10 @@ struct BundleImportSheet: View {
                 Button(plan.hasHighRiskChanges ? L("Apply (High Risk)") : L("Apply")) {
                     apply(item)
                 }
+                .buttonStyle(ThemedBorderedButtonStyle(prominent: true))
                 .disabled(busy)
                 Button(L("Remove from Queue")) { dismiss(item) }
+                    .buttonStyle(ThemedBorderedButtonStyle())
                     .disabled(busy)
                 if busy { Text(L("Applying…")).font(.system(size: 11)).foregroundColor(theme.tertiaryText) }
                 Spacer()

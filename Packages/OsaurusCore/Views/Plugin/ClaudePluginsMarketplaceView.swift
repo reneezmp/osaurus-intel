@@ -210,6 +210,7 @@ struct ClaudePluginsMarketplaceView: View {
                         claudeAggregator.refresh()
                     }
                 )
+                .intelSheetChrome()
             }
         }
     }

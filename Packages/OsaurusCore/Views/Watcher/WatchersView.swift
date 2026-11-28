@@ -131,6 +131,7 @@ struct WatchersView: View {
                     isCreating = false
                 }
             )
+            .intelSheetChrome()
         }
         .sheet(item: $editingWatcher) { watcher in
             WatcherEditorSheet(
@@ -144,6 +145,7 @@ struct WatchersView: View {
                     editingWatcher = nil
                 }
             )
+            .intelSheetChrome()
         }
         .onAppear {
             watcherManager.refresh()
@@ -555,7 +557,7 @@ struct WatcherEditorSheet: View {
             Spacer()
 
             Toggle("", isOn: $isEnabled)
-                .toggleStyle(.switch)
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                 .controlSize(.small)
                 .labelsHidden()
 
@@ -802,7 +804,7 @@ struct WatcherEditorSheet: View {
                     Spacer()
 
                     Toggle("", isOn: $recursive)
-                        .toggleStyle(.switch)
+                        .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
                         .controlSize(.small)
                         .labelsHidden()
                 }

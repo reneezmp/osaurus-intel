@@ -129,7 +129,7 @@ struct ManagementView: View {
                             stateManager.selectedTab = .agents
                         }
                     )
-                    .environment(\.theme, themeManager.currentTheme)
+                    .intelSheetChrome()
                 }
             }
     }
