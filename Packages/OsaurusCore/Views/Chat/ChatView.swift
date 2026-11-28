@@ -1760,10 +1760,12 @@ final class ChatSession: ObservableObject {
         }
     }
 
-    /// Upstream `ChatTitleService.maxTokens`: a title is a handful of words,
-    /// but the budget must survive a thinking model that reasons before
-    /// answering (upstream saw 24 tokens come back empty).
-    static let titleMaxTokens = 96
+    /// A title is a handful of words, but the budget must survive a model that
+    /// reasons before answering. Upstream raised it from 24 to 96; the Osaurus
+    /// Router hides that reasoning and Intel can't switch it off there (Rosy:
+    /// `deepseek-v4-1-flash` spent all 24 tokens and returned no text), so
+    /// Intel allows what follow-up suggestions use. It is a cap, not a spend.
+    static let titleMaxTokens = 256
 
     /// The one-shot title request, shared by the automatic path and `/title`.
     /// Thinking is switched off for models that have the option, as upstream.

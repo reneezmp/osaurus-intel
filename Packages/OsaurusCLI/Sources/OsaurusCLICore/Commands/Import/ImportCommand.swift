@@ -669,7 +669,7 @@ public struct ImportCommand: Command {
     /// (`Osaurus.app/Contents/Helpers/osaurus`).
     static func installedAppVersion(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        executablePath: String = CommandLine.arguments.first ?? ""
+        executablePath: String = CLIVersionResolver.currentExecutablePath
     ) -> String? {
         if let v = environment["OSAURUS_VERSION"]?.trimmingCharacters(in: .whitespaces), !v.isEmpty { return v }
         var url = URL(fileURLWithPath: executablePath).resolvingSymlinksInPath()

@@ -490,6 +490,27 @@ mdat and live-folder checks).
   still kept its first message as title with `deepseek-flash` as Core Model,
   whose thinking the engine already disables, so the 24-token budget is
   probably **not** the cause; open.
+- **Rosy build 72, rounds 3–4 (2026-11-28).** Passed: Agent Runtimes (Claude
+  Code found, signed in; a Claude Code agent answers and other agents keep
+  their model), Computer Use page, Conversation › Behavior spacing (with the
+  Folder Tool Permissions result, `W-settings-ventura-gaps` is confirmed
+  fixed). Findings: (1) `osaurus version` runs once the library is found, but
+  printed `dev` when run by name: `argv[0]` is only the typed word, so
+  `CLIVersionResolver` now uses `Bundle.main.executablePath` (reproduced and
+  verified through a `PATH` symlink). (2) Chat title cause confirmed: Core
+  Model on the Osaurus Router (`deepseek-v4-1-flash`) answered with
+  `finish_reason: length`, 24 output tokens and no text — the Router hides the
+  reasoning and ignores `thinking: disabled`. The same app titles correctly
+  with `deepseek-flash` on the DeepSeek API. `ChatSession.titleMaxTokens` is
+  now 256 (upstream 96); not yet tried against the Router. (3) More
+  white-on-white: native `DisclosureGroup` arrows, native text-field
+  placeholders, native menu `Picker`s, and off switches that don't read as
+  switches (fix in the Ventura control sweep).
+- **CLI tests on Xcode 27 (2026-11-28).** Run both frameworks natively (no
+  `--arch`), with `OSAURUS_TEST_ROOT`, a scratch path and
+  `OSAURUS_DISABLE_KEYCHAIN=1`: the arm64 XCTest helper no longer loads an
+  x86_64 bundle, so the 2026-11-19 `--arch x86_64` recipe fails. Filtered
+  `Version|Import|Diagnostic`: 18 Swift Testing and 24 XCTest tests pass.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent

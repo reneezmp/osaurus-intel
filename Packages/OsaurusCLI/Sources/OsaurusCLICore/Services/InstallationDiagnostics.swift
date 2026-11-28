@@ -146,9 +146,16 @@ public struct ResolvedCLIVersion: Equatable, Sendable {
 }
 
 public enum CLIVersionResolver {
+    /// The running binary's own path. `argv[0]` is only the typed word when the
+    /// tool is found through `PATH` (the installed `osaurus` symlink), so the
+    /// companion app was never found and `osaurus version` printed "dev".
+    public static var currentExecutablePath: String {
+        Bundle.main.executablePath ?? CommandLine.arguments.first ?? ""
+    }
+
     public static func resolve(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        executablePath: String = CommandLine.arguments.first ?? ""
+        executablePath: String = CLIVersionResolver.currentExecutablePath
     ) -> ResolvedCLIVersion {
         if let version = nonempty(environment["OSAURUS_VERSION"]) {
             return ResolvedCLIVersion(
@@ -211,7 +218,7 @@ public enum InstallationDiagnostics {
         let configuredPort = Configuration.resolveConfiguredPort()
         let port = requestedPort ?? configuredPort ?? 1337
         let runningPath = AppControl.runningAppBundlePath()
-        let cliPath = URL(fileURLWithPath: CommandLine.arguments.first ?? "")
+        let cliPath = URL(fileURLWithPath: CLIVersionResolver.currentExecutablePath)
             .resolvingSymlinksInPath().path
         let cli = CLIVersionResolver.resolve(
             executablePath: cliPath

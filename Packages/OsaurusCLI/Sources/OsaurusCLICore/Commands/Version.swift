@@ -18,7 +18,7 @@ public struct VersionCommand: Command {
 
     public static func output(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        executablePath: String = CommandLine.arguments.first ?? ""
+        executablePath: String = CLIVersionResolver.currentExecutablePath
     ) -> String {
         let resolved = CLIVersionResolver.resolve(
             environment: environment,

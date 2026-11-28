@@ -4,12 +4,12 @@ import Testing
 
 @Suite("Intel chat title request")
 struct IntelChatTitleRequestTests {
-    @Test("The title budget leaves room for a thinking model")
+    @Test("The title budget leaves room for hidden reasoning")
     @MainActor
-    func budgetMatchesUpstream() {
+    func budgetCoversReasoning() {
         let request = ChatSession.titleRequest(
             model: "deepseek-flash", userText: "How do I plant basil?", assistantText: "Use a warm pot.")
-        #expect(request.max_tokens == 96)
+        #expect(request.max_tokens == 256)
         #expect(request.messages.count == 2)
         #expect(request.messages.last?.content?.contains("How do I plant basil?") == true)
     }
