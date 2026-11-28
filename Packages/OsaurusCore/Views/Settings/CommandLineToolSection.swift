@@ -64,6 +64,9 @@ struct CommandLineToolSection: View {
                 }
             }
         }
+        // Intel: nothing inside this card stretches, so without this it hugs
+        // its text and is narrower than the Overview cards around it.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 12)
