@@ -192,6 +192,50 @@ struct MCPOAuthServiceTests {
         }
     }
 
+    // MARK: - Errors inside a 2xx body (#3366)
+
+    @Test func tokenErrorsInA200BodyAreReported() {
+        for (body, code) in [
+            (#"{"error":"invalid_grant","error_description":"Token expired"}"#, "invalid_grant"),
+            (#"{"ok":false,"error":"invalid_code"}"#, "invalid_code"),
+            (#"{"ok":false}"#, "unknown_error"),
+        ] {
+            do {
+                _ = try MCPOAuthService.parseTokenResponse(Data(body.utf8))
+                Issue.record("expected a token error for \(body)")
+            } catch let MCPOAuthError.tokenError(error, description) {
+                #expect(error == code)
+                #expect(
+                    MCPOAuthError.tokenError(error: error, description: description)
+                        .errorDescription?.contains(code) == true)
+            } catch {
+                Issue.record("unexpected error \(error)")
+            }
+        }
+        #expect(MCPOAuthService.isPermanentAuthFailure(MCPOAuthError.tokenError(error: "invalid_grant", description: nil)))
+        #expect(!MCPOAuthService.isPermanentAuthFailure(MCPOAuthError.tokenError(error: "invalid_code", description: nil)))
+    }
+
+    @Test func statedExpiryIsKeptApartFromTheDefault() throws {
+        let stated = try MCPOAuthService.parseTokenResponse(Data(#"{"access_token":"a","expires_in":120}"#.utf8))
+        #expect(stated.expiresIn == 120)
+        let unstated = try MCPOAuthService.parseTokenResponse(Data(#"{"ok":true,"access_token":"a"}"#.utf8))
+        #expect(unstated.expiresIn == nil)
+        #expect(unstated.expiresAt > Date().addingTimeInterval(3000))
+    }
+
+    @Test func tokenRequestIsFormEncodedUnlessJSONIsAsked() throws {
+        let url = URL(string: "https://auth.example.com/token")!
+        let form = MCPOAuthService.tokenURLRequest(url: url, form: ["grant_type": "refresh_token"])
+        #expect(form.value(forHTTPHeaderField: "Content-Type") == "application/x-www-form-urlencoded")
+        #expect(form.httpBody.map { String(decoding: $0, as: UTF8.self) } == "grant_type=refresh_token")
+        let json = MCPOAuthService.tokenURLRequest(
+            url: url, form: ["grant_type": "refresh_token"], basicCredentials: ("id", "secret"), json: true)
+        #expect(json.value(forHTTPHeaderField: "Content-Type") == "application/json")
+        #expect(json.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Basic ") == true)
+        #expect(json.httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"grant_type":"refresh_token"}"#)
+    }
+
     // MARK: - Helpers
 
     private func makePRM(scopes: [String]?) -> MCPProtectedResourceMetadata {

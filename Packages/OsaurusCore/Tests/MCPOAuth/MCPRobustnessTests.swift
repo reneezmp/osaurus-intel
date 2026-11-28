@@ -177,6 +177,14 @@ struct MCPToolProgressTests {
         #expect(text?.count == 80)
     }
 
+    @Test func builtInToolProgressIsStoredUntilCleared() {
+        let id = "call-builtin-\(UUID().uuidString)"
+        MCPToolProgressRegistry.shared.update(toolCallId: id, text: "Starting")
+        #expect(MCPToolProgressRegistry.shared.message(for: id) == "Starting")
+        MCPToolProgressRegistry.shared.clear(toolCallId: id)
+        #expect(MCPToolProgressRegistry.shared.message(for: id) == nil)
+    }
+
     @Test func activityKeepsASlowCallAlive() async throws {
         let clock = MCPActivityClock()
         let work = Task<String, Error> {
