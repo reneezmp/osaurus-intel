@@ -2301,12 +2301,17 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
             }
             return nil
         }
+        let agentSettings = AgentManager.shared.agent(for: agentId)?.settings
+        let switchGranted = Self.switchGrantedBuiltInNames(
+            webSearch: agentSettings?.webSearchEnabled ?? false,
+            renderChart: agentSettings?.renderChartEnabled ?? false,
+            searchMemory: agentSettings?.searchMemoryEnabled ?? false)
         if !isKnowledgeTool,
             let enabled = AgentManager.shared.effectiveEnabledToolNames(for: agentId),
             !Self.isAdmittedBySeededAllowlist(
                 name: name,
                 enabledToolNames: Set(enabled),
-                runtimeManagedToolNames: liveRuntimeManagedToolNames
+                runtimeManagedToolNames: liveRuntimeManagedToolNames.union(switchGranted)
             )
         {
             return ToolEnvelope.failure(
@@ -2385,6 +2390,22 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
         OsaurusHelpTool.toolName,
         OsaurusInspectTool.toolName,
     ]
+
+    /// Built-ins that an agent's own switch grants, so a saved tool list never
+    /// hides them: `share_artifact` (baseline), Web Search, Charts and Memory
+    /// Recall (upstream's `allowed.formUnion` in `SystemPromptComposer`). The
+    /// Tools tab lists only plugin and MCP tools (#2050), so a saved list can't
+    /// name them. Used by the composer and by the dispatch check, which must
+    /// agree. Found 2026-11-28: agents with a saved list lost web search.
+    static func switchGrantedBuiltInNames(
+        webSearch: Bool, renderChart: Bool, searchMemory: Bool
+    ) -> Set<String> {
+        var names: Set<String> = ["share_artifact"]
+        if webSearch { names.formUnion(["web_search", "search_and_extract"]) }
+        if renderChart { names.insert("render_chart") }
+        if searchMemory { names.insert("search_memory") }
+        return names
+    }
 
     static func isAdmittedBySeededAllowlist(
         name: String,

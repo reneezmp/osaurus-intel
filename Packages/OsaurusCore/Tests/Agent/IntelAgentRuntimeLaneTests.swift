@@ -197,18 +197,24 @@ struct IntelAgentRuntimeLaneTests {
 
     @Test
     func dispatchRejectsToolRemovedFromLiveAgentAllowlist() async throws {
-        var settings = AgentSettings.defaultDisabled
-        settings.webSearchEnabled = true
+        let stub = RemovedStubTool(name: "zz_removed_stub_\(UUID().uuidString.prefix(8))")
+        ToolRegistry.shared.register(stub)
+        defer { ToolRegistry.shared.unregister(names: [stub.name]) }
         let agent = Agent(
             name: "Intel live tool revocation test \(UUID().uuidString)",
             toolSelectionMode: .auto,
-            manualToolNames: [],
-            settings: settings
+            manualToolNames: []
         )
         AgentManager.shared.add(agent)
+        // An Auto agent gains newly registered tools (upstream growth), so let
+        // that run first, then take the tool away again.
+        try await Task.sleep(nanoseconds: 300_000_000)
+        var revoked = try #require(AgentManager.shared.agent(for: agent.id))
+        revoked.manualToolNames = []
+        AgentManager.shared.update(revoked)
 
         let result = try await ChatExecutionContext.$currentAgentId.withValue(agent.id) {
-            try await ToolRegistry.shared.execute(name: "web_search", argumentsJSON: "{}")
+            try await ToolRegistry.shared.execute(name: stub.name, argumentsJSON: "{}")
         }
         #expect(result.contains("not assigned to the active agent"))
         _ = await AgentManager.shared.delete(id: agent.id)
@@ -216,18 +222,18 @@ struct IntelAgentRuntimeLaneTests {
 
     @Test
     func dispatchRejectsToolRemovedFromManualAgentAllowlist() async throws {
-        var settings = AgentSettings.defaultDisabled
-        settings.webSearchEnabled = true
+        let stub = RemovedStubTool(name: "zz_removed_stub_\(UUID().uuidString.prefix(8))")
+        ToolRegistry.shared.register(stub)
+        defer { ToolRegistry.shared.unregister(names: [stub.name]) }
         let agent = Agent(
             name: "Intel manual tool revocation test \(UUID().uuidString)",
             toolSelectionMode: .manual,
-            manualToolNames: [],
-            settings: settings
+            manualToolNames: []
         )
         AgentManager.shared.add(agent)
 
         let result = try await ChatExecutionContext.$currentAgentId.withValue(agent.id) {
-            try await ToolRegistry.shared.execute(name: "web_search", argumentsJSON: "{}")
+            try await ToolRegistry.shared.execute(name: stub.name, argumentsJSON: "{}")
         }
         #expect(result.contains("not assigned to the active agent"))
         _ = await AgentManager.shared.delete(id: agent.id)
@@ -411,5 +417,12 @@ struct IntelAgentRuntimeLaneTests {
         #expect(legacyEnabledNames.isDisjoint(with: schedulerNames))
 
         _ = await AgentManager.shared.delete(id: agent.id)
+    }
+
+    private struct RemovedStubTool: OsaurusTool {
+        let name: String
+        var description: String { "revocation stub" }
+        var parameters: JSONValue? { nil }
+        func execute(argumentsJSON: String) async throws -> String { "ran" }
     }
 }

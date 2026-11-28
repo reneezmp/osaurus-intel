@@ -3138,11 +3138,12 @@ final class SystemPromptComposer: @unchecked Sendable {
                 if browserUseEnabled { allowed.insert(ToolRegistry.browserUseToolName) }
                 if computerUseEnabled { allowed.insert(ToolRegistry.computerUseToolName) }
                 if spawnVisible { allowed.insert(ToolRegistry.spawnAgentToolName) }
-                // Upstream: `share_artifact` is baseline; Charts and Memory
-                // Recall switches are their own grants.
-                allowed.insert("share_artifact")
-                if renderChartEnabled { allowed.insert("render_chart") }
-                if searchMemoryEnabled { allowed.insert("search_memory") }
+                // `share_artifact`, Web Search, Charts and Memory Recall: the
+                // switches are their own grants (upstream).
+                allowed.formUnion(
+                    ToolRegistry.switchGrantedBuiltInNames(
+                        webSearch: webSearchEnabled, renderChart: renderChartEnabled,
+                        searchMemory: searchMemoryEnabled))
                 if id == Agent.defaultId {
                     allowed.formUnion(ToolRegistry.orchestratorOnlyToolNames)
                 }
