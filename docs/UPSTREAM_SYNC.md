@@ -5152,6 +5152,23 @@ Sparkle key `bYYJJqFx…`. Not launched on the build Mac (macOS 27.2 beta
 26B5086k). The public release needs build 67 or higher. Rosy steps: "Release
 candidate 1.0.62 (build 66)" in the Rosy retest checklist.
 
+### Rosy candidate 1.0.62 (build 73) — 2026-11-28
+
+Built from `83b2cdf94` with `scripts/build/build_rosy.sh` (Debug, thin x86_64,
+macOS 13.0 minimum): build 72 plus the Rosy fixes from the same day (readable
+pill menus, chat title budget 256, `osaurus` finds its libraries and its
+version, the Ventura control sweep, the `ToolRegistry` lock, a Done button on
+the Share Agent placeholder). Tests: full suite 7127 on `af0c2068c` with 7
+Vision OCR failures that passed on rerun (72 / 72 with the UI guards, after the
+Share Agent change); CLI 18 Swift Testing + 24 XCTest. Archive
+`build/rosy-deploy/Osaurus-Intel-RC-1.0.62-73-2026-11-28.zip` (115,527,163
+bytes, SHA-256 `aef64e40…a611ea`), copied to the build Mac's Desktop; strict
+codesign before and after unpacking, 6 framework symlinks kept, app and CLI
+x86_64 minos 13.0, CLI run through a `PATH` symlink prints `Osaurus 1.0.62
+(73)`, canonical `~/.osaurus`, Sparkle key matches. Not launched on Ventura.
+Test from `ROSY_BUILD_73_SHORT_LIST.md`. Next build number > 73; a public
+release needs >= 74 plus the signed plugin publish.
+
 ### Rosy candidate 1.0.62 (build 72) — 2026-11-28
 
 Built from `4b99b2dbc` with `scripts/build/build_rosy.sh` (Debug, thin x86_64,
