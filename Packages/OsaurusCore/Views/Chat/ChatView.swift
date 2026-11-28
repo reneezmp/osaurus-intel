@@ -1674,10 +1674,13 @@ final class ChatSession: ObservableObject {
                     try await engine.completeChat(request: req)
                 }
                 let raw = resp.choices.first?.message?.content ?? ""
-                let cleaned = Self.cleanTitle(raw)
-                print("[ChatSession] title raw='\(raw.prefix(60))' cleaned='\(cleaned)'")
+                let finish = resp.choices.first?.finish_reason ?? "nil"
+                // Nil for reasoning, a cut reply or anything else that isn't a
+                // title: the first-message title stays.
+                let generated = ChatTitleService.title(from: resp)
+                print("[ChatSession] title raw='\(raw.prefix(60))' finish=\(finish) cleaned='\(generated ?? "")'")
                 // Only apply if we're still on the same session and got a title.
-                guard !cleaned.isEmpty, self.sessionId == sessionId else { return }
+                guard let cleaned = generated, self.sessionId == sessionId else { return }
                 self.title = cleaned
                 self.save()
                 self.onSessionChanged?()
@@ -1729,9 +1732,7 @@ final class ChatSession: ObservableObject {
                 let resp = try await ChatEngine.$activityPurpose.withValue("chat_title") {
                     try await engine.completeChat(request: req)
                 }
-                let raw = resp.choices.first?.message?.content ?? ""
-                let cleaned = Self.cleanTitle(raw)
-                guard !cleaned.isEmpty else {
+                guard let cleaned = ChatTitleService.title(from: resp) else {
                     ToastManager.shared.update(
                         id: toastId,
                         type: .error,
@@ -1801,23 +1802,6 @@ final class ChatSession: ObservableObject {
             request.modelOptions = [stored.id: stored.value]
         }
         return request
-    }
-
-    /// Normalize a model-returned title: strip quotes/newlines, trim, cap length.
-    static func cleanTitle(_ raw: String) -> String {
-        var t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        t = t.components(separatedBy: .newlines).first ?? t
-        t = t.replacingOccurrences(of: "\"", with: "")
-            .replacingOccurrences(of: "“", with: "")
-            .replacingOccurrences(of: "”", with: "")
-            .replacingOccurrences(of: "`", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        // Drop a leading "Title:" the model sometimes echoes.
-        if t.lowercased().hasPrefix("title:") {
-            t = String(t.dropFirst(6)).trimmingCharacters(in: .whitespaces)
-        }
-        if t.count > 60 { t = String(t.prefix(57)) + "..." }
-        return t
     }
     #endif
 

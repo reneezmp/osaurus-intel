@@ -282,6 +282,88 @@ struct IntelProviderMoneyUsageTests {
         #expect(text == "fine")
     }
 
+    // MARK: Streamed one-shots and chat titles (reasoning leak)
+
+    @Test("A Router one-shot's content never contains reasoning deltas")
+    func routerOneShotKeepsReasoningOutOfContent() async throws {
+        let stream = """
+            data: {"choices":[{"index":0,"delta":{"reasoning_content":"Wait, which folder? "}}]}
+
+            data: {"choices":[{"index":0,"delta":{"reasoning":"Let me think."}}]}
+
+            data: {"choices":[{"index":0,"delta":{"content":"Basil Planting Tips"},"finish_reason":"stop"}]}
+
+            data: [DONE]
+
+            """
+        try await withRouterFixtures {
+            let engine = makeEngine(.osaurusRouter, steps: [.sse(stream)])
+            let response = try await engine.completeChat(request: request(model: Self.routerModel))
+            #expect(response.choices.first?.message?.content == "Basil Planting Tips")
+            #expect(response.choices.first?.finish_reason == "stop")
+            #expect(ChatTitleService.title(from: response) == "Basil Planting Tips")
+        }
+    }
+
+    @Test("A Router one-shot cut at the output limit says length and is no title")
+    func routerOneShotCutAtTheLimitIsNoTitle() async throws {
+        // A cut reply that would pass every text rule: only the finish reason rejects it.
+        let stream = """
+            data: {"choices":[{"index":0,"delta":{"content":"Top Level Contents"}}]}
+
+            data: {"choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+
+            data: [DONE]
+
+            """
+        try await withRouterFixtures {
+            let engine = makeEngine(.osaurusRouter, steps: [.sse(stream)])
+            let response = try await engine.completeChat(request: request(model: Self.routerModel))
+            #expect(response.choices.first?.message?.content == "Top Level Contents")
+            #expect(response.choices.first?.finish_reason == "length")
+            #expect(ChatTitleService.title(from: response) == nil)
+            #expect(MoneyFixtureProtocol.requestCount == 1)
+        }
+    }
+
+    @Test("A Router one-shot that spent its budget on reasoning returns no text and no title")
+    func routerOneShotReasoningOnlyIsNoTitle() async throws {
+        let stream = """
+            data: {"choices":[{"index":0,"delta":{"reasoning_content":"Top Level Contents* (Wait, Dropbox"}}]}
+
+            data: {"choices":[{"index":0,"delta":{},"finish_reason":"length"}]}
+
+            data: [DONE]
+
+            """
+        try await withRouterFixtures {
+            let engine = makeEngine(.osaurusRouter, steps: [.sse(stream)])
+            let response = try await engine.completeChat(request: request(model: Self.routerModel))
+            #expect(response.choices.first?.message?.content == "")
+            #expect(response.choices.first?.finish_reason == "length")
+            #expect(ChatTitleService.title(from: response) == nil)
+        }
+    }
+
+    @Test("A streamed Anthropic one-shot cut at max_tokens says length")
+    func anthropicOneShotAtMaxTokensSaysLength() async throws {
+        let cut = """
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Half a"}}
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"},"usage":{"output_tokens":3}}
+
+            event: message_stop
+            data: {"type":"message_stop"}
+
+            """
+        let engine = makeEngine(.anthropic, steps: [.sse(cut)])
+        let response = try await engine.completeChat(request: request())
+        #expect(response.choices.first?.message?.content == "Half a")
+        #expect(response.choices.first?.finish_reason == "length")
+    }
+
     // MARK: Row 2: Responses usage
 
     private static func responsesStream(usage: String) -> String {

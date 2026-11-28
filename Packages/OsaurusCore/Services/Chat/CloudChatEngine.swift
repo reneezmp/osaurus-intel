@@ -1470,6 +1470,24 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
     }
 
     func streamChat(request: ChatCompletionRequest) async throws -> AsyncThrowingStream<String, Error> {
+        try await streamChat(request: request, finishNote: nil)
+    }
+
+    /// Why a streamed reply ended, for `completeChat`: the text stream itself
+    /// carries no finish reason, so a reply cut at the output limit would
+    /// otherwise look complete.
+    private final class StreamFinishNote: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: String?
+        var reason: String? {
+            get { lock.withLock { stored } }
+            set { lock.withLock { stored = newValue } }
+        }
+    }
+
+    private func streamChat(
+        request: ChatCompletionRequest, finishNote: StreamFinishNote?
+    ) async throws -> AsyncThrowingStream<String, Error> {
         let resolvedModel = request.model ?? model
         guard let endpoint = try await resolveEndpoint(forModel: resolvedModel) else {
             throw EngineError(
@@ -2303,6 +2321,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         // with tool calls pending means the arguments were cut.
                         var roundFinishReason: String?
                         loggedFinishReason = .stop
+                        finishNote?.reason = nil
                         var announcedNames: Set<Int> = []
                         var slotResolver = IntelToolCallSlotResolver()
                         // Row 24 (upstream `state.thinkSplitter`): MiniMax inlines
@@ -2946,6 +2965,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 if let reason = (json["choices"] as? [[String: Any]])?.first?["finish_reason"] as? String {
                                     roundFinishReason = reason
                                     loggedFinishReason = Self.insightsFinishReason(wire: reason)
+                                    finishNote?.reason = reason
                                 }
                                 guard let choices = json["choices"] as? [[String: Any]],
                                     let delta = choices.first?["delta"] as? [String: Any]
@@ -3651,11 +3671,20 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                 Self.oneShotRequiresStreaming(providerType: $0.providerType, authType: $0.authType)
             } ?? false
         if oneShotStreams || endpoint.usesResponsesWire || endpoint.usesAnthropicWire || endpoint.usesGeminiWire {
-            let stream = try await streamChat(request: request)
+            let finishNote = StreamFinishNote()
+            let stream = try await streamChat(request: request, finishNote: finishNote)
+            // Visible text only: reasoning, billing and tool hints are
+            // sentinels and never become content.
             var content = ""
             for try await delta in stream where !StreamingToolHint.isSentinel(delta) {
                 content += delta
             }
+            // A cut or filtered reply says so (compaction and titles refuse
+            // it); every other ending reads "stop", as before.
+            let wireFinish = finishNote.reason
+            let finishReason =
+                IntelContextCompaction.isTruncated(finishReason: wireFinish)
+                ? "length" : wireFinish == "content_filter" ? "content_filter" : "stop"
             return ChatCompletionResponse(
                 id: "codex-\(UUID().uuidString)",
                 object: "chat.completion",
@@ -3668,7 +3697,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             role: "assistant", content: content,
                             tool_calls: nil, reasoning_content: nil
                         ),
-                        finish_reason: "stop"
+                        finish_reason: finishReason
                     )
                 ],
                 usage: nil
