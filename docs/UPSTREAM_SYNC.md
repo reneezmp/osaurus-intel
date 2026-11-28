@@ -600,6 +600,13 @@ mdat and live-folder checks).
   (upstream design), so nothing appears on screen; Settings → Browser Use → the
   agent's session → Open shows it. New cosmetic request: sheets open off-centre
   and can't be moved (`W-ventura-polish` item 3, deferred past the release).
+- **Release 1.0.62 preparation (2026-11-28).** Signed plugins published
+  (`osaurus-intel-plugins` `74b399941`: xlsx, pptx, time, hello, fetch, memo;
+  x86_64, minimum macOS 13.0, minisign signatures and public key present, each
+  download matches its SHA-256). `IntelBuildInfo` now says upstream 0.25.33,
+  commit `29367dda` (the Classic tip; tag 0.25.33 differs from it only by a
+  release-workflow commit); it had stayed at 0.24.7. Release notes:
+  `RELEASE_NOTES_INTEL_1.0.62.md`.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
