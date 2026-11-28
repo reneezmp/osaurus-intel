@@ -21,7 +21,7 @@
 #   4. writes plugins/<name>.json: your public key under `public_keys.minisign`
 #      and the version's x86_64 artifact (zip URL, SHA-256, size, signature);
 #   5. refreshes dist/<name>/plugin.dylib + manifest.json and their SHA-256 /
-#      size in plugins.json, the raw index older Intel builds (up to 1.0.62)
+#      size in plugins.json, the raw index older Intel releases (up to 1.0.61)
 #      install from.
 #
 # Do NOT run the plugin repo's generate-index.sh afterwards: it rebuilds
