@@ -588,11 +588,23 @@ import SwiftUI
 /// placeholder. Init mirrors the AgentsView call site (M11 Phase
 /// 11.A.4).
 struct ShareAgentSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let agent: Agent
     init(agent: Agent) { self.agent = agent }
     var body: some View {
-        AppleSiliconOnlyTab(tabName: "Share Agent", symbol: "apple.logo")
-            .frame(minWidth: 480, minHeight: 360)
+        VStack(spacing: 0) {
+            AppleSiliconOnlyTab(tabName: "Share Agent", symbol: "apple.logo")
+            // A sheet has no title-bar buttons: without this there was no way
+            // out of the placeholder (found 2026-11-28).
+            HStack {
+                Spacer()
+                Button(L("Done")) { dismiss() }
+                    .buttonStyle(ThemedBorderedButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+            }
+            .padding(16)
+        }
+        .frame(minWidth: 480, minHeight: 360)
     }
 }
 #endif

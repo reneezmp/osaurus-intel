@@ -3959,3 +3959,15 @@ Not in candidate 72.
 - [ ] Paper theme, Tools & MCP → All Tools: "All Sources", "All Statuses" and each row's "Allowed" pill have readable text, and each opens its menu. Same for the two filters under Advanced diagnostics.
 - [ ] New chat with the model that kept the first message as title: a short generated title appears after the first reply.
 
+## Ventura control sweep and share sheet (2026-11-28)
+
+`af0c2068c`. Not in candidate 72. Paper theme, then a few screens in a dark theme.
+
+- [ ] Agents → Templates: header and row buttons and "More" are readable; Save an Agent as Template and Import Template sheets are readable.
+- [ ] Settings → General: File History pickers show their values; Toast Position and Keep Activity History show an arrow and open.
+- [ ] Settings → Computer Use: Advanced and Diagnostics show arrows; the two app-name fields show hints.
+- [ ] An agent's Claude Code Options: both pickers show their values; off and disabled switches read as switches.
+- [ ] Insights: header "…" and a detail's "Copy" are readable.
+- [ ] Agent page share icon: the sheet closes with Done and with Esc.
+- [ ] A dark theme: open two or three sheets; text and switches are readable.
+

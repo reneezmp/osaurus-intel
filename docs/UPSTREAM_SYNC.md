@@ -522,6 +522,25 @@ mdat and live-folder checks).
   sibling sets (`disabledToolNames`, `mcpToolNames`, `builtInToolNames`,
   `pluginToolGroups`, policies); moving the registry to `@MainActor` as
   upstream is the real fix.
+- **Ventura control sweep (2026-11-28, `af0c2068c`).** From the build 72 Rosy
+  findings: every compiled borderless or unstyled menu is themed; unstyled,
+  borderless and link buttons are themed; 19 native pop-up pickers are
+  `ThemedMenuPicker`; switches use the themed style with a visible off track;
+  `DisclosureGroup` → `ThemedDisclosureGroup`; plain fields use
+  `.themedPlaceholder`; sheets use `.intelSheetChrome()`. Guards in
+  `IntelVenturaControlGuardTests` / `IntelSwiftOutline` ban native menu,
+  pop-up, borderless and link styles, native switches, pickers outside menus,
+  `DisclosureGroup`, native hints on plain fields and chrome-less sheets
+  (unstyled buttons only in `…Sheet` and Templates / Setup views; an unstyled
+  `Menu` or default `Toggle` is **not** detected). Left native: bordered text
+  fields' hints, checkboxes, date pickers, steppers, sliders, menu / alert
+  items; some older sheets still force light controls on dark themes. Nothing
+  seen on Ventura yet; themed hints may overlap CJK text while composing.
+  Also: the Intel "Share Agent" placeholder sheet had no way to close; it has a
+  Done button. Full suite 7127 on the merged tree: 7 Vision OCR tests failed
+  once (`TextRecognition.CRImageReaderError`) and passed on rerun (72 / 72
+  with the UI guards); the build Mac's free disk was under 10 GB at the time
+  (likely, not proven, cause).
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
