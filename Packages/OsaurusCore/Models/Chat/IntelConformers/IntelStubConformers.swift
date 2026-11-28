@@ -1423,13 +1423,52 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     // FolderToolManager when a working folder is selected, and unregister when
     // it's cleared. No sandbox/DB/capability built-ins (those are amputated) —
     // the folder tool suite is the Intel-supported set.
-    private var toolsByName: [String: OsaurusTool] = [:] {
-        didSet { cachedListTools = nil }
+    ///
+    /// Intel's registry isn't `@MainActor` (upstream's is), and tools register
+    /// from several threads while main-actor listeners list them
+    /// (`AgentManager` on `.toolsListChanged`). Unguarded, that crashed in
+    /// `listAllTools()` (2026-11-28), so the storage and its memo are locked.
+    private var toolsByName: [String: OsaurusTool] {
+        get {
+            storageLock.lock()
+            defer { storageLock.unlock() }
+            return storedTools
+        }
+        _modify {
+            storageLock.lock()
+            defer {
+                invalidateListToolsLocked()
+                storageLock.unlock()
+            }
+            yield &storedTools
+        }
+        set {
+            storageLock.lock()
+            defer { storageLock.unlock() }
+            storedTools = newValue
+            invalidateListToolsLocked()
+        }
     }
+    private var storedTools: [String: OsaurusTool] = [:]
+    private let storageLock = NSRecursiveLock()
     /// Memoized `listTools()` (upstream #1672): it sorts every tool and builds
     /// each schema, slow enough on render paths to stall the main thread.
     /// Cleared whenever the tools or the global switches change.
     private var cachedListTools: [ToolEntry]?
+    /// Bumped on every invalidation, so a list built from an older snapshot is
+    /// never memoized.
+    private var listToolsGeneration = 0
+
+    private func invalidateListTools() {
+        storageLock.lock()
+        defer { storageLock.unlock() }
+        invalidateListToolsLocked()
+    }
+
+    private func invalidateListToolsLocked() {
+        listToolsGeneration &+= 1
+        cachedListTools = nil
+    }
 
     /// Knowledge retrieval is a real built-in on Intel. Visibility is gated
     /// by the agent/project grant scope at prompt composition and again at
@@ -1742,7 +1781,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// `openAISpecs()` (the model never sees them) and reported by `listTools`.
     /// Session-scoped; survives a tab reload (register doesn't clear it).
     private var disabledToolNames: Set<String> = [] {
-        didSet { cachedListTools = nil }
+        didSet { invalidateListTools() }
     }
 
     /// OpenAI-compatible specs for the currently registered tools, fed into
@@ -2522,8 +2561,17 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     }
 
     private func listAllTools() -> [ToolEntry] {
-        if let cachedListTools { return cachedListTools }
-        let entries = toolsByName.values
+        // Snapshot under the lock, build outside it: tool getters are arbitrary
+        // code and must not run while it is held.
+        storageLock.lock()
+        if let cached = cachedListTools {
+            storageLock.unlock()
+            return cached
+        }
+        let snapshot = storedTools
+        let generation = listToolsGeneration
+        storageLock.unlock()
+        let entries = snapshot.values
             .sorted { $0.name < $1.name }
             .map {
                 ToolEntry(
@@ -2533,7 +2581,9 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
                     parameters: $0.parameters
                 )
             }
-        cachedListTools = entries
+        storageLock.lock()
+        if generation == listToolsGeneration { cachedListTools = entries }
+        storageLock.unlock()
         return entries
     }
 

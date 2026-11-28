@@ -511,6 +511,17 @@ mdat and live-folder checks).
   `OSAURUS_DISABLE_KEYCHAIN=1`: the arm64 XCTest helper no longer loads an
   x86_64 bundle, so the 2026-11-19 `--arch x86_64` recipe fails. Filtered
   `Version|Import|Diagnostic`: 18 Swift Testing and 24 XCTest tests pass.
+- **ToolRegistry storage race (2026-11-28).** Three full test runs aborted with
+  `doesNotRecognizeSelector` in `ToolRegistry.listAllTools()`, reached from
+  `AgentManager`'s `.toolsListChanged` listener (`W-tool-list-growth`, first in
+  build 72). Intel's registry (`IntelStubConformers.swift`) is `@unchecked
+  Sendable` where upstream's is `@MainActor`, and its storage had no lock.
+  `toolsByName` and the `listTools()` memo are now locked (snapshot under the
+  lock, entries built outside it; a generation counter stops a stale memo);
+  `IntelToolRegistryConcurrencyTests` stresses it. **Still unguarded:** the
+  sibling sets (`disabledToolNames`, `mcpToolNames`, `builtInToolNames`,
+  `pluginToolGroups`, policies); moving the registry to `@MainActor` as
+  upstream is the real fix.
 - **Never run two test suites at once** (see `TEST_STORAGE_SAFETY.md`,
   2026-11-18): the gate now takes a machine-wide `lockf` lock.
 - Lesson: the plain gate stalled at 0% CPU in a full run while another agent
