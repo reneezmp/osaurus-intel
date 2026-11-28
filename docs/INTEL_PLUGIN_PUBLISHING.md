@@ -17,7 +17,16 @@ the plugin repo.
 Since stage 2g-3 the app installs only signed plugins from the spec files.
 Publish with the script **before** shipping a build that has 2g-3: until
 then the specs list unsigned raw dylibs and the new installer refuses them.
-Builds up to 1.0.62 keep installing from `plugins.json`.
+Releases up to 1.0.61 (and candidates older than 2g-3) keep installing from
+`plugins.json`; 1.0.62 and later install from the signed specs.
+
+## Publication log
+
+- **2026-11-28** (plugin repo `74b399941`, before release 1.0.62): first signed
+  publish: `xlsx`, `pptx`, `time`, `hello`, `fetch`, `memo`. Checked from the
+  public repo: x86_64, `min_macos` 13.0, signature and public key present, each
+  download matches its SHA-256. The key now exists; skip "One-time setup".
+  Installing the new spreadsheet and slide plugins on Rosy is still untested.
 
 ## One-time setup
 
@@ -56,7 +65,7 @@ Per plugin (`time`, `hello`, `fetch`, `memo`, `xlsx`, `pptx` by default;
 4. writes `plugins/<name>.json`: `public_keys.minisign` and the version's
    single x86_64 artifact (zip URL, SHA-256, size, `min_macos`, signature);
 5. refreshes `dist/<name>/plugin.dylib` + `manifest.json` and their SHA-256
-   and size in `plugins.json`, the raw index that Intel builds up to 1.0.62
+   and size in `plugins.json`, the raw index that Intel releases up to 1.0.61
    still install from.
 
 Then review (`git -C <repo> diff`), commit and push the plugin repo.
@@ -65,7 +74,7 @@ A plugin published for the first time (`xlsx`, `pptx`) has no
 `plugins/<name>.json` yet: the script writes one from the plugin's
 `manifest.json` (id, name, description, licence, tool summaries) and then adds
 the signed version entry as usual. It does not add them to `plugins.json`
-(the raw index only serves builds up to 1.0.62, which never knew these
+(the raw index only serves releases up to 1.0.61, which never knew these
 plugins).
 
 ### Build only (dry run)

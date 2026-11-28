@@ -5,6 +5,21 @@ The commit ledger answers which upstream commits were examined. **It does not
 prove that the Intel app has the resulting feature.** A sync may be current at
 the commit level while feature parity remains incomplete.
 
+## Status at release 1.0.62 (2026-11-28)
+
+Parity with upstream Classic 0.25.33, apart from: **Incompatible** (local MLX
+models and the two AI privacy detectors, on-device image model, FluidAudio and
+live voice audio, the Linux VM sandbox), **Deferred** by the owner (channels,
+shared workspaces, opt-in storage encryption) and **Open**
+(`W-chat-auto-compaction`). Exercised on Rosy with builds 72–74: chat, tool
+approval, privacy filter, agent runtimes, setup wizard and templates, Apple app
+groups, Computer Use settings, Seatbelt sandbox, local server checks, delete
+agent data, CLI, web search, titles, new plugin tools reaching agents. **Not
+yet exercised on Rosy:** iPhone pairing, Codex on this release, paid image and
+video, Computer Use runs, the spreadsheet and slide plugins, and much of the
+long checklist. Per-feature rows below may predate this entry; 1.x picks are in
+`INTEL_MISSING_FEATURES_BACKLOG.md`.
+
 ## Status vocabulary
 
 Use exactly these product states:

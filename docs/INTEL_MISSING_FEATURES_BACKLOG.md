@@ -32,6 +32,50 @@ mobile (~25k), which wait on backends B3 and B1/B2/B7.
 | `INC-containers` | The Linux VM sandbox (Apple Containerization), sandbox plugins, egress proxy, `/workspace` tools | Apple's Containerization framework runs only on Apple Silicon. | A different VM backend (Lima/QEMU) would be a new project. **Not the same as the host shell sandbox**, which is portable (see `W-tools-misc`: Seatbelt). |
 | `INC-upstream-only` | Product Hunt campaign dialogs; mock drivers used by upstream tests | Marketing for upstream's launch; test doubles for code Intel does not run. | Nothing to port. |
 
+## Where things stand — 2026-11-28 (start here)
+
+**Public release 1.0.62 (build 75)** shipped. Intel is at parity with upstream
+Classic 0.25.33, with the exceptions in this file (Incompatible, deferred by
+the owner, and `W-chat-auto-compaction` awaiting a decision). The 1.x audit
+reaches `39dd0c1eb` ([`UPSTREAM_AUDIT_2026-11-11.md`](UPSTREAM_AUDIT_2026-11-11.md));
+`upstream/main` has moved since (`5b78c88bb`, 2026-11-27, unaudited), so
+recheck a large item before starting it. Next build number > 75.
+
+### Open before or alongside Goal 2
+
+| Id | What | Size |
+|---|---|---|
+| `W-ventura-polish` (3) | Sheets open off-centre and can't be moved (owner request). | S–M |
+| `W-chat-auto-compaction` | Awaiting the owner's decision (row below). | M |
+| `ToolRegistry` | Make Intel's registry `@MainActor` as upstream; only its tool storage is locked today (`UPSTREAM_SYNC.md`, 2026-11-28). | M |
+
+### Goal 2: the owner's 1.x picks (2026-11-28)
+
+Wanted. The order is the lead's suggestion; the owner has not ranked them.
+Sizes are rough. Nothing starts until the owner says so.
+
+| Order | Id | What the user gets | Size | Notes |
+|---|---|---|---|---|
+| 1 | `W-1-0-small-fixes` leftovers | Fuzzy settings search; longer `osaurus mcp` call timeout | S | Intel's `SearchService` is a substring stub. |
+| 1 | `W-working-folder-read-only` | An agent can read its working folder but not change it | S | 1.x `workingFolderReadOnly`. |
+| 1 | `W-model-defaults-page` | One page for model defaults | S | |
+| 1 | `W-notification-routing` | Choose how each kind of alert reaches you | S–M | Overlaps the approvals center; check together. |
+| 1 | `W-spaces` | Test Spaces: a separate data root, defaults and keychain namespace | S–M | Would make Rosy testing safer. Keychain code: tests must not write the keychain. |
+| 2 | `W-attention-center` (`W-attention`) | Everything waiting on you in one list, answerable from notifications, "approve the rest" | M–L | Also unblocks the elicitation and remote-secret leftovers of the small fixes. |
+| 3 | `W-task-queue` (`W-tasks-queue`) | Background jobs queued, with a Tasks tab | L | Extends `W-background-runs-sync`; macOS 13 `ObservableObject`. |
+| 4 | `W-keys-credentials` | One Keys page for API keys and sign-ins | L | Migrates keychain items: plan recovery first, expect prompts; never touch the Sparkle or identity keys. |
+| 5 | `W-chat-import` | Upgraded import with a review step | L | Intel already has basic import (`ChatSessionImporter`). |
+
+### Deferred until the owner asks (2026-11-28: not used on the 1.x Mac)
+
+Automations (and its UI), Workflows and the Architect, workflow sharing,
+Projects in Settings, Log in with Osaurus, the Configurator and chat-built
+agents, the 1.0 welcome flow, the 1.0 navigation and Settings layout, and the
+1.0 design system with theme retirement (**custom themes stay**). Not omitted:
+take them up if asked. Channels and shared workspaces stay deferred
+(2026-10-11). The new Sync, local models and the 1.0 Linux sandbox are
+Incompatible.
+
 ## Where things stand — 2026-10-26
 
 **Upstream audited through `bce907045`** (2026-10-27: 11 more commits,
