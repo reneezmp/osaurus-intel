@@ -45,6 +45,7 @@ recheck a large item before starting it. Next build number > 75.
 
 | Id | What | Size |
 |---|---|---|
+| **Bug: images refused** | **Fix first.** Rosy, 1.0.62, 2026-11-29: attaching a picture to a DeepSeek `deepseek-flash` chat toasts "The current model is text-only." Cause (read in code, fix untested): `Views/Chat/ChatContentView.swift` passes `supportsImages: false` to `FloatingInputCard` (a leftover from Phase 8C), so only model names `ModelMediaCapabilities` recognises can attach, although the send path treats every remote model as image-capable. Fix: pass `observedSession.selectedModelSupportsImages`, add a guard test, check the other attach paths. If a provider refuses images, `IntelImageInputFallback` resends without them. Whether DeepSeek accepts them was not verified. | S |
 | `W-ventura-polish` (3) | Sheets open off-centre and can't be moved (owner request). | S–M |
 | `W-chat-auto-compaction` | Awaiting the owner's decision (row below). | M |
 | `ToolRegistry` | Make Intel's registry `@MainActor` as upstream; only its tool storage is locked today (`UPSTREAM_SYNC.md`, 2026-11-28). | M |
