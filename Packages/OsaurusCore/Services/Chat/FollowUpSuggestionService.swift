@@ -104,7 +104,7 @@ public actor FollowUpSuggestionService {
         // No modelOptions: Intel's engine then disables reasoning, so the
         // budget isn't spent on thinking.
         let trimmedOverride = modelOverride?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let coreModel = await MainActor.run { ChatConfiguration.shared.coreModelName }
+        let coreModel = await MainActor.run { ChatConfiguration.shared.coreModelRequestId }
         let model = (trimmedOverride?.isEmpty == false ? trimmedOverride : nil)
             ?? coreModel ?? fallbackModel ?? "deepseek-flash"
         let request = ChatCompletionRequest(

@@ -1664,9 +1664,9 @@ final class ChatSession: ObservableObject {
         // A harness agent has no built-in model; without a core model the
         // first-line title stays, and the chat text is not sent to Intel's
         // hard-coded fallback model (upstream #3175 `fallbackModel`).
-        if isHarnessAgentActive, ChatConfiguration.shared.coreModelName == nil { return }
+        if isHarnessAgentActive, ChatConfiguration.shared.coreModelRequestId == nil { return }
         let titleModel =
-            ChatConfiguration.shared.coreModelName ?? auxiliaryChatModel ?? "deepseek-flash"
+            ChatConfiguration.shared.coreModelRequestId ?? auxiliaryChatModel ?? "deepseek-flash"
         let engine = chatEngineFactory()
         let req = Self.titleRequest(model: titleModel, userText: userText, assistantText: assistantText)
         print("[ChatSession] generating title via core model '\(titleModel)' for session \(sessionId)")
@@ -1722,7 +1722,8 @@ final class ChatSession: ObservableObject {
         // name the user just asked for.
         llmTitleAttempted = true
 
-        let titleModel = ChatConfiguration.shared.coreModelName ?? auxiliaryChatModel ?? "deepseek-flash"
+        let titleModel =
+            ChatConfiguration.shared.coreModelRequestId ?? auxiliaryChatModel ?? "deepseek-flash"
         let engine = chatEngineFactory()
         let req = Self.titleRequest(
             model: titleModel, userText: userTurn.content, assistantText: assistantText)

@@ -12,7 +12,7 @@ import Testing
 
 @testable import OsaurusCore
 
-@Suite("Intel chat UX")
+@Suite("Intel chat UX", .serialized)
 struct IntelChatUXTests {
 
     private func makeTree() throws -> URL {
@@ -111,6 +111,64 @@ struct IntelChatUXTests {
         }
         #expect(row?.path == "/internal/follow_up_suggestions")
         #expect(row?.source == .system)
+    }
+
+    @Test("A Core Model request keeps the picked provider")
+    @MainActor
+    func coreModelRequestKeepsItsProvider() {
+        let chat = ChatConfiguration(hotkey: nil, systemPrompt: "")
+        #expect(chat.coreModelRequestId == nil)
+        chat.coreModelProvider = "openrouter"
+        chat.coreModelName = "vendor/model"
+        #expect(chat.coreModelRequestId == "openrouter/vendor/model")
+        // Settings saved without a provider keep working.
+        for provider in [nil, ""] as [String?] {
+            chat.coreModelProvider = provider
+            chat.coreModelName = "deepseek-flash"
+            #expect(chat.coreModelRequestId == "deepseek-flash")
+        }
+        chat.coreModelName = ""
+        #expect(chat.coreModelRequestId == nil)
+    }
+
+    @Test("Follow-ups name the Core Model with its provider")
+    func followUpUsesTheQualifiedCoreModel() async throws {
+        FollowUpFixtureProtocol.body = #"""
+            {"id":"f2","object":"chat.completion","created":1,"model":"m",
+             "choices":[{"index":0,"message":{"role":"assistant","content":"[\"More?\"]"},"finish_reason":"stop"}]}
+            """#
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FollowUpFixtureProtocol.self]
+        let provider = RemoteProvider(
+            name: "FU", host: "followup-fixture.invalid", providerProtocol: .https,
+            port: nil, basePath: "/v1", customHeaders: [:], authType: .none,
+            providerType: .openaiLegacy, enabled: true, autoConnect: false, timeout: 5)
+        let previousFactory = FollowUpSuggestionService.engineFactory
+        FollowUpSuggestionService.engineFactory = {
+            ChatEngine(source: .chatUI, provider: provider, session: URLSession(configuration: configuration))
+        }
+        let name = "core-probe-\(UUID().uuidString.prefix(6))"
+        let previous = await MainActor.run {
+            let chat = ChatConfiguration.shared
+            let saved = (chat.coreModelProvider, chat.coreModelName)
+            chat.coreModelProvider = "fu"
+            chat.coreModelName = name
+            return saved
+        }
+        _ = await FollowUpSuggestionService.shared.generateSuggestions(
+            userMessage: "Tell me about tides", assistantResponse: "Tides are caused by the moon.",
+            fallbackModel: nil)
+        FollowUpSuggestionService.engineFactory = previousFactory
+        await MainActor.run {
+            ChatConfiguration.shared.coreModelProvider = previous.0
+            ChatConfiguration.shared.coreModelName = previous.1
+        }
+        var row: RequestLog?
+        for _ in 0 ..< 100 where row == nil {
+            row = await MainActor.run { InsightsService.shared.logs.first { $0.model == "fu/\(name)" } }
+            if row == nil { try await Task.sleep(nanoseconds: 20_000_000) }
+        }
+        #expect(row != nil)
     }
 
     @Test("No answer, no suggestions (and no request)")

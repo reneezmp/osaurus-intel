@@ -22904,6 +22904,34 @@
         }
       }
     },
+    "For agents without a description, write a one-line purpose from their instructions in the background, so the Orchestrator and agent lists can show what each agent is for. Uses the Core Model, else your default or another connected cloud model (a small paid request per agent, again only when its instructions change). Descriptions you write always win." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Agenten ohne Beschreibung wird im Hintergrund aus ihren Anweisungen ein einzeiliger Zweck geschrieben, damit der Orchestrator und die Agentenlisten zeigen können, wofür jeder Agent da ist. Nutzt das Core-Modell, sonst dein Standard- oder ein anderes verbundenes Cloud-Modell (eine kleine kostenpflichtige Anfrage pro Agent, erneut nur, wenn sich die Anweisungen ändern). Selbst geschriebene Beschreibungen haben immer Vorrang."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对于没有描述的智能体，会在后台根据其指令写出一行用途说明，让编排器和智能体列表能显示每个智能体的用途。使用核心模型，否则使用你的默认模型或其他已连接的云端模型（每个智能体一次小额付费请求，仅在指令更改时再次请求）。你自己写的描述始终优先。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설명이 없는 에이전트에 대해 지침에서 한 줄 목적을 백그라운드로 작성해, 오케스트레이터와 에이전트 목록이 각 에이전트의 용도를 보여 줄 수 있게 합니다. 핵심 모델을 사용하고, 없으면 기본 모델이나 연결된 다른 클라우드 모델을 사용합니다(에이전트당 작은 유료 요청, 지침이 바뀔 때만 다시). 직접 쓴 설명이 항상 우선합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для агентов без описания в фоне пишется однострочное назначение по их инструкциям, чтобы Оркестратор и списки агентов показывали, для чего каждый агент. Использует основную модель, иначе вашу модель по умолчанию или другую подключённую облачную модель (небольшой платный запрос на агента, повторно только при изменении инструкций). Ваши описания всегда имеют приоритет."
+          }
+        }
+      }
+    },
     "For press_key" : {
       "localizations" : {
         "de" : {

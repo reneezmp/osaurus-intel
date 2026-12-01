@@ -175,7 +175,7 @@ struct ChatSettingsView: View {
             SettingsToggle(
                 title: L("Fill In Missing Agent Descriptions"),
                 description:
-                    "For agents without a description, write a one-line purpose from their instructions in the background, so the Orchestrator and agent lists can show what each agent is for. Uses each agent's cloud model (a small paid request per agent, again only when its instructions change). Descriptions you write always win.",
+                    "For agents without a description, write a one-line purpose from their instructions in the background, so the Orchestrator and agent lists can show what each agent is for. Uses the Core Model, else your default or another connected cloud model (a small paid request per agent, again only when its instructions change). Descriptions you write always win.",
                 anchorId: "settings.chat.agentDescriptions",
                 isOn: $tempBackfillAgentDescriptions
             )

@@ -2270,6 +2270,14 @@ final class ChatConfiguration: @unchecked Sendable {
         guard let provider = coreModelProvider, let name = coreModelName else { return nil }
         return "\(provider)/\(name)"
     }
+    /// What a Core Model request names: the provider-qualified identifier, so
+    /// the engine reaches the provider that was picked, else the bare name an
+    /// older setting stored without one.
+    var coreModelRequestId: String? {
+        if let name = coreModelName, name.isEmpty { return nil }
+        if let provider = coreModelProvider, provider.isEmpty { return coreModelName }
+        return coreModelIdentifier ?? coreModelName
+    }
 
     // Work-agent runtime — used by upstream's local agent loop.
     var workTemperature: Float? = nil
