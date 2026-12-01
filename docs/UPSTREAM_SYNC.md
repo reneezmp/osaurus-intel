@@ -27,6 +27,28 @@
 
 ---
 
+## Fixes after release 1.0.62, 2026-12-01 (build 76 candidate)
+
+Checklist: [`ROSY_BUILD_76_SHORT_LIST.md`](ROSY_BUILD_76_SHORT_LIST.md).
+
+- **Pictures for remote models.** `ChatContentView` passed
+  `supportsImages: false` to the composer, so `deepseek-flash` and other names
+  the capability matcher doesn't know refused attachments. It now passes the
+  session's answer, as upstream's `ChatView` does.
+- **Sheets** (`Views/Common/IntelSheetPlacement.swift`, installed at launch).
+  Found by a probe on the build Mac (macOS 27; Ventura behaviour is checked on
+  Rosy): AppKit keeps an attached sheet centred on its parent and **ignores
+  `setFrameOrigin` on the sheet**; moving the parent carries it. So dragging a
+  sheet's top 64 points moves the window behind it, and a sheet that opens
+  partly off screen shifts that window just far enough. Owner's choice
+  (2026-12-01): no automatic centring on screen. Save/Open panels are left
+  alone. A drag cancels any header button under the pointer by delivering a
+  release far outside.
+- **Test-gate note:** the build Mac's installed Osaurus 1.x writes
+  `~/.osaurus` (including `sync/`, `classic-resave/`, `agents/`) while gates
+  run. Compare write times with the test run and check `lsof` before treating
+  a live hit as a leak.
+
 ## Osaurus 1.0: what Intel can't take (found 2026-11-11)
 
 Found during `W-cov-reaudit` stage 5a. Upstream 1.0 (#3366, `15d4089fe`)

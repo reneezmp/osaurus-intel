@@ -90,6 +90,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // fatally on `kqueue(): Too many open files` (APPLE-MACOS-19T).
         FileDescriptorLimit.raiseToMaximum()
 
+        // Intel: every sheet can be dragged and never opens cut off.
+        IntelSheetPlacement.shared.install()
+
         // Intel onboarding (2026-10-27): decide "existing install or new"
         // before anything below writes to `~/.osaurus`. Existing installs
         // never ran onboarding, so they are marked complete once.
