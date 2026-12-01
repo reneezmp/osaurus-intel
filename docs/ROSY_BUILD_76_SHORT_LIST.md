@@ -1,7 +1,9 @@
 # Rosy build 76: short test list
 
-Archive (build Mac): `build/rosy-deploy/` (name and checksum below once built),
-copy on the build Mac's Desktop.
+Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-76-2026-12-01.zip`
+(copy on the build Mac's Desktop), SHA-256
+`eb91c058b17a419019d024c667a252b2fe32a7082a7d5f0faaf11ec361e1eec7`.
+Built from `25140ccf8`; full suite 7173 passed (6 known issues).
 
 Two fixes after release 1.0.62: pictures in chats, and movable pop-up windows.
 Send up to 5 screenshots per message.
