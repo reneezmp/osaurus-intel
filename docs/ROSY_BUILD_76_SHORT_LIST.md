@@ -1,5 +1,7 @@
 # Rosy build 76: short test list
 
+**Not tested; replaced by [`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md).**
+
 Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-76-2026-12-01.zip`
 (copy on the build Mac's Desktop), SHA-256
 `eb91c058b17a419019d024c667a252b2fe32a7082a7d5f0faaf11ec361e1eec7`.

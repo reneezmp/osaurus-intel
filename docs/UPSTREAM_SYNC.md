@@ -49,6 +49,45 @@ Checklist: [`ROSY_BUILD_76_SHORT_LIST.md`](ROSY_BUILD_76_SHORT_LIST.md).
   run. Compare write times with the test run and check `lsof` before treating
   a live hit as a leak.
 
+## 1.x quick wins and fixes, 2026-12-01 (build 77 candidate)
+
+Checklist: [`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md)
+(build 76 was never tested; its checks are carried over).
+
+- **Settings search** is upstream 1.x's matcher (#3366): partial words, typos,
+  translated labels. Intel adds one last tier, used only when nothing else
+  matched, across tab name, title, section and keywords (owner's choice):
+  upstream finds nothing for "General Timeout". The chat, tool, plugin and
+  model list filters stay plain substring (`IntelSearchService.swift`).
+- **`osaurus mcp`:** tool calls wait 900 s (`OSAURUS_MCP_CALL_TIMEOUT`).
+- **Security (shipped in 1.0.62, found by reading code):** Intel's bridge
+  ignored `--tools`, never sent the `OSAURUS_MCP_BRIDGE_GRANT` agent token and
+  sent no access key, so Claude Code's Osaurus calls arrived unscoped. Claude
+  Code's own allow list and the external-surface refusals still applied. The
+  bridge now matches Classic (`MCPToolFilter.swift`), and JSON 0 / 1 in tool
+  schemas stay numbers.
+- **Read-only working folder** (#3366/#3389): per agent, off by default, checked
+  at every call, never for the built-in agent. Intel is stricter than upstream
+  (`db_export`, knowledge writes, `update_skill`, browser screenshots, sandbox
+  overlap, `git_status` / `git_diff`, folders handed to workers, Claude Code
+  confined, Pi refused). **Not enforced, as upstream:** native plugins, MCP
+  servers, AppleScript, Shortcuts, Computer Use. Also open: a call already
+  running finishes; a read-only agent can delegate to a writable agent whose own
+  folder is the same; the Orchestrator can switch it off through
+  `osaurus_config` with approval. The Claude Code confinement flags were never
+  run against a real CLI.
+- **Bugs found on the way (both in 1.0.62):** saving in the agent editor reset
+  settings it didn't show (image and video, Computer Use, screen context,
+  Browser Use, AppleScript, delegation); agent database SQL could create files
+  anywhere (`ATTACH`, `VACUUM INTO`).
+- **Core Model requests** (titles, follow-ups) name the provider
+  (`coreModelRequestId`); they sent the bare model name.
+- **Model Defaults page** (#3366): Models › Model Defaults. Orchestrator, Core,
+  Compaction, delegated-agent and server image models, each writing the existing
+  setting. Omitted: app-wide video, image edit and Computer Use models (read
+  only for the built-in agent, which can't run them here) and on-device speech
+  and privacy models.
+
 ## Osaurus 1.0: what Intel can't take (found 2026-11-11)
 
 Found during `W-cov-reaudit` stage 5a. Upstream 1.0 (#3366, `15d4089fe`)
