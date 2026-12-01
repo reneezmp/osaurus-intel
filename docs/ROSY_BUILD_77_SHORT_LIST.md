@@ -1,7 +1,10 @@
 # Rosy build 77: short test list
 
-Archive (build Mac): `build/rosy-deploy/` (name and checksum below once built),
-copy on the build Mac's Desktop.
+Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-77-2026-12-01.zip`,
+copy on the build Mac's Desktop. SHA-256
+`64514bb30e5a654f432b7033c29e10f43322e7f02598e143311604082f38cb05`.
+Built from `da7fb2563` (code of `94d65a338`, where the full suite passed: 7225).
+The test-runner hang fix is not in this build.
 
 Everything since release 1.0.62. Build 76 was skipped; its checks are sections
 1 and 2. Send up to 5 screenshots per message.
