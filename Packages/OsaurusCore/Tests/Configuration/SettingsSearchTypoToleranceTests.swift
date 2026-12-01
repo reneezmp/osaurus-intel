@@ -18,6 +18,21 @@ struct SettingsSearchTypoToleranceTests {
         SettingsSearchIndex.search(query).map(\.title)
     }
 
+    /// Intel's last resort: tab name plus a title word.
+    @Test func wordsAcrossFieldsMatchOnlyWhenNothingElseDoes() throws {
+        let entry = try #require(
+            SettingsSearchIndex.entries.first { entry in
+                let query = "\(entry.tab.label) \(entry.title)"
+                return SettingsSearchIndex.searchScored(query).contains { $0.rank == 5 && $0.entry.id == entry.id }
+            })
+        let hits = SettingsSearchIndex.searchScored("\(entry.tab.label) \(entry.title)")
+        #expect(hits.allSatisfy { $0.rank == 5 })
+        #expect(!SettingsSearchIndex.search("general timeout").isEmpty)
+        // Anything the stricter tiers find keeps them, without extra rows.
+        #expect(SettingsSearchIndex.searchScored("server").allSatisfy { $0.rank <= 2 })
+        #expect(SettingsSearchIndex.search("general zzzzqqq").isEmpty)
+    }
+
     @Test func oneTypoStillFindsTheSetting() {
         #expect(titles("hotky").contains("Global Hotkey"))
         #expect(titles("transcripton").contains("Enable Transcription Mode"))

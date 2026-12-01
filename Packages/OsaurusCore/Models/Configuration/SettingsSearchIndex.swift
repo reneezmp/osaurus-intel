@@ -96,7 +96,8 @@ public enum SettingsSearchIndex {
     }
 
     /// One `search` hit with its match tier: 0 title, 1 section or keyword,
-    /// 2 tab label, 3 typo-tolerant title, 4 typo-tolerant section/keyword.
+    /// 2 tab label, 3 typo-tolerant title, 4 typo-tolerant section/keyword,
+    /// 5 words spread across fields (Intel).
     public struct ScoredHit: Sendable, Hashable {
         public let entry: SettingsSearchEntry
         public let rank: Int
@@ -141,6 +142,12 @@ public enum SettingsSearchIndex {
             let strictIDs = Set(ranked.map(\.entry.id))
             ranked += typoTolerantMatches(prepared.tokens, locale: locale).filter { !strictIDs.contains($0.entry.id) }
         }
+        // Intel: upstream wants every word in one field, so "General
+        // Notifications" (tab and title) found nothing. Only then, let the
+        // words come from the tab name, title, section and keywords together.
+        if ranked.isEmpty {
+            ranked = crossFieldMatches(prepared.tokens, locale: locale)
+        }
         // Stable sort by rank, preserving declaration order within a rank.
         return
             ranked
@@ -174,6 +181,28 @@ public enum SettingsSearchIndex {
                 ranked.append((entry, 3))
             } else if covers(fields.allWords) || localizedFields.map({ covers($0.allWords) }) == true {
                 ranked.append((entry, 4))
+            }
+        }
+        return ranked
+    }
+
+    /// Rank 5: every query word is part of some word of the tab name, title,
+    /// section or keywords. No typo allowance.
+    private static func crossFieldMatches(
+        _ tokens: [String], locale: Locale?
+    ) -> [(entry: SettingsSearchEntry, rank: Int)] {
+        let needles = tokens.map { Array($0.unicodeScalars) }
+        let localized = localizedFields(for: locale)
+        var tabWords: [ManagementTab: [[Unicode.Scalar]]] = [:]
+        var ranked: [(entry: SettingsSearchEntry, rank: Int)] = []
+        for (entry, fields) in zip(entries, searchFields) {
+            let tab =
+                tabWords[entry.tab]
+                ?? SearchService.tokenize(entry.tab.label).map { Array($0.unicodeScalars) }
+            tabWords[entry.tab] = tab
+            let words = tab + fields.allWords + (localized?[entry.id]?.allWords ?? [])
+            if needles.allSatisfy({ needle in words.contains { SearchService.contains($0, needle) } }) {
+                ranked.append((entry, 5))
             }
         }
         return ranked
