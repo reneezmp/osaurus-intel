@@ -771,6 +771,16 @@ public enum SettingsSearchIndex {
                 "notifications", "alerts", "desktop notification", "banner", "routing", "in the app",
                 "background", "agent notifications", "questions",
             ]),
+        // MARK: Tasks (`W-task-queue`)
+        .init(
+            id: "tasks.list", tab: .tasks, title: "Tasks",
+            keywords: [
+                "queue", "background", "running", "waiting", "stop", "cancel", "schedule runs", "jobs",
+                "background runs", "history",
+            ]),
+        .init(
+            id: "tasks.pause", tab: .tasks, section: "Tasks", title: "Pause Queue",
+            keywords: ["pause", "resume", "hold", "stop new runs", "max waiting", "limit"]),
         // MARK: Computer Use
         .init(
             id: "computerUse.enable", tab: .computerUse, title: "Computer Use",

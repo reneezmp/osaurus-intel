@@ -224,6 +224,8 @@ private extension ManagementView {
             )
         case .approvals:
             ApprovalsView()
+        case .tasks:
+            TasksView()
         case .providers:
             RemoteProvidersView()
         case .modelDefaults:

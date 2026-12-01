@@ -91,3 +91,74 @@ Use a throwaway chat. Give an agent a tool that asks first (set a tool to
 - [ ] Z. A normal chat, a tool approval answered in its own window, and the
       Settings window still behave as before; the new tab does not slow
       opening Settings.
+
+## 6. Tasks tab (`W-task-queue`)
+
+Settings, **Developer Tools**, first row. Use throwaway agents. A schedule
+firing every minute (or "Run now") is the easiest way to make background runs.
+
+### Looking at the list
+
+- [ ] AA. Developer Tools lists **Tasks** first. Empty at first: "Nothing is
+      running." and "Nothing has finished yet." It says "Up to N run at once"
+      (N = Settings, General, Advanced, Max Concurrent Tasks).
+- [ ] AB. Start a schedule run: a row appears under **Running** (title,
+      "Automation · agent · Running · 12s"). When it finishes it moves to
+      **Finished** with "Succeeded" and how long it took. The sidebar badge
+      counts waiting + running tasks while any exist.
+- [ ] AC. **Details** on a row: what it runs, who started it, how long it
+      waited and ran, the result, the task id, and a timeline (Queued,
+      Started, Finished). No prompt text is shown anywhere.
+- [ ] AD. **Open** on a running row brings that run's chat forward.
+- [ ] AE. Make a run fail (for example point the agent at an offline model):
+      the row says Failed with the error, and stays in Finished.
+
+### Stop, pause, waiting
+
+- [ ] AF. **Stop** on a running row: it ends as **Stopped**, the timeline says
+      "by you".
+- [ ] AG. Set Max Concurrent Tasks to 1 (General, Advanced). Start two runs:
+      the second sits under **Waiting** with "All slots are busy". When the
+      first ends, the second starts by itself. Set the limit back to 20.
+- [ ] AH. **Stop** on a **waiting** row: it becomes Stopped and **never
+      starts**, even after the first run ends.
+- [ ] AI. Press **Pause Queue**: a "Paused" chip and a note appear. Start a
+      run: it waits ("The queue is paused") and does **not** start. Runs that
+      were already going keep going. Press **Resume Queue**: the waiting run
+      starts.
+- [ ] AJ. Pause the queue, quit and reopen Osaurus: the tab still says
+      Paused, and a schedule that fires waits instead of running. Resume it
+      again before going on.
+- [ ] AK. **Max Waiting Tasks** = 1 with the queue paused: the first dispatch
+      waits, the next is **refused** and listed under Finished as Skipped
+      ("The waiting list was full"); the schedule's own history shows a
+      failed / skipped run, not a hang. Set it back to 0 (no limit).
+
+### Approvals
+
+- [ ] AL. Make a **background** run call a tool set to Ask (an agent run from a
+      schedule that is allowed to ask, or a plugin dispatch with the global
+      auto-allow off for a tool that asks; schedule runs normally refuse Ask
+      tools with no card, so use a run you started from a chat tab or the
+      Activity strip if you can). While its card is open the row shows
+      **Waiting on you** (orange) and Approvals lists the same request.
+- [ ] AM. With Max Concurrent Tasks = 1: start run 1 (it asks for approval),
+      then run 2. Run 2 **starts while run 1 waits** (the slot is free). Answer
+      run 1's card: it goes back to Running.
+- [ ] AN. Deny the card (or let it time out): the task continues or fails as
+      before; the tab never shows it stuck on "Waiting on you".
+
+### Quit and relaunch
+
+- [ ] AO. Pause the queue, start a run (it waits), then quit Osaurus and
+      reopen it. The run is under **Finished** as **Stopped** ("Closed when
+      Osaurus quit") and **nothing runs**. Do the same with a run that was
+      Running: it comes back as **Interrupted**. Resume the queue afterwards.
+- [ ] AP. Delete the agent that had finished tasks: its rows leave the list.
+
+### Still normal
+
+- [ ] AQ. Schedules, watchers and a normal chat behave as before; Stop in the
+      Activity strip still works; the chat window's own Stop still works.
+- [ ] AR. Settings search for `queue` and `pause` finds the Tasks tab.
+- [ ] AS. Settings still opens quickly (the tab does not slow the window).

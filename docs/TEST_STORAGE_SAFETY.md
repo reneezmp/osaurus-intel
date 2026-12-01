@@ -683,3 +683,23 @@ group-close suite had passed and is not explained by this note.
 products and runs the arm64-only `swiftpm-testing-helper` (log line
 `Target Platform: arm64e-apple-macos14.0`). The hang is not a Rosetta effect,
 and a passing gate says nothing about x86_64 behaviour.
+
+## 2026-12-01: the task ledger lives in `scheduler.sqlite` (`W-task-queue`)
+
+`SchedulerDatabase` is now at schema v2 and also holds `tasks` and
+`task_events` (`UPSTREAM_SYNC.md`, "Task queue, 2026-12-01"). Rules for tests:
+
+- Never open `SchedulerDatabase.shared` or call `TaskStore.shared.start()` /
+  `track` in a test (reading `TaskStore.shared` for a badge is harmless: it
+  only reads UserDefaults until started). Build
+  `SchedulerDatabase()` + `openInMemory()` and
+  `TaskStore(database:defaults:opensDatabase: false)` with a private
+  `UserDefaults(suiteName:)` (see `Tests/Task/TaskLedgerTests.swift`), and an
+  isolated manager with `BackgroundTaskManager.makeForTesting(ledger:)`.
+- `BackgroundTaskManager`'s `ledger` is nil in a test process, so existing
+  suites that dispatch through `.shared` or `makeForTesting()` never touch the
+  database. A new suite that needs the ledger injects one; a test that opens
+  the file-backed database would write `~/.osaurus/scheduler.sqlite`.
+- The pause / max-waiting policy is in UserDefaults
+  (`ai.osaurus.tasks.queuePolicy.v1`); a test that used
+  `UserDefaults.standard` would leave the queue paused on the dev Mac.

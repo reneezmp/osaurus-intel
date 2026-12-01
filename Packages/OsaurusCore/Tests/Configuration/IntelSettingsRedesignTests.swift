@@ -31,7 +31,8 @@ struct IntelSettingsRedesignTests {
     /// Upstream Classic lists Sandbox with the developer tools; only Local
     /// Models is unavailable on Intel.
     @Test func sandboxSitsWithDeveloperTools() {
-        #expect(ManagementSection.developerTools.tabs == [.server, .sandbox, .insights])
+        // Tasks leads the developer tools (`W-task-queue`), as upstream 1.x.
+        #expect(ManagementSection.developerTools.tabs == [.tasks, .server, .sandbox, .insights])
         #expect(ManagementSection.unavailable.tabs == [.models])
         #expect(ManagementTab.sandbox.isAvailableOnIntel)
         #expect(SettingsSearchIndex.search("sandbox").contains { $0.id == "sandbox.overview" })

@@ -75,6 +75,8 @@ public final class ManagementBadgeStore: ObservableObject {
             ThemeManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             // Approvals tab badge (`W-attention-center`).
             AttentionCenter.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            // Tasks tab badge (`W-task-queue`).
+            TaskStore.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
         ]
         Publishers.MergeMany(publishers)
             .throttle(for: .milliseconds(150), scheduler: DispatchQueue.main, latest: true)
@@ -150,6 +152,7 @@ public final class ManagementBadgeStore: ObservableObject {
         counts[.voice] = SpeechModelManager.shared.downloadedModelsCount
         counts[.themes] = ThemeManager.shared.installedThemes.filter { !$0.isBuiltIn }.count
         counts[.approvals] = AttentionCenter.shared.blockingCount
+        counts[.tasks] = TaskStore.shared.activeCount
 
         // Preserve previously-known values for the metrics we'll refresh
         // off-MainActor; otherwise the badge would flicker to 0 every
@@ -173,6 +176,9 @@ public final class ManagementBadgeStore: ObservableObject {
         }
         if AttentionCenter.shared.blockingCount > 0 {
             highlights.insert(.approvals)
+        }
+        if !TaskStore.shared.waitingOnYouTasks.isEmpty {
+            highlights.insert(.tasks)
         }
 
         let next = Snapshot(counts: counts, highlights: highlights)

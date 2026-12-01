@@ -204,6 +204,135 @@ guard requires `.intelSheetChrome()` on every new sheet.
 tab count; Settings search entries for each routing toggle; the Sync pieces if
 Intel ever gets a Sync stand-in.
 
+## Task queue, 2026-12-01 (after build 77)
+
+Checklist: [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md), section
+"Tasks tab". Backlog row `W-task-queue` (`W-tasks-queue`), extending
+`W-background-runs-sync`; audit row 9 of `UPSTREAM_AUDIT_2026-11-11.md`.
+
+Source: upstream 1.x (`upstream/main` `5b78c88bb`) `Models/Task/{TaskModels,TaskQueue}.swift`,
+`Services/Task/TaskStore.swift`, `Storage/TaskDatabase.swift`, `Views/Task/*`,
+`docs/TASK_QUEUE.md`, `Resources/Guide/guide-tasks.md`, and
+`BackgroundTaskManager.setAwaitingApproval` +
+`AttentionProducers.beginWaiting/endWaiting`. Classic (`upstream/classic`) has
+only the in-memory admission queue Intel already had since
+`W-background-runs-sync` stage 1 (FIFO, global limit, per-agent cap of 5,
+waiting-for-input frees the slot, retained Activity tabs); it has no ledger, no
+Tasks view and no leases.
+
+**What was already on Intel** (no change): the admission queue
+(`BackgroundTaskManager.pumpQueue`, `queuedOrder`, `pendingStarts`), the global
+limit (`ToastConfiguration.maxConcurrentTasks`, Settings, General, Advanced),
+the per-agent cap, `.waitingForInput` freeing the slot for clarifications,
+retained terminal Activity tabs (#3351), toasts / notch / plugin events.
+
+**What Intel got**
+
+- **Task ledger.** Every dispatched run (`BackgroundTaskManager.dispatchChat`:
+  schedules, watchers, self-schedules, plugin and API dispatches, helpers)
+  becomes an `OsaurusTask` (queued, running, waiting on you, succeeded, failed,
+  stopped, interrupted, skipped) with an append-only journal (`TaskEvent`).
+  Chat windows the user is watching (`adoptSession`) are **not** tasks, as upstream
+  (`docs/TASK_QUEUE.md`, "Why chats and inference are not tasks"). The ledger
+  **records only**: the run's own status drives it (a Combine sink on
+  `BackgroundTaskState.$status`); the ledger never starts, resumes or re-queues
+  anything, and a finished task never changes state again.
+- **Persistence.** `SchedulerDatabase` (`~/.osaurus/scheduler.sqlite`, already
+  SQLCipher-encrypted, rekeyed, exported and reset with the rest) gets schema v2:
+  `tasks` and `task_events`. Titles can name client data, so they sit in the
+  encrypted file; **the prompt is never stored** (`TaskWork` holds agent id,
+  source and external key only). Retention 30 days / 5,000 finished tasks,
+  500 journal rows per task, pruned at launch. Deleting an agent removes its
+  tasks (`deleteAllForAgent`) and drops them from the list.
+- **Restart rule (follows upstream's `recoverInterrupted`).** At launch every
+  task the last launch left open is closed: waiting becomes **Stopped**
+  (`reason: interrupted`), running or waiting-on-you becomes **Interrupted**.
+  A queued task's payload (prompt, folder, plugin) lived only in memory, so a
+  queued task **cannot** run after a restart and nothing is re-dispatched; the
+  tab shows what was lost ("Closed when Osaurus quit"). This is the answer to
+  "queued tasks must not auto-run unexpectedly": they survive as history, never
+  as work. A schedule that was due while the app was closed is the
+  scheduler's business (`ScheduleManager` / `NextRunScheduler`), unchanged.
+- **Queue controls (Default queue only).** **Pause Queue / Resume Queue**: a
+  paused queue admits nothing (`hasExecutionCapacity` returns false), every
+  dispatch waits with reason "The queue is paused", running tasks finish,
+  and nothing starts until Resume (which only pumps what was already waiting
+  in this launch). Pause is stored in UserDefaults
+  (`ai.osaurus.tasks.queuePolicy.v1`) so it is honoured from the first dispatch
+  after launch, before the database has opened (fail closed). **Max Waiting
+  Tasks** (0 = no limit): a dispatch that would have to wait while the waiting
+  list is full is refused (`dispatchChat` returns nil, as for other refusals)
+  and listed as **Skipped** (`queue_full`); a dispatch with a free slot is never
+  refused. The concurrency limit itself stays the existing "Max Concurrent
+  Tasks" setting, shown in the tab.
+- **Waiting for approval frees the slot** (`setAwaitingApproval`, upstream).
+  `AttentionItem.backgroundId` (the run that raised it, from
+  `ChatExecutionContext.currentBackgroundId`); while any blocking card of a task
+  is open (`AttentionCenter` tracks the open set per task) the task is
+  `.waitingForInput` ("Waiting on You" in the Tasks tab, a card in Approvals)
+  and its slot goes to the queue; the run takes it back when the last card is
+  answered, times out, is denied or is retracted. Like clarifications, a
+  resumed run is not re-checked against the limit (upstream behaviour).
+  Answering still goes through the same gates: nothing in this slice approves
+  anything.
+- **Tasks tab** (Settings, Developer Tools, first row; sidebar badge = waiting +
+  running, highlighted when something waits on you). Sections: Waiting on you,
+  Running, Waiting (oldest first = admission order), Finished (last 25); each
+  row has **Stop** (cancel: a waiting task never starts), **Open** (the chat,
+  while the manager still holds it), **Details** (summary, error, result,
+  timeline from the journal). Header **Pause Queue**. Limits section: Max
+  Waiting Tasks. In Settings search. No reordering: upstream has none.
+
+**Safety review notes**
+
+- Queueing never bypasses a gate: admission only decides *when* `startWork`
+  runs; consent gates (tool approvals, Computer Use, spend, privacy filter,
+  read-only folder, network exposure) live inside the run and are untouched. A
+  paused or full queue only ever delays or refuses a dispatch.
+- Cancelling (Stop, `cancelAllTasks`, `finalizeTask`) removes `queuedOrder` and
+  `pendingStarts` first, as before; the ledger cannot resurrect a task.
+- No new network, keychain or clipboard use. The ledger stores no prompt text,
+  tool arguments or secrets; the `summary` / `lastError` strings are the same
+  short strings the toast shows, clipped to 400 characters.
+- `TaskStore` is created lazily and never opens the database in a test process
+  unless a test injects one (`BackgroundTaskManager.ledger` is nil there).
+
+**Differences from upstream (and why)**
+
+- **No new `tasks/tasks.sqlite`**: tables live in `scheduler.sqlite` so
+  encryption, rekey, export and reset need no new wiring. Upstream's
+  `TaskDatabase` is otherwise the same shape (indexed columns + JSON record).
+- **Policy in UserDefaults**, not the database (synchronous at launch).
+- **Not ported**: `TaskScheduler` / lane arbitration / `ResourceArbiter` /
+  `ForegroundReservationCenter` (model-RAM claims; Intel's `TaskDispatcher` and
+  chat engine stay the executors), `TaskBus` / `TaskControl`, workers
+  (`AgentTurnWorker`, `PromptRunWorker`, `WorkflowRunWorker`), workflow and
+  automation tasks (`W-workflows`, `W-automations`, deferred), user-made queues,
+  ordering modes, overflow policies other than refuse, retries, timers, run
+  windows, chain-depth cap, `agent_runs` import (Intel's `agent_runs` table
+  stays; it is the per-agent Activity ledger), TaskMigration, Insights task
+  scope, "Tasks from this chat", History filters, Foreground section, queue
+  settings sheet. Channel / workspace / `Participant` actors need Sync or
+  deferred items (Incompatible / Deferred).
+- **Leases are modelled but not enforced.** `TaskLease` (15 s heartbeat, 60 s
+  stale) is ported as a model; nothing renews or reads it yet, so the tab has
+  no "Stale" chip. Reason: Intel runs workers in-process on the main actor, a
+  long quiet generation or model load would be flagged falsely, and upstream's
+  staleness source (`SessionActivityMonitor` stalled state) is not wired to the
+  ledger. Left for a later slice with its own test plan.
+- **Retained terminal Activity tabs** were already ported (#3351, 2026-11-11).
+
+**Files**: `Models/Task/{TaskModels,TaskQueue}.swift`,
+`Services/Task/TaskStore.swift`, `Views/Task/{TasksView,TaskDetailSheet}.swift`,
+`Storage/SchedulerDatabase.swift` (v2), `Managers/BackgroundTaskManager.swift`
+(ledger, pause, max waiting, `setAwaitingApproval`), `Services/Attention/*`
+(`backgroundId`, waiting tracker), `Models/Configuration/ManagementTab.swift`,
+`SettingsSearchIndex.swift`, `ManagementBadgeStore.swift`, `AppDelegate.swift`,
+`IntelManagerConformers.swift` (agent delete). Tests:
+`Tests/Task/TaskLedgerTests.swift`.
+
+**Validation (2026-12-01):** full safe gate (`gate_pty.sh queue`) 7278 tests in 938 suites passed (7249 before; 29 new in `Tests/Task/TaskLedgerTests.swift`: models, database, store, manager queue, approval waits), 6 known issues as before, `mdat unchanged`. Live hits were only `~/.osaurus/activity/activity.head` and `activity.sqlite-wal` at 20:08, held open by the installed Osaurus 1.x (`lsof`: pid 38684), not by the tests. `bash scripts/i18n/check.sh` passes (+20 keys, hand-translated de / zh-Hans / ko / ru); x86_64 build compiles (`arch -x86_64 swift build --arch x86_64`). One existing test changed: `IntelSettingsRedesignTests` expects Tasks first in Developer Tools. The Tasks tab, Pause / Resume, the approval-frees-slot path with a real run and the quit / relaunch closing are **not run on a real Mac yet**: Rosy checklist section 6 only.
+
 ## Osaurus 1.0: what Intel can't take (found 2026-11-11)
 
 Found during `W-cov-reaudit` stage 5a. Upstream 1.0 (#3366, `15d4089fe`)

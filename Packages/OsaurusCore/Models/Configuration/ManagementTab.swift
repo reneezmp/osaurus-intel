@@ -59,7 +59,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         case .capabilities: [.search, .knowledge, .memory, .tools, .skills, .commands, .plugins]
         case .automation: [.schedules, .watchers, .computerUse, .browser]
         case .unavailable: [.models]
-        case .developerTools: [.server, .sandbox, .insights]
+        case .developerTools: [.tasks, .server, .sandbox, .insights]
         }
     }
 }
@@ -69,6 +69,8 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     /// Upstream 1.x "Inbox" / "Needs You": everything waiting on the user in
     /// one list (`W-attention-center`).
     case approvals
+    /// Upstream 1.x Tasks page: the background-run queue (`W-task-queue`).
+    case tasks
     case models
     case providers
     /// Upstream 1.x: every "which model is used for X" choice on one page.
@@ -125,6 +127,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public var icon: String {
         switch self {
         case .approvals: "tray.full.fill"
+        case .tasks: "list.bullet.rectangle"
         case .models: "cube.box.fill"
         case .providers: "cloud.fill"
         case .modelDefaults: "slider.horizontal.3"
@@ -161,6 +164,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public var label: String {
         switch self {
         case .approvals: L("Approvals")
+        case .tasks: L("Tasks")
         case .models: L("Local Models")
         case .providers: L("Cloud Models")
         case .modelDefaults: L("Model Defaults")
