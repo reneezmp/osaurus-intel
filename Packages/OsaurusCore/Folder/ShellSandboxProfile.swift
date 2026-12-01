@@ -72,6 +72,29 @@ enum ShellSandboxProfile {
             .replacingOccurrences(of: "\"", with: "\\\"")
     }
 
+    /// Intel: allow everything, deny `file-write*` except temp dirs and
+    /// tty/null device nodes, and deny the protected folder even when it sits
+    /// in a temp dir (a later rule wins).
+    static func readOnlyProfile(protectedRootRealPath: String) -> String {
+        profile(writableRootRealPath: "/private/var/tmp")
+            + "\n(deny file-write* (subpath \"\(escape(protectedRootRealPath))\"))"
+    }
+
+    /// `executable args...` with no write access to `protectedRoot`. Fails
+    /// closed when `sandbox-exec` is unavailable.
+    static func readOnlyInvocation(
+        executable: String,
+        arguments: [String],
+        protectedRoot: URL
+    ) throws -> (executableURL: URL, arguments: [String]) {
+        guard isAvailable else { throw ConfinementError.sandboxExecMissing }
+        let profile = readOnlyProfile(protectedRootRealPath: realPath(of: protectedRoot.path))
+        return (
+            URL(fileURLWithPath: sandboxExecPath),
+            ["-p", profile, executable] + arguments
+        )
+    }
+
     /// The confined form of `executable args...`: run through
     /// `sandbox-exec -p <profile>` with writes limited to `writableRoot`.
     /// Fails closed when `sandbox-exec` is unavailable — callers surface a

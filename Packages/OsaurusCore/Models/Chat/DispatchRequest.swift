@@ -59,6 +59,10 @@ public struct DispatchRequest: Sendable {
     /// tool deny list and the `.ask` refusal hold for the whole run.
     public let externalSurface: Bool
 
+    /// Intel: Read Only switches that travel with `folderPath` when a
+    /// delegated worker is handed its requester's folder.
+    public let inheritedFolderRestriction: InheritedFolderRestriction?
+
     /// True when this dispatch is a TRUE agent delegation (an orchestrating
     /// agent's `spawn_agent` call). Derived from `source` so there is exactly
     /// one source of truth (upstream Classic `DispatchRequest`). The
@@ -115,8 +119,10 @@ public struct DispatchRequest: Sendable {
         delegationResponseTokenCap: Int? = nil,
         delegationContextPositionCap: Int? = nil,
         delegationAssistantTurnCap: Int? = nil,
-        delegationModel: String? = nil
+        delegationModel: String? = nil,
+        inheritedFolderRestriction: InheritedFolderRestriction? = nil
     ) {
+        self.inheritedFolderRestriction = inheritedFolderRestriction
         self.id = id
         self.prompt = prompt
         self.agentId = agentId

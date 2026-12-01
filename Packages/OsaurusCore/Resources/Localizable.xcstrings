@@ -42294,6 +42294,34 @@
         }
       }
     },
+    "Read Only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibgeschützt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽기 전용"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только чтение"
+          }
+        }
+      }
+    },
     "Read and create Miro boards" : {
       "localizations" : {
         "de" : {
@@ -55272,6 +55300,34 @@
         }
       }
     },
+    "The agent can read and search its working folder but can't write, edit, copy, undo, redact, commit, or run commands there. Plugins, MCP tools, AppleScript, Shortcuts, and Computer Use are not held to this." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Agent kann seinen Arbeitsordner lesen und durchsuchen, aber dort nicht schreiben, bearbeiten, kopieren, rückgängig machen, schwärzen, committen oder Befehle ausführen. Plugins, MCP-Tools, AppleScript, Kurzbefehle und Computer Use sind daran nicht gebunden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体可以读取和搜索其工作文件夹，但无法在其中写入、编辑、复制、撤销、脱敏、提交或运行命令。插件、MCP 工具、AppleScript、快捷指令和 Computer Use 不受此限制。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트는 작업 폴더를 읽고 검색할 수 있지만 그 안에서 쓰기, 편집, 복사, 실행 취소, 가리기, 커밋, 명령 실행은 할 수 없어요. 플러그인, MCP 도구, AppleScript, 단축어, Computer Use에는 적용되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент может читать рабочую папку и искать в ней, но не может записывать, изменять, копировать, отменять изменения, скрывать данные, делать коммиты или выполнять в ней команды. На плагины, инструменты MCP, AppleScript, «Команды» и Computer Use это не распространяется."
+          }
+        }
+      }
+    },
     "The agents this agent may hand a task to. Each runs with its own prompt, model, and tools. An empty list keeps delegation off." : {
       "localizations" : {
         "de" : {
@@ -56386,6 +56442,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時無法領取歡迎額度。請檢查網路連線後再試。"
+          }
+        }
+      }
+    },
+    "The working folder is read only, and Osaurus can't stop %@ from changing it. Turn off Read Only in the agent's Working Folder settings, or clear the chat folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Arbeitsordner ist schreibgeschützt, und Osaurus kann %@ nicht daran hindern, ihn zu ändern. Deaktiviere „Schreibgeschützt“ in den Arbeitsordner-Einstellungen des Agenten oder entferne den Chat-Ordner."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作文件夹为只读，而 Osaurus 无法阻止 %@ 更改它。请在智能体的工作文件夹设置中关闭“只读”，或清除聊天文件夹。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 폴더가 읽기 전용인데, Osaurus는 %@이(가) 폴더를 변경하는 것을 막을 수 없어요. 에이전트의 작업 폴더 설정에서 읽기 전용을 끄거나 채팅 폴더를 해제해 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рабочая папка доступна только для чтения, а Osaurus не может помешать %@ изменять её. Выключите «Только чтение» в настройках рабочей папки агента или сбросьте папку чата."
+          }
+        }
+      }
+    },
+    "The working folder is read only, and the extra arguments of %@ could allow changes to it. Remove the runtime's extra arguments, or turn off Read Only in the agent's Working Folder settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Arbeitsordner ist schreibgeschützt, und die zusätzlichen Argumente von %@ könnten Änderungen daran erlauben. Entferne die zusätzlichen Argumente der Laufzeit oder deaktiviere „Schreibgeschützt“ in den Arbeitsordner-Einstellungen des Agenten."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作文件夹为只读，而 %@ 的额外参数可能允许更改它。请移除该运行时的额外参数，或在智能体的工作文件夹设置中关闭“只读”。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 폴더가 읽기 전용인데, %@의 추가 인수가 폴더 변경을 허용할 수 있어요. 런타임의 추가 인수를 제거하거나 에이전트의 작업 폴더 설정에서 읽기 전용을 꺼 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рабочая папка доступна только для чтения, а дополнительные аргументы %@ могут разрешить её изменение. Удалите дополнительные аргументы среды выполнения или выключите «Только чтение» в настройках рабочей папки агента."
           }
         }
       }

@@ -994,15 +994,18 @@ public enum SystemPromptTemplates {
         from folder: FolderContext,
         toolNames: Set<String> = []
     ) -> String {
+        let canChange = !toolNames.isDisjoint(with: ["file_write", "file_edit", "shell_run"])
         var lines = [
             "## Working directory",
             "**Path:** \(folder.rootPath.path)",
-            "Native execution is trusted for this workspace. Writes are confined to this folder and temporary directories. Use relative paths.",
+            canChange
+                ? "Native execution is trusted for this workspace. Writes are confined to this folder and temporary directories. Use relative paths."
+                : "This folder is read-only here. Use relative paths.",
             "Use the workspace tools to complete requested work now; do not only describe or promise it.",
             batchReadLine,
         ]
-        if folder.projectType != .unknown { lines.append(runnableCodeCheckLine) }
-        lines.append(folderDocumentFormatsLine)
+        if folder.projectType != .unknown, toolNames.contains("shell_run") { lines.append(runnableCodeCheckLine) }
+        lines.append(toolNames.contains("file_write") ? folderDocumentFormatsLine : folderDocumentReadFormatsLine)
         if toolNames.contains("share_artifact") { lines.append(folderShareArtifactLine) }
         if toolNames.contains("redact_file") { lines.append(folderRedactionLine) }
         var section = lines.joined(separator: "\n")
@@ -1037,6 +1040,10 @@ public enum SystemPromptTemplates {
         + "(and lists directories); `file_write` renders `.xlsx` from CSV/JSON rows and `.docx`/`.pdf` from "
         + "Markdown or HTML (passed as `content`, or read from a workspace text file via `source_path`) — "
         + "no converter, library check, or generator script is needed."
+
+    static let folderDocumentReadFormatsLine =
+        "`file_read` opens PDF, Word, PowerPoint, Excel, and images natively (and lists directories); "
+        + "no converter or library check is needed."
 
     // MARK: - Folder Building Blocks
 

@@ -632,8 +632,13 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             updateDefaultAgentConfiguration(configuration)
             return
         }
+        let wasReadOnly = self.agent(for: agent.id)?.settings.workingFolderReadOnly == true
         persist(agent)
         reload()
+        if agent.settings.workingFolderReadOnly, !wasReadOnly {
+            let id = agent.id
+            Task { await HarnessSessionManager.shared.closeSessions(agentId: id) }
+        }
         bumpCapabilityRevision()
         NotificationCenter.default.post(name: .agentUpdated, object: agent.id)
         // W-seatbelt-sandbox stage 4: switching the sandbox or Background
@@ -1666,6 +1671,9 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
     /// Compacted summary of the oldest turns (upstream #136). Replaces those
     /// turns in outbound requests only; nil when never compacted.
     var conversationSummary: ConversationSummary? = nil
+    /// Read Only switches that came with a folder handed to a delegated
+    /// worker (`ReadOnlyWorkingFolder`); nil for every other chat.
+    var inheritedFolderRestriction: InheritedFolderRestriction? = nil
 
     init(
         id: UUID = UUID(),
@@ -1685,8 +1693,10 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         folderBookmark: Data? = nil,
         folderPath: String? = nil,
         projectId: UUID? = nil,
-        conversationSummary: ConversationSummary? = nil
+        conversationSummary: ConversationSummary? = nil,
+        inheritedFolderRestriction: InheritedFolderRestriction? = nil
     ) {
+        self.inheritedFolderRestriction = inheritedFolderRestriction
         self.id = id
         self.title = title
         self.createdAt = createdAt
@@ -1739,13 +1749,15 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         folderPath = try c.decodeIfPresent(String.self, forKey: .folderPath)
         conversationSummary = try? c.decodeIfPresent(ConversationSummary.self, forKey: .conversationSummary)
         projectId = try c.decodeIfPresent(UUID.self, forKey: .projectId)
+        inheritedFolderRestriction = try c.decodeIfPresent(
+            InheritedFolderRestriction.self, forKey: .inheritedFolderRestriction)
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, createdAt, updatedAt, agentId, source, sourcePluginId
         case externalSessionKey, dispatchTaskId, archived, pinned, selectedModel
         case turns, capabilities, folderBookmark, folderPath, projectId
-        case conversationSummary
+        case conversationSummary, inheritedFolderRestriction
     }
 
     /// Derive a chat title from the first user message — mirrors the upstream

@@ -100,6 +100,10 @@ struct HarnessLaunchContext: Sendable {
     var osaurusCLIPath: String?
     var apiBase: String?
     var serverReachable: Bool
+    /// Intel: `workingDirectory` is read only for this agent
+    /// (`ReadOnlyWorkingFolder`). An adapter must hold the harness to that or
+    /// refuse to start it.
+    var folderReadOnly: Bool = false
     var sessionMode: SessionMode = .automatic
 
     struct Fingerprint: Hashable {
@@ -109,6 +113,7 @@ struct HarnessLaunchContext: Sendable {
         let systemPrompt: String?
         let claudeCode: ClaudeCodeAgentConfig
         let serverReachable: Bool
+        let folderReadOnly: Bool
     }
 
     var fingerprint: Fingerprint {
@@ -118,7 +123,8 @@ struct HarnessLaunchContext: Sendable {
             workingDirectory: workingDirectory.standardizedFileURL.path,
             systemPrompt: systemPrompt,
             claudeCode: claudeCode,
-            serverReachable: serverReachable
+            serverReachable: serverReachable,
+            folderReadOnly: folderReadOnly
         )
     }
 }

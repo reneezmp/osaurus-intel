@@ -31,6 +31,8 @@ public enum KnowledgeWriteError: Error, LocalizedError {
     case recordNotFound(Int)
     case alreadyReverted(Int)
     case changedSinceWrite(String)
+    /// The document lies in the executing run's read-only working folder.
+    case readOnlyWorkingFolder(String)
 
     public var errorDescription: String? {
         switch self {
@@ -50,6 +52,8 @@ public enum KnowledgeWriteError: Error, LocalizedError {
             return "Write #\(id) has already been reverted."
         case .changedSinceWrite(let path):
             return "\(path) changed after this write, so reverting would discard newer content."
+        case .readOnlyWorkingFolder(let path):
+            return "\(path) is in the working folder, and " + ToolRegistry.readOnlyFolderMessageSuffix
         }
     }
 }
@@ -92,6 +96,10 @@ public actor KnowledgeWriteService {
     ) async throws -> KnowledgeWriteOutcome {
         try ensureLogOpen()
         let fileURL = try Self.resolvedURL(collection: collection, relPath: relPath)
+
+        // A collection inside the agent's read-only working folder is read
+        // only too. Task-local, so the user's own reverts are unaffected.
+        if ReadOnlyWorkingFolder.blocks(fileURL) { throw KnowledgeWriteError.readOnlyWorkingFolder(relPath) }
 
         let priorData = FileManager.default.contents(atPath: fileURL.path)
         let priorContent = priorData.flatMap { String(data: $0, encoding: .utf8) } ?? ""
@@ -141,6 +149,7 @@ public actor KnowledgeWriteService {
     ) async throws -> KnowledgeWriteOutcome {
         try ensureLogOpen()
         let fileURL = try Self.resolvedURL(collection: collection, relPath: relPath)
+        if ReadOnlyWorkingFolder.blocks(fileURL) { throw KnowledgeWriteError.readOnlyWorkingFolder(relPath) }
         guard let priorData = FileManager.default.contents(atPath: fileURL.path) else {
             throw KnowledgeWriteError.documentNotFound(relPath)
         }

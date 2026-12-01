@@ -60,7 +60,8 @@ struct IntelLeanPromptTests {
 
     @Test("leanFolderContext is the short contract: path, confinement, no dispatch guide")
     func leanFolderText() {
-        let text = SystemPromptTemplates.leanFolderContext(from: Self.folder(), toolNames: [])
+        let text = SystemPromptTemplates.leanFolderContext(
+            from: Self.folder(), toolNames: IntelToolScopeGate.coreWorkspaceToolNames)
         #expect(text.hasPrefix("## Working directory\n**Path:** /tmp/lean-prompt-folder"))
         #expect(text.contains("Writes are confined to this folder"))
         #expect(text.contains(SystemPromptTemplates.batchReadLine))
@@ -69,6 +70,17 @@ struct IntelLeanPromptTests {
         #expect(!text.contains(SystemPromptTemplates.folderToolGuide))
         #expect(!text.contains("Root contents"))
         #expect(!text.contains(SystemPromptTemplates.folderShareArtifactLine))
+    }
+
+    @Test("A read-only folder's contract names no write or run tool (upstream)")
+    func leanFolderReadOnly() {
+        let section = SystemPromptTemplates.leanFolderContext(
+            from: Self.folder(), toolNames: ["file_read", "file_search"])
+        #expect(section.contains(SystemPromptTemplates.folderDocumentReadFormatsLine))
+        #expect(section.contains("read-only"))
+        for absent in ["file_write", "file_edit", "shell_run", "Writes are confined", "run an available"] {
+            #expect(!section.contains(absent), "\(absent)")
+        }
     }
 
     @Test("leanFolderContext gates optional lines on the schema and appends project instructions")
@@ -146,7 +158,8 @@ struct IntelLeanPromptTests {
                 agentId: Agent.defaultId, toolsDisabled: true, folderContext: Self.folder())
             #expect(context.prompt.contains("Folder tools are disabled for this turn"))
             #expect(!context.prompt.contains("## Tool Use (MANDATORY)"))
-            #expect(!context.prompt.contains(SystemPromptTemplates.leanFolderContext(from: Self.folder())))
+            #expect(!context.prompt.contains("## Working directory\n**Path:** /tmp/lean-prompt-folder\nNative"))
+            #expect(!context.prompt.contains("This folder is read-only here"))
         }
     }
 

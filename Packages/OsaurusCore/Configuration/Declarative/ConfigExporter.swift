@@ -158,6 +158,7 @@ enum ConfigExporter {
         entry.sandbox = exportSandbox(of: agent)
         entry.subagents = exportSubagents(of: agent, agents: agents)
         entry.workingFolder = agent.workingFolderPath.map { .value($0) } ?? .null
+        entry.workingFolderReadOnly = agent.settings.workingFolderReadOnly ? true : nil
         entry.sourceTemplate = agent.sourceTemplateName
         entry.runtime = ConfigHarness.runtimeKey(for: agent.runtime)
         entry.claudeCode = agent.claudeCode.map { ConfigHarness.export($0, includeConfigWrites: false) }

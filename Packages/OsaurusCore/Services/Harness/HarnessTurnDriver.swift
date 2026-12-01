@@ -53,7 +53,12 @@ enum HarnessTurnDriver {
             claudeCode: manager.effectiveClaudeCodeConfig(for: agentId),
             osaurusCLIPath: ClaudeCodeConfiguration.embeddedCLIPath(),
             apiBase: "http://127.0.0.1:\(port)",
-            serverReachable: reachable
+            serverReachable: reachable,
+            folderReadOnly: ReadOnlyWorkingFolder.applies(
+                folderRoot: folderRoot,
+                agentId: agentId,
+                inherited: ChatExecutionContext.inheritedFolderRestriction
+            )
         )
     }
 

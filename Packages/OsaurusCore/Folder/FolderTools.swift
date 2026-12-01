@@ -362,7 +362,20 @@ enum FolderToolHelpers {
         confineWritesToDirectory: Bool = false
     ) async throws -> (output: String, exitCode: Int32) {
         let process = Process()
-        if confineWritesToDirectory {
+        if ReadOnlyWorkingFolder.blocks(directory) {
+            // Read-only working folder: `git status` refreshes the index and
+            // repository config can run filter programs, so the kernel denies
+            // every write into the folder (git commands that only read work).
+            let invocation = try ShellSandboxProfile.readOnlyInvocation(
+                executable: "/usr/bin/git",
+                arguments: arguments,
+                protectedRoot: directory
+            )
+            process.executableURL = invocation.executableURL
+            process.arguments = invocation.arguments
+            process.environment = ProcessInfo.processInfo.environment
+                .merging(["GIT_OPTIONAL_LOCKS": "0"]) { _, new in new }
+        } else if confineWritesToDirectory {
             let invocation = try ShellSandboxProfile.wrappedInvocation(
                 executable: "/usr/bin/git",
                 arguments: arguments,

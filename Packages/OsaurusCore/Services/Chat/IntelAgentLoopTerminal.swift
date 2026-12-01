@@ -783,6 +783,12 @@ enum IntelAnnouncedRecovery {
     static func make(exposed: Set<String>, catalog: CapabilityCatalog) -> AgentToolLoop.AnnouncedToolCallRecovery {
         var recovery = AgentToolLoop.AnnouncedToolCallRecovery(exposed: exposed)
         recovery.workspaceBlocked = IntelToolScopeGate.coreWorkspaceToolNames.subtracting(exposed)
+        // Exposed read tools mean a folder is attached; a read-only one
+        // withholds its write tools, which "no workspace attached" would
+        // misdescribe (upstream #3389).
+        if exposed.contains("file_read"), ReadOnlyWorkingFolder.appliesToCurrentRun {
+            recovery.workspaceBlocked.subtract(ToolRegistry.readOnlyFolderBlockedToolNames)
+        }
         // A load needs the loader in the request (the envelope's `canLoad`).
         if exposed.contains(CapabilitiesTool.toolName) {
             recovery.loadable = Set(catalog.tools.map(\.name))

@@ -520,6 +520,7 @@ enum ConfigApplier {
             &agent, from: entry.workingFolder,
             prepared: preparedFolder ?? prepareWorkingFolder(entry.workingFolder),
             outcome: &outcome)
+        if let readOnly = entry.workingFolderReadOnly { agent.settings.workingFolderReadOnly = readOnly }
         if let source = entry.sourceTemplate {
             agent.sourceTemplateName = source.isEmpty ? nil : source
         }

@@ -345,6 +345,9 @@ public enum ConfigManifest {
                         comment: "folder PATH hint; attached when it exists locally,",
                         moreComments: ["otherwise the apply asks the user to pick it"]),
                     ConfigKeySpec(
+                        "working_folder_read_only", .scalar(.boolean, example: "false"),
+                        comment: "true: the agent reads its working folder but never changes it"),
+                    ConfigKeySpec(
                         "source_template", .scalar(.string, example: "\"\""),
                         comment: "provenance: agent template this agent came from"),
                     ConfigKeySpec(

@@ -2232,6 +2232,16 @@ struct AgentDetailView: View {
                 .font(.system(size: 11))
                 .foregroundColor(theme.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
+                claudePermissionToggle(
+                    title: "Read Only",
+                    description:
+                        "The agent can read and search its working folder but can't write, edit, copy, undo, redact, commit, or run commands there. Plugins, MCP tools, AppleScript, Shortcuts, and Computer Use are not held to this.",
+                    isOn: Binding(
+                        get: { currentAgent.settings.workingFolderReadOnly },
+                        set: { enabled in setAgentToolSetting(\.workingFolderReadOnly, enabled) }
+                    )
+                )
+                .padding(.top, 4)
             }
         }
     }
@@ -6058,27 +6068,8 @@ struct AgentDetailView: View {
             autoSpeak: autoSpeak ? true : nil,
             ttsVoice: ttsVoice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil : ttsVoice,
-            settings: AgentSettings(
-                dbEnabled: dbEnabled,
-                schedule: current.settings.schedule,
-                limits: current.settings.limits,
-                webSearchEnabled: webSearchEnabled,
-                // Written directly by the Apple app toggles; pass it through.
-                enabledAppleApps: current.settings.enabledAppleApps,
-                // Written directly by the Self-scheduling switch.
-                selfSchedulingEnabled: current.settings.selfSchedulingEnabled,
-                // Written directly by the Speak Tool switch.
-                speakEnabled: current.settings.speakEnabled,
-                // Written directly by the Charts / Memory Recall switches.
-                renderChartEnabled: current.settings.renderChartEnabled,
-                searchMemoryEnabled: current.settings.searchMemoryEnabled,
-                // Written directly by the Built-in Tools switches (#3307).
-                calculatorEnabled: current.settings.calculatorEnabled,
-                redactionToolsEnabled: current.settings.redactionToolsEnabled,
-                taskChecklistEnabled: current.settings.taskChecklistEnabled,
-                clarifyEnabled: current.settings.clarifyEnabled,
-                artifactsEnabled: current.settings.artifactsEnabled
-            ),
+            settings: Self.editorSettings(
+                preserving: current.settings, dbEnabled: dbEnabled, webSearchEnabled: webSearchEnabled),
             order: current.order,
             workingFolderBookmark: current.workingFolderBookmark,
             workingFolderPath: current.workingFolderPath,
@@ -6090,6 +6081,18 @@ struct AgentDetailView: View {
 
         agentManager.update(updated)
         showSaveIndicator()
+    }
+
+    /// The settings a debounced editor save writes: the live record with only
+    /// the fields this form holds locally. Every other switch is written
+    /// directly to the manager and must pass through unchanged.
+    nonisolated static func editorSettings(
+        preserving current: AgentSettings, dbEnabled: Bool, webSearchEnabled: Bool
+    ) -> AgentSettings {
+        var settings = current
+        settings.dbEnabled = dbEnabled
+        settings.webSearchEnabled = webSearchEnabled
+        return settings
     }
 
     @MainActor

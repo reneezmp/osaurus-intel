@@ -421,6 +421,7 @@ final class TextSubagentKind: SubagentKind, @unchecked Sendable {
             interrupt: interrupt,
             parentSessionId: scope.sessionId,
             launcherWorkingFolder: launcherFolder,
+            launcherAgentId: scope.agentId,
             continueSessionId: continueSessionId,
             freshSessionId: freshSessionId
         )

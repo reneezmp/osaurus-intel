@@ -22,6 +22,12 @@ public enum HarnessError: LocalizedError, Sendable, Equatable {
     /// The caller is a path that cannot drive an external harness in v1
     /// (HTTP agent runs, delegation, Computer Use, AppleScript).
     case unsupportedPath(agentName: String)
+    /// Intel: the chat folder is read only and this runtime's tools can't be
+    /// held to that.
+    case readOnlyFolderUnsupported(runtime: String)
+    /// Intel: the chat folder is read only and the runtime has extra
+    /// arguments that could allow changes.
+    case readOnlyFolderExtraArguments(runtime: String)
 
     public var errorDescription: String? {
         switch self {
@@ -62,6 +68,20 @@ public enum HarnessError: LocalizedError, Sendable, Equatable {
             return String(format: L("%@ exited with code %d: %@"), runtime, Int(code), tail)
         case .rejected(let runtime, let detail):
             return String(format: L("%@ rejected the message: %@"), runtime, detail)
+        case .readOnlyFolderUnsupported(let runtime):
+            return String(
+                format: L(
+                    "The working folder is read only, and Osaurus can't stop %@ from changing it. Turn off Read Only in the agent's Working Folder settings, or clear the chat folder."
+                ),
+                runtime
+            )
+        case .readOnlyFolderExtraArguments(let runtime):
+            return String(
+                format: L(
+                    "The working folder is read only, and the extra arguments of %@ could allow changes to it. Remove the runtime's extra arguments, or turn off Read Only in the agent's Working Folder settings."
+                ),
+                runtime
+            )
         case .unsupportedPath(let agentName):
             return String(
                 format: L(

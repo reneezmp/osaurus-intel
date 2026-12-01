@@ -619,6 +619,19 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
             if !toolNames.contains(tool) { toolNames.append(tool) }
         }
 
+        // Upstream #3389: a write tool of a read-only folder can't be loaded.
+        if ReadOnlyWorkingFolder.appliesToCurrentRun {
+            for raw in ids {
+                let (_, value) = Self.split(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+                if ToolRegistry.readOnlyFolderBlockedToolNames.contains(value) {
+                    return ToolEnvelope.failure(
+                        kind: .rejected,
+                        message: "Tool '\(value)' cannot be loaded: " + ToolRegistry.readOnlyFolderMessageSuffix,
+                        tool: name, retryable: false)
+                }
+            }
+        }
+
         for raw in ids {
             let id = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             let (prefix, value) = Self.split(id)

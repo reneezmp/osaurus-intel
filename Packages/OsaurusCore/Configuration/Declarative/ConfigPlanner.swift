@@ -1145,6 +1145,9 @@ enum ConfigPlanner {
                 changes.append("working_folder: \(display(agent.workingFolderPath)) -> \(raw)")
             }
         }
+        if let readOnly = entry.workingFolderReadOnly, readOnly != agent.settings.workingFolderReadOnly {
+            changes.append("working_folder_read_only: \(agent.settings.workingFolderReadOnly) -> \(readOnly)")
+        }
     }
 
     private static func diffGroupList(
@@ -1211,6 +1214,7 @@ enum ConfigPlanner {
         if let folder = entry.workingFolder.valueOrNil {
             changes.append("working_folder: \(folder)")
         }
+        if entry.workingFolderReadOnly == true { changes.append("working_folder_read_only: true") }
         if let caps = entry.capabilities,
             let data = try? JSONEncoder().encode(caps),
             let toggles = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?

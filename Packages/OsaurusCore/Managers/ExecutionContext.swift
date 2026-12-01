@@ -49,7 +49,8 @@ public final class ExecutionContext: ObservableObject {
         sourcePluginId: String? = nil,
         externalSessionKey: String? = nil,
         delegationBudget: DelegatedRunContract? = nil,
-        delegationModel: String? = nil
+        delegationModel: String? = nil,
+        inheritedFolderRestriction: InheritedFolderRestriction? = nil
     ) {
         self.id = id
         self.agentId = agentId
@@ -72,6 +73,7 @@ public final class ExecutionContext: ObservableObject {
         // admitted model ride the session; both are nil for every other source.
         session.delegationBudget = delegationBudget
         session.delegationModel = source == .delegation ? delegationModel : nil
+        session.inheritedFolderRestriction = inheritedFolderRestriction
         session.applyInitialModelSelection()
         if let title { session.title = title }
         self.chatSession = session
@@ -90,7 +92,8 @@ public final class ExecutionContext: ObservableObject {
         folderBookmark: Data? = nil,
         folderPath: String? = nil,
         delegationBudget: DelegatedRunContract? = nil,
-        delegationModel: String? = nil
+        delegationModel: String? = nil,
+        inheritedFolderRestriction: InheritedFolderRestriction? = nil
     ) {
         self.id = existing.id
         self.agentId = existing.agentId ?? Agent.defaultId
@@ -109,6 +112,11 @@ public final class ExecutionContext: ObservableObject {
         // BackgroundTaskState activity feed) see the existing turns from
         // the very first publish.
         session.load(from: existing)
+        // A delegated follow-up states afresh whose folder it runs in; other
+        // reattaches keep what the chat was saved with.
+        if existing.source == .delegation {
+            session.inheritedFolderRestriction = inheritedFolderRestriction
+        }
         // `load(from:)` may have failed to restore the model if picker
         // items aren't loaded yet; `prepare()` re-applies after refresh.
         self.chatSession = session
@@ -143,7 +151,9 @@ public final class ExecutionContext: ObservableObject {
         // picker items are populated — the load() call in init may have
         // fallen back to the agent default because the picker was empty.
         if let pending = pendingReattachSession {
+            let restriction = chatSession.inheritedFolderRestriction
             chatSession.load(from: pending)
+            chatSession.inheritedFolderRestriction = restriction
             pendingReattachSession = nil
         }
         // Headless dispatches follow the agent's current default model on

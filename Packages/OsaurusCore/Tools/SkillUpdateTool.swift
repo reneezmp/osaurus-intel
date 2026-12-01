@@ -146,6 +146,11 @@ final class SkillUpdateTool: OsaurusTool, PermissionedTool, @unchecked Sendable 
                             + "already has. Nothing was saved."
                     )
                 }
+                // Only reachable when the working folder holds the skill
+                // store (a home folder, say).
+                if let refusal = ReadOnlyWorkingFolder.refusal(writingTo: OsaurusPaths.skills(), tool: name) {
+                    return refusal
+                }
                 var updated = skill
                 updated.instructions = edited
                 await SkillManager.shared.update(updated)

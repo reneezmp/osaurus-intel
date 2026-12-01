@@ -36,7 +36,17 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
     }
 
     func launchPlan(context: HarnessLaunchContext, token: String?) throws -> HarnessLaunchPlan {
-        let config = context.claudeCode
+        var config = context.claudeCode
+        // Intel: a read-only working folder overrides the agent's own write
+        // and shell opt-ins. The runtime's extra arguments could grant them
+        // back, so a runtime that has any is not started.
+        if context.folderReadOnly {
+            guard runtime.arguments.isEmpty else {
+                throw HarnessError.readOnlyFolderExtraArguments(runtime: runtime.displayName)
+            }
+            config.allowWrites = false
+            config.allowShell = false
+        }
         var temporaryFiles: [URL] = []
         let privateDirectory = HarnessScratch.privateDirectory(chatId: context.chatId)
 
@@ -77,6 +87,10 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
         case .agent:
             // Fail-closed: anything not allow-listed is denied, not prompted.
             arguments += ["--permission-mode", "dontAsk"]
+            // Intel, read-only folder: no other built-in exists in this run.
+            if context.folderReadOnly {
+                arguments += ["--tools", ClaudeCodeConfiguration.defaultAllowedTools.joined(separator: ",")]
+            }
             var allowed = ClaudeCodeConfiguration.defaultAllowedTools
             if config.allowWrites {
                 allowed.append(ClaudeCodeConfiguration.scopedWriteRule(root: context.workingDirectory))
@@ -107,6 +121,12 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
                 allowShell: config.allowShell
             )
             arguments += ["--disallowedTools", hidden.joined(separator: ",")]
+        }
+
+        // Intel, read-only folder: hooks are shell commands the CLI runs in
+        // the folder without any tool permission.
+        if context.folderReadOnly {
+            arguments += ["--settings", Self.disableHooksSettings]
         }
 
         var promptParts: [String] = []
@@ -159,6 +179,8 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
             temporaryFiles: temporaryFiles
         )
     }
+
+    static let disableHooksSettings = #"{"disableAllHooks":true}"#
 
     func makeCodec() -> HarnessCodec {
         ClaudeCodeHarnessCodec(runtimeName: runtime.displayName)

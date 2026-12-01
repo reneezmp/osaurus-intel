@@ -10,6 +10,7 @@
 //  engine used to end the turn with "The provider requested a tool that was
 //  not offered". The envelope says what the model can do next, without naming
 //  tools the agent was not given:
+//  - a write tool while the folder is read only: say so;
 //  - a folder tool with no folder attached: attach one;
 //  - an Apple app tool: where its switch is;
 //  - an enabled capability one load away: `capabilities` with its id;
@@ -51,6 +52,14 @@ enum IntelToolScopeGate {
         catalog: CapabilityCatalog,
         isRegistered: Bool = false
     ) -> String {
+        // A read-only working folder strips its write tools from the schema,
+        // so they land here. Must precede the "no folder" answer: the folder
+        // is attached, just read only (upstream #3389).
+        if ReadOnlyWorkingFolder.appliesToCurrentRun,
+            ToolRegistry.readOnlyFolderBlockedToolNames.contains(name)
+        {
+            return ToolRegistry.readOnlyFolderEnvelope(tool: name)
+        }
         // Folder tools first: their only next step is user-facing (attach a
         // folder), never a loader round-trip (upstream). Intel has no
         // Autonomous execution, so that alternative is not named.

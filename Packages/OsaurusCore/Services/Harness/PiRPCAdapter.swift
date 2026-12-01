@@ -20,6 +20,11 @@ struct PiRPCAdapter: HarnessAdapter {
     func tokenAllowsConfigWrites(context: HarnessLaunchContext) -> Bool { false }
 
     func launchPlan(context: HarnessLaunchContext, token: String?) throws -> HarnessLaunchPlan {
+        // Intel: Osaurus can't confine this runtime's tools, so it never
+        // starts in a read-only working folder.
+        if context.folderReadOnly {
+            throw HarnessError.readOnlyFolderUnsupported(runtime: runtime.displayName)
+        }
         var temporaryFiles: [URL] = []
         var systemPromptFile: URL?
         if runtime.wantsSystemPromptFile {

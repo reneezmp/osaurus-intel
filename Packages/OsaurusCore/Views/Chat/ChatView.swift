@@ -320,6 +320,9 @@ final class ChatSession: ObservableObject {
     /// The exact model the delegation was admitted with. Request-scoped; it
     /// is never an agent preference and wins over the agent's default.
     var delegationModel: String?
+    /// Read Only switches that came with a folder handed to this delegated
+    /// worker (`ReadOnlyWorkingFolder`). Saved with the chat.
+    var inheritedFolderRestriction: InheritedFolderRestriction?
 
     /// Terminal tool rejection of the current run, for the delegation
     /// dispatcher (see `DelegatedToolFailureState`).
@@ -2009,6 +2012,7 @@ final class ChatSession: ObservableObject {
         resetCompactionState()
         screenContextFreeze.reset()
         folderState.clearFolder()
+        inheritedFolderRestriction = nil
         applyAgentDefaultFolder()
         isDirty = false
 
@@ -2058,6 +2062,7 @@ final class ChatSession: ObservableObject {
     func applyAgentDefaultFolder() {
         guard sessionId == nil, turns.isEmpty, projectId == nil else { return }
         folderState.clearFolder()
+        inheritedFolderRestriction = nil
         guard let id = agentId, id != Agent.defaultId,
             let path = AgentManager.shared.agent(for: id)?.workingFolderPath, !path.isEmpty
         else { return }
@@ -2385,7 +2390,8 @@ final class ChatSession: ObservableObject {
             folderBookmark: folderState.persistedBookmark,
             folderPath: folderState.persistedPath,
             projectId: projectId,
-            conversationSummary: conversationSummary
+            conversationSummary: conversationSummary,
+            inheritedFolderRestriction: inheritedFolderRestriction
         )
     }
 
@@ -2445,6 +2451,7 @@ final class ChatSession: ObservableObject {
         resetCompactionState()
         screenContextFreeze.reset()
         folderState.restore(bookmark: data.folderBookmark, path: data.folderPath)
+        inheritedFolderRestriction = data.inheritedFolderRestriction
 
         // Restore the persisted model when it's still valid; otherwise
         // fall back to the agent's preferred model. `isLoadingModel`
@@ -3687,7 +3694,7 @@ final class ChatSession: ObservableObject {
         // session on every turn: the composer strips every spawn tool from a
         // `.delegation` child, and tool bodies inherit the binding from this
         // Task's creation. (W-subagents stage 2.)
-        currentTask = ChatExecutionContext.$currentSessionSource.withValue(self.source) { Task { @MainActor [weak self] in
+        currentTask = bindingRunTaskLocals { Task { @MainActor [weak self] in
             guard let self else { return }
             guard self.isRunActive(runId) else {
                 #if OSAURUS_INTEL
@@ -4796,6 +4803,15 @@ final class ChatSession: ObservableObject {
                 noteInsufficientFundsIfNeeded(error: error, blockedTurn: assistantTurn)
             }
         } }
+    }
+
+    /// Task-locals the run's `Task` inherits: the session source and (Intel)
+    /// the Read Only switches of a folder handed to a delegated worker. One
+    /// helper keeps `send`'s nesting within the type checker's limit.
+    private func bindingRunTaskLocals(_ body: () -> Task<Void, Never>) -> Task<Void, Never> {
+        ChatExecutionContext.$inheritedFolderRestriction.withValue(inheritedFolderRestriction) {
+            ChatExecutionContext.$currentSessionSource.withValue(source, operation: body)
+        }
     }
 
     /// When a send fails because the router account is out of credits, surface

@@ -623,6 +623,10 @@ final class BrowserToolExecutor {
                 tool: "browser_screenshot",
                 retryable: false)
         }
+        // Intel: ~/Downloads may be (or sit in) the read-only working folder.
+        if let refusal = ReadOnlyWorkingFolder.refusal(writingTo: destination, tool: "browser_screenshot") {
+            return refusal
+        }
         guard let imageData = await session.takeScreenshot(fullPage: (args["full_page"] as? Bool) ?? false)
         else {
             return ToolEnvelope.failure(

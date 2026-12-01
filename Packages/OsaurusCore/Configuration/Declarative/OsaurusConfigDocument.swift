@@ -470,6 +470,9 @@ public struct AgentEntry: Equatable, Sendable {
     /// security-scoped bookmark can be minted; otherwise the result asks
     /// the user to pick it. Explicit `null` detaches the folder.
     public var workingFolder: ConfigField<String> = .absent
+    /// `true` makes the working folder read only
+    /// (`AgentSettings.workingFolderReadOnly`); absent preserves it.
+    public var workingFolderReadOnly: Bool?
     /// Provenance: the agent template this agent was created from.
     public var sourceTemplate: String?
     /// `builtin` or a registered harness runtime's name.
@@ -500,6 +503,7 @@ extension AgentEntry: Codable {
         case sandbox
         case subagents
         case workingFolder = "working_folder"
+        case workingFolderReadOnly = "working_folder_read_only"
         case sourceTemplate = "source_template"
         case runtime
         case claudeCode = "claude_code"
@@ -524,6 +528,7 @@ extension AgentEntry: Codable {
         sandbox = try c.decodeIfPresent(AgentSandboxEntry.self, forKey: .sandbox)
         subagents = try c.decodeIfPresent(AgentSubagentsEntry.self, forKey: .subagents)
         workingFolder = try c.configField(String.self, forKey: .workingFolder)
+        workingFolderReadOnly = try c.decodeIfPresent(Bool.self, forKey: .workingFolderReadOnly)
         sourceTemplate = try c.decodeIfPresent(String.self, forKey: .sourceTemplate)
         runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
         claudeCode = try c.decodeIfPresent(AgentClaudeCodeEntry.self, forKey: .claudeCode)
@@ -548,6 +553,7 @@ extension AgentEntry: Codable {
         try c.encodeIfPresent(sandbox, forKey: .sandbox)
         try c.encodeIfPresent(subagents, forKey: .subagents)
         try c.encode(configField: workingFolder, forKey: .workingFolder)
+        try c.encodeIfPresent(workingFolderReadOnly, forKey: .workingFolderReadOnly)
         try c.encodeIfPresent(sourceTemplate, forKey: .sourceTemplate)
         try c.encodeIfPresent(runtime, forKey: .runtime)
         try c.encodeIfPresent(claudeCode, forKey: .claudeCode)

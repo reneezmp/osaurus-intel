@@ -292,6 +292,25 @@ enum AgentDelegationDispatcher {
         return (nil, false)
     }
 
+    /// Intel: what travels with an inherited folder so the requester's Read
+    /// Only switch holds for the worker too: the requester, plus any switch the
+    /// requester itself was handed the folder under. Nil when the worker runs
+    /// in its own folder.
+    static func inheritedRestriction(
+        folder: DelegatedWorkingFolder?, inherited: Bool, launcherId: UUID?,
+        launcherRestriction: InheritedFolderRestriction?
+    ) -> InheritedFolderRestriction? {
+        guard inherited, let path = folder?.path, !path.isEmpty else { return nil }
+        var owners = launcherId.map { [$0] } ?? []
+        if let launcherRestriction,
+            ReadOnlyWorkingFolder.overlaps(
+                URL(fileURLWithPath: path), URL(fileURLWithPath: launcherRestriction.path))
+        {
+            owners += launcherRestriction.ownerAgentIds.filter { !owners.contains($0) }
+        }
+        return owners.isEmpty ? nil : InheritedFolderRestriction(path: path, ownerAgentIds: owners)
+    }
+
     /// Validate a `continue` target before dispatch: the session must exist,
     /// be a delegated child of the same target, and not be running right
     /// now. Returns the persisted row (turns not needed).
@@ -366,6 +385,7 @@ enum AgentDelegationDispatcher {
         interrupt: InterruptToken,
         parentSessionId: String? = nil,
         launcherWorkingFolder: DelegatedWorkingFolder? = nil,
+        launcherAgentId: UUID? = nil,
         continueSessionId: UUID? = nil,
         freshSessionId: UUID? = nil
     ) async throws -> AgentDelegationOutcome {
@@ -396,11 +416,20 @@ enum AgentDelegationDispatcher {
         // A caller that announced the session ahead of the run passes the
         // same `freshSessionId`, so announcement and result agree.
         let sessionId = continueSessionId ?? freshSessionId ?? UUID()
+        let restriction = inheritedRestriction(
+            folder: childFolder.folder, inherited: childFolder.inherited, launcherId: launcherAgentId,
+            launcherRestriction: ChatExecutionContext.inheritedFolderRestriction)
+        // A read-only worker is not told to write its deliverables there.
+        let childFolderReadOnly = await MainActor.run {
+            ReadOnlyWorkingFolder.applies(
+                folderRoot: childFolder.folder?.path.map { URL(fileURLWithPath: $0) },
+                agentId: targetAgentId, inherited: restriction)
+        }
         let request = DispatchRequest(
             id: sessionId,
             prompt: delegatedPrompt(
                 input: input,
-                workingFolderPath: childFolder.folder?.path,
+                workingFolderPath: childFolderReadOnly ? nil : childFolder.folder?.path,
                 resuming: continueSessionId != nil
             ),
             agentId: targetAgentId,

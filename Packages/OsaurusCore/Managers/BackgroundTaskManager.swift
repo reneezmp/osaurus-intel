@@ -795,7 +795,8 @@ public final class BackgroundTaskManager: ObservableObject {
                 folderBookmark: folder?.bookmark,
                 folderPath: folder?.path,
                 delegationBudget: request.delegationContract,
-                delegationModel: request.delegationModel
+                delegationModel: request.delegationModel,
+                inheritedFolderRestriction: request.inheritedFolderRestriction
             )
         } else {
             context = createContext(for: request)
@@ -1261,7 +1262,8 @@ public final class BackgroundTaskManager: ObservableObject {
             sourcePluginId: request.sourcePluginId,
             externalSessionKey: request.externalSessionKey,
             delegationBudget: request.delegationContract,
-            delegationModel: request.delegationModel
+            delegationModel: request.delegationModel,
+            inheritedFolderRestriction: request.inheritedFolderRestriction
         )
     }
 

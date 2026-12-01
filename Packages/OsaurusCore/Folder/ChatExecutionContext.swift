@@ -99,6 +99,10 @@ public enum ChatExecutionContext {
     /// with different folders from cross-routing filesystem operations.
     @TaskLocal public static var currentFolderRoot: URL?
 
+    /// Intel: the Read Only switches that travel with a folder a delegated
+    /// worker was handed (`ReadOnlyWorkingFolder`). Bound by `ChatSession`.
+    @TaskLocal static var inheritedFolderRestriction: InheritedFolderRestriction?
+
     /// Knowledge authorization follows a spawned agent when a child run
     /// temporarily overrides the normal execution agent. The override is
     /// intentionally separate from `currentAgentId`, which remains the

@@ -2915,6 +2915,14 @@ final class SystemPromptComposer: @unchecked Sendable {
         // path, project type, root contents, git status, the path rule, and
         // the per-tool dispatch guide that primes actual tool calls.
         let folderToolsAvailable = !toolsDisabled && !agentToolsDisabled
+        // Read-only working folder (upstream 1.0): the agent's switch, or the
+        // switch of the agent that handed this folder to a delegated worker.
+        let folderReadOnly =
+            folder != nil
+            && (s.workingFolderReadOnly
+                || ReadOnlyWorkingFolder.applies(
+                    folderRoot: folder?.rootPath, agentId: nil,
+                    inherited: ChatExecutionContext.inheritedFolderRestriction))
         // Upstream #2250 lean path: a custom agent, or any chat with a working
         // folder, gets the lean prompt (platform, persona, working directory,
         // enabled manifest, dynamic state). Only the built-in Default agent
@@ -2929,7 +2937,20 @@ final class SystemPromptComposer: @unchecked Sendable {
         // tool directives that anchor this on Apple Silicon live in excluded
         // files, so we add a firm, recency-positioned directive here.
         let toolDirective: String
-        if folder != nil && folderToolsAvailable && narrowsFolderTools {
+        if folder != nil && folderToolsAvailable && folderReadOnly {
+            // Naming a write or shell tool the schema lacks invites
+            // fabricated calls.
+            toolDirective = """
+
+                ## Tool Use (MANDATORY)
+                This agent's working folder is READ ONLY. You have REAL read-only tools \
+                that run on the user's actual filesystem: `file_read` (reads a file or \
+                lists a directory) and `file_search`. To read, list, or search files you \
+                MUST emit the matching tool call and use its returned result. NEVER \
+                fabricate, guess, or simulate file names or file contents. You cannot \
+                write, edit, copy, or run commands in this folder, so never claim you did.
+                """
+        } else if folder != nil && folderToolsAvailable && narrowsFolderTools {
             // Stage 5: the Orchestrator only reads; naming write/shell tools
             // it no longer has would invite fabricated calls.
             toolDirective = """
@@ -3199,6 +3220,20 @@ final class SystemPromptComposer: @unchecked Sendable {
                 } else if let manifest = CapabilityManifest.render(catalog) {
                     manifestBlock = "\n\n" + CapabilityManifest.discoveryGuidance + "\n\n" + manifest
                 }
+            }
+        }
+        // Read-only working folder: authoritative like the Apple apps gate,
+        // with no manual-pick or `capabilities` bypass, and after everything
+        // above that adds tools (upstream). `ToolRegistry.execute` refuses the
+        // same tools at call time.
+        if folderReadOnly, let root = folder?.rootPath {
+            let sandboxReaches = ReadOnlyWorkingFolder.sandboxCanReach(root)
+            tools.removeAll { spec in
+                let name = spec.function.name
+                return ToolRegistry.readOnlyFolderBlockedToolNames.contains(name)
+                    || ToolRegistry.hostFolderHistoryToolNames.contains(name)
+                    || (sandboxReaches && ToolRegistry.shared.isSandboxTool(name)
+                        && !ToolRegistry.sandboxNonWritingToolNames.contains(name))
             }
         }
         // Upstream's static discipline sections (#1317, #1430), gated on the
@@ -3696,6 +3731,9 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
     var sandbox: AutonomousExecConfig? = nil
     /// Opted in, but `sandbox-exec` is missing on this Mac.
     var sandboxUnsupported: Bool = false
+    /// The agent's working folder is read only
+    /// (`AgentSettings.workingFolderReadOnly`).
+    var workingFolderReadOnly: Bool = false
     /// Names of the secrets stored for a sandbox agent (names only).
     var sandboxSecretNames: [String] = []
 
@@ -3764,6 +3802,7 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
             project: project,
             sandbox: SandboxToolGate.config(for: id),
             sandboxUnsupported: SandboxToolGate.optedInButUnsupported(id),
+            workingFolderReadOnly: ToolRegistry.agentHasReadOnlyWorkingFolder(id),
             sandboxSecretNames: SandboxToolGate.config(for: id) == nil
                 ? [] : AgentSecretsKeychain.secretIDs(agentId: id)
         )
@@ -3778,7 +3817,10 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
         let flags: [Bool] = [
             agentToolsDisabled, selfSchedulingEnabled, webSearchEnabled, databaseEnabled, speakEnabled,
             imageEnabled, videoEnabled, appleScriptEnabled, browserUseEnabled, renderChartEnabled,
-            searchMemoryEnabled, sandbox != nil, sandboxUnsupported,
+            searchMemoryEnabled, sandbox != nil, sandboxUnsupported, workingFolderReadOnly,
+            ChatExecutionContext.inheritedFolderRestriction?.ownerAgentIds.contains {
+                ToolRegistry.agentHasReadOnlyWorkingFolder($0)
+            } == true,
         ]
         return [
             flags.map { $0 ? "1" : "0" }.joined(),

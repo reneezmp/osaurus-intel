@@ -796,6 +796,10 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     public var clarifyEnabled: Bool
     /// Per-agent gate for `share_artifact` (upstream #3307). Default on.
     public var artifactsEnabled: Bool
+    /// The agent reads and searches its working folder but never changes it
+    /// (upstream 1.0 `workingFolderReadOnly`, `ReadOnlyWorkingFolder`).
+    /// Default off.
+    public var workingFolderReadOnly: Bool = false
     /// Self-scheduling bounds. Always present so the UI never has to disambiguate
     /// "schedule disabled" vs "schedule with default bounds"; `mode = .manual`
     /// (dailyRunCap = 0) is the off state.
@@ -893,8 +897,10 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         imageEditModelId: String? = nil,
         subagentPermissions: SubagentPermissionDefaults = SubagentPermissionDefaults(),
         subagentBudgets: SubagentBudgets = SubagentBudgets(),
-        subagentModelOverrides: [String: String] = [:]
+        subagentModelOverrides: [String: String] = [:],
+        workingFolderReadOnly: Bool = false
     ) {
+        self.workingFolderReadOnly = workingFolderReadOnly
         self.computerUseEnabled = computerUseEnabled
         self.computerUseCeiling = nil
         self.screenContextEnabled = screenContextEnabled
@@ -950,6 +956,7 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         taskChecklistEnabled = try c.decodeIfPresent(Bool.self, forKey: .taskChecklistEnabled) ?? true
         clarifyEnabled = try c.decodeIfPresent(Bool.self, forKey: .clarifyEnabled) ?? true
         artifactsEnabled = try c.decodeIfPresent(Bool.self, forKey: .artifactsEnabled) ?? true
+        workingFolderReadOnly = try c.decodeIfPresent(Bool.self, forKey: .workingFolderReadOnly) ?? false
         imageEnabled = try c.decodeIfPresent(Bool.self, forKey: .imageEnabled) ?? false
         videoEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoEnabled) ?? false
         // Tolerant: a malformed target means "choose automatically".
@@ -997,6 +1004,7 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case taskChecklistEnabled
         case clarifyEnabled
         case artifactsEnabled
+        case workingFolderReadOnly
         case imageEnabled
         case videoEnabled
         case imageGenerationTarget
@@ -1036,6 +1044,7 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         try c.encode(taskChecklistEnabled, forKey: .taskChecklistEnabled)
         try c.encode(clarifyEnabled, forKey: .clarifyEnabled)
         try c.encode(artifactsEnabled, forKey: .artifactsEnabled)
+        if workingFolderReadOnly { try c.encode(workingFolderReadOnly, forKey: .workingFolderReadOnly) }
         try c.encode(imageEnabled, forKey: .imageEnabled)
         try c.encode(videoEnabled, forKey: .videoEnabled)
         try c.encodeIfPresent(imageGenerationTarget, forKey: .imageGenerationTarget)

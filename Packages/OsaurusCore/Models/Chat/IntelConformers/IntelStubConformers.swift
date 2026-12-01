@@ -1841,6 +1841,11 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
                 break
             }
         }
+        // Read-only working folder (upstream 1.0): judged on the live setting
+        // at every call, whatever the request's schema offered.
+        if let refusal = readOnlyFolderRefusal(for: name) {
+            return refusal
+        }
         if let denial = await runtimeCapabilityDenial(for: name) {
             return denial
         }
@@ -1923,6 +1928,8 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// approval card so nobody is asked to approve a call that cannot run
     /// (upstream runs preflight before its permission gate).
     func preflightRejection(name: String, argumentsJSON: String) -> String? {
+        // A call the read-only folder refuses raises no approval card.
+        if let refusal = readOnlyFolderRefusal(for: name) { return refusal }
         guard let tool = toolsByName[name] else { return nil }
         if case .rejected(let envelopeJSON) = Self.preflight(
             argumentsJSON: tool.normalizeArgumentsBeforeValidation(argumentsJSON),

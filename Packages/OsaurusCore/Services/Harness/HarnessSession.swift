@@ -409,6 +409,17 @@ actor HarnessSessionManager {
         }
     }
 
+    /// Intel: end every session of an agent, a running turn included, because
+    /// its working folder just became read only and a live process keeps the
+    /// permissions it started with.
+    func closeSessions(agentId: UUID) async {
+        for (chatId, session) in sessions {
+            guard await session.agentId == agentId else { continue }
+            sessions[chatId] = nil
+            await session.close(grace: 0)
+        }
+    }
+
     func closeAll() async {
         let all = sessions
         sessions.removeAll()
