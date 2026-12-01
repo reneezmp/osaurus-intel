@@ -45,7 +45,7 @@ recheck a large item before starting it. Next build number > 75.
 
 | Id | What | Size |
 |---|---|---|
-| **Bug: images refused** | **Fix first.** Rosy, 1.0.62, 2026-11-29: attaching a picture to a DeepSeek `deepseek-flash` chat toasts "The current model is text-only." Cause (read in code, fix untested): `Views/Chat/ChatContentView.swift` passes `supportsImages: false` to `FloatingInputCard` (a leftover from Phase 8C), so only model names `ModelMediaCapabilities` recognises can attach, although the send path treats every remote model as image-capable. Fix: pass `observedSession.selectedModelSupportsImages`, add a guard test, check the other attach paths. If a provider refuses images, `IntelImageInputFallback` resends without them. Whether DeepSeek accepts them was not verified. | S |
+| **Bug: images refused** | **Fixed in code 2026-12-01; awaiting Rosy (build 76).** Rosy, 1.0.62: attaching a picture to a DeepSeek `deepseek-flash` chat toasted "The current model is text-only." Cause: `Views/Chat/ChatContentView.swift` passed `supportsImages: false` to `FloatingInputCard` (a leftover from Phase 8C), so only model names `ModelMediaCapabilities` recognises could attach, although the send path treats every remote model as image-capable. It now passes `observedSession.selectedModelSupportsImages` (guard tests in `IntelImageInputTests`). DeepSeek's API docs say `deepseek-flash` accepts `image_url` on Chat Completions and `deepseek-v4-pro` does not (api-docs.deepseek.com/guides/vision). If a provider refuses images, `IntelImageInputFallback` resends without them, so a Rosy check must confirm the model describes the picture. | S |
 | `W-ventura-polish` (3) | Sheets open off-centre and can't be moved (owner request). | S–M |
 | `W-chat-auto-compaction` | Awaiting the owner's decision (row below). | M |
 | `ToolRegistry` | Make Intel's registry `@MainActor` as upstream; only its tool storage is locked today (`UPSTREAM_SYNC.md`, 2026-11-28). | M |
@@ -65,7 +65,7 @@ Sizes are rough. Nothing starts until the owner says so.
 | 2 | `W-attention-center` (`W-attention`) | Everything waiting on you in one list, answerable from notifications, "approve the rest" | M–L | Also unblocks the elicitation and remote-secret leftovers of the small fixes. |
 | 3 | `W-task-queue` (`W-tasks-queue`) | Background jobs queued, with a Tasks tab | L | Extends `W-background-runs-sync`; macOS 13 `ObservableObject`. |
 | 4 | `W-keys-credentials` | One Keys page for API keys and sign-ins | L | Migrates keychain items: plan recovery first, expect prompts; never touch the Sparkle or identity keys. |
-| 5 | `W-chat-import` | Upgraded import with a review step | L | Intel already has basic import (`ChatSessionImporter`). |
+| 5 | `W-chat-import` | Upgraded import with a review step | L | Intel already has basic import (`ChatSessionImporter`). Moving chats from 1.x (read from source 2026-11-30, no sample file seen yet): per-chat export is Markdown / PDF / zip, which the importer does not read; Settings "Export Plaintext Backup" writes one `conversation.json` per chat (plus `attachments/`) from the closed sync core, so its shape needs a sample from a throwaway chat first. The backup is decrypted and holds everything under `~/.osaurus`. Intel stores chats as one JSON file per chat (`ChatSessionsManager`; upstream's `ChatSessionStore` / `ChatHistoryDatabase` are excluded). |
 
 ### Deferred until the owner asks (2026-11-28: not used on the 1.x Mac)
 

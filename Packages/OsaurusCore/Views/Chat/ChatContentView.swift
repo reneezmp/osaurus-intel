@@ -463,7 +463,7 @@ struct ChatContentView: View {
                             activeModelOptions: $observedSession.activeModelOptions,
                             imageComposerSettings: $observedSession.imageComposerSettings,
                             isStreaming: observedSession.isStreaming,
-                            supportsImages: false,
+                            supportsImages: observedSession.selectedModelSupportsImages,
                             estimatedContextTokens: observedSession.estimatedContextTokens,
                             contextBreakdown: observedSession.estimatedContextBreakdown,
                             onSend: { [weak observedSession] sentText in

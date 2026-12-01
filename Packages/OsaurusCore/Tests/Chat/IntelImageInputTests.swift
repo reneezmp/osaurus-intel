@@ -49,6 +49,46 @@ struct IntelImageInputTests {
         #expect(reencodedPlain["content"] as? String == "hi")
     }
 
+    /// The composer must follow the session: passing a fixed `false` refused
+    /// pictures for every remote model whose name the capability matcher
+    /// doesn't know, such as DeepSeek's `deepseek-flash` (Rosy, 1.0.62).
+    @MainActor
+    @Test func composerAcceptsImagesForARemoteModelTheMatcherDoesNotKnow() async {
+        let remote = ModelPickerItem(
+            id: "deepseek/deepseek-flash",
+            displayName: "deepseek-flash",
+            source: .remote(providerName: "DeepSeek", providerId: UUID())
+        )
+        let local = ModelPickerItem(id: "mlx-test/text-model", displayName: "text", source: .local)
+        let session = ChatSession()
+        // Let the initial picker-cache snapshot land before setting items.
+        for _ in 0 ..< 3 { await Task.yield() }
+        session.pickerItems = [remote, local]
+
+        session.selectedModel = remote.id
+        #expect(!ModelMediaCapabilities.from(modelId: remote.id).supportsImage)
+        #expect(session.selectedModelSupportsImages)
+        #expect(
+            ModelMediaCapabilities.composerCapabilities(
+                modelId: remote.id,
+                fallbackSupportsImages: session.selectedModelSupportsImages
+            ).supportsImage)
+
+        session.selectedModel = local.id
+        #expect(!session.selectedModelSupportsImages)
+    }
+
+    @Test func chatComposerAsksTheSessionAboutImages() throws {
+        let view = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()  // Chat
+            .deletingLastPathComponent()  // Tests
+            .deletingLastPathComponent()  // OsaurusCore
+            .appendingPathComponent("Views/Chat/ChatContentView.swift")
+        let source = try String(contentsOf: view, encoding: .utf8)
+        #expect(source.contains("supportsImages: observedSession.selectedModelSupportsImages,"))
+        #expect(!source.contains("supportsImages: false"))
+    }
+
     @Test func wirePartsMatchOpenAIShapes() {
         #expect(ChatEngine.wirePart(.text("a"))["type"] as? String == "text")
         let image = ChatEngine.wirePart(.imageUrl(url: "data:image/png;base64,AA==", detail: "low"))
