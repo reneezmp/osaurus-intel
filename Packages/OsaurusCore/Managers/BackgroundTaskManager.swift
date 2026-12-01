@@ -194,11 +194,19 @@ public final class BackgroundTaskManager: ObservableObject {
 
     // MARK: - Initialization
 
+    /// The task ledger (`W-task-queue`): records every dispatched run and owns
+    /// the Default queue's pause / waiting-limit policy. Nil in test processes
+    /// so suites never touch the scheduler database; tests inject their own.
+    let ledger: TaskStore?
+    private var ledgerPolicyCancellable: AnyCancellable?
+
     private init(
         persistsRetainedTabs: Bool = !OsaurusPaths.isTestProcess,
         retainedTabsDefaults: UserDefaults = .standard,
-        powerManager: AgentRunPowerManager? = OsaurusPaths.isTestProcess ? nil : .shared
+        powerManager: AgentRunPowerManager? = OsaurusPaths.isTestProcess ? nil : .shared,
+        ledger: TaskStore? = OsaurusPaths.isTestProcess ? nil : .shared
     ) {
+        self.ledger = ledger
         self.powerManager = powerManager
         self.persistsRetainedTabs = persistsRetainedTabs
         self.retainedTabsDefaults = retainedTabsDefaults
@@ -217,6 +225,11 @@ public final class BackgroundTaskManager: ObservableObject {
                 self.objectWillChange.send()
             }
         restoreRetainedTabs()
+        // Resuming a paused queue is the one thing that admits waiting work
+        // outside a slot freeing up; it is the user's explicit action.
+        ledgerPolicyCancellable = ledger?.policyChanged.sink { [weak self] _ in
+            self?.pumpQueue()
+        }
     }
 
     // MARK: - Toast Ordering
@@ -514,6 +527,7 @@ public final class BackgroundTaskManager: ObservableObject {
         state.releaseReferences()
 
         backgroundTasks.removeValue(forKey: backgroundId)
+        ledger?.closeIfOpen(backgroundId: backgroundId)
         persistRetainedTabs()
         recomputeSortedToastTasks()
         pumpQueue()
@@ -775,6 +789,16 @@ public final class BackgroundTaskManager: ObservableObject {
         }
         guard isDispatchRequestValid(source: request.source, agentId: request.agentId) else { return nil }
 
+        // The waiting list is full: refuse rather than queue past the limit,
+        // and leave a visible "Skipped" row (`W-task-queue`).
+        if admissionRefused(agentId: request.agentId) {
+            print("[BackgroundTaskManager] Refusing dispatch: the waiting list is full")
+            ledger?.recordRefused(
+                title: request.title ?? "Chat", agentId: request.agentId, source: request.source,
+                reason: "queue_full")
+            return nil
+        }
+
         // The reattach lookup below opens the chat-history DB, which needs the
         // storage key. On a cold-start race the launch prewarm may not have
         // landed yet, and `db.open()` would run the keychain read synchronously
@@ -831,6 +855,7 @@ public final class BackgroundTaskManager: ObservableObject {
             holdEventsForDispatch(taskId: context.id)
         }
         registerTask(state)
+        trackInLedger(state)
         observeChatTask(state, session: context.chatSession)
 
         // Pre-seed the per-run budget caps from `Agent.settings.limits`
@@ -1042,7 +1067,7 @@ public final class BackgroundTaskManager: ObservableObject {
 
     // MARK: - Private: Dispatch Helpers
 
-    private static let maxTasksPerAgent = 5
+    static let maxTasksPerAgent = 5
 
     /// Structural validity of a dispatch request. Capacity is NOT checked
     /// here — a valid request that arrives while the limits are saturated is
@@ -1065,6 +1090,9 @@ public final class BackgroundTaskManager: ObservableObject {
     /// released their slot. (Upstream also skips subagent mirrors and
     /// inbound shared runs, which Intel doesn't have yet.)
     private func hasExecutionCapacity(agentId: UUID?) -> Bool {
+        // A paused Default queue admits nothing (`W-task-queue`); everything
+        // dispatched meanwhile waits, and nothing starts until Resume.
+        if ledger?.policy.paused == true { return false }
         let globalLimit = ToastManager.shared.configuration.maxConcurrentTasks
         let slotted = backgroundTasks.values.filter { $0.status.consumesExecutionSlot }
 
@@ -1076,6 +1104,51 @@ public final class BackgroundTaskManager: ObservableObject {
         }
 
         return true
+    }
+
+    /// Why a task that cannot start now has to wait (shown in the Tasks tab).
+    private func waitReason(agentId: UUID?) -> String {
+        if ledger?.policy.paused == true { return "paused" }
+        let slotted = backgroundTasks.values.filter { $0.status.consumesExecutionSlot }
+        if slotted.count >= ToastManager.shared.configuration.maxConcurrentTasks { return "slots_full" }
+        return "agent_limit"
+    }
+
+    /// The waiting list is full (`TaskQueuePolicy.maxPending`, upstream's
+    /// `reject` overflow): a dispatch that would have to wait is refused
+    /// instead. Fail closed: nothing is queued past the limit.
+    private func admissionRefused(agentId: UUID?) -> Bool {
+        guard let maxPending = ledger?.policy.maxPending else { return false }
+        guard !hasExecutionCapacity(agentId: agentId) else { return false }
+        queuedOrder.removeAll { backgroundTasks[$0]?.status != .queued }
+        return queuedOrder.count >= maxPending
+    }
+
+    /// Record a registered run in the ledger (`W-task-queue`). Recording only:
+    /// the ledger never starts, resumes or re-queues a run.
+    private func trackInLedger(_ state: BackgroundTaskState) {
+        let reason = state.status == .queued ? waitReason(agentId: state.agentId) : nil
+        ledger?.track(state, waitReason: reason)
+    }
+
+    /// An approval or other blocking card for a running task is waiting on a
+    /// person (`AttentionCenter` raises it with the task's id). Waiting
+    /// releases the task's execution slot like a clarification does, so queued
+    /// work isn't starved; answering it resumes the run. Upstream 1.x's
+    /// `setAwaitingApproval`.
+    func setAwaitingApproval(_ id: UUID, waiting: Bool, step: String) {
+        guard let state = backgroundTasks[id] else { return }
+        if waiting {
+            guard state.status == .running else { return }
+            state.status = .waitingForInput
+            state.currentStep = step
+            pumpQueue()
+        } else if state.status == .waitingForInput, state.chatSession?.awaitingClarify == nil {
+            // The caller only ends a wait once none of this task's cards are
+            // open; a clarification still showing keeps the task waiting.
+            state.status = .running
+            state.currentStep = "Running..."
+        }
     }
 
     /// Promote queued tasks into free execution slots, oldest first. A task
@@ -1200,6 +1273,17 @@ public final class BackgroundTaskManager: ObservableObject {
                 pendingStarts[state.id] = start
                 recomputeSortedToastTasks()
             }
+            trackInLedger(state)
+        }
+
+        /// Test-only: the dispatch-time waiting-list limit check.
+        func admissionRefusedForTesting(agentId: UUID?) -> Bool {
+            admissionRefused(agentId: agentId)
+        }
+
+        /// Test-only: an isolated manager recording into `ledger`.
+        static func makeForTesting(ledger: TaskStore) -> BackgroundTaskManager {
+            BackgroundTaskManager(persistsRetainedTabs: false, powerManager: nil, ledger: ledger)
         }
 
         /// Test-only (upstream): run a queue promotion pass.

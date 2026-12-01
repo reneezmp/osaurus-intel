@@ -189,7 +189,7 @@ public struct AgentPauseRecord: Codable, Sendable, Equatable {
 public final class SchedulerDatabase: @unchecked Sendable {
     public static let shared = SchedulerDatabase()
 
-    private static let schemaVersion = 1
+    private static let schemaVersion = 2
 
     private var db: OpaquePointer?
     private let queue = DispatchQueue(label: "ai.osaurus.scheduler.database")
@@ -271,6 +271,7 @@ public final class SchedulerDatabase: @unchecked Sendable {
     private func runMigrations() throws {
         let current = try getSchemaVersion()
         if current < 1 { try migrateToV1() }
+        if current < 2 { try migrateToV2() }
     }
 
     private func getSchemaVersion() throws -> Int {
@@ -342,6 +343,43 @@ public final class SchedulerDatabase: @unchecked Sendable {
         )
 
         try setSchemaVersion(1)
+    }
+
+    /// v2: the task ledger (`W-task-queue`). Upstream keeps these in its own
+    /// `tasks/tasks.sqlite`; Intel adds them here so the file inherits the
+    /// encryption, rekey, export and reset wiring this database already has.
+    /// Indexed columns serve the Tasks tab; the full record is the JSON column.
+    private func migrateToV2() throws {
+        try executeRaw(
+            """
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id          TEXT PRIMARY KEY,
+                    queue_id    TEXT NOT NULL,
+                    agent_id    TEXT,
+                    origin      TEXT NOT NULL,
+                    state       TEXT NOT NULL,
+                    created_at  REAL NOT NULL,
+                    finished_at REAL,
+                    record_json TEXT NOT NULL
+                )
+            """
+        )
+        try executeRaw("CREATE INDEX IF NOT EXISTS idx_tasks_created ON tasks(created_at DESC)")
+        try executeRaw("CREATE INDEX IF NOT EXISTS idx_tasks_state ON tasks(state)")
+        try executeRaw("CREATE INDEX IF NOT EXISTS idx_tasks_agent ON tasks(agent_id, created_at DESC)")
+        try executeRaw(
+            """
+                CREATE TABLE IF NOT EXISTS task_events (
+                    task_id     TEXT NOT NULL,
+                    seq         INTEGER NOT NULL,
+                    at          REAL NOT NULL,
+                    kind        TEXT NOT NULL,
+                    record_json TEXT NOT NULL,
+                    PRIMARY KEY (task_id, seq)
+                )
+            """
+        )
+        try setSchemaVersion(2)
     }
 
     // MARK: - agent_next_run
@@ -692,6 +730,195 @@ public final class SchedulerDatabase: @unchecked Sendable {
             ) { stmt in
                 Self.bindText(stmt, index: 1, value: agentId.uuidString)
             }
+            try self.transactionalStep(
+                "DELETE FROM task_events WHERE task_id IN (SELECT id FROM tasks WHERE agent_id = ?1)"
+            ) { stmt in
+                Self.bindText(stmt, index: 1, value: agentId.uuidString)
+            }
+            try self.transactionalStep(
+                "DELETE FROM tasks WHERE agent_id = ?1"
+            ) { stmt in
+                Self.bindText(stmt, index: 1, value: agentId.uuidString)
+            }
+        }
+    }
+
+    // MARK: - Task ledger (`W-task-queue`)
+
+    /// Terminal tasks older than this are pruned.
+    static let taskRetentionDays: Double = 30
+    /// At most this many terminal tasks are kept (newest first).
+    static let taskRetentionRows = 5_000
+    /// Journal rows kept per task.
+    static let taskJournalRowsPerTask = 500
+
+    private static let ledgerEncoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.dateEncodingStrategy = .iso8601
+        e.outputFormatting = [.sortedKeys]
+        return e
+    }()
+
+    private static let ledgerDecoder: JSONDecoder = {
+        let d = JSONDecoder()
+        d.dateDecodingStrategy = .iso8601
+        return d
+    }()
+
+    private static func ledgerJSON<T: Encodable>(_ value: T) throws -> String {
+        String(decoding: try ledgerEncoder.encode(value), as: UTF8.self)
+    }
+
+    private static func ledgerDecode<T: Decodable>(_ type: T.Type, _ stmt: OpaquePointer, column: Int32) -> T? {
+        guard let text = sqlite3_column_text(stmt, column) else { return nil }
+        return try? ledgerDecoder.decode(type, from: Data(String(cString: text).utf8))
+    }
+
+    public func upsertTask(_ task: OsaurusTask) throws {
+        let json = try Self.ledgerJSON(task)
+        try prepareAndExecute(
+            """
+                INSERT INTO tasks
+                    (id, queue_id, agent_id, origin, state, created_at, finished_at, record_json)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                ON CONFLICT(id) DO UPDATE SET
+                    state = excluded.state,
+                    finished_at = excluded.finished_at,
+                    record_json = excluded.record_json
+            """,
+            bind: { stmt in
+                Self.bindText(stmt, index: 1, value: task.id.uuidString)
+                Self.bindText(stmt, index: 2, value: task.queueId.uuidString)
+                Self.bindText(stmt, index: 3, value: task.agentId?.uuidString)
+                Self.bindText(stmt, index: 4, value: task.origin.rawValue)
+                Self.bindText(stmt, index: 5, value: task.state.rawValue)
+                sqlite3_bind_double(stmt, 6, task.createdAt.timeIntervalSince1970)
+                Self.bindOptionalDouble(stmt, index: 7, value: task.finishedAt?.timeIntervalSince1970)
+                Self.bindText(stmt, index: 8, value: json)
+            },
+            process: { stmt in
+                guard sqlite3_step(stmt) == SQLITE_DONE else {
+                    throw SchedulerDatabaseError.failedToExecute("upsertTask")
+                }
+            }
+        )
+    }
+
+    public func task(id: UUID) throws -> OsaurusTask? {
+        var found: OsaurusTask?
+        try prepareAndExecute(
+            "SELECT record_json FROM tasks WHERE id = ?1",
+            bind: { Self.bindText($0, index: 1, value: id.uuidString) },
+            process: { stmt in
+                if sqlite3_step(stmt) == SQLITE_ROW { found = Self.ledgerDecode(OsaurusTask.self, stmt, column: 0) }
+            }
+        )
+        return found
+    }
+
+    /// Newest first. `states` nil reads every state.
+    public func tasks(states: [TaskState]? = nil, agentId: UUID? = nil, limit: Int = 200) throws -> [OsaurusTask] {
+        var clauses: [String] = []
+        if let states, !states.isEmpty {
+            clauses.append("state IN (" + states.map { "'\($0.rawValue)'" }.joined(separator: ",") + ")")
+        }
+        if agentId != nil { clauses.append("agent_id = ?1") }
+        let whereSQL = clauses.isEmpty ? "" : "WHERE " + clauses.joined(separator: " AND ")
+        let limitIndex: Int32 = agentId == nil ? 1 : 2
+        var out: [OsaurusTask] = []
+        try prepareAndExecute(
+            "SELECT record_json FROM tasks \(whereSQL) ORDER BY created_at DESC LIMIT ?\(limitIndex)",
+            bind: { stmt in
+                if let agentId { Self.bindText(stmt, index: 1, value: agentId.uuidString) }
+                sqlite3_bind_int(stmt, limitIndex, Int32(max(1, limit)))
+            },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW {
+                    if let t = Self.ledgerDecode(OsaurusTask.self, stmt, column: 0) { out.append(t) }
+                }
+            }
+        )
+        return out
+    }
+
+    /// Appends to a task's journal, assigning the next `seq`. Returns the
+    /// stored event.
+    @discardableResult
+    public func appendTaskEvent(_ event: TaskEvent) throws -> TaskEvent {
+        var stored = event
+        try inTransaction { _ in
+            var next = 1
+            try self.executeRaw(
+                "SELECT COALESCE(MAX(seq), 0) + 1 FROM task_events WHERE task_id = '\(event.taskId.uuidString)'"
+            ) { stmt in
+                if sqlite3_step(stmt) == SQLITE_ROW { next = Int(sqlite3_column_int(stmt, 0)) }
+            }
+            stored.seq = next
+            let json = try Self.ledgerJSON(stored)
+            try self.transactionalStep(
+                "INSERT INTO task_events (task_id, seq, at, kind, record_json) VALUES (?1, ?2, ?3, ?4, ?5)"
+            ) { stmt in
+                Self.bindText(stmt, index: 1, value: stored.taskId.uuidString)
+                sqlite3_bind_int(stmt, 2, Int32(stored.seq))
+                sqlite3_bind_double(stmt, 3, stored.at.timeIntervalSince1970)
+                Self.bindText(stmt, index: 4, value: stored.kind.rawValue)
+                Self.bindText(stmt, index: 5, value: json)
+            }
+            // Keep the first row (how it started) and the newest.
+            try self.transactionalStep(
+                "DELETE FROM task_events WHERE task_id = ?1 AND seq > 1 AND seq <= ?2 - ?3"
+            ) { stmt in
+                Self.bindText(stmt, index: 1, value: stored.taskId.uuidString)
+                sqlite3_bind_int(stmt, 2, Int32(stored.seq))
+                sqlite3_bind_int(stmt, 3, Int32(Self.taskJournalRowsPerTask))
+            }
+        }
+        return stored
+    }
+
+    public func taskEvents(for taskId: UUID) throws -> [TaskEvent] {
+        var out: [TaskEvent] = []
+        try prepareAndExecute(
+            "SELECT record_json FROM task_events WHERE task_id = ?1 ORDER BY seq ASC",
+            bind: { Self.bindText($0, index: 1, value: taskId.uuidString) },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW {
+                    if let e = Self.ledgerDecode(TaskEvent.self, stmt, column: 0) { out.append(e) }
+                }
+            }
+        )
+        return out
+    }
+
+    /// Drops finished tasks past the retention window or row cap, with their
+    /// journals. Active tasks are never pruned.
+    public func pruneTasks(now: Date = Date()) throws {
+        let cutoff = now.addingTimeInterval(-Self.taskRetentionDays * 86_400).timeIntervalSince1970
+        let terminal = TaskState.allCases.filter(\.isTerminal).map { "'\($0.rawValue)'" }.joined(separator: ",")
+        try inTransaction { _ in
+            try self.transactionalStep(
+                """
+                    DELETE FROM task_events WHERE task_id IN (
+                        SELECT id FROM tasks WHERE state IN (\(terminal)) AND created_at < ?1)
+                """
+            ) { sqlite3_bind_double($0, 1, cutoff) }
+            try self.transactionalStep(
+                "DELETE FROM tasks WHERE state IN (\(terminal)) AND created_at < ?1"
+            ) { sqlite3_bind_double($0, 1, cutoff) }
+            try self.transactionalStep(
+                """
+                    DELETE FROM task_events WHERE task_id IN (
+                        SELECT id FROM tasks WHERE state IN (\(terminal))
+                        ORDER BY created_at DESC LIMIT -1 OFFSET ?1)
+                """
+            ) { sqlite3_bind_int($0, 1, Int32(Self.taskRetentionRows)) }
+            try self.transactionalStep(
+                """
+                    DELETE FROM tasks WHERE id IN (
+                        SELECT id FROM tasks WHERE state IN (\(terminal))
+                        ORDER BY created_at DESC LIMIT -1 OFFSET ?1)
+                """
+            ) { sqlite3_bind_int($0, 1, Int32(Self.taskRetentionRows)) }
         }
     }
 

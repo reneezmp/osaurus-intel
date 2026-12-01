@@ -241,6 +241,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             // Permission is asked later, when an agent first needs it.
             NotificationService.shared.configureOnLaunch()
             AttentionCenter.shared.installDefaultChannels()
+            // Task ledger (`W-task-queue`): opens the store and closes whatever
+            // the last launch left open (waiting -> stopped, running ->
+            // interrupted). Records only; nothing is ever re-run from it.
+            Task { @MainActor in await TaskStore.shared.start() }
         #endif
 
         #if OSAURUS_INTEL
@@ -635,6 +639,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         ComputerUsePolicyStore.flushPendingWrites()
         ChatSessionsManager.flushPendingWrites()
         ScheduleManager.flushPendingWrites()
+        TaskStore.shared.flush()
         ConfigDiskWriter.flushPendingWrites(timeout: 2.5)
         Keychain.flushPendingWrites(timeout: 2.5)
     }

@@ -737,7 +737,10 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         if let avatar = agent(for: id)?.customAvatarURL {
             try? FileManager.default.removeItem(at: avatar)
         }
+        // Queued ledger writes land first, then the delete removes them.
+        await MainActor.run { TaskStore.shared.flush() }
         try? SchedulerDatabase.shared.deleteAllForAgent(id)
+        await MainActor.run { TaskStore.shared.forgetAgent(id) }
         try? AgentDatabaseStore.shared.deleteOnDisk(for: id)
         // Drop the bridge's cached handle/queue so a later agent with the
         // same id can't re-attach to a stale connection.

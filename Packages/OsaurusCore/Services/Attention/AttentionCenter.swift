@@ -47,8 +47,37 @@ final class AttentionCenter: ObservableObject {
     /// Reads the routing preferences. Injectable for tests.
     var preferences: () -> NotificationPreferences = { NotificationPreferencesStore.snapshot() }
 
+    /// Open blocking items per background task (`W-task-queue`): the task is
+    /// marked waiting while any is open. Item ids only; nothing else is kept.
+    private var openByTask: [UUID: Set<UUID>] = [:]
+    /// Tells the task queue a run is (no longer) waiting on a person. The
+    /// default frees / retakes the run's slot; tests inject a recorder.
+    var taskWaiter: @MainActor (UUID, Bool, String) -> Void = { id, waiting, step in
+        BackgroundTaskManager.shared.setAwaitingApproval(id, waiting: waiting, step: step)
+    }
+
     init(channels: [any NotificationChannel] = []) {
         self.channels = channels
+    }
+
+    private func beginWaiting(_ item: AttentionItem) {
+        guard item.kind.isBlocking, let backgroundId = item.backgroundId else { return }
+        openByTask[backgroundId, default: []].insert(item.id)
+        taskWaiter(backgroundId, true, "Waiting for your approval")
+    }
+
+    /// Item `id` was answered or withdrawn: the task runs again once none of
+    /// its cards is open.
+    private func endWaiting(_ item: AttentionItem) {
+        guard let backgroundId = item.backgroundId, var open = openByTask[backgroundId],
+            open.remove(item.id) != nil
+        else { return }
+        if open.isEmpty {
+            openByTask.removeValue(forKey: backgroundId)
+            taskWaiter(backgroundId, false, "Running...")
+        } else {
+            openByTask[backgroundId] = open
+        }
     }
 
     // MARK: - Channels
@@ -85,6 +114,7 @@ final class AttentionCenter: ObservableObject {
             item.deliveredTo.append(channel.id.rawValue)
         }
         pending.append(item)
+        beginWaiting(item)
         AttentionLog.info(
             "raised id=\(item.id) kind=\(item.kind.rawValue) channels=\(item.deliveredTo.joined(separator: ","))")
         if let expiresAt = item.expiresAt {
@@ -184,6 +214,7 @@ final class AttentionCenter: ObservableObject {
         resolvers.removeValue(forKey: id)
         for channel in channels where item.deliveredTo.contains(channel.id.rawValue) { channel.retract(item) }
         remember(item)
+        endWaiting(item)
     }
 
     func item(id: UUID) -> AttentionItem? {
@@ -201,6 +232,7 @@ final class AttentionCenter: ObservableObject {
         resolvers.removeValue(forKey: id)
         for channel in channels where item.deliveredTo.contains(channel.id.rawValue) { channel.retract(item) }
         remember(item)
+        endWaiting(item)
         AttentionLog.info(
             "resolved id=\(id) kind=\(item.kind.rawValue) outcome=\(resolution.outcome.rawValue) "
                 + "surface=\(resolution.surface.rawValue)")
@@ -229,6 +261,7 @@ final class AttentionCenter: ObservableObject {
         for task in expiryTasks.values { task.cancel() }
         expiryTasks.removeAll()
         resolvers.removeAll()
+        openByTask.removeAll()
         pending.removeAll()
         recent.removeAll()
     }

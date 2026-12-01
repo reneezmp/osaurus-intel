@@ -151,6 +151,10 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
     public var agentId: UUID?
     public var agentName: String?
     public var sessionId: UUID?
+    /// The background task (queue entry) whose run raised this item. While a
+    /// blocking item is open the task is "Waiting on You" and its execution
+    /// slot is free (`W-task-queue`).
+    public var backgroundId: UUID?
     public var actions: [AttentionAction]
     public var createdAt: Date
     public var expiresAt: Date?
@@ -176,6 +180,7 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
         agentId: UUID? = nil,
         agentName: String? = nil,
         sessionId: UUID? = nil,
+        backgroundId: UUID? = nil,
         actions: [AttentionAction]? = nil,
         createdAt: Date = Date(),
         expiresAt: Date? = nil,
@@ -192,6 +197,7 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
         self.agentId = agentId
         self.agentName = agentName
         self.sessionId = sessionId
+        self.backgroundId = backgroundId
         self.actions = actions ?? Self.defaultActions(for: kind)
         self.createdAt = createdAt
         self.expiresAt = expiresAt

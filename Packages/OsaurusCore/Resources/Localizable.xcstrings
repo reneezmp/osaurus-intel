@@ -6124,6 +6124,35 @@
         }
       }
     },
+    "Admitted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zugelassen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Допущено"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已准入"
+          }
+        }
+      }
+    },
     "Advanced diagnostics" : {
       "localizations" : {
         "de" : {
@@ -6492,6 +6521,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Уведомление агента"
+          }
+        }
+      }
+    },
+    "Agent run" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentenlauf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 실행"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запуск агента"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体运行"
+          }
+        }
+      }
+    },
+    "Agent-scheduled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom Agenten geplant"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 예약"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запланировано агентом"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体排定"
           }
         }
       }
@@ -7021,6 +7108,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件中的所有對話均已導入。"
+          }
+        }
+      }
+    },
+    "All slots are busy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Plätze sind belegt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有位置都已占用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 슬롯이 사용 중이에요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "все места заняты"
           }
         }
       }
@@ -10386,6 +10501,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "背景工作"
+          }
+        }
+      }
+    },
+    "Background runs, waiting and running" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hintergrundläufe, wartend und laufend"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后台运行：等待中和运行中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백그라운드 실행, 대기 중 및 실행 중"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фоновые запуски: ожидающие и выполняющиеся"
           }
         }
       }
@@ -14551,6 +14694,34 @@
         }
       }
     },
+    "Closed when Osaurus quit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Beenden von Osaurus geschlossen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Osaurus 退出时已关闭"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus를 종료할 때 닫혔어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "закрыт при выходе из Osaurus"
+          }
+        }
+      }
+    },
     "Cloud embeddings, with no model set." : {
       "localizations" : {
         "de" : {
@@ -18540,6 +18711,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Решения: %@"
+          }
+        }
+      }
+    },
+    "Default Queue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard-Warteschlange"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 대기열"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очередь по умолчанию"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认队列"
           }
         }
       }
@@ -23314,6 +23514,34 @@
         }
       }
     },
+    "Filtered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefiltert"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필터링됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отфильтровано"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已过滤"
+          }
+        }
+      }
+    },
     "Finance" : {},
     "Finance & Accounting" : {
       "localizations" : {
@@ -26330,6 +26558,35 @@
         }
       }
     },
+    "Helper started" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helfer gestartet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도우미 시작됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помощник запущен"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "助手已启动"
+          }
+        }
+      }
+    },
     "Hidden by default. Enable the remote models you want the API to list." : {
       "localizations" : {
         "de" : {
@@ -26718,6 +26975,62 @@
       "isCommentAutoGenerated" : true
     },
     "Hover" : {},
+    "How many run at once is set in General → Advanced → Max Concurrent Tasks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viele gleichzeitig laufen, stellst du unter Allgemein → Erweitert → Max. gleichzeitige Aufgaben ein."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时运行的数量在“通用 → 高级 → 最大并发任务数”中设置。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동시에 실행할 수 있는 개수는 일반 → 고급 → 최대 동시 작업 수에서 설정해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько запусков идёт одновременно, задаётся в разделе «Основные» → «Дополнительно» → «Макс. одновременных задач»."
+          }
+        }
+      }
+    },
+    "How many runs may wait for a turn. Past it, new runs are refused and listed as Skipped. 0 means no limit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viele Läufe auf ihren Einsatz warten dürfen. Darüber hinaus werden neue Läufe abgelehnt und als Übersprungen aufgeführt. 0 bedeutet kein Limit."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许有多少个运行排队等待。超过后，新的运行会被拒绝并列为“已跳过”。0 表示不限制。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기할 수 있는 실행 개수예요. 이를 넘으면 새 실행은 거부되고 건너뜀으로 표시돼요. 0은 제한 없음을 뜻해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько запусков может ждать своей очереди. Сверх этого новые запуски отклоняются и отображаются как пропущенные. 0 означает без ограничений."
+          }
+        }
+      }
+    },
     "How much and when to stop" : {
       "localizations" : {
         "de" : {
@@ -31926,6 +32239,35 @@
         }
       }
     },
+    "Max Waiting Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max. wartende Aufgaben"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 대기 작업 수"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Максимум ожидающих задач"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大等待任务数"
+          }
+        }
+      }
+    },
     "Max cloud subagents at once" : {
       "localizations" : {
         "de" : {
@@ -36921,6 +37263,34 @@
         }
       }
     },
+    "Nothing has finished yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts ist fertig."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有已完成的任务。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 끝난 작업이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока ничего не завершено."
+          }
+        }
+      }
+    },
     "Nothing here yet for this category." : {
       "comment" : "Subtitle to show when there are no results in a theme gallery view, not due to an empty search.",
       "extractionState" : "stale",
@@ -36982,6 +37352,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пока вы не нажмёте «Создать агента», ничего не создаётся."
+          }
+        }
+      }
+    },
+    "Nothing is running." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es läuft nichts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有正在运行的任务。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 중인 작업이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничего не выполняется."
           }
         }
       }
@@ -40663,6 +41061,34 @@
         }
       }
     },
+    "Pause Queue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warteschlange pausieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停队列"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열 일시 중지"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приостановить очередь"
+          }
+        }
+      }
+    },
     "Paused: Tools is off" : {
       "localizations" : {
         "de" : {
@@ -40743,6 +41169,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂停：工具已全局停用"
+          }
+        }
+      }
+    },
+    "Pausing holds new background runs. Runs already going finish; nothing starts until you resume." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Pausieren warten neue Hintergrundläufe. Laufende Läufe werden beendet; nichts startet, bis du fortsetzt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停会让新的后台运行等待。已在运行的会正常完成；在你恢复之前不会启动任何任务。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일시 중지하면 새 백그라운드 실행이 대기해요. 이미 실행 중인 작업은 끝까지 진행되고, 다시 시작하기 전에는 아무것도 시작되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза удерживает новые фоновые запуски. Уже идущие запуски завершатся; ничего не начнётся, пока вы не возобновите очередь."
           }
         }
       }
@@ -41565,6 +42019,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇此代理可以使用哪些工具。技能來自共享函式庫，始終可用。"
+          }
+        }
+      }
+    },
+    "Picked up" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernommen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져감"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Взято в работу"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已领取"
           }
         }
       }
@@ -42996,6 +43479,35 @@
         }
       }
     },
+    "Progress" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortschritt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진행"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прогресс"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进度"
+          }
+        }
+      }
+    },
     "Prompt cache" : {
       "localizations" : {
         "de" : {
@@ -43620,6 +44132,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結果"
+          }
+        }
+      }
+    },
+    "Ran" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeführt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запущено"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已运行"
           }
         }
       }
@@ -45987,6 +46527,7 @@
         }
       }
     },
+    "Removed" : {},
     "Removed \"%@\" from the queue." : {
       "localizations" : {
         "de" : {
@@ -46413,6 +46954,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重复惩罚"
+          }
+        }
+      }
+    },
+    "Replaced by a newer run" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durch einen neueren Lauf ersetzt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被较新的运行取代"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 새로운 실행으로 대체됐어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "заменён более новым запуском"
           }
         }
       }
@@ -47362,6 +47931,37 @@
       }
     },
     "Restored version %lld" : {},
+    "Result" : {
+      "comment" : "A label displayed above a workflow's result.",
+      "extractionState" : "manual",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ergebnis"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "결과"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Результат"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果"
+          }
+        }
+      }
+    },
     "Result (preview)" : {},
     "Result for %@" : {
       "localizations" : {
@@ -47394,6 +47994,63 @@
     "Results" : {
       "comment" : "A label for the number of results.",
       "isCommentAutoGenerated" : true
+    },
+    "Resume Queue" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warteschlange fortsetzen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复队列"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열 다시 시작"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновить очередь"
+          }
+        }
+      }
+    },
+    "Resumed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortgesetzt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재개됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновлено"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复"
+          }
+        }
+      }
     },
     "Retry compaction" : {
       "comment" : "Label for a button that triggers a retry of the context compaction process.",
@@ -55119,6 +55776,7 @@
         }
       }
     },
+    "Started by" : {},
     "Starts with tvly-" : {
       "localizations" : {
         "de" : {
@@ -55149,6 +55807,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以 tvly- 開頭"
+          }
+        }
+      }
+    },
+    "State" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상태"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Состояние"
           }
         }
       }
@@ -55470,6 +56156,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由用戶終止。"
+          }
+        }
+      }
+    },
+    "Stopped by you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von dir gestoppt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被你停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 중지했어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "остановлено вами"
           }
         }
       }
@@ -56284,6 +56998,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Список задач"
+          }
+        }
+      }
+    },
+    "Task id" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgaben-ID"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务 ID"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 ID"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID задачи"
+          }
+        }
+      }
+    },
+    "Tasks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgaben"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задачи"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务"
           }
         }
       }
@@ -58044,6 +58815,62 @@
         }
       }
     },
+    "The queue is paused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Warteschlange ist pausiert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已暂停"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열이 일시 중지됐어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "очередь приостановлена"
+          }
+        }
+      }
+    },
+    "The queue is paused. New background runs wait here and nothing starts until you resume." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Warteschlange ist pausiert. Neue Hintergrundläufe warten hier, und nichts startet, bis du sie fortsetzt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队列已暂停。新的后台运行会在这里等待，在你恢复之前不会启动任何任务。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기열이 일시 중지됐어요. 새 백그라운드 실행은 여기서 기다리고, 다시 시작하기 전에는 아무것도 시작되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очередь приостановлена. Новые фоновые запуски ждут здесь, и ничего не начнётся, пока вы не возобновите очередь."
+          }
+        }
+      }
+    },
     "The redeem service is temporarily unavailable. Please try again." : {
       "localizations" : {
         "de" : {
@@ -58444,6 +59271,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频提示词超出此模型的 %d 字符上限。"
+          }
+        }
+      }
+    },
+    "The waiting list was full" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Warteliste war voll"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待列表已满"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 목록이 가득 찼어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "список ожидания был заполнен"
           }
         }
       }
@@ -59056,6 +59911,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此智能体有可运行的模型。"
+          }
+        }
+      }
+    },
+    "This agent is at its limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Agent hat sein Limit erreicht"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该智能体已达上限"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트가 한도에 도달했어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "этот агент достиг лимита"
           }
         }
       }
@@ -59811,6 +60694,34 @@
     },
     "This sign-in isn't a Pro or Max subscription, so requests bill through whatever credential Claude Code is configured with. Osaurus removes ANTHROPIC_API_KEY from the environment it starts Claude Code with." : {},
     "This store was written by a newer version of Osaurus, so this build won't open it. Update Osaurus to read it again. Do not Reset, your data is intact." : {},
+    "This task is no longer in the list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aufgabe ist nicht mehr in der Liste."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此任务已不在列表中。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업은 더 이상 목록에 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этой задачи больше нет в списке."
+          }
+        }
+      }
+    },
     "This text goes to the model you chose for the chat, as shown, when you send the first message. It is not scrubbed. Nothing is shared when the option is off." : {
       "localizations" : {
         "de" : {
@@ -60472,6 +61383,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Одобрения инструментов, изменения конфигурации, Computer Use, секреты, формы MCP и проверки приватности."
+          }
+        }
+      }
+    },
+    "Tool call" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Aufruf"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 호출"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вызов инструмента"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具调用"
           }
         }
       }
@@ -62233,6 +63173,34 @@
       }
     },
     "Unsigned" : {},
+    "Up to %lld run at once; each agent runs at most %lld at a time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu %lld laufen gleichzeitig; jeder Agent führt höchstens %lld gleichzeitig aus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多同时运行 %lld 个；每个智能体同一时间最多运行 %lld 个。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 %lld개가 동시에 실행되고, 에이전트마다 한 번에 최대 %lld개까지 실행해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одновременно выполняется не более %lld запусков; каждый агент — не более %lld."
+          }
+        }
+      }
+    },
     "Update API key" : {
       "comment" : "Help text for the button that allows the user to update the API key for a search provider.",
       "isCommentAutoGenerated" : true,
@@ -63902,6 +64870,35 @@
         }
       }
     },
+    "Waited" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewartet"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 시간"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидание"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待时长"
+          }
+        }
+      }
+    },
     "Waiting for input" : {
       "localizations" : {
         "de" : {
@@ -63926,6 +64923,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待输入"
+          }
+        }
+      }
+    },
+    "Waiting for you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf dich"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "응답 대기 중"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт вас"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待你处理"
           }
         }
       }
@@ -63991,6 +65016,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在等待瀏覽器…"
+          }
+        }
+      }
+    },
+    "Waiting on You" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf dich"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나를 기다리는 중"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт вас"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待你处理"
           }
         }
       }

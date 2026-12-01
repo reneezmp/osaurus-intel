@@ -39,6 +39,7 @@ enum AttentionProducers {
             agentId: agentId,
             agentName: agentName,
             sessionId: sessionId,
+            backgroundId: ChatExecutionContext.currentBackgroundId,
             actions: actions,
             isOrdinaryToolCall: isOrdinaryToolCall
         )
