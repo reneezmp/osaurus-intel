@@ -26,7 +26,8 @@ struct MCPCallTimeoutTests {
 
     @Test func proxyRequestCarriesItsTimeout() throws {
         let url = try #require(URL(string: "http://127.0.0.1:1/mcp/call"))
-        let request = MCPCommand.makeProxyRequest(url: url, method: "POST", timeout: 900)
+        let request = MCPCommand.makeProxyRequest(
+            url: url, method: "POST", timeout: 900, credential: nil, environment: [:])
         #expect(request.httpMethod == "POST")
         #expect(request.timeoutInterval == 900)
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
