@@ -73,6 +73,10 @@ enum ToolPermissionPromptService {
         /// `GET /approvals`, as in the computer-use and config queues: a card
         /// from a Mac chat is answered on the Mac.
         let fromPairedPhone: Bool
+        /// `W-attention-center`: raised by the registry's ordinary permission
+        /// gate for a call no policy forces to be asked every time. Only these
+        /// may be answered by "Approve the rest" or a notification's Allow.
+        var ordinaryToolCall: Bool = false
     }
 
     private struct PendingPrompt {
@@ -241,7 +245,8 @@ enum ToolPermissionPromptService {
         argumentsJSON: String,
         knowledgeWritePreview: KnowledgeWritePreview? = nil,
         perCallApprovalOnly: Bool = false,
-        executionSurface: ToolExecutionSurface? = nil
+        executionSurface: ToolExecutionSurface? = nil,
+        ordinaryToolCall: Bool = false
     ) async -> Bool {
         switch await requestApprovalOutcome(
             toolName: toolName,
@@ -249,7 +254,8 @@ enum ToolPermissionPromptService {
             argumentsJSON: argumentsJSON,
             knowledgeWritePreview: knowledgeWritePreview,
             perCallApprovalOnly: perCallApprovalOnly,
-            executionSurface: executionSurface
+            executionSurface: executionSurface,
+            ordinaryToolCall: ordinaryToolCall
         ) {
         case .denied: return false
         case .allowOnce, .allowForRun, .alwaysAllow: return true
@@ -272,7 +278,8 @@ enum ToolPermissionPromptService {
         argumentsJSON: String,
         knowledgeWritePreview: KnowledgeWritePreview? = nil,
         perCallApprovalOnly: Bool = false,
-        executionSurface: ToolExecutionSurface? = nil
+        executionSurface: ToolExecutionSurface? = nil,
+        ordinaryToolCall: Bool = false
     ) async -> ApprovalOutcome {
         if isHeadlessTestProcess { return .denied }
         if Task.isCancelled { return .denied }
@@ -290,7 +297,8 @@ enum ToolPermissionPromptService {
                 perCallApprovalOnly: perCallApprovalOnly,
                 offersRunLease: !perCallApprovalOnly,
                 executionSurface: executionSurface,
-                fromPairedPhone: ChatExecutionContext.hasRemoteReviewer
+                fromPairedPhone: ChatExecutionContext.hasRemoteReviewer,
+                ordinaryToolCall: ordinaryToolCall && !perCallApprovalOnly && knowledgeWritePreview == nil
             ),
             revalidate: nil
         )
@@ -393,6 +401,7 @@ enum ToolPermissionPromptService {
                     resolve(id: id, outcome: .denied)
                     return
                 }
+                raiseAttention(id: id, request: request)
                 pump()
             }
         } onCancel: {
@@ -441,9 +450,59 @@ enum ToolPermissionPromptService {
             presentedRequest = nil
         }
         if let continuation = continuations.removeValue(forKey: id) {
+            AttentionCenter.shared.settle(
+                id: id, with: AttentionProducers.inline(attentionOutcome(for: outcome)))
             continuation.resume(returning: outcome)
         }
         pump()
+    }
+
+    // MARK: - Attention center (`W-attention-center`)
+
+    /// Lists the card in the Approvals tab (and, per the user's routing,
+    /// on a desktop notification) so it can be answered away from the
+    /// panel. Every answer lands in `resolve`, which settles the item
+    /// everywhere. Mirrors upstream 1.x `raiseAttention`.
+    static let attentionArgumentsLimit = 4_000
+
+    private static func raiseAttention(id: UUID, request: PromptRequest) {
+        var actions: [AttentionAction] = [.approve, .deny, .open]
+        let offersLease = request.offersRunLease && !request.perCallApprovalOnly
+        if offersLease { actions.insert(.allowForConversation, at: 1) }
+        let arguments = request.argumentsJSON.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Only approve what is shown in full: arguments too long for the list
+        // (or a knowledge-write manifest, which has its own diff view) are
+        // answered on the card.
+        if arguments.count > attentionArgumentsLimit || request.knowledgeWritePreview != nil {
+            actions.removeAll { $0 == .approve || $0 == .allowForConversation }
+        }
+        let item = AttentionProducers.item(
+            id: id,
+            kind: .toolApproval,
+            title: L("Allow \(request.toolName)?"),
+            body: String(request.description.trimmingCharacters(in: .whitespacesAndNewlines).prefix(240)),
+            toolName: request.toolName,
+            argumentsPreview: (arguments.isEmpty || arguments == "{}") ? nil : String(arguments.prefix(attentionArgumentsLimit)),
+            actions: actions,
+            isOrdinaryToolCall: request.ordinaryToolCall && actions.contains(.approve)
+        )
+        AttentionCenter.shared.raise(item) { resolution in
+            let outcome: PromptResolution
+            switch resolution.outcome {
+            case .approved: outcome = .allowOnce
+            case .allowedForConversation: outcome = offersLease ? .allowForRun : .allowOnce
+            default: outcome = .denied
+            }
+            resolve(id: id, outcome: outcome)
+        }
+    }
+
+    nonisolated private static func attentionOutcome(for outcome: PromptResolution) -> AttentionResolution.Outcome {
+        switch outcome {
+        case .denied: return .denied
+        case .allowOnce, .alwaysAllow: return .approved
+        case .allowForRun: return .allowedForConversation
+        }
     }
 
     private static func tearDown(_ slot: PresenterSlot) {

@@ -46,6 +46,9 @@ enum MCPElicitationPromptService {
         func answer(_ outcome: MCPElicitationOutcome) {
             continuation?.resume(returning: outcome)
             continuation = nil
+            // `W-attention-center`: answered, so no longer waiting on anyone.
+            let id = request.id
+            Task { @MainActor in AttentionCenter.shared.retract(id: id) }
         }
     }
 
@@ -76,6 +79,16 @@ enum MCPElicitationPromptService {
         if RuntimeEnvironment.isUnderTests && presentationOverrideForTests == nil { return .cancel }
         return await withCheckedContinuation { continuation in
             queue.append(Entry(request: request, continuation: continuation))
+            // `W-attention-center`: listed in the Approvals tab; the form is
+            // only ever answered on its own card.
+            AttentionCenter.shared.raise(
+                AttentionProducers.item(
+                    id: request.id,
+                    kind: .elicitation,
+                    title: L("An MCP server needs your input"),
+                    actions: [.open]
+                )
+            )
             pump()
         }
     }

@@ -191,6 +191,17 @@ final class PrivacyReviewService {
         state.alwaysApprove = await SessionRedactionStore.shared.isAutoApproveEnabled(sessionId)
         let stateId = state.id
         openStates[stateId] = state
+        // `W-attention-center`: listed in the Approvals tab; the review itself
+        // (what to redact, then send) is only ever done on the sheet.
+        AttentionCenter.shared.raise(
+            AttentionProducers.item(
+                id: stateId,
+                kind: .privacyReview,
+                title: L("Review what is about to be sent"),
+                body: L("The Privacy Filter found \(detections.count) item(s) to review before sending."),
+                actions: [.open]
+            )
+        )
         print("[PrivacyReview] showing the Mac review sheet \(stateId) for \(detections.count) item(s)")
 
         // `withTaskCancellationHandler` lets us forward `Task.cancel()`
@@ -350,6 +361,7 @@ final class PrivacyReviewService {
     /// state's `onResolve` so the cancellation handler routing above
     /// no-ops once the user picked a button.
     private func clearOpenState(id: UUID) {
+        AttentionCenter.shared.retract(id: id)
         openStates.removeValue(forKey: id)
     }
 }

@@ -20,8 +20,10 @@ struct IntelSettingsRedesignTests {
 
     @Test func generalGroupHasConversationAndNoStorageTab() {
         let general = ManagementSection.general.tabs
-        #expect(general.first == .settings)
-        #expect(general.dropFirst().first == .chat)
+        // Approvals leads the group (`W-attention-center`); Settings and Conversation follow.
+        #expect(general.first == .approvals)
+        #expect(general.dropFirst().first == .settings)
+        #expect(general.dropFirst(2).first == .chat)
         #expect(!general.contains(.storage))
         #expect(ManagementTab.chat.label == L("Conversation"))
     }

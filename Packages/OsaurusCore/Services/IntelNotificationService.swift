@@ -29,6 +29,24 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
     /// Launch hook: become the delegate so clicks route here. Does not prompt.
     func configureOnLaunch() {
         center?.delegate = self
+        // `W-attention-center`: Allow / Deny buttons on approval notifications.
+        center?.setNotificationCategories(Set(DesktopNotificationChannel.categories()))
+    }
+
+    /// Post a notification built by the attention center's desktop channel.
+    func add(_ request: UNNotificationRequest) {
+        guard let center else { return }
+        requestAuthorizationIfNeeded()
+        center.add(request) { error in
+            if let error { NSLog("[Osaurus] attention notification failed: \(error.localizedDescription)") }
+        }
+    }
+
+    /// Remove an attention notification (answered elsewhere, run ended).
+    func removeDelivered(identifiers: [String]) {
+        guard let center else { return }
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
     /// Ask for permission (shows the macOS prompt once; later calls are no-ops).
@@ -41,6 +59,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
     }
 
     /// Post an agent notification (upstream signature, used by `notify`).
+    /// Goes through the attention center (`W-attention-center`): it is listed
+    /// in Approvals and reaches the desktop only if the user's routing for
+    /// "Agent Notifications" includes it (on by default, as before).
     nonisolated func postAgentEvent(
         agentId: UUID,
         agentName: String,
@@ -48,21 +69,18 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
         body: String,
         viewRef: String?
     ) {
-        guard let center else { return }
-        requestAuthorizationIfNeeded()
-        let content = UNMutableNotificationContent()
-        content.title = "\(agentName) · \(title)"
-        content.body = body
-        var info: [String: Any] = ["agentId": agentId.uuidString, "source": "agent"]
-        if let viewRef, !viewRef.isEmpty { info["viewRef"] = viewRef }
-        content.userInfo = info
-        let request = UNNotificationRequest(
-            identifier: "agent-\(agentId.uuidString)-\(UUID().uuidString)",
-            content: content,
-            trigger: nil
-        )
-        center.add(request) { error in
-            if let error { NSLog("[Osaurus] agent notification failed: \(error.localizedDescription)") }
+        guard center != nil else { return }
+        Task { @MainActor in
+            AttentionCenter.shared.raise(
+                AttentionItem(
+                    kind: .agentNotice,
+                    title: title,
+                    body: body,
+                    agentId: agentId,
+                    agentName: agentName,
+                    hasInlineCard: false
+                )
+            )
         }
     }
 
@@ -105,6 +123,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
     ) {
         defer { completionHandler() }
         let info = response.notification.request.content.userInfo
+        if DesktopNotificationChannel.handle(actionIdentifier: response.actionIdentifier, userInfo: info) { return }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
             (info["source"] as? String) == "agent",
             let raw = info["agentId"] as? String, let agentId = UUID(uuidString: raw)

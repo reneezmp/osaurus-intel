@@ -4192,6 +4192,34 @@
         }
       }
     },
+    "A desktop notification can only Allow an ordinary tool call, or Deny. Everything else opens Osaurus so you see it in full." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Desktop-Mitteilung kann nur einen gewöhnlichen Tool-Aufruf erlauben oder ablehnen. Alles andere öffnet Osaurus, damit du es vollständig siehst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面通知只能允许或拒绝普通的工具调用。其他请求都会打开 Osaurus，让你查看完整内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크탑 알림에서는 일반 도구 호출을 허용하거나 거부하는 것만 할 수 있어요. 그 밖의 요청은 Osaurus를 열어 전체 내용을 확인하도록 해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомление на рабочем столе может только разрешить или отклонить обычный вызов инструмента. Всё остальное открывает Osaurus, чтобы вы увидели запрос целиком."
+          }
+        }
+      }
+    },
     "A few things are worth confirming before you rely on this agent." : {
       "localizations" : {
         "de" : {
@@ -4440,6 +4468,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍在生成回复。"
+          }
+        }
+      }
+    },
+    "A run from your phone needs a secret" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Lauf von deinem Telefon braucht ein Geheimnis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自你手机的任务需要一个密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 시작한 실행에 비밀 값이 필요해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запуску с вашего телефона нужен секрет"
           }
         }
       }
@@ -4948,6 +5004,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salesforce 中的客戶、商機和紀錄"
+          }
+        }
+      }
+    },
+    "Action: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktion: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동작: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Действие: %@"
           }
         }
       }
@@ -6136,6 +6220,34 @@
         }
       }
     },
+    "Agent Notifications" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent-Mitteilungen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体通知"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 알림"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления агентов"
+          }
+        }
+      }
+    },
     "Agent Runtimes" : {},
     "Agent Sessions" : {
       "comment" : "Settings section title for controls affecting active agent sessions.",
@@ -6352,6 +6464,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Имя агента"
+          }
+        }
+      }
+    },
+    "Agent notification" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent-Mitteilung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体通知"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 알림"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомление агента"
           }
         }
       }
@@ -6885,6 +7025,34 @@
         }
       }
     },
+    "Allow %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erlauben?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 %@？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 허용할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить %@?"
+          }
+        }
+      }
+    },
     "Allow Access…" : {
       "localizations" : {
         "de" : {
@@ -7278,6 +7446,34 @@
         }
       }
     },
+    "Allowed for the task" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die Aufgabe erlaubt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允许本任务"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업 동안 허용됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешено для задачи"
+          }
+        }
+      }
+    },
     "Allowed subagents" : {
       "localizations" : {
         "de" : {
@@ -7302,6 +7498,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许的子智能体"
+          }
+        }
+      }
+    },
+    "Allowing it is done on the card in the chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben kannst du es auf der Karte im Chat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在聊天中的卡片上选择允许。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용은 채팅의 카드에서 해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить можно на карточке в чате."
           }
         }
       }
@@ -7528,6 +7752,34 @@
         }
       }
     },
+    "Also removes entries not listed (prune)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt außerdem nicht aufgeführte Einträge (Prune)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时会删除未列出的条目（清理）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "목록에 없는 항목도 함께 삭제해요(정리)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Также удаляет записи, которых нет в списке (очистка)."
+          }
+        }
+      }
+    },
     "Always allow" : {
       "localizations" : {
         "de" : {
@@ -7630,7 +7882,119 @@
         }
       }
     },
+    "An MCP server needs your input" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein MCP-Server braucht eine Eingabe von dir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个 MCP 服务器需要你的输入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 서버에서 입력이 필요해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP-серверу нужен ваш ответ"
+          }
+        }
+      }
+    },
     "An agent" : {},
+    "An agent has a question" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent hat eine Frage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体有一个问题"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 질문이 있어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У агента есть вопрос"
+          }
+        }
+      }
+    },
+    "An agent needs a secret" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent braucht ein Geheimnis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体需要一个密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트에 비밀 값이 필요해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агенту нужен секрет"
+          }
+        }
+      }
+    },
+    "An agent wants to change Osaurus settings. Nothing is applied until you approve it in the chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent möchte Osaurus-Einstellungen ändern. Nichts wird angewendet, bevor du es im Chat bestätigst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有智能体想更改 Osaurus 设置。在你于聊天中批准之前不会应用任何更改。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 Osaurus 설정을 변경하려고 해요. 채팅에서 승인하기 전에는 아무것도 적용되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент хочет изменить настройки Osaurus. Ничего не применяется, пока вы не одобрите это в чате."
+          }
+        }
+      }
+    },
     "An extension failed." : {
       "localizations" : {
         "de" : {
@@ -8187,6 +8551,34 @@
         }
       }
     },
+    "App: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение: %@"
+          }
+        }
+      }
+    },
     "Apple Foundation Model" : {
       "localizations" : {
         "de" : {
@@ -8529,6 +8921,118 @@
         }
       }
     },
+    "Approvals" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freigaben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审批"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрения"
+          }
+        }
+      }
+    },
+    "Approve %lld Calls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Aufrufe freigeben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准 %lld 个调用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "호출 %lld개 승인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрить вызовов: %lld"
+          }
+        }
+      }
+    },
+    "Approve %lld tool calls?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Tool-Aufrufe freigeben?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准 %lld 个工具调用？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 호출 %lld개를 승인할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрить вызовов инструментов: %lld?"
+          }
+        }
+      }
+    },
+    "Approve the Rest…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Rest freigeben …"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准其余的…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나머지 승인…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрить остальные…"
+          }
+        }
+      }
+    },
     "Approved" : {
       "localizations" : {
         "de" : {
@@ -8647,6 +9151,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "除閱讀外，在每個動作前都要詢問。"
+          }
+        }
+      }
+    },
+    "Asks every time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt jedes Mal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次都会询问"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매번 물어봐요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивает каждый раз"
           }
         }
       }
@@ -11571,6 +12103,34 @@
         }
       }
     },
+    "Can spend money" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kann Geld ausgeben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能产生费用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비용이 발생할 수 있어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Может потратить деньги"
+          }
+        }
+      }
+    },
     "Can use subagents" : {
       "localizations" : {
         "de" : {
@@ -11984,6 +12544,34 @@
     "Chain of custody" : {},
     "Change the working folder?" : {},
     "Changed" : {},
+    "Changes configuration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändert die Konfiguration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会更改配置"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정을 변경해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меняет конфигурацию"
+          }
+        }
+      }
+    },
     "Channel delivery" : {
       "comment" : "A heading for the channel delivery section of a row.",
       "isCommentAutoGenerated" : true
@@ -14713,6 +15301,34 @@
         }
       }
     },
+    "Computer Use confirmation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer-Use-Bestätigung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use 确认"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use 확인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подтверждение Computer Use"
+          }
+        }
+      }
+    },
     "Computer Use is off by default. You enable it per agent — and only custom agents can use it (the Default agent can't)." : {
       "comment" : "A description of how Computer Use works and how to enable it.",
       "isCommentAutoGenerated" : true,
@@ -14805,6 +15421,62 @@
         }
       }
     },
+    "Computer Use wants to send a screenshot to your model provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use möchte einen Screenshot an deinen Modellanbieter senden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use 想把屏幕截图发送给你的模型提供商"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use가 모델 제공업체에 스크린샷을 보내려고 해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use хочет отправить снимок экрана вашему поставщику моделей"
+          }
+        }
+      }
+    },
+    "Computer Use: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use: %@"
+          }
+        }
+      }
+    },
     "Concurrency" : {
       "localizations" : {
         "de" : {
@@ -14835,6 +15507,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "並發"
+          }
+        }
+      }
+    },
+    "Configuration change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurationsänderung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置更改"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 변경"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменение конфигурации"
           }
         }
       }
@@ -15791,6 +16491,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "控制 /models 與 /tags 所回傳的模型。隱藏的模型仍可透過直接請求來使用。變更會立即生效。"
+          }
+        }
+      }
+    },
+    "Controls this Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuert diesen Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会操作这台 Mac"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac을 제어해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управляет этим Mac"
           }
         }
       }
@@ -18905,6 +19633,34 @@
         }
       }
     },
+    "Dismissed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verworfen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已忽略"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыто"
+          }
+        }
+      }
+    },
     "Disposition" : {
       "localizations" : {
         "de" : {
@@ -19809,6 +20565,34 @@
         }
       }
     },
+    "Each call below is allowed once. Nothing is remembered, and later requests still ask." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Aufruf unten wird einmal erlaubt. Nichts wird gemerkt, spätere Anfragen fragen weiterhin nach."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下面的每个调用只允许一次。不会记住任何选择，之后的请求仍会询问。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 호출은 각각 한 번만 허용돼요. 아무것도 기억하지 않으며, 이후 요청은 계속 물어봐요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый вызов ниже разрешается один раз. Ничего не запоминается, и последующие запросы по-прежнему спрашивают."
+          }
+        }
+      }
+    },
     "Each line is matched literally — no regex needed. Special characters are escaped for you." : {
       "comment" : "A description below the text field where the user enters multiple terms for a \"Terms\" rule.",
       "isCommentAutoGenerated" : true,
@@ -20106,6 +20890,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "影響類別"
+          }
+        }
+      }
+    },
+    "Effect: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wirkung: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影响：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영향: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эффект: %@"
           }
         }
       }
@@ -20408,6 +21220,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加密，但此Mac上無法使用存儲密鑰。恢復鑰匙串密鑰並重試，或重置以重新開始。"
+          }
+        }
+      }
+    },
+    "Ended" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已结束"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종료됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершено"
           }
         }
       }
@@ -21363,6 +22203,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此模板所需的一切都已就绪。准备好后即可创建智能体。"
+          }
+        }
+      }
+    },
+    "Everything waiting on you, in one place" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles, was auf dich wartet, an einem Ort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有等待你处理的事项，集中在一处"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나를 기다리는 모든 것을 한곳에서"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что ждёт вашего ответа, в одном месте"
           }
         }
       }
@@ -25918,6 +26786,34 @@
         }
       }
     },
+    "How you are notified" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie du benachrichtigt wirst"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知方式"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 받는 방법"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как вас уведомлять"
+          }
+        }
+      }
+    },
     "How-To Steps" : {
       "localizations" : {
         "de" : {
@@ -26837,6 +27733,34 @@
         }
       }
     },
+    "In the app" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der App"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在应用内"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 안에서"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В приложении"
+          }
+        }
+      }
+    },
     "Inbox" : {
       "localizations" : {
         "de" : {
@@ -27591,6 +28515,34 @@
         }
       }
     },
+    "Involves a secret or credential" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betrifft ein Geheimnis oder Zugangsdaten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "涉及密钥或凭据"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀 값이나 자격 증명이 관련돼요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связано с секретом или учётными данными"
+          }
+        }
+      }
+    },
     "Issues" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27622,6 +28574,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "問題"
+          }
+        }
+      }
+    },
+    "It ended when Osaurus quit or the run stopped. Nothing was approved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie endete, als Osaurus beendet wurde oder der Lauf stoppte. Es wurde nichts freigegeben."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该请求在 Osaurus 退出或任务停止时已结束。没有批准任何内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus가 종료되었거나 실행이 멈추면서 끝났어요. 승인된 것은 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Он завершился, когда Osaurus закрылся или запуск остановился. Ничего не было одобрено."
           }
         }
       }
@@ -29991,6 +30971,34 @@
         }
       }
     },
+    "MCP form" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP-Formular"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 表单"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 양식"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форма MCP"
+          }
+        }
+      }
+    },
     "MCP server" : {
       "localizations" : {
         "de" : {
@@ -31552,6 +32560,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可发起的消息"
+          }
+        }
+      }
+    },
+    "Messages an agent sends you with its notify tool." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten, die ein Agent dir mit seinem Notify-Tool schickt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体通过其通知工具发给你的消息。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 알림 도구로 보내는 메시지예요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщения, которые агент отправляет вам через инструмент уведомлений."
           }
         }
       }
@@ -33367,6 +34403,34 @@
         }
       }
     },
+    "Needs your own answer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Braucht deine eigene Antwort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你亲自回答"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "직접 답해야 해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен ваш собственный ответ"
+          }
+        }
+      }
+    },
     "Negative prompt" : {
       "comment" : "A label displayed within the field.",
       "isCommentAutoGenerated" : true,
@@ -33467,6 +34531,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網絡錯誤"
+          }
+        }
+      }
+    },
+    "Network exposure" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerkfreigabe"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络暴露"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 노출"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ из сети"
           }
         }
       }
@@ -35894,6 +36986,34 @@
         }
       }
     },
+    "Nothing is waiting on you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wartet nichts auf dich."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有等待你处理的事项。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기다리고 있는 항목이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ничто не ждёт вашего ответа."
+          }
+        }
+      }
+    },
     "Nothing shareable detected on screen right now." : {
       "localizations" : {
         "de" : {
@@ -36746,6 +37866,34 @@
         }
       }
     },
+    "Only Notify on Desktop When Osaurus Is in the Background" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf dem Desktop benachrichtigen, wenn Osaurus im Hintergrund ist"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在 Osaurus 位于后台时发送桌面通知"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus가 백그라운드에 있을 때만 데스크탑 알림"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомлять на рабочем столе, только когда Osaurus в фоне"
+          }
+        }
+      }
+    },
     "Only continue if you trust this site. Osaurus opens it in your browser when you click Open." : {
       "localizations" : {
         "de" : {
@@ -36973,6 +38121,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开智能体设置"
+          }
+        }
+      }
+    },
+    "Open Approvals" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freigaben öffnen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开审批"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인 열기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть одобрения"
           }
         }
       }
@@ -41558,6 +42734,34 @@
         }
       }
     },
+    "Privacy review" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzprüfung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私审查"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 검토"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверка приватности"
+          }
+        }
+      }
+    },
     "Private market companies, deals, and investors" : {
       "localizations" : {
         "de" : {
@@ -42230,6 +43434,62 @@
     "Query" : {
       "comment" : "A label displayed above the search filters that returned the results.",
       "isCommentAutoGenerated" : true
+    },
+    "Question from an agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frage von einem Agenten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自智能体的问题"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트의 질문"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопрос от агента"
+          }
+        }
+      }
+    },
+    "Questions from Agents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragen von Agenten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自智能体的问题"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트의 질문"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вопросы от агентов"
+          }
+        }
+      }
     },
     "Queued \"%@\". Review it below." : {
       "localizations" : {
@@ -43352,6 +44612,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近的運行"
+          }
+        }
+      }
+    },
+    "Recently answered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt beantwortet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近已处理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근에 답한 항목"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недавно обработано"
           }
         }
       }
@@ -46402,6 +47690,34 @@
         }
       }
     },
+    "Review a configuration change" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfigurationsänderung prüfen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审查配置更改"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 변경 검토"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте изменение конфигурации"
+          }
+        }
+      }
+    },
     "Review configuration changes" : {
       "comment" : "A title for a card that reviews configuration changes.",
       "isCommentAutoGenerated" : true
@@ -46436,6 +47752,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看清單並安裝"
+          }
+        }
+      }
+    },
+    "Review the ordinary tool calls that are waiting and approve them together" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die wartenden gewöhnlichen Tool-Aufrufe prüfen und gemeinsam freigeben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看正在等待的普通工具调用，并一并批准"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 중인 일반 도구 호출을 확인하고 한꺼번에 승인해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Просмотреть ожидающие обычные вызовы инструментов и одобрить их вместе"
           }
         }
       }
@@ -46492,6 +47836,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Проверьте, что добавит пакет, прежде чем что-либо будет установлено."
+          }
+        }
+      }
+    },
+    "Review what is about to be sent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfen, was gleich gesendet wird"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审查即将发送的内容"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "곧 전송될 내용 검토"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте, что сейчас будет отправлено"
           }
         }
       }
@@ -49125,6 +50497,34 @@
         }
       }
     },
+    "Script: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skript: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "脚本：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрипт: %@"
+          }
+        }
+      }
+    },
     "Scripts run automatically. A warning showing the script appears in the chat each time." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -50139,6 +51539,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋首先通過 Osaurus — 搜尋積分，然後你的錢包 — 並回退到下方的源。"
+          }
+        }
+      }
+    },
+    "Secret request" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anfrage nach einem Geheimnis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥请求"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀 값 요청"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос секрета"
           }
         }
       }
@@ -55852,6 +57280,34 @@
         }
       }
     },
+    "The Privacy Filter found %lld item(s) to review before sending." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Datenschutzfilter hat %lld Element(e) gefunden, die vor dem Senden zu prüfen sind."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私过滤器发现 %lld 项需要在发送前审查的内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 필터가 전송 전에 검토할 항목을 %lld개 찾았어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фильтр приватности нашёл элементов для проверки перед отправкой: %lld."
+          }
+        }
+      }
+    },
     "The agent can read and search its working folder but can't write, edit, copy, undo, redact, commit, or run commands there. Plugins, MCP tools, AppleScript, Shortcuts, and Computer Use are not held to this." : {
       "localizations" : {
         "de" : {
@@ -57284,6 +58740,34 @@
         }
       }
     },
+    "These stay with you:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese bleiben bei dir:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以下仍由你来处理："
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음은 직접 처리해야 해요:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти остаются за вами:"
+          }
+        }
+      }
+    },
     "They are read-only. You cannot change Osaurus's configuration; describe the change the user should make instead." : {
       "shouldTranslate" : false
     },
@@ -58101,6 +59585,34 @@
         }
       }
     },
+    "This request has ended" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Anfrage ist beendet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该请求已结束"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 요청은 끝났어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот запрос завершён"
+          }
+        }
+      }
+    },
     "This response is part of a conversation summary, so deleting it may affect the meaning of later turns." : {
       "localizations" : {
         "de" : {
@@ -58620,6 +60132,34 @@
       "comment" : "A label for the time range of a search.",
       "isCommentAutoGenerated" : true
     },
+    "Timed out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitüberschreitung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已超时"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시간 초과"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Время истекло"
+          }
+        }
+      }
+    },
     "Tiny and fast. Catches names, addresses, and IDs/secrets. No date detection." : {
       "localizations" : {
         "de" : {
@@ -58722,6 +60262,62 @@
         }
       }
     },
+    "Too long to show here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu lang, um es hier anzuzeigen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容过长，无法在此显示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에 표시하기엔 너무 길어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком длинно для показа здесь"
+          }
+        }
+      }
+    },
+    "Too long to show here. Open the chat to review all of it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu lang, um es hier anzuzeigen. Öffne den Chat, um alles zu prüfen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容过长，无法在此显示。请打开聊天查看全部内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에 표시하기엔 너무 길어요. 채팅을 열어 전체 내용을 확인하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слишком длинно для показа здесь. Откройте чат, чтобы просмотреть всё."
+          }
+        }
+      }
+    },
     "Too many attempts. Please wait before trying again." : {
       "localizations" : {
         "de" : {
@@ -58820,6 +60416,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具權限"
+          }
+        }
+      }
+    },
+    "Tool approval" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Freigabe"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具审批"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 승인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрение инструмента"
+          }
+        }
+      }
+    },
+    "Tool approvals, configuration changes, Computer Use, secrets, MCP forms and privacy reviews." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Freigaben, Konfigurationsänderungen, Computer Use, Geheimnisse, MCP-Formulare und Datenschutzprüfungen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具审批、配置更改、Computer Use、密钥、MCP 表单和隐私审查。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 승인, 설정 변경, Computer Use, 비밀 값, MCP 양식, 개인정보 검토예요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрения инструментов, изменения конфигурации, Computer Use, секреты, формы MCP и проверки приватности."
           }
         }
       }
@@ -60028,6 +61680,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入的文字"
+          }
+        }
+      }
+    },
+    "Types: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippt: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вводит: %@"
           }
         }
       }
@@ -62315,6 +63995,34 @@
         }
       }
     },
+    "Waiting on you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf dich"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待你处理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나를 기다리는 항목"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ждёт вашего ответа"
+          }
+        }
+      }
+    },
     "Wall-clock limit for one subagent, including model loading." : {
       "localizations" : {
         "de" : {
@@ -63060,6 +64768,62 @@
         }
       }
     },
+    "When Osaurus is in front, the card already shows what is needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn Osaurus im Vordergrund ist, zeigt die Karte bereits, was nötig ist."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 Osaurus 在前台时，卡片已经显示了所需的操作。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus가 앞에 있을 때는 카드에 필요한 내용이 이미 표시돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда Osaurus на переднем плане, карточка уже показывает всё необходимое."
+          }
+        }
+      }
+    },
+    "When an agent stops to ask you something." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein Agent anhält, um dich etwas zu fragen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当智能体暂停并向你提问时。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 멈추고 무언가를 물어볼 때예요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда агент останавливается, чтобы задать вам вопрос."
+          }
+        }
+      }
+    },
     "When off, ALICE, Alice, and alice all match." : {
       "comment" : "A description of the \"case sensitive\" toggle.",
       "isCommentAutoGenerated" : true,
@@ -63395,6 +65159,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟本機模型切換後，每次 AppleScript 執行結束都會立即重新載入聊天模型。"
+          }
+        }
+      }
+    },
+    "Withdrawn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückgezogen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已撤回"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "철회됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отозвано"
           }
         }
       }
@@ -83086,6 +84878,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "…以及另外 %lld 個"
+          }
+        }
+      }
+    },
+    "…and more. Open the chat to review all of it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… und mehr. Öffne den Chat, um alles zu prüfen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…还有更多。请打开聊天查看全部内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…그 외에도 더 있어요. 채팅을 열어 전체 내용을 확인하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…и другое. Откройте чат, чтобы просмотреть всё."
           }
         }
       }

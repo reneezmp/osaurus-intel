@@ -758,6 +758,19 @@ public enum SettingsSearchIndex {
                 "handoff", "continue", "resume", "iphone", "phone", "bring to front", "focus", "come back",
                 "return", "unlock",
             ]),
+        // MARK: Approvals (`W-attention-center`, `W-notification-routing`)
+        .init(
+            id: "approvals.list", tab: .approvals, title: "Approvals",
+            keywords: [
+                "inbox", "needs you", "waiting", "pending", "approve", "allow", "deny", "approve the rest",
+                "tool approval", "permission",
+            ]),
+        .init(
+            id: "approvals.notifications", tab: .approvals, section: "Approvals", title: "How you are notified",
+            keywords: [
+                "notifications", "alerts", "desktop notification", "banner", "routing", "in the app",
+                "background", "agent notifications", "questions",
+            ]),
         // MARK: Computer Use
         .init(
             id: "computerUse.enable", tab: .computerUse, title: "Computer Use",

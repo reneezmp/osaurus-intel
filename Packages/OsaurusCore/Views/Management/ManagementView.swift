@@ -222,6 +222,8 @@ private extension ManagementView {
                 deeplinkModelId: deeplinkModelId,
                 deeplinkFile: deeplinkFile
             )
+        case .approvals:
+            ApprovalsView()
         case .providers:
             RemoteProvidersView()
         case .modelDefaults:

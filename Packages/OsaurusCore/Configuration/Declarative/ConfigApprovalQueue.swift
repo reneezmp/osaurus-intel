@@ -94,6 +94,7 @@ public final class ConfigApprovalQueue: ObservableObject {
                 }
                 continuations[request.id] = continuation
                 pending.append(request)
+                raiseAttention(for: request)
                 timeoutTasks[request.id] = Task { [weak self] in
                     try? await Task.sleep(for: timeout)
                     guard !Task.isCancelled else { return }
@@ -113,7 +114,40 @@ public final class ConfigApprovalQueue: ObservableObject {
         pending.removeAll { $0.id == id }
         timeoutTasks.removeValue(forKey: id)?.cancel()
         guard let continuation = continuations.removeValue(forKey: id) else { return }
+        AttentionCenter.shared.settle(id: id, with: Self.attentionResolution(for: outcome))
         continuation.resume(returning: outcome)
+    }
+
+    // MARK: - Attention center (`W-attention-center`)
+
+    /// Lists the plan in the Approvals tab with what it would change. The
+    /// list can Deny it or open the chat; Apply is only ever the card's
+    /// button, never a notification or a batch.
+    private func raiseAttention(for request: ConfigApprovalRequest) {
+        var lines = request.plan.summaryText().split(separator: "\n").map(String.init)
+        if lines.count > 12 { lines = Array(lines.prefix(12)) + [L("…and more. Open the chat to review all of it.")] }
+        if request.prune { lines.insert(L("Also removes entries not listed (prune)."), at: 0) }
+        let item = AttentionProducers.item(
+            id: request.id,
+            kind: .configApproval,
+            title: L("Review a configuration change"),
+            body: L("An agent wants to change Osaurus settings. Nothing is applied until you approve it in the chat."),
+            detailLines: lines,
+            actions: [.deny, .open]
+        )
+        AttentionCenter.shared.raise(item) { [weak self] resolution in
+            // Only Deny is offered here; anything else is not an approval.
+            self?.resolve(id: request.id, outcome: resolution.outcome == .denied ? .denied : .cancelled)
+        }
+    }
+
+    private static func attentionResolution(for outcome: ConfigApprovalOutcome) -> AttentionResolution {
+        switch outcome {
+        case .approved: return AttentionProducers.inline(.approved)
+        case .denied: return AttentionProducers.inline(.denied)
+        case .timedOut: return AttentionResolution(outcome: .timedOut, surface: .system)
+        case .cancelled: return AttentionResolution(outcome: .abandoned, surface: .system)
+        }
     }
 
     /// Answers a plan from the paired phone. False when the id is not a
@@ -143,6 +177,7 @@ public final class ConfigApprovalQueue: ObservableObject {
         pending.removeAll()
         for request in affected {
             timeoutTasks.removeValue(forKey: request.id)?.cancel()
+            AttentionCenter.shared.settle(id: request.id, with: AttentionProducers.abandoned)
             continuations.removeValue(forKey: request.id)?.resume(returning: .cancelled)
         }
     }

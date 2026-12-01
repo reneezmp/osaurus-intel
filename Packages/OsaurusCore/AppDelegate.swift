@@ -240,6 +240,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             // Agent notifications (self-scheduling `notify`): route clicks.
             // Permission is asked later, when an agent first needs it.
             NotificationService.shared.configureOnLaunch()
+            AttentionCenter.shared.installDefaultChannels()
         #endif
 
         #if OSAURUS_INTEL

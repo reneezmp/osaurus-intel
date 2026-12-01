@@ -22,6 +22,8 @@ public final class SecretPromptState: ObservableObject {
     let agentId: String
     private let completion: (String?) -> Void
     private var resolved = false
+    /// The Approvals tab row for this request (`W-attention-center`).
+    var attentionId: UUID?
 
     init(
         key: String,
@@ -40,6 +42,7 @@ public final class SecretPromptState: ObservableObject {
     func submit(_ value: String) {
         guard !resolved else { return }
         resolved = true
+        AttentionProducers.retract(attentionId)
         guard let uuid = UUID(uuidString: agentId) else {
             completion(nil)
             return
@@ -51,6 +54,7 @@ public final class SecretPromptState: ObservableObject {
     func cancel() {
         guard !resolved else { return }
         resolved = true
+        AttentionProducers.retract(attentionId)
         completion(nil)
     }
 }

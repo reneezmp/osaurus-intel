@@ -426,7 +426,10 @@ final class ToolRegistry: ObservableObject {
                     approved = await ToolPermissionPromptService.requestApproval(
                         toolName: name,
                         description: tool.description,
-                        argumentsJSON: argumentsJSON
+                        argumentsJSON: argumentsJSON,
+                        // `W-attention-center`: not a tool that policy makes ask every time.
+                        ordinaryToolCall: !requiresApprovalEveryCall(name, argumentsJSON: argumentsJSON)
+                            && !requiresPerCallApproval(name)
                     )
                 }
                 if !approved {
@@ -465,7 +468,10 @@ final class ToolRegistry: ObservableObject {
                     approved = await ToolPermissionPromptService.requestApproval(
                         toolName: name,
                         description: tool.description,
-                        argumentsJSON: argumentsJSON
+                        argumentsJSON: argumentsJSON,
+                        // `W-attention-center`: not a tool that policy makes ask every time.
+                        ordinaryToolCall: !requiresApprovalEveryCall(name, argumentsJSON: argumentsJSON)
+                            && !requiresPerCallApproval(name)
                     )
                 }
                 if !approved {

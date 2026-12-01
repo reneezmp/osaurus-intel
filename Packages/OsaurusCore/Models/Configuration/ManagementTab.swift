@@ -48,7 +48,10 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         // deep links and routes to General).
         // `.connect` (Mobile) sits after Credits as upstream orders it
         // (`W-identity-mobile`, 2026-11-02).
-        case .general: [.settings, .chat, .voice, .themes, .credits, .connect, .identity, .permissions, .privacy]
+        // Approvals leads (`W-attention-center`): everything waiting on the user.
+        case .general: [
+            .approvals, .settings, .chat, .voice, .themes, .credits, .connect, .identity, .permissions, .privacy,
+        ]
         // Upstream 1.x lists Model Defaults under Models, after Providers
         // (`W-model-defaults-page`).
         case .models: [.providers, .modelDefaults]
@@ -63,6 +66,9 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
 
 /// Defines all available tabs in the management sidebar.
 public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
+    /// Upstream 1.x "Inbox" / "Needs You": everything waiting on the user in
+    /// one list (`W-attention-center`).
+    case approvals
     case models
     case providers
     /// Upstream 1.x: every "which model is used for X" choice on one page.
@@ -109,6 +115,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public static func resolved(from rawValue: String) -> ManagementTab? {
         switch rawValue {
         case "dashboard": .credits
+        case "needsYou", "needs-you", "inbox": .approvals
         case "defaults", "model-defaults": .modelDefaults
         case "runtimes", "agent-runtimes", "harnesses": .agentRuntimes
         default: ManagementTab(rawValue: rawValue)
@@ -117,6 +124,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
 
     public var icon: String {
         switch self {
+        case .approvals: "tray.full.fill"
         case .models: "cube.box.fill"
         case .providers: "cloud.fill"
         case .modelDefaults: "slider.horizontal.3"
@@ -152,6 +160,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
 
     public var label: String {
         switch self {
+        case .approvals: L("Approvals")
         case .models: L("Local Models")
         case .providers: L("Cloud Models")
         case .modelDefaults: L("Model Defaults")

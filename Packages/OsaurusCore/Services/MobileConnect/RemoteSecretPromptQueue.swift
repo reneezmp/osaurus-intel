@@ -48,6 +48,16 @@ final class RemoteSecretPromptQueue {
                 }
                 continuations[request.id] = continuation
                 pending.append(request)
+                // `W-attention-center`: listed only; the paired phone answers it.
+                AttentionCenter.shared.raise(
+                    AttentionProducers.item(
+                        id: request.id,
+                        kind: .secretRequest,
+                        title: L("A run from your phone needs a secret"),
+                        body: request.key,
+                        actions: [.open]
+                    )
+                )
                 timeouts[request.id] = Task { [weak self] in
                     try? await Task.sleep(for: timeout)
                     guard !Task.isCancelled else { return }
@@ -68,6 +78,7 @@ final class RemoteSecretPromptQueue {
         guard let continuation = continuations.removeValue(forKey: id) else { return false }
         pending.removeAll { $0.id == id }
         timeouts.removeValue(forKey: id)?.cancel()
+        AttentionCenter.shared.retract(id: id)
         continuation.resume(returning: value)
         return true
     }

@@ -379,4 +379,78 @@ struct ToolPermissionPromptQueueTests {
         try? await Task.sleep(for: .milliseconds(200))
         #expect(probe.presented.count == 1, "the cancelled request must never present after its hook returns")
     }
+
+    // MARK: Attention center (`W-attention-center`)
+    //
+    // Here, not in the Attention suite: the queue is process-wide and this suite
+    // is serialized, so no other test's `resetForTesting` can deny these.
+
+    @MainActor
+    private func approvalRequest(
+        _ probe: PromptPresenterProbe, tool: String, ordinary: Bool
+    ) -> Task<ToolPermissionPromptService.ApprovalOutcome, Never> {
+        ToolPermissionPromptService.$presentationOverrideForTests.withValue(probe.presenter) {
+            Task { @MainActor in
+                await ToolPermissionPromptService.requestApprovalOutcome(
+                    toolName: tool, description: "Run it", argumentsJSON: #"{"path":"/tmp/x"}"#,
+                    ordinaryToolCall: ordinary)
+            }
+        }
+    }
+
+    @Test("a card is listed with its arguments and a desktop Allow answers it once")
+    @MainActor
+    func attentionDesktopAllowAnswersTheCard() async {
+        ToolPermissionPromptService.resetForTesting()
+        defer { ToolPermissionPromptService.resetForTesting() }
+        let probe = PromptPresenterProbe()
+        let task = approvalRequest(probe, tool: "read_file", ordinary: true)
+        await probe.waitForPresented(1)
+        guard let id = probe.presented.first?.id else { Issue.record("not presented"); return }
+
+        let listed = AttentionCenter.shared.item(id: id)
+        #expect(listed?.kind == .toolApproval)
+        #expect(listed?.toolName == "read_file")
+        #expect(listed?.argumentsPreview?.contains("/tmp/x") == true)
+        #expect(listed?.notificationCanApprove == true)
+
+        #expect(AttentionCenter.shared.resolve(id: id, with: .init(outcome: .approved, surface: .desktop)))
+        #expect(await task.value == .allowOnce)
+        #expect(AttentionCenter.shared.pending.contains { $0.id == id } == false)
+    }
+
+    @Test("a card the gate did not mark ordinary cannot be allowed from a notification, and stays pending")
+    @MainActor
+    func attentionBillableCardRefusesDesktopAllow() async {
+        ToolPermissionPromptService.resetForTesting()
+        defer { ToolPermissionPromptService.resetForTesting() }
+        let probe = PromptPresenterProbe()
+        let task = approvalRequest(probe, tool: "image", ordinary: false)
+        await probe.waitForPresented(1)
+        guard let id = probe.presented.first?.id else { Issue.record("not presented"); return }
+
+        #expect(AttentionCenter.shared.item(id: id)?.notificationCanApprove == false)
+        #expect(!AttentionCenter.shared.resolve(id: id, with: .init(outcome: .approved, surface: .desktop)))
+        #expect(AttentionCenter.shared.pending.contains { $0.id == id })
+
+        // Deny from the notification works, and the run hears "no".
+        #expect(AttentionCenter.shared.resolve(id: id, with: .init(outcome: .denied, surface: .desktop)))
+        #expect(await task.value == .denied)
+    }
+
+    @Test("answering on the card itself settles the listed item")
+    @MainActor
+    func attentionCardAnswerSettlesTheListing() async {
+        ToolPermissionPromptService.resetForTesting()
+        defer { ToolPermissionPromptService.resetForTesting() }
+        let probe = PromptPresenterProbe()
+        let task = approvalRequest(probe, tool: "read_file", ordinary: true)
+        await probe.waitForPresented(1)
+        guard let id = probe.presented.first?.id else { Issue.record("not presented"); return }
+
+        ToolPermissionPromptService.resolveForTesting(id: id, outcome: .denied)
+        #expect(await task.value == .denied)
+        #expect(AttentionCenter.shared.pending.contains { $0.id == id } == false)
+        #expect(AttentionCenter.shared.item(id: id)?.resolution?.surface == .inline)
+    }
 }

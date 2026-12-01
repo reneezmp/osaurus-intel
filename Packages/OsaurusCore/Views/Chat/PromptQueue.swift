@@ -91,9 +91,41 @@ public final class PromptQueue: ObservableObject {
 
     public init() {}
 
+    /// Names the chat (session and agent) this queue belongs to, for the
+    /// Approvals tab (`W-attention-center`). Set by `ChatSession`.
+    var attentionContext: (() -> (sessionId: UUID?, agentId: UUID?))?
+
+    /// Lists the prompt in the Approvals tab. The card stays the only place
+    /// to answer: a secret or a question is never answered from the list.
+    private func raiseAttention(for item: PromptItem) {
+        let context = attentionContext?()
+        let agentName = context?.agentId.flatMap { AgentManager.shared.agent(for: $0)?.name }
+        switch item {
+        case .secret(let state):
+            state.attentionId = AttentionProducers.raisePrompt(
+                kind: .secretRequest,
+                title: L("An agent needs a secret"),
+                body: state.key,
+                sessionId: context?.sessionId,
+                agentId: context?.agentId,
+                agentName: agentName
+            )
+        case .clarify(let state):
+            state.attentionId = AttentionProducers.raisePrompt(
+                kind: .clarification,
+                title: L("An agent has a question"),
+                body: String(state.question.prefix(240)),
+                sessionId: context?.sessionId,
+                agentId: context?.agentId,
+                agentName: agentName
+            )
+        }
+    }
+
     /// Append a prompt. Mounts immediately when the queue is empty,
     /// otherwise queues behind whatever is currently showing.
     public func enqueue(_ item: PromptItem) {
+        raiseAttention(for: item)
         if current == nil {
             current = item
         } else {
@@ -158,6 +190,8 @@ public final class ClarifyPromptState: ObservableObject {
     private let onCancel: () -> Void
     private let onUserCancel: () -> Void
     private var resolved = false
+    /// The Approvals tab row for this question (`W-attention-center`).
+    var attentionId: UUID?
 
     public init(
         question: String,
@@ -186,6 +220,7 @@ public final class ClarifyPromptState: ObservableObject {
         let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         resolved = true
+        AttentionProducers.retract(attentionId)
         onSubmit(trimmed)
     }
 
@@ -196,6 +231,7 @@ public final class ClarifyPromptState: ObservableObject {
     public func cancel() {
         guard !resolved else { return }
         resolved = true
+        AttentionProducers.retract(attentionId)
         onCancel()
     }
 
@@ -209,6 +245,7 @@ public final class ClarifyPromptState: ObservableObject {
     public func cancelByUser() {
         guard !resolved else { return }
         resolved = true
+        AttentionProducers.retract(attentionId)
         onUserCancel()
         onCancel()
     }

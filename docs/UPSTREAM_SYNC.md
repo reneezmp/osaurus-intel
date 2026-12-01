@@ -88,6 +88,122 @@ Checklist: [`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md)
   only for the built-in agent, which can't run them here) and on-device speech
   and privacy models.
 
+## Attention center, 2026-12-01 (after build 77)
+
+Checklist: [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md).
+Backlog rows `W-attention-center` and `W-notification-routing` (built together:
+routing is the preferences half of the same upstream layer).
+
+Source: upstream 1.x `Services/Attention/*` (`AttentionItem`, `AttentionCenter`,
+`AttentionProducers`, `AttentionOpener`, `NotificationPreferences`,
+`NotificationChannels`, `DesktopNotificationChannel`), `Views/Approvals/ApprovalsView.swift`
+(the "Inbox", `ManagementTab.approvals`), and the producer hooks in
+`ToolPermissionPromptService`, `ConfigApprovalQueue`, `ComputerUsePromptQueue`,
+`PrivacyReviewService`, `MCPElicitationPromptService`, `RemoteSecretPromptQueue`,
+`ChatSession` prompts. Read from `upstream/main` (`5b78c88bb`); no upstream commit
+was cherry-picked (the layer arrived inside #3366 and later 1.x work).
+
+**What Intel got**
+
+- **Approvals tab** (General, first; sidebar badge = blocking items waiting).
+  One list of everything waiting: tool approvals, configuration plans, Computer
+  Use steps and cloud-vision consent, privacy reviews, MCP forms, secret
+  requests (Mac chat and paired-phone runs), clarifying questions, plus agent
+  `notify` notices. Rows show what will happen (tool name and arguments,
+  Computer Use action / app / effect / typed text / script, config plan lines).
+  "Recently answered" keeps the last 10.
+- **What can be answered from the list:** tool approvals (Allow, Allow for This
+  Task where the card offers it, Deny), Computer Use steps (Allow, Deny),
+  config plans and cloud-vision consent (**Deny only**), everything else
+  **Open** only. A payload too long to show in full (tool arguments over 4000
+  characters, typed text over 2000, script over 4000, a knowledge-write
+  manifest, a config plan over 12 lines) drops Allow: only the card can approve
+  it.
+- **Notifications** (macOS, via Intel's `NotificationService`): Allow / Deny
+  buttons, but `AttentionCenter.accepts` lets a notification approve **only an
+  ordinary tool call** and deny anything that offers Deny. No lease, no
+  "always", no config, Computer Use, secret, privacy review, billable tool or
+  every-time tool. A notification names the tool, never its arguments.
+  Timeout / abandoned cannot be forged from a surface. Unattended runs still get
+  no card (unchanged).
+- **"Approve the Rest…"** (header button, needs two or more): opens a sheet that
+  lists exactly the calls it will approve, and what stays with you with the
+  reason. Each call is approved **once** (no lease, no "Always Allow", no policy
+  change), only if still pending at click time; requests that arrive after the
+  sheet opened are not covered. Rule (`AttentionBatch.keptReason`, fail closed):
+  only a tool approval raised by `ToolRegistry`'s ordinary permission gate with
+  `ordinaryToolCall: true` (not `requiresApprovalEveryCall`, not an MCP
+  destructive hint) whose tool name contains none of the spend / secret /
+  config / network / computer fragments (`image`, `video`, `spawn`, `secret`,
+  `token`, `config`, `setting`, `server`, `relay`, `computer`, `browser`,
+  `pay`, `order`, ...). The billing prompts of `image` / `video` use the same
+  `requestApproval` entry without the flag, so they are never covered. A false
+  match costs a click; a miss would cost trust.
+- **Notification routing** (`W-notification-routing`, bottom of the Approvals
+  tab, in Settings search): per category (Approvals, Questions from Agents,
+  Agent Notifications) switch In the app / Desktop; "Only notify on desktop when
+  Osaurus is in the background" (default on). File
+  `~/.osaurus/config/notifications.json` (`OsaurusPaths.notificationPreferencesFile`),
+  0600, cached; tests use `NotificationPreferencesStore.setOverrideFileURL`.
+  Agent `notify` now goes through the center, so it is listed and can be routed;
+  default routing keeps the old behaviour (desktop banner).
+- Intel's existing cards are unchanged and stay the primary place to answer.
+  Every producer settles its own item when its card is answered (`settle`, no
+  resolver), and a surface's answer reaches the producer through the resolver
+  it passed to `raise`; the first answer wins.
+
+**Differences from upstream (and why)**
+
+- **"Approve the rest" is not Computer Use's lease.** Upstream's `approve_rest`
+  is Computer Use's "approve this step and later ones in the same app". Owner
+  rule 2026-12-01: the batch action must never cover spend, secrets, config
+  apply, network exposure or Computer Use. Intel's batch is the tool-call batch
+  above; Computer Use keeps "Approve remaining" only on its own card
+  (`ComputerUsePromptQueue.resolveApprovingRest`, untouched).
+- **Upstream lets a notification approve** config plans, Computer Use steps and
+  owner approvals; Intel does not (fail closed, above).
+- **Not ported (Incompatible with no Sync):** the iPhone attention feed and
+  answers (`SyncAttentionFeed`, `PairedDeviceChannel`, `/attention/*`), push,
+  `OwnerApprovalService` (shared agents), `Participant` names (Osaurus ID /
+  wallet), `ConversationMailbox` / event log / shared-run bridges, workflow
+  dialogs, inbound channel messages, the Insights logger and the attention
+  JSON log file, `setAwaitingApproval` on background tasks (no Intel
+  counterpart). The 6-digit phone's HTTP approval routes are unchanged.
+- No toast for tool approvals (their floating panel is already the alert); toasts
+  for the rest open the Approvals tab. `AttentionOpener` opens the item's chat
+  window if open, else the Approvals tab (no saved-session reopen).
+- Tab id is `approvals`, label "Approvals" (upstream "Inbox"); `needs-you` and
+  `inbox` links resolve to it.
+
+**Safety review notes**
+
+- Nothing is approved without a click: the only automatic answers are timeout
+  and abandon, both "no". The center never owns a continuation.
+- `AttentionItem.isOrdinaryToolCall` can only be true for `.toolApproval`
+  (forced false in `init`), so a forged config / Computer Use item cannot be
+  made batchable; `approve(plan:)` re-checks every item at click time.
+- Secret values and clarify answers never pass through the center (open-only).
+- Item logs (`AttentionLog`) carry ids, kinds, outcomes and channel ids only.
+- Tests (`Tests/Attention/AttentionCenterTests.swift`) use private
+  `AttentionCenter()` instances and recording channels, a temp prefs file, and
+  the tool-permission test presenter; no notification center, clipboard,
+  keychain or `~/.osaurus`.
+
+**Validation (2026-12-01):** full safe gate 7249 tests in 933 suites passed
+(7225 before; 23 new in `Tests/Attention/AttentionCenterTests.swift` and
+`ToolPermissionPromptServiceTests.swift`, the latter inside the serialized queue
+suite because `resetForTesting` is process-wide), `mdat unchanged`, no live hits;
+`bash scripts/i18n/check.sh` passes (65 new keys); x86_64 build compiles
+(`arch -x86_64 swift build --arch x86_64`). The Approvals view, notification
+buttons and every live producer path are **not run on a real Mac yet**: Rosy
+checklist only. An existing test changed: `IntelSettingsRedesignTests` now
+expects Approvals first in General. Found on the way: the Intel `IntelSheetChrome`
+guard requires `.intelSheetChrome()` on every new sheet.
+
+**Left for later:** a "dismiss all notices" button; remembering the last-seen
+tab count; Settings search entries for each routing toggle; the Sync pieces if
+Intel ever gets a Sync stand-in.
+
 ## Osaurus 1.0: what Intel can't take (found 2026-11-11)
 
 Found during `W-cov-reaudit` stage 5a. Upstream 1.0 (#3366, `15d4089fe`)

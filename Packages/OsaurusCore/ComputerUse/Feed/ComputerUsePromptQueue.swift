@@ -133,11 +133,68 @@ public final class ComputerUsePromptQueue: ObservableObject {
                 }
                 continuations[request.id] = continuation
                 pending.append(request)
+                raiseAttention(for: request)
             }
         } onCancel: {
             Task { @MainActor in
                 self.resolve(id: request.id, approved: false)
             }
+        }
+    }
+
+    // MARK: - Attention center (`W-attention-center`)
+
+    /// Lists the step in the Approvals tab with exactly what it would do.
+    /// Approve and Deny there answer this one step. "Approve remaining" is
+    /// only ever the card's own button (never from the list, a batch or a
+    /// notification), and a desktop notification can only open the app.
+    static let attentionTypedLimit = 2_000
+    static let attentionScriptLimit = 4_000
+
+    private func raiseAttention(for request: ConfirmRequest) {
+        let preview = request.preview
+        var lines = [L("Action: \(preview.actionLabel)"), L("Effect: \(preview.effect.rawValue)")]
+        if let app = preview.appName, !app.isEmpty { lines.append(L("App: \(app)")) }
+        if let target = preview.targetLabel, !target.isEmpty { lines.append(L("Target: \(target)")) }
+        if let note = preview.note, !note.isEmpty { lines.append(note) }
+        // Show exactly what would run. A payload too long to show in full can
+        // only be answered on the card, so the list offers Deny and Open.
+        var complete = true
+        if let typed = preview.typedText, !typed.isEmpty {
+            lines.append(L("Types: \(String(typed.prefix(Self.attentionTypedLimit)))"))
+            if typed.count > Self.attentionTypedLimit { complete = false }
+        }
+        if let script = preview.scriptBody, !script.isEmpty {
+            lines.append(L("Script: \(String(script.prefix(Self.attentionScriptLimit)))"))
+            if script.count > Self.attentionScriptLimit { complete = false }
+        }
+        if !complete { lines.append(L("Too long to show here. Open the chat to review all of it.")) }
+        let item = AttentionProducers.item(
+            id: request.id,
+            kind: .computerUse,
+            title: L("Computer Use: \(preview.actionLabel)"),
+            body: preview.appName ?? "",
+            detailLines: lines,
+            actions: complete ? [.approve, .deny, .open] : [.deny, .open]
+        )
+        AttentionCenter.shared.raise(item) { [weak self] resolution in
+            self?.resolve(id: request.id, approved: resolution.outcome == .approved)
+        }
+    }
+
+    /// Cloud-vision consent: the list can only Deny or open the chat. Allowing
+    /// (and "always") stays on the card.
+    private func raiseAttention(for request: CloudVisionConsentRequest) {
+        let item = AttentionProducers.item(
+            id: request.id,
+            kind: .computerUse,
+            title: L("Computer Use wants to send a screenshot to your model provider"),
+            body: L("Allowing it is done on the card in the chat."),
+            actions: [.deny, .open]
+        )
+        AttentionCenter.shared.raise(item) { [weak self] resolution in
+            self?.resolveConsent(id: request.id, choice: .deny)
+            _ = resolution
         }
     }
 
@@ -154,6 +211,7 @@ public final class ComputerUsePromptQueue: ObservableObject {
         }
         pending.removeAll { $0.id == id }
         guard let continuation = continuations.removeValue(forKey: id) else { return }
+        AttentionCenter.shared.settle(id: id, with: AttentionProducers.inline(approved ? .approved : .denied))
         continuation.resume(returning: approved)
     }
 
@@ -198,6 +256,7 @@ public final class ComputerUsePromptQueue: ObservableObject {
                 }
                 consentContinuations[request.id] = continuation
                 pendingConsent.append(request)
+                raiseAttention(for: request)
             }
         } onCancel: {
             Task { @MainActor in
@@ -210,6 +269,8 @@ public final class ComputerUsePromptQueue: ObservableObject {
     public func resolveConsent(id: UUID, choice: CloudVisionConsentChoice) {
         pendingConsent.removeAll { $0.id == id }
         guard let continuation = consentContinuations.removeValue(forKey: id) else { return }
+        AttentionCenter.shared.settle(
+            id: id, with: AttentionProducers.inline(choice == .deny ? .denied : .approved))
         continuation.resume(returning: choice)
     }
 
@@ -222,11 +283,13 @@ public final class ComputerUsePromptQueue: ObservableObject {
         let confirms = pending
         pending.removeAll()
         for request in confirms {
+            AttentionCenter.shared.settle(id: request.id, with: AttentionProducers.abandoned)
             continuations.removeValue(forKey: request.id)?.resume(returning: false)
         }
         let consents = pendingConsent
         pendingConsent.removeAll()
         for request in consents {
+            AttentionCenter.shared.settle(id: request.id, with: AttentionProducers.abandoned)
             consentContinuations.removeValue(forKey: request.id)?.resume(returning: .deny)
         }
     }
@@ -240,12 +303,14 @@ public final class ComputerUsePromptQueue: ObservableObject {
         let affected = pending.filter { $0.toolCallId == toolCallId }
         pending.removeAll { $0.toolCallId == toolCallId }
         for request in affected {
+            AttentionCenter.shared.settle(id: request.id, with: AttentionProducers.abandoned)
             continuations.removeValue(forKey: request.id)?.resume(returning: false)
         }
 
         let affectedConsent = pendingConsent.filter { $0.toolCallId == toolCallId }
         pendingConsent.removeAll { $0.toolCallId == toolCallId }
         for request in affectedConsent {
+            AttentionCenter.shared.settle(id: request.id, with: AttentionProducers.abandoned)
             consentContinuations.removeValue(forKey: request.id)?.resume(returning: .deny)
         }
     }

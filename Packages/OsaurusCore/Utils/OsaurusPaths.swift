@@ -542,6 +542,11 @@ public enum OsaurusPaths {
     /// Activity log retention / content policy: `~/.osaurus/config/activity-log.json`.
     public static func activityLogConfigFile() -> URL { config().appendingPathComponent("activity-log.json") }
 
+    /// Which alert kinds reach which channel (`W-notification-routing`).
+    public static func notificationPreferencesFile() -> URL {
+        config().appendingPathComponent("notifications.json")
+    }
+
     /// Plugin binaries directory (`~/.osaurus/Tools/`)
     public static func tools() -> URL {
         root().appendingPathComponent("Tools", isDirectory: true)

@@ -537,6 +537,11 @@ final class ChatSession: ObservableObject {
             hasAnyModel = false
         }
 
+        // `W-attention-center`: the Approvals tab names the chat a prompt waits in.
+        promptQueue.attentionContext = { [weak self] in
+            (sessionId: self?.sessionId, agentId: self?.agentId)
+        }
+
         // Forward nested PromptQueue changes up so SwiftUI re-renders
         // when the queue mounts or advances. See the property comment
         // for why the explicit bridge is needed.

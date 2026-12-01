@@ -73,6 +73,8 @@ public final class ManagementBadgeStore: ObservableObject {
             SandboxPluginLibrary.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             SpeechModelManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
             ThemeManager.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            // Approvals tab badge (`W-attention-center`).
+            AttentionCenter.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
         ]
         Publishers.MergeMany(publishers)
             .throttle(for: .milliseconds(150), scheduler: DispatchQueue.main, latest: true)
@@ -147,6 +149,7 @@ public final class ManagementBadgeStore: ObservableObject {
         counts[.watchers] = WatcherManager.shared.watchers.count
         counts[.voice] = SpeechModelManager.shared.downloadedModelsCount
         counts[.themes] = ThemeManager.shared.installedThemes.filter { !$0.isBuiltIn }.count
+        counts[.approvals] = AttentionCenter.shared.blockingCount
 
         // Preserve previously-known values for the metrics we'll refresh
         // off-MainActor; otherwise the badge would flicker to 0 every
@@ -167,6 +170,9 @@ public final class ManagementBadgeStore: ObservableObject {
         }
         if snapshot.highlights.contains(.identity) {
             highlights.insert(.identity)
+        }
+        if AttentionCenter.shared.blockingCount > 0 {
+            highlights.insert(.approvals)
         }
 
         let next = Snapshot(counts: counts, highlights: highlights)
