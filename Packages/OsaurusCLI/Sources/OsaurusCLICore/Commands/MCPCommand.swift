@@ -38,10 +38,7 @@ public struct MCPCommand: Command {
                 throw MCPError.internalError("Invalid tools URL")
             }
             fputs("[MCP] Fetching tools from \(url)\n", stderr)
-            var request = URLRequest(url: url)
-            request.httpMethod = "GET"
-            request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.timeoutInterval = 5.0
+            let request = makeProxyRequest(url: url, method: "GET", timeout: 5.0)
             do {
                 let (data, response) = try await URLSession.shared.data(for: request)
                 guard let http = response as? HTTPURLResponse else {
@@ -95,11 +92,8 @@ public struct MCPCommand: Command {
             guard let url = URL(string: "\(baseURL)/mcp/call") else {
                 return .init(content: [.text("Invalid URL")], isError: true)
             }
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
+            var request = makeProxyRequest(url: url, method: "POST", timeout: callTimeout())
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
-            request.setValue("application/json", forHTTPHeaderField: "Accept")
-            request.timeoutInterval = 30.0
 
             do {
                 // Wrap dictionary arguments into a single MCP.Value object if present
@@ -146,6 +140,28 @@ public struct MCPCommand: Command {
             fputs("MCP server error: \(error.localizedDescription)\n", stderr)
             exit(EXIT_FAILURE)
         }
+    }
+
+    static let callTimeoutEnvironmentKey = "OSAURUS_MCP_CALL_TIMEOUT"
+
+    /// Seconds a `tools/call` may take. A long tool sends nothing until it
+    /// ends, so the request's idle timeout is the call's budget (upstream
+    /// #3366; it was a fixed 30 seconds).
+    static func callTimeout(environment: [String: String] = ProcessInfo.processInfo.environment) -> TimeInterval {
+        if let raw = environment[callTimeoutEnvironmentKey], let seconds = TimeInterval(raw), seconds > 0 {
+            return seconds
+        }
+        return 15 * 60
+    }
+
+    /// Upstream's helper without the access key and bridge grant headers,
+    /// which Intel's proxy doesn't send.
+    static func makeProxyRequest(url: URL, method: String, timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = timeout
+        return request
     }
 
     // Convert loosely-typed JSON (from JSONSerialization) into MCP.Value
