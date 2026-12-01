@@ -345,7 +345,7 @@ public enum SettingsSearchIndex {
         "themes.overview", "providers.overview", "agents.overview", "search.overview",
         "knowledge.overview", "tools.overview", "skills.overview", "commands.overview",
         "plugins.overview", "schedules.overview", "watchers.overview", "insights.overview",
-        "permissions.overview", "sandbox.overview", "agentRuntimes.overview",
+        "permissions.overview", "sandbox.overview", "agentRuntimes.overview", "modelDefaults.overview",
     ]
 
     public static let entries: [SettingsSearchEntry] = [
@@ -813,6 +813,42 @@ public enum SettingsSearchIndex {
         .init(
             id: "providers.overview", tab: .providers, title: "Cloud Models",
             keywords: ["providers", "api key", "openai", "deepseek", "anthropic", "router", "remote models"]),
+
+        // MARK: Model Defaults (upstream 1.x, which model Osaurus uses for each kind of job)
+        .init(
+            id: "modelDefaults.overview", tab: .modelDefaults, title: "Model Defaults",
+            keywords: [
+                "default model", "default models", "which model", "model for", "fallback model",
+                "background model", "model roles",
+            ],
+            disambiguation: "One page for the model choices. Agents can override these."),
+        .init(
+            id: "modelDefaults.orchestrator", tab: .modelDefaults, section: "Text", title: "Orchestrator Model",
+            keywords: ["default agent model", "default chat model", "new agent model", "main chat"]),
+        .init(
+            id: "modelDefaults.coreModel", tab: .modelDefaults, section: "Text", title: "Core Model",
+            keywords: [
+                "default model", "background model", "titles", "chat titles", "follow up", "memory model",
+                "agent descriptions", "transcript cleanup", "utility model",
+            ]),
+        .init(
+            id: "modelDefaults.compactionModel", tab: .modelDefaults, section: "Text", title: "Compaction Model",
+            keywords: ["compaction", "compact", "summarize", "summary model", "context full"]),
+        .init(
+            id: "modelDefaults.subagent", tab: .modelDefaults, section: "Subagents", title: "Subagent Model",
+            keywords: ["delegation model", "spawn model", "subagents", "model override", "helper model"]),
+        .init(
+            id: "modelDefaults.imageGeneration", tab: .modelDefaults, section: "Images & Video",
+            title: "Image Generation Model",
+            keywords: ["default image model", "text to image", "generate image", "server api", "venice"]),
+        .init(
+            id: "modelDefaults.textToSpeech", tab: .modelDefaults, section: "Speech",
+            title: "Text-to-Speech Model",
+            keywords: ["tts model", "speech model", "voice model", "read aloud"]),
+        .init(
+            id: "modelDefaults.embedding", tab: .modelDefaults, section: "Search & Memory",
+            title: "Memory Search Model",
+            keywords: ["embedding model", "embedder", "vector search", "semantic search", "potion"]),
         .init(
             id: "orchestrator.prompt", tab: .orchestrator, title: "System Prompt",
             keywords: ["orchestrator", "default agent", "instructions"]),

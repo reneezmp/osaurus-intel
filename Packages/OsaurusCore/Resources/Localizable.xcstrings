@@ -13963,6 +13963,62 @@
         }
       }
     },
+    "Cloud embeddings, with no model set." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud-Einbettungen ohne festgelegtes Modell."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "云端嵌入，尚未设置模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클라우드 임베딩을 사용하지만 모델이 설정되지 않았어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облачные эмбеддинги, модель не задана."
+          }
+        }
+      }
+    },
+    "Cloud model: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud-Modell: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "云端模型：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클라우드 모델: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Облачная модель: %@"
+          }
+        }
+      }
+    },
     "Cloud models" : {
       "localizations" : {
         "de" : {
@@ -19687,6 +19743,68 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Каждый агент также должен использовать облачную модель, допущенную в разделе «Настройки → Оркестратор → Делегирование», иначе запуск будет отклонён."
+          }
+        }
+      }
+    },
+    "Each agent picks its own chat model in its settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Agent wählt sein Chatmodell in seinen eigenen Einstellungen."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 에이전트는 자체 설정에서 채팅 모델을 선택합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый агент выбирает модель чата в своих настройках."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个智能体在自己的设置中选择聊天模型。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個智能體在自己的設定中選擇聊天模型。"
+          }
+        }
+      }
+    },
+    "Each agent picks its own image and video models in its settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Agent wählt seine Bild- und Videomodelle in seinen eigenen Einstellungen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个智能体在自己的设置中选择图像和视频模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 에이전트는 자체 설정에서 이미지 및 동영상 모델을 선택해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый агент выбирает модели изображений и видео в своих настройках."
           }
         }
       }
@@ -26004,6 +26122,41 @@
         }
       }
     },
+    "Image Generation Model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilderzeugungsmodell"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 생성 모델"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель генерации изображений"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像生成模型"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影像生成模型"
+          }
+        }
+      }
+    },
     "Image Only" : {
       "localizations" : {
         "de" : {
@@ -27870,6 +28023,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金鑰無效"
+          }
+        }
+      }
+    },
+    "Keyword search only. No model is used." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Stichwortsuche. Es wird kein Modell genutzt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅关键词搜索，不使用任何模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키워드 검색만 해요. 모델을 사용하지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только поиск по ключевым словам. Модель не используется."
           }
         }
       }
@@ -31095,6 +31276,34 @@
         }
       }
     },
+    "Memory Search Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell für die Gedächtnissuche"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记忆搜索模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리 검색 모델"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель поиска по памяти"
+          }
+        }
+      }
+    },
     "Memory action failed: %@" : {
       "comment" : "A user-visible error message that appears when a memory action fails. The argument is text describing the error.",
       "isCommentAutoGenerated" : true,
@@ -31693,6 +31902,41 @@
     "Model / voice" : {
       "comment" : "A label for the voice model used for speech synthesis.",
       "isCommentAutoGenerated" : true
+    },
+    "Model Defaults" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modellstandards"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델 기본값"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модели по умолчанию"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型默认值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型預設值"
+          }
+        }
+      }
     },
     "Model download failed" : {
       "localizations" : {
@@ -33949,6 +34193,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未組裝上下文"
+          }
+        }
+      }
+    },
+    "No default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Standard"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无默认模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본값 없음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без модели по умолчанию"
           }
         }
       }
@@ -36342,6 +36614,34 @@
         }
       }
     },
+    "On this Mac: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Mac: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에서: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом Mac: %@"
+          }
+        }
+      }
+    },
     "On-device image model" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -37455,6 +37755,34 @@
       }
     },
     "Options" : {},
+    "Orchestrator Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orchestrator-Modell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编排器模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오케스트레이터 모델"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель оркестратора"
+          }
+        }
+      }
+    },
     "Organization" : {
       "localizations" : {
         "de" : {
@@ -47115,6 +47443,34 @@
         }
       }
     },
+    "Runs every agent the Orchestrator delegates to on this model. It must also be admitted under Orchestrator → Delegation, or the run is refused." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Agent, an den der Orchestrator delegiert, läuft mit diesem Modell. Es muss auch unter Orchestrator → Delegierung zugelassen sein, sonst wird der Lauf abgelehnt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编排器委派的每个智能体都用此模型运行。它还必须在“编排器 → 委派”中获得准许，否则运行会被拒绝。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오케스트레이터가 위임하는 모든 에이전트를 이 모델로 실행해요. 오케스트레이터 → 위임에서도 허용해야 하며, 그렇지 않으면 실행이 거부돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все агенты, которым оркестратор делегирует задачи, работают на этой модели. Она также должна быть разрешена в разделе «Оркестратор → Делегирование», иначе запуск будет отклонён."
+          }
+        }
+      }
+    },
     "Runs in" : {
       "localizations" : {
         "de" : {
@@ -48866,6 +49222,34 @@
         }
       }
     },
+    "Search & Memory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche & Gedächtnis"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 및 메모리"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поиск и память"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索与记忆"
+          }
+        }
+      }
+    },
     "Search US case law summaries" : {
       "localizations" : {
         "de" : {
@@ -50261,6 +50645,34 @@
     "Served by" : {
       "comment" : "A label for the provider that served the search result.",
       "isCommentAutoGenerated" : true
+    },
+    "Server model: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servermodell: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器模型：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 모델: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель на сервере: %@"
+          }
+        }
+      }
     },
     "Server running" : {
       "localizations" : {
@@ -53807,6 +54219,34 @@
         }
       }
     },
+    "Subagent Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unteragenten-Modell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子智能体模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서브 에이전트 모델"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель субагентов"
+          }
+        }
+      }
+    },
     "Subagents" : {
       "comment" : "Label for the \"Subagents\" tab in the detail view.",
       "isCommentAutoGenerated" : true,
@@ -53869,6 +54309,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由 %@ 总结。可见的聊天不变；模型会看到此摘要，而不是上面的消息。"
+          }
+        }
+      }
+    },
+    "Summarizes older messages when you compact a chat. Unset uses the chat's current model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasst ältere Nachrichten zusammen, wenn du einen Chat kompaktierst. Ohne Auswahl gilt das aktuelle Modell des Chats."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你压缩聊天时总结较早的消息。未设置时使用聊天当前的模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅을 압축할 때 이전 메시지를 요약해요. 설정하지 않으면 채팅의 현재 모델을 사용해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кратко пересказывает старые сообщения, когда вы сжимаете чат. Если не задана, используется текущая модель чата."
           }
         }
       }
@@ -54138,6 +54606,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Системный промпт"
+          }
+        }
+      }
+    },
+    "System voices on this Mac. There is no model to choose." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemstimmen auf diesem Mac. Hier gibt es kein Modell zu wählen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用本机的系统语音，无需选择模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac의 시스템 음성을 사용해요. 선택할 모델이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системные голоса этого Mac. Выбирать модель не нужно."
           }
         }
       }
@@ -54966,6 +55462,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字轉語音"
+          }
+        }
+      }
+    },
+    "Text-to-Speech Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text-zu-Sprache-Modell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文本转语音模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 음성 변환 모델"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модель синтеза речи"
           }
         }
       }
@@ -55803,6 +56327,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本機 %@ 伺服器意外停止。"
+          }
+        }
+      }
+    },
+    "The model could not be saved. The previous choice remains active." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell konnte nicht gespeichert werden. Die bisherige Auswahl bleibt aktiv."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存该模型。之前的选择仍然有效。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델을 저장할 수 없어요. 이전 선택이 계속 적용돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить модель. Действует прежний выбор."
           }
         }
       }
@@ -60797,6 +61349,34 @@
         }
       }
     },
+    "Use the default chat model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard-Chatmodell verwenden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认聊天模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 채팅 모델 사용"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать модель чата по умолчанию"
+          }
+        }
+      }
+    },
     "Use the model's own thinking default" : {
       "localizations" : {
         "de" : {
@@ -60964,6 +61544,62 @@
     },
     "Used by %@" : {},
     "Used by %d agents" : {},
+    "Used by the built-in agent's chats, and copied to new agents. Unset uses the default chat model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird in den Chats des integrierten Agenten genutzt und für neue Agenten übernommen. Ohne Auswahl gilt das Standard-Chatmodell."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置智能体的聊天使用此模型，新智能体也会沿用它。未设置时使用默认聊天模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 에이전트의 채팅에서 사용하며 새 에이전트에도 복사돼요. 설정하지 않으면 기본 채팅 모델을 사용해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используется в чатах встроенного агента и копируется в новые агенты. Если не задана, используется модель чата по умолчанию."
+          }
+        }
+      }
+    },
+    "Used for image requests to the Osaurus server that name no model. Such a request must still allow spending." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird für Bildanfragen an den Osaurus-Server genutzt, die kein Modell nennen. Eine solche Anfrage muss Ausgaben trotzdem erlauben."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于发往 Osaurus 服务器且未指定模型的图像请求。此类请求仍须允许产生费用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델을 지정하지 않고 Osaurus 서버로 보낸 이미지 요청에 사용해요. 이런 요청도 비용 지출을 허용해야 해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Используется для запросов изображений к серверу Osaurus, в которых модель не указана. Такой запрос всё равно должен разрешать расходы."
+          }
+        }
+      }
+    },
     "User agent" : {
       "comment" : "A label for the user agent of a log.",
       "isCommentAutoGenerated" : true
@@ -62628,6 +63264,41 @@
         }
       }
     },
+    "Which model Osaurus uses for each kind of job. Agents can override these." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welches Modell Osaurus für welche Aufgabe nutzt. Agenten können dies überschreiben."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus가 작업 종류별로 사용하는 모델. 에이전트가 재정의할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Какую модель Osaurus использует для каждого типа задач. Агенты могут это переопределить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 为每类任务使用的模型。智能体可以覆盖这些设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 為每類任務使用的模型。智能體可以覆寫這些設定。"
+          }
+        }
+      }
+    },
     "Who" : {
       "localizations" : {
         "de" : {
@@ -62996,6 +63667,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "寫入 config.toml 和 osaurus.config.toml"
+          }
+        }
+      }
+    },
+    "Writes chat titles and follow-up questions, and handles memory, agent descriptions and transcription cleanup. Unset uses the chat's model for titles and follow-ups, and an available model for the rest." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt Chattitel und Anschlussfragen und übernimmt Gedächtnis, Agentenbeschreibungen und Transkriptbereinigung. Ohne Auswahl nutzen Titel und Anschlussfragen das Modell des Chats, alles andere ein verfügbares Modell."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成聊天标题和后续问题，并处理记忆、智能体描述和转录清理。未设置时，标题和后续问题使用聊天的模型，其他任务使用某个可用模型。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 제목과 후속 질문을 작성하고 메모리, 에이전트 설명, 받아쓰기 정리를 처리해요. 설정하지 않으면 제목과 후속 질문에는 채팅의 모델을, 나머지에는 사용 가능한 모델을 사용해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пишет названия чатов и вопросы для продолжения, а также обслуживает память, описания агентов и очистку расшифровок. Если не задана, для названий и вопросов используется модель чата, для остального — доступная модель."
           }
         }
       }

@@ -342,11 +342,7 @@ struct SpawnConfigurationEditor: View {
 
     /// Remote chat models only (what Gate 4 can admit), never Claude Code.
     private var overrideCandidates: [ModelPickerItem] {
-        modelPickerCache.items.filter { item in
-            guard case .remote = item.source else { return false }
-            return item.isLikelyChatCapable && !item.id.hasPrefix("claude-code/")
-        }
-        .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+        modelPickerCache.items.spawnOverrideCandidates
     }
 
     private var overrideLabel: String {

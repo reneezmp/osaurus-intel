@@ -422,6 +422,17 @@ extension Array where Element == ModelPickerItem {
         filter(\.isVideoGenerationDelegateCandidate)
     }
 
+    /// The models a delegated agent can be forced onto: remote chat models
+    /// only (what Gate 4 can admit), never Claude Code. Shared by the spawn
+    /// editor and Settings › Model Defaults.
+    var spawnOverrideCandidates: [ModelPickerItem] {
+        filter { item in
+            guard case .remote = item.source else { return false }
+            return item.isLikelyChatCapable && !item.id.hasPrefix("claude-code/")
+        }
+        .sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+    }
+
     /// Group models by source for display in sections
     func groupedBySource() -> [(source: ModelPickerItem.Source, models: [ModelPickerItem])] {
         var groups: [ModelPickerItem.Source: [ModelPickerItem]] = [:]

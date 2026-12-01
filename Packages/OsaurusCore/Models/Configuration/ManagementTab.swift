@@ -49,7 +49,9 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         // `.connect` (Mobile) sits after Credits as upstream orders it
         // (`W-identity-mobile`, 2026-11-02).
         case .general: [.settings, .chat, .voice, .themes, .credits, .connect, .identity, .permissions, .privacy]
-        case .models: [.providers]
+        // Upstream 1.x lists Model Defaults under Models, after Providers
+        // (`W-model-defaults-page`).
+        case .models: [.providers, .modelDefaults]
         case .agents: [.orchestrator, .agents, .agentRuntimes]
         case .capabilities: [.search, .knowledge, .memory, .tools, .skills, .commands, .plugins]
         case .automation: [.schedules, .watchers, .computerUse, .browser]
@@ -63,6 +65,8 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
 public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case models
     case providers
+    /// Upstream 1.x: every "which model is used for X" choice on one page.
+    case modelDefaults
     case credits
     /// Upstream's "Mobile" tab: pair the Osaurus iPhone app
     /// (`W-identity-mobile`).
@@ -105,6 +109,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     public static func resolved(from rawValue: String) -> ManagementTab? {
         switch rawValue {
         case "dashboard": .credits
+        case "defaults", "model-defaults": .modelDefaults
         case "runtimes", "agent-runtimes", "harnesses": .agentRuntimes
         default: ManagementTab(rawValue: rawValue)
         }
@@ -114,6 +119,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .models: "cube.box.fill"
         case .providers: "cloud.fill"
+        case .modelDefaults: "slider.horizontal.3"
         case .credits: "creditcard.fill"
         case .connect: "iphone.radiowaves.left.and.right"
         case .agents: "person.2.fill"
@@ -148,6 +154,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .models: L("Local Models")
         case .providers: L("Cloud Models")
+        case .modelDefaults: L("Model Defaults")
         case .credits: L("Credits")
         case .connect: L("Mobile")
         case .agents: L("Agents")

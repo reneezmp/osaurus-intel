@@ -224,6 +224,8 @@ private extension ManagementView {
             )
         case .providers:
             RemoteProvidersView()
+        case .modelDefaults:
+            ModelDefaultsView()
         case .credits:
             CreditsView()
         case .connect:
