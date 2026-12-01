@@ -620,7 +620,9 @@ public final class FolderContextService: ObservableObject {
     private func getGitStatus(_ url: URL) async -> String? {
         do {
             let (output, _) = try await FolderToolHelpers.runGitCommand(
-                arguments: ["status", "--short", "--branch"],
+                // Intel: a status check must not rewrite `.git/index`; the
+                // folder may be read only for this agent.
+                arguments: ["--no-optional-locks", "status", "--short", "--branch"],
                 in: url
             )
 
