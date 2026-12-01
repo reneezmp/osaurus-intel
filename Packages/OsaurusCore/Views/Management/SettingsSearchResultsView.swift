@@ -16,12 +16,10 @@ struct SettingsSearchResultsView: View {
 
     @Environment(\.theme) private var theme
 
-    private var results: [SettingsSearchEntry] {
-        SettingsSearchIndex.search(query)
-    }
+    private typealias TabGroup = (tab: ManagementTab, entries: [SettingsSearchEntry])
 
     /// Results grouped by tab, tabs ordered by their first (best-ranked) hit.
-    private var grouped: [(tab: ManagementTab, entries: [SettingsSearchEntry])] {
+    private func grouped(_ results: [SettingsSearchEntry]) -> [TabGroup] {
         var order: [ManagementTab] = []
         var byTab: [ManagementTab: [SettingsSearchEntry]] = [:]
         for entry in results {
@@ -32,26 +30,29 @@ struct SettingsSearchResultsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
+        // The ranked search includes a typo pass (upstream #3366), so it runs
+        // once per render, not once per use.
+        let results = SettingsSearchIndex.search(query)
+        return VStack(alignment: .leading, spacing: 0) {
+            header(count: results.count)
             if results.isEmpty {
                 emptyState
             } else {
-                resultsList
+                resultsList(grouped(results))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var header: some View {
+    private func header(count: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Search Results", bundle: .module)
                 .font(.system(size: 22, weight: .bold))
                 .foregroundColor(theme.primaryText)
             Text(
-                results.count == 1
+                count == 1
                     ? L("1 setting matches \"\(query)\"")
-                    : L("\(results.count) settings match \"\(query)\"")
+                    : L("\(count) settings match \"\(query)\"")
             )
                 .font(.system(size: 13))
                 .foregroundColor(theme.secondaryText)
@@ -62,10 +63,10 @@ struct SettingsSearchResultsView: View {
         .padding(.bottom, 16)
     }
 
-    private var resultsList: some View {
+    private func resultsList(_ groups: [TabGroup]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ForEach(grouped, id: \.tab) { group in
+                ForEach(groups, id: \.tab) { group in
                     VStack(alignment: .leading, spacing: 6) {
                         groupHeader(group.tab)
                         ForEach(group.entries) { entry in

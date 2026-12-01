@@ -15,6 +15,9 @@
 //  is a string the Intel views actually show and that every tab is visible
 //  here. Keep entries in sync when a setting moves or is renamed.
 //
+//  The matcher is upstream 1.x's (#3366): partial words and typos match, and
+//  translated titles and sections are findable in the display language.
+//
 
 import Foundation
 
@@ -77,41 +80,221 @@ public struct SettingsSearchEntry: Identifiable, Sendable, Hashable {
 
 public enum SettingsSearchIndex {
 
-    /// Entries matching `query`, ranked so title hits come before
-    /// section/keyword hits, then tab-name hits. Every whitespace-separated
-    /// word must match (substring, case- and diacritic-insensitive).
+    /// Returns entries matching `query`, ranked so title hits come before
+    /// section/keyword-only hits. Token/substring matching (no fuzzy
+    /// subsequence) keeps results aligned with what the user typed; when that
+    /// finds fewer than three, typo-tolerant matches ("hotky",
+    /// "transcripton") follow every strict hit.
     public static func search(_ query: String) -> [SettingsSearchEntry] {
-        let tokens = query
-            .split(whereSeparator: \.isWhitespace)
-            .map { String($0) }
-            .filter { !$0.isEmpty }
-        guard !tokens.isEmpty else { return [] }
+        searchScored(query).map(\.entry)
+    }
 
-        func matches(_ text: String) -> Bool {
-            tokens.allSatisfy { token in
-                text.range(of: token, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-            }
+    /// `search` in an explicit locale (tests, diagnostics). The public
+    /// entry point above uses the language the UI is shown in.
+    static func search(_ query: String, locale: Locale) -> [SettingsSearchEntry] {
+        searchScored(query, locale: locale).map(\.entry)
+    }
+
+    /// One `search` hit with its match tier: 0 title, 1 section or keyword,
+    /// 2 tab label, 3 typo-tolerant title, 4 typo-tolerant section/keyword.
+    public struct ScoredHit: Sendable, Hashable {
+        public let entry: SettingsSearchEntry
+        public let rank: Int
+    }
+
+    /// `search` with the rank kept, in the same order.
+    public static func searchScored(_ query: String) -> [ScoredHit] {
+        searchScored(query, locale: nil)
+    }
+
+    /// `searchScored` with the catalog resolved in `locale`, or in the
+    /// language `L()` shows the rows in when nil: rows whose on-screen label
+    /// is translated become findable by that label, at the same rank the
+    /// English title/section would earn.
+    static func searchScored(_ query: String, locale: Locale?) -> [ScoredHit] {
+        let prepared = SearchService.PreparedQuery(query)
+        guard !prepared.tokens.isEmpty else { return [] }
+
+        func matches(_ target: SearchService.PreparedTarget) -> Bool {
+            SearchService.matches(prepared, in: target)
         }
-        func matchesAny(_ texts: [String]) -> Bool {
-            let joined = texts.joined(separator: " ")
-            return matches(joined)
-        }
+        // Tab labels are localized, so they are prepared per search.
+        var tabLabels: [ManagementTab: SearchService.PreparedTarget] = [:]
+        let localized = localizedFields(for: locale)
 
         var ranked: [(entry: SettingsSearchEntry, rank: Int)] = []
-        for entry in entries {
-            if matches(entry.title) {
+        for (entry, fields) in zip(entries, searchFields) {
+            let localizedFields = localized?[entry.id]
+            if matches(fields.title) || (localizedFields?.title).map(matches) == true {
                 ranked.append((entry, 0))
-            } else if matchesAny([entry.title, entry.section] + entry.keywords) {
+            } else if matches(fields.section) || fields.keywords.contains(where: matches)
+                || (localizedFields?.section).map(matches) == true
+            {
                 ranked.append((entry, 1))
-            } else if matchesAny([entry.title, entry.section, entry.tab.label] + entry.keywords) {
-                ranked.append((entry, 2))
+            } else {
+                let tab = tabLabels[entry.tab] ?? SearchService.PreparedTarget(entry.tab.label)
+                tabLabels[entry.tab] = tab
+                if matches(tab) { ranked.append((entry, 2)) }
             }
         }
+        if ranked.count < 3 {
+            let strictIDs = Set(ranked.map(\.entry.id))
+            ranked += typoTolerantMatches(prepared.tokens, locale: locale).filter { !strictIDs.contains($0.entry.id) }
+        }
+        // Stable sort by rank, preserving declaration order within a rank.
         return
             ranked
             .enumerated()
             .sorted { ($0.element.rank, $0.offset) < ($1.element.rank, $1.offset) }
-            .map { $0.element.entry }
+            .map { ScoredHit(entry: $0.element.entry, rank: $0.element.rank) }
+    }
+
+    /// Every query word must be in a title (rank 3) or section/keyword (rank 4)
+    /// word, exactly or within `typoBudget` edits.
+    private static func typoTolerantMatches(
+        _ tokens: [String], locale: Locale?
+    ) -> [(entry: SettingsSearchEntry, rank: Int)] {
+        guard tokens.contains(where: { typoBudget(for: $0) > 0 }) else { return [] }
+        let prepared = tokens.map { (scalars: Array($0.unicodeScalars), budget: typoBudget(for: $0)) }
+
+        func covers(_ words: [[Unicode.Scalar]]) -> Bool {
+            prepared.allSatisfy { token in
+                words.contains { word in
+                    SearchService.contains(word, token.scalars)
+                        || (token.budget > 0 && editDistance(token.scalars, word, limit: token.budget) <= token.budget)
+                }
+            }
+        }
+
+        let localized = localizedFields(for: locale)
+        var ranked: [(entry: SettingsSearchEntry, rank: Int)] = []
+        for (entry, fields) in zip(entries, searchFields) {
+            let localizedFields = localized?[entry.id]
+            if covers(fields.titleWords) || localizedFields.map({ covers($0.titleWords) }) == true {
+                ranked.append((entry, 3))
+            } else if covers(fields.allWords) || localizedFields.map({ covers($0.allWords) }) == true {
+                ranked.append((entry, 4))
+            }
+        }
+        return ranked
+    }
+
+    /// Each entry's title, section and keywords, prepared once, in `entries` order.
+    private struct SearchFields {
+        let title: SearchService.PreparedTarget
+        let section: SearchService.PreparedTarget
+        let keywords: [SearchService.PreparedTarget]
+        /// Title words, then with section and keyword words, for typo-tolerant matching.
+        let titleWords: [[Unicode.Scalar]]
+        let allWords: [[Unicode.Scalar]]
+    }
+
+    private static let searchFields: [SearchFields] = entries.map { entry in
+        let titleWords = SearchService.tokenize(entry.title).map { Array($0.unicodeScalars) }
+        let otherWords = SearchService.tokenize(([entry.section] + entry.keywords).joined(separator: " "))
+        return SearchFields(
+            title: .init(entry.title),
+            section: .init(entry.section),
+            keywords: entry.keywords.map { .init($0) },
+            titleWords: titleWords,
+            allWords: titleWords + otherWords.map { Array($0.unicodeScalars) })
+    }
+
+    /// One entry's title/section resolved in a non-current locale, prepared
+    /// the same way as `SearchFields`. Only rows whose resolved label
+    /// actually differs from the English catalog string get one.
+    private struct LocalizedFields {
+        let title: SearchService.PreparedTarget
+        let section: SearchService.PreparedTarget
+        /// Title words, then with section words, for typo-tolerant matching.
+        let titleWords: [[Unicode.Scalar]]
+        let allWords: [[Unicode.Scalar]]
+    }
+
+    private static let localizedFieldsLock = NSLock()
+    /// Resolved fields per locale, keyed by `Locale.identifier` (or a fixed
+    /// key for the display language); an empty map is cached too (English,
+    /// or a locale with no translated labels yet) so resolution happens at
+    /// most once per locale per process.
+    nonisolated(unsafe) private static var localizedFieldsCache: [String: [String: LocalizedFields]] = [:]
+
+    /// Localized match fields for `locale` (nil: the display language), or
+    /// nil when the locale adds nothing over the English fields.
+    private static func localizedFields(for locale: Locale?) -> [String: LocalizedFields]? {
+        let key = locale?.identifier ?? "\u{0}display"
+        localizedFieldsLock.lock()
+        let cached = localizedFieldsCache[key]
+        localizedFieldsLock.unlock()
+        if let cached { return cached.isEmpty ? nil : cached }
+
+        var resolved: [String: LocalizedFields] = [:]
+        for entry in entries {
+            let title = resolveCatalogString(entry.title, locale: locale)
+            let section = resolveCatalogString(entry.section, locale: locale)
+            guard title != entry.title || section != entry.section else { continue }
+            let titleWords = SearchService.tokenize(title).map { Array($0.unicodeScalars) }
+            let sectionWords = SearchService.tokenize(section).map { Array($0.unicodeScalars) }
+            resolved[entry.id] = LocalizedFields(
+                title: .init(title),
+                section: .init(section),
+                titleWords: titleWords,
+                allWords: titleWords + sectionWords)
+        }
+        localizedFieldsLock.lock()
+        localizedFieldsCache[key] = resolved
+        localizedFieldsLock.unlock()
+        return resolved.isEmpty ? nil : resolved
+    }
+
+    /// A catalog string is the localization key itself (the settings-catalog
+    /// rule: titles are the exact UI titles), and the UI resolves it through
+    /// the same bundle, so resolving it here yields the on-screen label.
+    static func resolveCatalogString(_ key: String, locale: Locale?) -> String {
+        // The display language goes through `L()` itself: it is what the rows
+        // show, and a `LocalizedStringResource` costs about a millisecond per
+        // key, too slow for the whole index on a keystroke.
+        guard let locale else { return L(String.LocalizationValue(key)) }
+        // `String(localized:bundle:locale:)` falls back to the bundle's
+        // preferred localization instead of selecting `locale` (verified
+        // empirically in tests); LocalizedStringResource honors it.
+        var resource = LocalizedStringResource(
+            String.LocalizationValue(key), table: "Localizable", bundle: .atURL(Bundle.module.bundleURL))
+        resource.locale = locale
+        return String(localized: resource)
+    }
+
+    /// Short words must match exactly: one typo in "tts" is another word.
+    static func typoBudget(for token: String) -> Int {
+        switch token.count {
+        case ..<4: 0
+        case ..<8: 1
+        default: 2
+        }
+    }
+
+    /// Levenshtein distance, giving up (returning `limit + 1`) once it can't
+    /// come in under `limit`.
+    static func editDistance(_ lhs: String, _ rhs: String, limit: Int) -> Int {
+        editDistance(Array(lhs.unicodeScalars), Array(rhs.unicodeScalars), limit: limit)
+    }
+
+    private static func editDistance(_ a: [Unicode.Scalar], _ b: [Unicode.Scalar], limit: Int) -> Int {
+        if abs(a.count - b.count) > limit { return limit + 1 }
+        if a.isEmpty || b.isEmpty { return max(a.count, b.count) }
+        var previous = Array(0...b.count)
+        var current = previous
+        for i in 1...a.count {
+            current[0] = i
+            var rowMin = i
+            for j in 1...b.count {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+                rowMin = min(rowMin, current[j])
+            }
+            if rowMin > limit { return limit + 1 }
+            swap(&previous, &current)
+        }
+        return previous[b.count]
     }
 
     /// Landing anchor for the control labelled `label` inside the settings
