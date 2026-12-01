@@ -548,7 +548,8 @@ a full run stopped again at
 `JavaScriptAppleEvents` run-loop thread, with no cooperative-pool worker. The
 test body is synchronous, so the test task was never scheduled or its completion
 was lost. It happens right after the "Avatar bitmap renderer" suite, more often
-while other builds load the machine; the suite passes alone. Root cause unknown.
+while other builds load the machine; the suite passes alone. Root cause unknown
+then; found and fixed on 2026-12-01 (last section).
 
 The gate therefore has a watchdog: once "Test run started" appears, if the log
 stays silent for 300 seconds it kills only the `swiftpm-testing-helper` of its
@@ -614,3 +615,71 @@ refuses the x86_64 test process at times. Not a code regression; rerun later
 or on Rosy. (Later the same day the full suite passed again, Vision included.) Follow-up: gate these tests on Vision being usable rather than
 failing.
 
+
+## 2026-12-01: cause of the intermittent gate hang, fixed
+
+**Cause.** An off-main AppleScript stole the main queue's wake-up.
+`swiftpm-testing-helper` never creates `NSApplication`. In such a process, a
+script that is still running when the scripting component's active proc fires
+(`delay`, or a long loop) calls Carbon's `WaitNextEvent` on the script thread.
+That thread then waits on the **same Mach port set as the main run loop**, which
+contains libdispatch's main-queue port. If it receives the wake-up, it drops it
+(it is not the main thread). The queue is already marked non-empty, so
+libdispatch never sends another: every later `@MainActor` job and
+`DispatchQueue.main.async` block waits forever, the main thread sleeps in
+`CFRunLoopRun`, and the process idles at 0% CPU.
+
+**Why it showed up far from the cause.** The scripts run in the early
+`AppleScriptExecutor mapping` suite ("heartbeat: a watchdog-abandoned run …"
+runs `delay 1`). Nonisolated synchronous tests don't need the main queue under
+`--no-parallel`, so the run went on for hundreds of tests and stopped at the next
+`@MainActor` one (`BackgroundTaskAgentGroupCloseTests`). It needs a main-queue
+wake-up to arrive while the script thread is in its event wait, so it is
+intermittent. In the captured full-prefix wedges the oldest stranded job was the
+`MainActor.run` in `SystemPermissionService.refreshAllPermissions()`. Load
+probably moves such jobs into that window (inferred, not measured). The
+2026-11-18 "avatar test" stop was most likely the same hang: without a pty the
+log is block-buffered and ends before the real stall point (seen in a repro).
+The 2026-10-29 hang in the AppleScript suites fits too, but was not rechecked.
+The executor's main-run-loop heartbeat does not prevent it: a timer wakes the
+run loop but does not resend the dispatch message.
+
+**Evidence.** In stalled test processes the main queue was `dirty` with queued
+jobs, its port held 0 messages, and `DispatchQueue.global`, detached tasks and
+`CFRunLoopPerformBlock` still ran. Sending the empty wake-up message by hand
+drained the queue and the run passed. A standalone program (async main left in
+`CFRunLoopRun`, `NSAppleScript` `delay 1` on a background queue, no test code)
+wedged every time, with the script thread in `AEDefaultActiveProc` →
+`WaitNextEvent` → `RunCurrentEventLoopInMode` on the main thread's port set.
+With `NSApplication.shared` created first it did not wedge (20 of 20 rounds),
+and with the fix the test's script thread was not seen waiting on that set
+(4 runs, 3 snapshots each). Under `NSApplication.run()`, as in the app, it did not wedge
+(5 and 8 rounds), so app users were not affected. Only `delay` and a compute
+loop were tried, on macOS 27.2 arm64; Ventura was not tested.
+
+**Reproduce (without the fix).**
+`'AppleScriptExecutorMappingTests|BackgroundTaskAgentGroupCloseTests'` stalled
+naturally on the third try (24 tests, about 10 s per pass).
+
+**Fix.** `AppleScriptExecutor.run` and `compileCheck` create
+`NSApplication.shared` on the main thread before the first script. Regression
+test: "the main queue stays served while a script runs off main"; without the
+fix it failed 4 of 4 times in its final form when run alone (an earlier version
+with slower pings passed by luck). Any new code or test that runs
+`NSAppleScript`/`OSAScript` off main must go through the executor, or create
+`NSApplication` first. The watchdog and the exclude-and-run-alone workaround
+(2026-11-19) should no longer be needed for this test; keep the watchdog.
+
+**If a run idles again**, sample it, then check whether the main queue is the
+problem: from inside the process, `DispatchQueue.main.debugDescription` showing
+`dirty` while the main thread sleeps, and a message count of 0 on
+`_dispatch_get_main_queue_port_4CF()`, is a lost wake-up; look for a second
+thread waiting on the main run loop's port set. The 2026-11-27 stall in
+`HarnessTokenHTTPTests.revokedOrTamperedTokensAreRefused…` came after the
+group-close suite had passed and is not explained by this note.
+
+**The gate runs arm64.** With Xcode 27.2 (Swift 6.4.2),
+`arch -x86_64 /usr/bin/swift test` without `--arch x86_64` builds arm64
+products and runs the arm64-only `swiftpm-testing-helper` (log line
+`Target Platform: arm64e-apple-macos14.0`). The hang is not a Rosetta effect,
+and a passing gate says nothing about x86_64 behaviour.

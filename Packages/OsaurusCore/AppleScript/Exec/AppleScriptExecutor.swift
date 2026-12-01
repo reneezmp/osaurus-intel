@@ -38,6 +38,7 @@
 //  identical outcome mapping, different language runtime.
 //
 
+import AppKit
 import Foundation
 import OSAKit
 
@@ -98,6 +99,18 @@ enum AppleScriptExecutor {
         label: "ai.osaurus.applescript.exec",
         qos: .userInitiated
     )
+
+    /// Intel: no script may run before `NSApplication` exists. In a process
+    /// that never created it (`swiftpm-testing-helper`, an eval CLI), a
+    /// script still running when the scripting component's active proc fires
+    /// (`delay`, a long loop) calls Carbon's `WaitNextEvent` on the script
+    /// thread, which then waits on the MAIN run loop's port set. It can
+    /// receive, and drop, libdispatch's main-queue wake-up: the main queue is
+    /// never drained again and every later main-actor job hangs (the
+    /// heartbeat below can't resend it). Creating the shared application on
+    /// the main thread first prevents this; the app already has one.
+    /// docs/TEST_STORAGE_SAFETY.md, 2026-12-01.
+    private static let applicationReady = Task { @MainActor in _ = NSApplication.shared }
 
     /// Main-runloop heartbeat, armed for the duration of every Apple event
     /// send. An off-main `executeAndReturnError` needs the MAIN run loop to
@@ -196,7 +209,8 @@ enum AppleScriptExecutor {
         queueWait: TimeInterval = maxQueueWaitSeconds,
         skipIf: (@Sendable () -> Bool)? = nil
     ) async -> AppleScriptExecutionResult {
-        await withCheckedContinuation {
+        await applicationReady.value
+        return await withCheckedContinuation {
             (continuation: CheckedContinuation<AppleScriptExecutionResult, Never>) in
             let resumer = AppleScriptSingleResume(continuation)
 
@@ -278,6 +292,7 @@ enum AppleScriptExecutor {
         language: AppleScriptLanguage = .appleScript,
         timeout: TimeInterval = 10
     ) async -> AppleScriptExecutionResult? {
+        await applicationReady.value
         let result: AppleScriptExecutionResult = await withCheckedContinuation { continuation in
             let resumer = AppleScriptSingleResume(continuation)
             // Compiles send no Apple events themselves, but they share the

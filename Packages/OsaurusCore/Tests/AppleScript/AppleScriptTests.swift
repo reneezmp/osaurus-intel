@@ -326,6 +326,39 @@ struct AppleScriptExecutorMappingTests {
         #expect(AppleScriptExecutor.isHeartbeatActiveForTesting == false)
     }
 
+    // Intel: in this headless process a script still running off main used to
+    // take the main run loop's wake-ups, so a later @MainActor test hung
+    // (docs/TEST_STORAGE_SAFETY.md, 2026-12-01). To check the executor's
+    // guard, filter to this suite: another suite that creates NSApplication
+    // first would hide a regression.
+    @Test("the main queue stays served while a script runs off main")
+    func mainQueueServedDuringScript() async {
+        async let script = AppleScriptExecutor.run(source: "delay 1\nreturn 2", timeout: 15)
+        let served = await Self.mainQueueStaysServed(for: 2.5)
+        #expect(served)
+        let result = await script
+        #expect(result.output == "2")
+    }
+
+    /// Pings the main queue from a global-queue thread, so a wedged main
+    /// queue is reported as a failure instead of hanging inside this check.
+    static func mainQueueStaysServed(for seconds: TimeInterval) async -> Bool {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                let end = Date().addingTimeInterval(seconds)
+                while Date() < end {
+                    let ping = DispatchSemaphore(value: 0)
+                    DispatchQueue.main.async { ping.signal() }
+                    guard ping.wait(timeout: .now() + 5) == .success else {
+                        return continuation.resume(returning: false)
+                    }
+                    Thread.sleep(forTimeInterval: 0.005)
+                }
+                continuation.resume(returning: true)
+            }
+        }
+    }
+
     @Test("heartbeat: compileCheck arms and disarms it too")
     func heartbeatLifecycleAroundCompileCheck() async {
         _ = await AppleScriptExecutor.compileCheck(source: "return 1 + 1", timeout: 15)
