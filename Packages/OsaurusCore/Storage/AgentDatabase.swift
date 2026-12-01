@@ -892,8 +892,8 @@ public final class AgentDatabase: @unchecked Sendable {
         if let reason = Self.forbiddenReason(in: upSQL) {
             throw AgentDatabaseError.forbidden(reason)
         }
-        try inTransaction { _ in
-            try self.executeRaw(upSQL)
+        try inTransaction { connection in
+            try Self.withAgentSQLGuard(connection) { try self.executeRaw(upSQL) }
             try self.appendChangelogUnlocked(
                 runId: runId,
                 actor: actor,
@@ -1647,6 +1647,9 @@ public final class AgentDatabase: @unchecked Sendable {
             guard let connection = db else { throw AgentDatabaseError.notOpen }
             try Self.executeRawOn(connection: connection, sql: "BEGIN DEFERRED")
             defer { try? Self.executeRawOn(connection: connection, sql: "ROLLBACK") }
+            // Declared after the rollback's defer, so it is lifted first.
+            Self.installAgentSQLGuard(connection)
+            defer { Self.removeAgentSQLGuard(connection) }
 
             let prepared = try Self.prepareSingleReadOnlyStatement(connection: connection, sql: sql)
             defer { sqlite3_finalize(prepared) }
@@ -1754,6 +1757,9 @@ public final class AgentDatabase: @unchecked Sendable {
             guard let connection = db else { throw AgentDatabaseError.notOpen }
             try Self.executeRawOn(connection: connection, sql: "BEGIN DEFERRED")
             defer { try? Self.executeRawOn(connection: connection, sql: "ROLLBACK") }
+            // Declared after the rollback's defer, so it is lifted first.
+            Self.installAgentSQLGuard(connection)
+            defer { Self.removeAgentSQLGuard(connection) }
 
             let prepared = try Self.prepareSingleReadOnlyStatement(connection: connection, sql: sql)
             defer { sqlite3_finalize(prepared) }
@@ -1818,6 +1824,8 @@ public final class AgentDatabase: @unchecked Sendable {
             // total.
             let before = Int(sqlite3_total_changes(connection))
             var selectRowsDrained = 0
+            Self.installAgentSQLGuard(connection)
+            defer { Self.removeAgentSQLGuard(connection) }
             try sql.withCString { (base: UnsafePointer<CChar>) in
                 var cursor: UnsafePointer<CChar>? = base
                 while let current = cursor, current.pointee != 0 {
@@ -1861,6 +1869,7 @@ public final class AgentDatabase: @unchecked Sendable {
                     }
                 }
             }
+            Self.removeAgentSQLGuard(connection)
             let affected = Int(sqlite3_total_changes(connection)) - before
 
             try self.appendChangelogUnlocked(
@@ -2282,7 +2291,8 @@ public final class AgentDatabase: @unchecked Sendable {
         validate: Bool
     ) throws {
         try executeRaw("DROP VIEW IF EXISTS temp.\(name)")
-        try executeRaw("CREATE TEMP VIEW \(name) AS \(sql)")
+        guard let guarded = db else { throw AgentDatabaseError.notOpen }
+        try Self.withAgentSQLGuard(guarded) { try executeRaw("CREATE TEMP VIEW \(name) AS \(sql)") }
         guard validate, let connection = db else { return }
 
         var statement: OpaquePointer?
@@ -2403,6 +2413,36 @@ public final class AgentDatabase: @unchecked Sendable {
             Self.bindText(stmt, index: 7, value: afterJSON)
             Self.bindText(stmt, index: 8, value: sql)
         }
+    }
+
+    // MARK: - Agent SQL guard
+
+    /// Intel: while agent-written SQL is prepared and run, SQLite itself
+    /// refuses ATTACH / DETACH (which create database files anywhere,
+    /// including a read-only working folder) and transaction control (after a
+    /// `COMMIT`, `VACUUM INTO` writes any file). The text checks in
+    /// `forbiddenReason` can be talked around; this cannot.
+    private static func installAgentSQLGuard(_ connection: OpaquePointer) {
+        sqlite3_set_authorizer(
+            connection,
+            { _, action, _, _, _, _ in
+                switch action {
+                case SQLITE_ATTACH, SQLITE_DETACH, SQLITE_TRANSACTION: return SQLITE_DENY
+                default: return SQLITE_OK
+                }
+            },
+            nil
+        )
+    }
+
+    private static func removeAgentSQLGuard(_ connection: OpaquePointer) {
+        sqlite3_set_authorizer(connection, nil, nil)
+    }
+
+    private static func withAgentSQLGuard<T>(_ connection: OpaquePointer, _ body: () throws -> T) rethrows -> T {
+        installAgentSQLGuard(connection)
+        defer { removeAgentSQLGuard(connection) }
+        return try body()
     }
 
     // MARK: - Validation
