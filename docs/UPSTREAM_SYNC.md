@@ -204,6 +204,77 @@ guard requires `.intelSheetChrome()` on every new sheet.
 tab count; Settings search entries for each routing toggle; the Sync pieces if
 Intel ever gets a Sync stand-in.
 
+## Test Spaces, 2026-12-01 (after build 77)
+
+Checklist: [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md) (section
+"Test Spaces"). Backlog row `W-spaces`; audit row 24
+(`UPSTREAM_AUDIT_2026-11-11.md`).
+
+Source: upstream 1.x `OsaurusRepository/SpaceRegistry.swift`,
+`Services/Spaces/{SpaceKeychainScope,SpaceLauncher,SpaceActions}.swift`, the
+Dock menu in `AppDelegate`, and upstream's two test files. Ported as is, with
+these Intel differences:
+
+- **What a Space is.** The Default Space is the normal install (`~/.osaurus`,
+  the app's own defaults domain, the bare keychain service names). Every other
+  Space has `~/.osaurus-spaces/<uuid>/data` as its Osaurus root, its own copy
+  of the app's preferences (parked in `~/.osaurus-spaces/<uuid>/preferences/`
+  and swapped into the live defaults domain at process start), and keychain
+  services named `<base>.space.<uuid>`. Only Sparkle (`SU*`) keys and
+  `AppleLanguages` are carried into a new Space; onboarding, consent and
+  identity start fresh. Space ids are lowercase UUIDs only, so an id from the
+  environment or a hand-edited registry cannot escape the folder.
+- **Switching** is upstream's: Dock icon menu, "Space: <name>", then New
+  Space..., switch, rename, reset, delete, show in Finder. Each choice records
+  intent in `~/.osaurus-spaces/registry.json` and relaunches; resets and
+  deletes run in `SpaceLauncher.prepareProcess()` (called from
+  `OsaurusMain.main()` before any singleton reads defaults, root or keychain).
+  The registry lives outside `~/.osaurus`, so a Default factory reset never
+  deletes Spaces.
+- **Keychain.** Every `kSecAttrService` query on Intel now goes through
+  `SpaceKeychainScope.service(_)`: `MasterKey`, `MasterMnemonicStore`,
+  `StorageKeyManager`, `APIKeyManager`, `WhitelistStore`, `RevocationStore`,
+  `Keychain` (the central wrapper), `RemoteProviderKeychain`,
+  `MCPProviderKeychain`, and `OnboardingService.wipeKeychain`. Intel has more
+  such sites than upstream's list; a source-scan test
+  (`SpaceKeychainScopeTests.everyServiceQueryIsScoped`) fails when a new
+  `kSecAttrService as String:` line is not wrapped, and
+  `everyServiceConstantIsWiped` fails when a service constant is missing from
+  `OsaurusKeychainServices.all` (the list a Space reset/delete wipes). With
+  the Default Space the function returns its argument unchanged, so the
+  strings (including the identity master key's service; the Sparkle key is
+  Sparkle's own and never touched here) are byte-identical to before.
+  Outside Default, identity items are written device-only (no iCloud sync, no
+  shared access group; `OsaurusKeychainGroup.writeAttemptGroups(allowsSynced:)`).
+- **Found by the tests:** Intel's remote-provider and MCP-provider keychain
+  wrappers use `ai.osaurus.remote.intel` / `ai.osaurus.mcp.intel`, which are in
+  `OsaurusKeychainServices.all` only under `#if OSAURUS_INTEL` (the test target
+  has no such flag). `SpaceKeychainScope.wipedServices` names them explicitly,
+  so a Space reset/delete wipes them in app and tests alike.
+- **Factory reset in a Space** wipes the Space's own root and scoped keychain
+  services and leaves the legacy Application Support root alone (that one only
+  fed Default).
+- **Test processes** (`OSAURUS_TEST_ROOT` set, `swift test`) are always in
+  Default: `SpaceRegistry.isEnabled` is false there, so tests never read the
+  real registry. `OsaurusPaths.root()` order is now: `overrideRoot`,
+  `OSAURUS_TEST_ROOT`, the active Space's data root, the test-process guard,
+  `~/.osaurus`. `ToolsPaths.root()` (OsaurusRepository, used by the CLI) got the
+  same step. `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS` still turns the keychain
+  wrappers into no-ops inside a Space.
+- Dropped for Intel: upstream's telemetry calls (`FeatureTelemetry.space*`,
+  the `space` launch property) and `withAppHangTrackingPaused` (neither exists
+  on Intel), the embedding catalog's relaunch button, the Sync key store, the
+  `RegistryReviewWatchTokens` wipe entry, and `SandboxProvisioningDiagnostics`
+  (Sandbox does not exist on Intel). `StorageLocationStandards` has no `.space`
+  root source, so a Space root is reported as a custom location (info only).
+- Not built: a separate "launch a second copy beside the real app". Upstream's
+  model is one app that restarts into a Space; there is no simultaneous copy.
+  To test next to the real data, switch to a Space, test, switch back.
+
+Tests: `Tests/Spaces/SpaceRegistryTests` and `SpaceKeychainScopeTests` (Swift
+Testing, upstream's, run under the gate's temp root and disabled keychain; they
+use a temporary registry directory and never touch the keychain).
+
 ## Task queue, 2026-12-01 (after build 77)
 
 Checklist: [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md), section

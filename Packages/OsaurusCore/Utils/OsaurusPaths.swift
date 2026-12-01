@@ -8,6 +8,7 @@
 
 import AppKit
 import Foundation
+import OsaurusRepository
 
 /// Centralized path management for all Osaurus app data.
 /// All stores and services should use this module for path resolution.
@@ -127,6 +128,9 @@ public enum OsaurusPaths {
         {
             return URL(fileURLWithPath: envRoot, isDirectory: true)
         }
+        if let spaceRoot = SpaceRegistry.activeDataRoot() {
+            return spaceRoot
+        }
         // A test process must never reach the live `~/.osaurus`. On
         // 2026-10-07 an empty `OSAURUS_TEST_ROOT` (a one-line `export` gate)
         // sent nine test runs into the live data and stripped real agents
@@ -138,6 +142,11 @@ public enum OsaurusPaths {
             )
         }
         return defaultRoot
+    }
+
+    /// The Default Space's root (`~/.osaurus`), whichever Space is active.
+    public static func defaultSpaceRoot() -> URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".osaurus", isDirectory: true)
     }
 
     /// True inside `swift test` / XCTest processes. Deliberately narrower than

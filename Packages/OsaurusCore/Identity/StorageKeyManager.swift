@@ -175,7 +175,7 @@ public final class StorageKeyManager: @unchecked Sendable {
         }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.service),
             kSecAttrAccount as String: Self.keyAccount,
             kSecReturnData as String: false,
             kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
@@ -278,12 +278,12 @@ public final class StorageKeyManager: @unchecked Sendable {
         let queries: [[String: Any]] = [
             [
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: Self.service,
+                kSecAttrService as String: SpaceKeychainScope.service(Self.service),
                 kSecAttrAccount as String: Self.keyAccount,
             ],
             [
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: Self.service,
+                kSecAttrService as String: SpaceKeychainScope.service(Self.service),
                 kSecAttrAccount as String: Self.saltAccount,
             ],
         ]
@@ -389,7 +389,7 @@ public final class StorageKeyManager: @unchecked Sendable {
         if Self.disablesKeychainForProcess { return }
         let baseQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.service),
             kSecAttrAccount as String: Self.keyAccount,
         ]
         let attributes: [String: Any] = [
@@ -416,7 +416,7 @@ public final class StorageKeyManager: @unchecked Sendable {
         if Self.disablesKeychainForProcess { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.service),
             kSecAttrAccount as String: Self.keyAccount,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
@@ -438,7 +438,7 @@ public final class StorageKeyManager: @unchecked Sendable {
         if Self.disablesKeychainForProcess { return }
         let baseQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.service),
             kSecAttrAccount as String: Self.saltAccount,
         ]
         let attributes: [String: Any] = [
@@ -460,7 +460,7 @@ public final class StorageKeyManager: @unchecked Sendable {
         if Self.disablesKeychainForProcess { return nil }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.service,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.service),
             kSecAttrAccount as String: Self.saltAccount,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,

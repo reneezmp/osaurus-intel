@@ -8,6 +8,7 @@
 
 import AppKit
 import Combine
+import OsaurusRepository
 import SwiftUI
 import os.log
 
@@ -572,8 +573,95 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
     public func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
+        if SpaceActions.isAvailable {
+            menu.addItem(spacesDockMenuItem())
+            menu.addItem(NSMenuItem.separator())
+        }
         menu.addItem(NSMenuItem(title: "About Osaurus", action: #selector(dockAbout), keyEquivalent: ""))
         return menu
+    }
+
+    /// "Space: <name>" submenu: switch, create, rename, reset, delete, reveal
+    /// (upstream Spaces; Intel adds only the About item next to it).
+    private func spacesDockMenuItem() -> NSMenuItem {
+        let document = (try? SpaceRegistry.load()) ?? nil
+        let currentId = SpaceActions.currentSpaceId
+        let submenu = NSMenu()
+
+        let ids = [SpaceRegistry.defaultSpaceId] + (document?.spaces.map(\.id) ?? [])
+        for id in ids {
+            let item = NSMenuItem(
+                title: SpaceActions.displayName(of: id, in: document),
+                action: #selector(dockSwitchSpace(_:)),
+                keyEquivalent: ""
+            )
+            item.target = self
+            item.representedObject = id
+            item.state = id == currentId ? .on : .off
+            submenu.addItem(item)
+        }
+
+        submenu.addItem(NSMenuItem.separator())
+        submenu.addItem(dockSpaceAction(L("New Space…"), #selector(dockNewSpace)))
+        let inDefault = currentId == SpaceRegistry.defaultSpaceId
+        if !inDefault {
+            submenu.addItem(dockSpaceAction(L("Rename This Space…"), #selector(dockRenameSpace)))
+            submenu.addItem(dockSpaceAction(L("Reset This Space…"), #selector(dockResetSpace)))
+        }
+
+        let deletable = document?.spaces ?? []
+        if !deletable.isEmpty {
+            let deleteMenu = NSMenu()
+            for space in deletable {
+                let item = NSMenuItem(title: space.name, action: #selector(dockDeleteSpace(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = space.id
+                deleteMenu.addItem(item)
+            }
+            let deleteItem = NSMenuItem(title: L("Delete Space"), action: nil, keyEquivalent: "")
+            deleteItem.submenu = deleteMenu
+            submenu.addItem(deleteItem)
+        }
+
+        submenu.addItem(NSMenuItem.separator())
+        submenu.addItem(dockSpaceAction(L("Show Space in Finder"), #selector(dockRevealSpace)))
+
+        let currentName = SpaceActions.displayName(of: currentId, in: document)
+        let root = NSMenuItem(title: L("Space: \(currentName)"), action: nil, keyEquivalent: "")
+        root.submenu = submenu
+        return root
+    }
+
+    private func dockSpaceAction(_ title: String, _ action: Selector) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        item.target = self
+        return item
+    }
+
+    @objc private func dockSwitchSpace(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        SpaceActions.confirmSwitch(to: id)
+    }
+
+    @objc private func dockNewSpace() {
+        SpaceActions.promptCreate()
+    }
+
+    @objc private func dockRenameSpace() {
+        SpaceActions.promptRenameCurrent()
+    }
+
+    @objc private func dockResetSpace() {
+        SpaceActions.confirmResetCurrent()
+    }
+
+    @objc private func dockDeleteSpace(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        SpaceActions.confirmDelete(id)
+    }
+
+    @objc private func dockRevealSpace() {
+        SpaceActions.revealCurrentInFinder()
     }
 
     @objc private func dockAbout() {

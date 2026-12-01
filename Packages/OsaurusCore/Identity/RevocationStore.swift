@@ -98,7 +98,7 @@ public final class RevocationStore: @unchecked Sendable {
     private func load() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: Self.keychainService,
+            kSecAttrService as String: SpaceKeychainScope.service(Self.keychainService),
             kSecAttrAccount as String: Self.keychainAccount,
             kSecReturnData as String: true,
             kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,

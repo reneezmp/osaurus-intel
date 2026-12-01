@@ -172,7 +172,7 @@ enum Keychain {
     private static func baseQuery(service: String, account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: SpaceKeychainScope.service(service),
             kSecAttrAccount as String: account,
         ]
     }
@@ -377,7 +377,7 @@ enum Keychain {
         }
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: SpaceKeychainScope.service(service),
             kSecMatchLimit as String: kSecMatchLimitAll,
             kSecReturnAttributes as String: true,
             kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,

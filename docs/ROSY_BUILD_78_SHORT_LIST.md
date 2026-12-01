@@ -162,3 +162,56 @@ firing every minute (or "Run now") is the easiest way to make background runs.
       Activity strip still works; the chat window's own Stop still works.
 - [ ] AR. Settings search for `queue` and `pause` finds the Tasks tab.
 - [ ] AS. Settings still opens quickly (the tab does not slow the window).
+
+## Test Spaces (Dock menu)
+
+Do this on a spare run, not as the first test: it relaunches the app. Nothing
+here touches your normal data, but note the time first (`date` in Terminal)
+so `find ~/.osaurus -newer` can check it afterwards.
+
+### Round A: create and use a Space
+
+- [ ] A1. Right-click the Dock icon. The first item is **Space: Default**; its
+      submenu has Default (ticked), **New Space...**, **Show Space in
+      Finder**. No Rename/Reset (those are for other Spaces).
+- [ ] A2. **New Space...**, name it "Test", press **Create and Restart**.
+      Osaurus quits and reopens. You see setup/onboarding as on a new
+      install: no chats, no agents, no keys, no identity.
+- [ ] A3. The Dock menu now says **Space: Test**. Make a chat, an agent and
+      change one setting (for example the theme).
+- [ ] A4. Terminal: `ls ~/.osaurus-spaces` lists `registry.json` and a folder
+      named with a long id; inside it `data` has your chat/agent files.
+- [ ] A5. **Show Space in Finder** opens that `data` folder.
+
+### Round B: nothing leaks either way
+
+- [ ] B1. Dock menu, **Space: Test**, choose **Default**, confirm **Switch
+      and Restart**. Your normal chats, agents, settings, keys and identity
+      are all there and unchanged; the "Test" chat and agent are not.
+- [ ] B2. Terminal: `find ~/.osaurus -newer <the time you noted>` lists only
+      what your normal use since then changed, nothing from the Test Space.
+- [ ] B3. Switch to Test again: the Test chat and agent are there, your
+      normal ones are not, and your normal API keys are not available (add
+      one fake key there; it must not appear in Default).
+- [ ] B4. Keychain Access (search `.space.`): the Test entries end in
+      `.space.<id>`; the normal Osaurus entries have no such suffix and are
+      not duplicated. Do not open or copy any item.
+
+### Round C: rename, reset, delete
+
+- [ ] C1. In Test: **Rename This Space...** to "Test 2". The menu title
+      updates without a restart.
+- [ ] C2. **Reset This Space...**, confirm. Osaurus restarts into setup in the
+      same Space; the chat, agent and fake key are gone; Default is untouched.
+- [ ] C3. Switch to Default. **Delete Space**, "Test 2", confirm. The folder
+      under `~/.osaurus-spaces` is gone and its keychain entries are gone.
+- [ ] C4. Create a Space and delete it while inside it: Osaurus restarts in
+      Default.
+
+### Round D: still normal
+
+- [ ] D1. With no Space ever created, Osaurus behaves as before: same data,
+      same keys, updates still check.
+- [ ] D2. Settings, Identity and a remote provider key still read and save in
+      Default after all of the above.
+

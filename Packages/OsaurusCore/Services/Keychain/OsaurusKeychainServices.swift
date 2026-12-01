@@ -48,8 +48,21 @@ public enum OsaurusKeychainServices {
     /// Osaurus ID router session token (`OsaurusIDSessionStore`).
     public static let osaurusID = "ai.osaurus.id"
 
+    /// Intel keeps remote provider and MCP secrets under fork-private services
+    /// (`RemoteProviderKeychain`, `MCPProviderKeychain`) so a co-installed
+    /// official Osaurus never shares them. Declared outside the flag so the
+    /// Space wipe list (and its test target, which has no `OSAURUS_INTEL`)
+    /// can name them.
+    public static let remoteProvidersIntel = "ai.osaurus.remote.intel"
+    public static let mcpProvidersIntel = "ai.osaurus.mcp.intel"
+    #if OSAURUS_INTEL
+    private static let intelOnly: [String] = [remoteProvidersIntel, mcpProvidersIntel]
+    #else
+    private static let intelOnly: [String] = []
+    #endif
+
     /// Everything factory reset must wipe.
-    public static let all: [String] = [
+    public static let all: [String] = intelOnly + [
         account,
         storage,
         accessKeys,

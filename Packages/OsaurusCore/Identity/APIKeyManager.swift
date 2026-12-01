@@ -230,7 +230,7 @@ public final class APIKeyManager: @unchecked Sendable {
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: keychainService,
+            kSecAttrService as String: SpaceKeychainScope.service(keychainService),
             kSecAttrAccount as String: keychainAccount,
             kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
         ]
@@ -250,7 +250,7 @@ public final class APIKeyManager: @unchecked Sendable {
     private static func loadFromKeychain() -> [AccessKeyInfo] {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: keychainService,
+            kSecAttrService as String: SpaceKeychainScope.service(keychainService),
             kSecAttrAccount as String: keychainAccount,
             kSecReturnData as String: true,
             kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,

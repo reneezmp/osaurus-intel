@@ -7,6 +7,7 @@
 
 import AppKit
 import Foundation
+import OsaurusRepository
 
 /// Ordered, observable progress of a factory reset, mirroring the sandbox
 /// provisioning journey: one row per wipe phase with a live status icon.
@@ -177,6 +178,7 @@ public final class OnboardingService: ObservableObject {
         let fm = FileManager.default
         let supportDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         let legacyRoot = supportDir.appendingPathComponent("com.dinoki.osaurus", isDirectory: true)
+        let inDefaultSpace = SpaceRegistry.isDefaultActive
 
         let wipeFailures = await Task.detached(priority: .userInitiated) { () -> [WipeFailure] in
             // helper to delete a directory with robust logging and error handling.
@@ -220,7 +222,13 @@ public final class OnboardingService: ObservableObject {
                 }
             }
 
-            return [deleteDir(root, "root"), deleteDir(legacyRoot, "legacy")].compactMap { $0 }
+            // The legacy Application Support root only ever fed the Default
+            // Space; resetting another Space must leave it alone (upstream Spaces).
+            let targets: [WipeFailure?] =
+                inDefaultSpace
+                ? [deleteDir(root, "root"), deleteDir(legacyRoot, "legacy")]
+                : [deleteDir(root, "root")]
+            return targets.compactMap { $0 }
         }.value
 
         // Terminate even when a directory failed to delete — bailing out here
@@ -336,7 +344,7 @@ public final class OnboardingService: ObservableObject {
         for service in OsaurusKeychainServices.all {
             let query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: service,
+                kSecAttrService as String: SpaceKeychainScope.service(service),
                 kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
             ]
 

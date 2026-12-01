@@ -36,6 +36,10 @@ enum OsaurusMain {
         // by default. Ignore it so those writes fail with EPIPE and
         // surface as ordinary errors on the write path instead.
         signal(SIGPIPE, SIG_IGN)
+        // Applies pending Space work and resolves the active Space before any
+        // singleton reads UserDefaults, OsaurusPaths.root() or the Keychain
+        // (upstream Spaces; a no-op until a Space is created).
+        SpaceLauncher.prepareProcess()
         osaurusApp.main()
     }
 }

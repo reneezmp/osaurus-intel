@@ -170,6 +170,32 @@ corrupt them.
   on their own (`DEV_MAC_UI_PASS_2026-11-27.md`). Still check the model chip
   before sending.
 
+## Test Spaces for Rosy testing (2026-12-01, build 78 candidate)
+
+Since build 78 the app has Spaces (`UPSTREAM_SYNC.md` "Test Spaces"). On a
+machine where real data must stay untouched (Rosy), use a Space instead of
+copying `~/.osaurus` by hand:
+
+1. Dock icon menu, "Space: Default", **New Space...**, name it, confirm. The
+   app restarts into the new Space: empty chats and agents, onboarding again,
+   no keys. Its data is `~/.osaurus-spaces/<uuid>/data`, its keychain services
+   end in `.space.<uuid>`, its preferences are parked separately.
+2. Test. Identity items made in a Space are device-only (never iCloud).
+3. To go back, **Space: ...**, choose **Default**. Default's root, preferences
+   and keychain are not read while the Space is open. **Reset This Space...**
+   or **Delete Space** wipes the Space's folder and its keychain services
+   (never the bare names).
+4. Check before trusting it: `ls ~/.osaurus-spaces` shows the registry and the
+   Space folder, and `find ~/.osaurus -newer <marker>` after a Space session
+   lists nothing from the Space.
+
+Rules: tests and `OSAURUS_TEST_ROOT` runs always stay in Default (Spaces are
+off in test processes, so a test never reads the real registry); the gate and
+`run_dev_app.sh` are unchanged. Spaces do not replace the gate: automated
+tests still use a temp root, the disabled keychain and delete the root after.
+A build older than 78 does not know Spaces: do not point it at
+`~/.osaurus-spaces`.
+
 ## Preflight and postflight
 
 Before a full or stateful test run:
