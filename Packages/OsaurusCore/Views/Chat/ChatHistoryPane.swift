@@ -26,12 +26,9 @@ struct ChatHistoryWindowActions {
 
     @MainActor
     func delete(_ id: UUID) {
-        // Cancel a registry-owned run, detach this window, then delete.
-        if let liveTask = BackgroundTaskManager.shared.liveTask(forSessionId: id) {
-            BackgroundTaskManager.shared.cancelTask(liveTask.id)
-        }
-        windowState.prepareForSessionDeletion(id: id)
-        ChatSessionsManager.shared.delete(id: id)
+        // Cancel a registry-owned run, detach every window (a save from
+        // another window would resurrect the row, #3467), then delete.
+        ChatWindowManager.shared.deleteSession(id: id)
         windowState.refreshSessions()
     }
 
@@ -79,7 +76,7 @@ struct ChatHistoryWindowActions {
 
     @MainActor
     func openInNewWindow(_ data: ChatSessionData) {
-        ChatWindowManager.shared.createWindow(agentId: data.agentId, sessionData: data)
+        ChatWindowManager.shared.openSessionInNewWindow(data)
     }
 }
 

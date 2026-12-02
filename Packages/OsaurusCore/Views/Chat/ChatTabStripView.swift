@@ -807,8 +807,7 @@ private struct ChatTabContextMenu {
         let isBlank = session.turns.isEmpty && !session.isStreaming
         if let persisted {
             add(to: menu, L("Open in New Window"), icon: "macwindow.badge.plus") {
-                ChatWindowManager.shared.createWindow(
-                    agentId: persisted.agentId, sessionData: persisted)
+                ChatWindowManager.shared.openSessionInNewWindow(persisted)
             }
             menu.addItem(.separator())
         } else if isBlank {
@@ -983,11 +982,9 @@ private struct ChatTabContextMenu {
         let scope = alertScope
         let windowState = self.windowState
         let perform = {
-            if let liveTask = BackgroundTaskManager.shared.liveTask(forSessionId: id) {
-                BackgroundTaskManager.shared.cancelTask(liveTask.id)
-            }
-            windowState.prepareForSessionDeletion(id: id)
-            ChatSessionsManager.shared.delete(id: id)
+            // #3467: every window moves off the chat first, so another
+            // window's save can't bring the deleted chat back.
+            ChatWindowManager.shared.deleteSession(id: id)
             windowState.refreshSessions()
         }
         if DeleteConfirmationPreference.shared.skipForSession {
