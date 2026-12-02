@@ -161,8 +161,23 @@ enum ChatToolChoicePolicy {
         // require the `complete` tool (upstream #2815). Punctuation around
         // explicit calls and backticked names stays valid.
         let escapedName = NSRegularExpression.escapedPattern(for: name)
-        let pattern = #"(?<![\p{L}\p{N}_-])"# + escapedName + #"(?![\p{L}\p{N}_-])"#
-        return text.range(of: pattern, options: .regularExpression) != nil
+        let bounded = #"(?<![\p{L}\p{N}_-])"# + escapedName + #"(?![\p{L}\p{N}_-])"#
+        // #3501: an identifier-shaped name (`file_read`, `run_workflow`) is a
+        // call request wherever it appears as a whole token.
+        if name.contains(where: { $0 == "_" || $0 == "-" || $0.isNumber }) {
+            return text.range(of: bounded, options: .regularExpression) != nil
+        }
+        // A tool named with an ordinary word (`status`, `clarify`, `complete`)
+        // counts only when written as an invocation: backticked, called with
+        // parentheses, after call / use / run / invoke, or followed by "tool".
+        // As a bare word it is prose and must not force a tool call.
+        let invocations = [
+            "`" + escapedName + "`",
+            bounded + #"\s*\("#,
+            #"\b(call|use|run|invoke|using|calling)\s+(the\s+)?"# + escapedName + #"(?![\p{L}\p{N}_-])"#,
+            bounded + #"\s+tool\b"#,
+        ]
+        return invocations.contains { text.range(of: $0, options: .regularExpression) != nil }
     }
 
     private static func containsNegatedToolIntent(_ text: String) -> Bool {
