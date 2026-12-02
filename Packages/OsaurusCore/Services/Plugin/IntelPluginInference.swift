@@ -1202,6 +1202,11 @@ extension PluginHostContext {
     /// then the run's own turns. Plugins that pass a stable `session_id`
     /// get one growing chat per `(plugin, session_id, agent)`.
     static func persistInference(pluginId: String, prep: PreparedInference, state: RunState) {
+        // #3480 adaptation: a one-shot call (no `session_id`) is a raw
+        // inference that belongs in Insights, not chat history. Upstream drops
+        // session-scoped plugin chats too; Intel deliberately keeps them
+        // (`IntelPluginInferenceTests.sessionIdKeepsOneGrowingChat`).
+        guard prep.sessionKey != nil else { return }
         let turns = RemoteSessionContinuation.turns(from: prep.requestMessages) + state.transcript.finished()
         let agentId = prep.agentId
         let key = prep.sessionKey

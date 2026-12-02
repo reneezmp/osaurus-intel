@@ -381,6 +381,21 @@ struct IntelPluginInferenceTests {
 
     /// Upstream saves plugin completions to the chat history: one chat per
     /// `session_id`, its turns replaced by the latest full conversation.
+    /// #3480: a one-shot call (no `session_id`) is raw inference and stays out
+    /// of chat history.
+    @Test func oneShotCompleteWritesNoChat() async throws {
+        let engine = ScriptedEngine(["Answer"])
+        let ctx = try makeContext(engine)
+        defer { ctx.teardown() }
+
+        _ = ctx.complete(requestJSON: #"{"model":"m","messages":[{"role":"user","content":"hi"}]}"#)
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        let found = await MainActor.run {
+            ChatSessionsManager.shared.sessions.values.filter { $0.sourcePluginId == ctx.pluginId }
+        }
+        #expect(found.isEmpty)
+    }
+
     @Test func sessionIdKeepsOneGrowingChat() async throws {
         let engine = ScriptedEngine(["Answer"])
         let ctx = try makeContext(engine)

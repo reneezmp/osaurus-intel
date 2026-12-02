@@ -1818,6 +1818,19 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
     /// worker (`ReadOnlyWorkingFolder`); nil for every other chat.
     var inheritedFolderRestriction: InheritedFolderRestriction? = nil
 
+    /// A row an earlier version wrote for a raw inference call (HTTP
+    /// `/chat/completions`, plugin `complete` / `complete_stream`; upstream
+    /// #3480). Those calls belong in Insights, so the rows stay out of every
+    /// chat list (still on disk, never deleted). Dispatched API and plugin
+    /// runs carry a `dispatchTaskId` and remain ordinary chats.
+    ///
+    /// Intel differs from upstream: a plugin `complete` call that passed a
+    /// `session_id` (so `externalSessionKey` is set) is a kept, growing chat.
+    public var isRawInferenceRecord: Bool {
+        (source == .http || source == .plugin) && dispatchTaskId == nil
+            && !(source == .plugin && externalSessionKey != nil)
+    }
+
     init(
         id: UUID = UUID(),
         title: String = "New Chat",
@@ -2127,7 +2140,8 @@ final class ChatSessionsManager: ObservableObject, @unchecked Sendable {
             guard
                 let data = try? Data(contentsOf: file),
                 let session = try? decoder.decode(ChatSessionData.self, from: data),
-                !isDeleted(session.id)
+                !isDeleted(session.id),
+                !session.isRawInferenceRecord
             else { continue }
             loaded[session.id] = session
         }
