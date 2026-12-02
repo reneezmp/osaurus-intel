@@ -1,8 +1,8 @@
 # Rosy build 79: short test list
 
 Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-79-2026-12-02.zip`,
-copy on the build Mac's Desktop. SHA-256: see the end of this paragraph's
-commit (filled in after the build). This is the single list to test: it
+copy on the build Mac's Desktop. SHA-256
+`344bd2666e127c9c5836483c016bd200512e3e27e4259d2f1089318e0ffba909`. This is the single list to test: it
 replaces builds 76, 77 and 78, none of which were tested. Build 77's checks
 ([`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md), A to T) still
 apply, plus everything below. Built from `06cba7866`.
