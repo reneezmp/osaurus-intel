@@ -7774,3 +7774,11 @@ What changed at call sites:
 Lesson for next time: a `@MainActor` registry makes every nonisolated reader
 `async`; keep new registry predicates either `nonisolated` constants or
 `await`ed, and never wrap them in `assumeIsolated` off the main thread.
+
+**Validation (2026-12-02).** Full safe gate (`gate_pty.sh registry`, rebased on
+`17afe3f9a`): 7313 tests in 941 suites passed, 6 known issues (as before),
+`mdat unchanged`, live hits empty (no `~/.osaurus` file changed in the run
+window). `arch -x86_64 swift build --arch x86_64`: Build complete. The
+registry changes are compile-checked, not exercised by Rosy: a manual smoke on
+Ventura (a tool approval card, an MCP tool call, a plugin tool, a delegated
+agent run) is worth one pass in the next candidate.
