@@ -37,6 +37,9 @@ struct ToolPermissionView: View {
     /// the card cannot tell the user whether "run this command" touches the
     /// host (osaurus#2651). Nil hides the row (billing / policy prompts).
     var executionSurface: ToolExecutionSurface? = nil
+    /// Upstream #3409 (adapted): each path the call touches, in full, with
+    /// where it lives. Empty for calls with no path argument.
+    var paths: ToolApprovalPaths = ToolApprovalPaths(entries: [])
 
     @ObservedObject private var themeManager = ThemeManager.shared
     private var theme: ThemeProtocol { themeManager.currentTheme }
@@ -114,6 +117,17 @@ struct ToolPermissionView: View {
                     .padding(.horizontal, 24)
                     .opacity(appeared ? 1 : 0)
                     .offset(y: appeared ? 0 : -4)
+                }
+
+                if knowledgeWritePreview == nil, !paths.entries.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(paths.entries) { PermissionPathRow(entry: $0) }
+                    }
+                    .padding(.top, 12)
+                    .padding(.horizontal, 24)
+                    .accessibilityIdentifier("toolPermission.targets")
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 4)
                 }
 
                 if let knowledgeWritePreview {
@@ -316,6 +330,88 @@ struct ToolPermissionView: View {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             withAnimation(theme.animationQuick()) { copied = false }
         }
+    }
+}
+
+/// One path on this Mac in full, with where it sits and Copy Path / Show in
+/// Finder (upstream #3409, adapted: no workflow run, so the origins are
+/// Osaurus data, the working folder, or outside).
+private struct PermissionPathRow: View {
+    let entry: ToolApprovalPaths.Entry
+
+    @Environment(\.theme) private var theme
+
+    private var accent: Color {
+        switch entry.origin {
+        case .osaurusData: theme.accentColor
+        case .workingFolder: theme.successColor
+        case .outside: theme.warningColor
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: entry.role)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(theme.secondaryText)
+                Text(verbatim: entry.displayPath)
+                    .font(theme.monoFont(size: 11.5))
+                    .foregroundColor(theme.primaryText)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(entry.url.path)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 8) {
+                Text(verbatim: entry.origin.tag)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundColor(accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(accent.opacity(0.12)))
+                    .help(entry.origin.explanation)
+                Spacer(minLength: 0)
+                Button(action: { Self.copy(entry.url.path) }) {
+                    Text("Copy Path", bundle: .module)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(theme.secondaryText)
+                }
+                .buttonStyle(.plain)
+                Button(action: { Self.reveal(entry.url) }) {
+                    Text("Show in Finder", bundle: .module)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(theme.secondaryText)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.codeBlockBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("toolPermission.path")
+    }
+
+    private static func copy(_ path: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(path, forType: .string)
+    }
+
+    /// Nothing is created: a path that doesn't exist yet opens its nearest
+    /// existing folder.
+    private static func reveal(_ url: URL) {
+        let fileManager = FileManager.default
+        if fileManager.fileExists(atPath: url.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+            return
+        }
+        var folder = url.deletingLastPathComponent()
+        while !fileManager.fileExists(atPath: folder.path), folder.path != "/" {
+            folder = folder.deletingLastPathComponent()
+        }
+        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: folder.path)
     }
 }
 

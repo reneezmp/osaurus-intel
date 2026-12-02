@@ -77,6 +77,9 @@ enum ToolPermissionPromptService {
         /// gate for a call no policy forces to be asked every time. Only these
         /// may be answered by "Approve the rest" or a notification's Allow.
         var ordinaryToolCall: Bool = false
+        /// #3409 (adapted): the working folder of the chat that raised the
+        /// card, so the sheet can say where each path in the call lives.
+        var folderRoot: URL? = nil
     }
 
     private struct PendingPrompt {
@@ -298,7 +301,8 @@ enum ToolPermissionPromptService {
                 offersRunLease: !perCallApprovalOnly,
                 executionSurface: executionSurface,
                 fromPairedPhone: ChatExecutionContext.hasRemoteReviewer,
-                ordinaryToolCall: ordinaryToolCall && !perCallApprovalOnly && knowledgeWritePreview == nil
+                ordinaryToolCall: ordinaryToolCall && !perCallApprovalOnly && knowledgeWritePreview == nil,
+                folderRoot: ChatExecutionContext.currentFolderRoot
             ),
             revalidate: nil
         )
@@ -552,7 +556,10 @@ enum ToolPermissionPromptService {
             knowledgeWritePreview: request.knowledgeWritePreview,
             perCallApprovalOnly: request.perCallApprovalOnly,
             queuedBehind: queuedBehind,
-            executionSurface: request.executionSurface
+            executionSurface: request.executionSurface,
+            paths: ToolApprovalPaths.make(
+                argumentsJSON: request.argumentsJSON, folderRoot: request.folderRoot,
+                osaurusRoot: OsaurusPaths.root())
         )
         .environment(\.theme, themeManager.currentTheme)
 
