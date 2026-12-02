@@ -729,3 +729,7 @@ and a passing gate says nothing about x86_64 behaviour.
 - The pause / max-waiting policy is in UserDefaults
   (`ai.osaurus.tasks.queuePolicy.v1`); a test that used
   `UserDefaults.standard` would leave the queue paused on the dev Mac.
+
+## Vision OCR tests fail on the build Mac, 2026-12-02
+
+From ~15:30 the OCR tests (`ComputerUseEvidencePackTests` cloud-vision cases, `FileReadImageAndFormatContractTests.imageBecomesOCRTextForTextOnlyModels`, `IntelRichFolderFormatsTests` OCR case, `PerceptionTests` OCR cases) fail with `TextRecognition.CRImageReaderError code 1`, alone and in full runs, on every branch including `42cec9bb9` whose code passed the full suite earlier that day. Vision OCR in a plain `swift` script works. Data volume was 94% full (12 GB free) from worktree `.build` folders. Treat these as machine failures, not regressions, when they are the only new failures; confirm by running the same suites on an older commit. Free disk (remove finished worktrees) and re-check.
