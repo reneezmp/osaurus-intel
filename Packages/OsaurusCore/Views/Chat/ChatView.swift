@@ -440,7 +440,7 @@ final class ChatSession: ObservableObject {
     weak var windowState: ChatWindowState?
 
     private var currentTask: Task<Void, Never>?
-    private var activeRunId: UUID?
+    var activeRunId: UUID?  // internal: the auto-compaction tests set it
     /// Tool-call ids of the `background: true` spawn workers the CURRENT run
     /// launched (upstream). They run in unstructured tasks, so cancelling
     /// `currentTask` cannot reach them; `stop()` trips their interrupt tokens
@@ -1840,6 +1840,8 @@ final class ChatSession: ObservableObject {
                 + "activeRunId=\(String(describing: activeRunId)) sessionId=\(String(describing: sessionId))"
         )
         #endif
+        // An automatic compaction cut short by Stop leaves nothing running.
+        if compactionTask == nil, compactionState.isRunning { compactionState = .idle }
         stopPreservesCancelledMarker = preservesCancelledMarker
         // Whether a send was in flight, captured before cleanup resets it.
         let hadActiveSend = isStreaming || activeRunId != nil || currentTask != nil
@@ -2270,6 +2272,67 @@ final class ChatSession: ObservableObject {
                 self.settleCompactionState()
             }
         }
+    }
+
+    /// Upstream #3258 (opt-in): the cloud engine compacted its running
+    /// history between tool batches. Record a `ConversationSummary` over the
+    /// transcript turns before the batch it kept, so the marker shows and
+    /// later sends reuse it, and say which model summarised.
+    func handleAutoCompaction(_ report: IntelRunCompaction.Report, runId: UUID) {
+        guard isRunActive(runId) else { return }
+        switch report.kind {
+        case .start:
+            compactionState = .running(.summarizing)
+        case .skipped:
+            compactionState = .idle
+        case .failed:
+            compactionState = .idle
+            _ = ToastManager.shared.error(
+                L("Automatic compaction failed"),
+                message: L("Continuing without compacting: \(report.message)"))
+        case .done:
+            compactionState = .idle
+            let modelName = report.model
+            let notice = L("Summarized by \(modelName). About \(report.savedTokens) tokens freed.")
+            guard let coveredCount = autoCompactionCoveredCount(report) else {
+                // The run's request was compacted but the transcript layout did
+                // not line up, so nothing is stored for later sends.
+                _ = ToastManager.shared.info(L("Compacted older messages for this run"), message: notice)
+                return
+            }
+            let summary = ConversationSummary(
+                summaryText: report.summaryText, coveredTurnIds: turns.prefix(coveredCount).map(\.id),
+                modelIdentifier: report.model, savedTokensEstimate: report.savedTokens)
+            conversationSummary = summary
+            isDirty = true
+            save()
+            rebuildVisibleBlocks()
+            compactionState = .completed(savedTokens: report.savedTokens)
+            _ = ToastManager.shared.success(
+                L("Compacted \(coveredCount) earlier messages automatically"), message: notice)
+            settleCompactionState()
+        }
+    }
+
+    /// How many leading turns the engine's summary stands in for: those before
+    /// the first kept tool batch (or before the trailing placeholder for a
+    /// whole-chain cut). Nil when it cannot be matched safely.
+    func autoCompactionCoveredCount(_ report: IntelRunCompaction.Report) -> Int? {
+        let already = IntelContextCompaction.activeSummary(conversationSummary, for: turns)?.coveredTurnIds.count ?? 0
+        let count: Int
+        if let keptId = report.firstKeptToolCallId {
+            guard let index = turns.firstIndex(where: { turn in
+                turn.role == .assistant && turn.toolCalls?.contains { $0.id == keptId } == true
+            }) else { return nil }
+            count = index
+        } else {
+            guard let last = turns.last, last.role == .assistant, last.contentIsBlank,
+                last.toolCalls?.isEmpty != false
+            else { return nil }
+            count = turns.count - 1
+        }
+        guard count > already, count > 0 else { return nil }
+        return count
     }
 
     /// Let transient completed/failed states settle back to idle (upstream),
@@ -3388,6 +3451,13 @@ final class ChatSession: ObservableObject {
                     rebuildVisibleBlocks()
                     continue
                 }
+                // Upstream #3258 (opt-in): the engine compacted its history
+                // between tool batches, or tried to.
+                if let report = StreamingCompactionHint.decode(delta) {
+                    await processor.finalize()
+                    handleAutoCompaction(report, runId: runId)
+                    continue
+                }
                 // Upstream's mid-run steer (#1433): the engine took the
                 // queued text at a round boundary; record it after the
                 // round's tool results, before the fresh placeholder (#2653).
@@ -4237,7 +4307,17 @@ final class ChatSession: ObservableObject {
                                                                                             return self.takeQueuedSteerIfEligible()
                                                                                         }
                                                                                     }) {
-                                                                                        try await engine.streamChat(request: req)
+                                                                                        // Upstream #3258, opt-in: compaction between
+                                                                                        // tool batches (off unless the setting is on).
+                                                                                        try await ChatExecutionContext.$autoCompaction.withValue(
+                                                                                            IntelRunCompaction.makeConfig(
+                                                                                                enabled: ChatConfigurationStore.load().autoCompactLongChats,
+                                                                                                configuredModel: IntelContextCompaction.configuredModelIdentifier(),
+                                                                                                chatModel: self.selectedModel,
+                                                                                                isHarness: self.isHarnessAgentActive)
+                                                                                        ) {
+                                                                                            try await engine.streamChat(request: req)
+                                                                                        }
                                                                                     }
                                                                                 }
                                                                             }

@@ -2247,6 +2247,11 @@ final class ChatConfiguration: @unchecked Sendable {
     /// Compaction Model). Unset means the chat's current model summarizes.
     var compactionModelProvider: String? = nil
     var compactionModelName: String? = nil
+    /// Upstream #3258 automatic compaction between tool batches, **opt-in and
+    /// off by default on Intel** (Renée, 2026-12-02): each compaction is an
+    /// extra request to the compaction model, which is paid when it is a
+    /// cloud model. `chat.json` key `autoCompactLongChats`.
+    var autoCompactLongChats: Bool = false
     /// `provider/name`, a bare name, or nil when unset (upstream).
     var compactionModelIdentifier: String? {
         guard let name = compactionModelName, !name.isEmpty else { return nil }
@@ -2378,6 +2383,7 @@ final class ChatConfiguration: @unchecked Sendable {
         self.generateFollowUpSuggestions = other.generateFollowUpSuggestions
         self.compactionModelProvider = other.compactionModelProvider
         self.compactionModelName = other.compactionModelName
+        self.autoCompactLongChats = other.autoCompactLongChats
         self.backfillAgentDescriptions = other.backfillAgentDescriptions
         self.fileHistoryRetention = other.fileHistoryRetention
     }
@@ -2413,6 +2419,7 @@ final class ChatConfiguration: @unchecked Sendable {
         var generateFollowUpSuggestions: Bool? = nil
         var compactionModelProvider: String? = nil
         var compactionModelName: String? = nil
+        var autoCompactLongChats: Bool? = nil
         var backfillAgentDescriptions: Bool? = nil
         var fileHistoryRetention: FileHistoryRetention? = nil
         var defaultManualToolNames: [String]? = nil
@@ -2449,6 +2456,7 @@ final class ChatConfiguration: @unchecked Sendable {
         if let v = s.generateFollowUpSuggestions { generateFollowUpSuggestions = v }
         compactionModelProvider = s.compactionModelProvider
         compactionModelName = s.compactionModelName
+        if let v = s.autoCompactLongChats { autoCompactLongChats = v }
         if let v = s.backfillAgentDescriptions { backfillAgentDescriptions = v }
         if let v = s.fileHistoryRetention { fileHistoryRetention = v }
         if let v = s.defaultManualToolNames { defaultManualToolNames = v }
@@ -2477,6 +2485,7 @@ final class ChatConfiguration: @unchecked Sendable {
         s.generateFollowUpSuggestions = generateFollowUpSuggestions
         s.compactionModelProvider = compactionModelProvider
         s.compactionModelName = compactionModelName
+        s.autoCompactLongChats = autoCompactLongChats
         s.backfillAgentDescriptions = backfillAgentDescriptions
         s.fileHistoryRetention = fileHistoryRetention
         s.defaultManualToolNames = defaultManualToolNames

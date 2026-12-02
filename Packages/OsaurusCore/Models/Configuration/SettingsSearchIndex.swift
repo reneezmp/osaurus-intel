@@ -650,6 +650,14 @@ public enum SettingsSearchIndex {
             ],
             disambiguation: "Which model writes the summary. Unset means the chat's current model."),
         .init(
+            id: "settings.chat.autoCompact", tab: .chat, section: "Advanced",
+            title: "Compact Long Chats Automatically",
+            keywords: [
+                "auto compact", "automatic compaction", "compact automatically", "summarize",
+                "context full", "tool chain", "85%", "extra request", "paid",
+            ],
+            disambiguation: "Off by default. May send an extra, possibly paid, request to the compaction model."),
+        .init(
             id: "settings.chat.systemPrompt", tab: .chat, section: "Advanced",
             title: "System Prompt", keywords: ["instructions", "persona", "orchestrator prompt"],
             disambiguation: "Used by the Orchestrator when it has no prompt of its own."),

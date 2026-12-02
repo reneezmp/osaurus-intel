@@ -8,9 +8,12 @@
 //  The visible transcript is never rewritten.
 //
 //  Intel differences from upstream's ContextCompactionService:
-//   - Runs only when the user asks (Compact button / `/compact` / the
-//     near-limit notice). Every Intel model is a paid cloud model, so there
-//     is no silent automatic compaction.
+//   - Runs when the user asks (Compact button / `/compact` / the near-limit
+//     notice). Every Intel model is a paid cloud model, so there is no
+//     silent automatic compaction; upstream #3258's compaction between tool
+//     batches exists but is opt-in (Settings > Conversation > Advanced >
+//     Compact Long Chats Automatically, off by default; see
+//     `IntelRunCompaction`).
 //   - Summarizes with the configured compaction model (Settings ›
 //     Conversation › Advanced › Compaction Model), else the chat's current
 //     model, through the Intel cloud engine (upstream's model resolution).
@@ -234,6 +237,30 @@ enum IntelContextCompaction {
         }
         let covered = Array(turns[0 ..< cut])
         let transcript = renderTranscript(covered: covered, existingSummary: existing, charBudget: 240_000)
+        onPhase?(.summarizing)
+        let text = try await requestSummaryText(
+            transcript: transcript, model: model, engine: engine)
+        onPhase?(.applying)
+
+        let draft = ConversationSummary(
+            summaryText: text, coveredTurnIds: covered.map(\.id), modelIdentifier: model, savedTokensEstimate: 0)
+        let coveredTokens = ContextBudgetManager.estimateTokens(for: covered)
+        let summaryTokens = ContextBudgetManager.estimateTokens(for: draft.contextMessageText)
+        // #3249: a summary no smaller than the turns it replaces is rejected.
+        guard summaryTokens < coveredTokens else { throw Failure.summaryNotSmaller }
+        let saved = coveredTokens - summaryTokens
+        return ConversationSummary(
+            id: draft.id, summaryText: text, coveredTurnIds: draft.coveredTurnIds,
+            createdAt: draft.createdAt, modelIdentifier: model, savedTokensEstimate: saved)
+    }
+
+    /// One summary request (shared by the on-request and the automatic
+    /// compaction): reasoning off, 180 s timeout, an output-limit cut or an
+    /// empty reply is a failure, never a partial summary.
+    @MainActor
+    static func requestSummaryText(
+        transcript: String, model: String, engine: (any ChatEngineProtocol)? = nil
+    ) async throws -> String {
         var draftRequest = ChatCompletionRequest(
             model: model,
             messages: [
@@ -248,7 +275,6 @@ enum IntelContextCompaction {
         draftRequest.modelOptions = ["disableThinking": .bool(true)]
         let request = draftRequest
         let chatEngine = engine ?? ChatEngine(model: model)
-        onPhase?(.summarizing)
         let response = try await withThrowingTaskGroup(of: ChatCompletionResponse.self) { group in
             // Insights: a compaction row in the chat's name (upstream logs
             // `/internal/compaction` with the conversation's source).
@@ -272,18 +298,7 @@ enum IntelContextCompaction {
         }
         let text = (response.choices.first?.message?.content ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw Failure.emptySummary }
-        onPhase?(.applying)
-
-        let draft = ConversationSummary(
-            summaryText: text, coveredTurnIds: covered.map(\.id), modelIdentifier: model, savedTokensEstimate: 0)
-        let coveredTokens = ContextBudgetManager.estimateTokens(for: covered)
-        let summaryTokens = ContextBudgetManager.estimateTokens(for: draft.contextMessageText)
-        // #3249: a summary no smaller than the turns it replaces is rejected.
-        guard summaryTokens < coveredTokens else { throw Failure.summaryNotSmaller }
-        let saved = coveredTokens - summaryTokens
-        return ConversationSummary(
-            id: draft.id, summaryText: text, coveredTurnIds: draft.coveredTurnIds,
-            createdAt: draft.createdAt, modelIdentifier: model, savedTokensEstimate: saved)
+        return text
     }
 
     // MARK: Prompt (upstream)

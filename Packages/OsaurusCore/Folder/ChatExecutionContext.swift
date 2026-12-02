@@ -158,6 +158,13 @@ public enum ChatExecutionContext {
     /// (`IntelMidRunSteer.swift`). Unbound for every other caller.
     @TaskLocal static var midRunSteer: (@Sendable () async -> String?)?
 
+    /// Intel: upstream #3258's compaction between tool batches, opt-in
+    /// (`autoCompactLongChats`, off by default). Bound by chat only when the
+    /// setting is on and a compaction/chat model is resolvable;
+    /// `CloudChatEngine` reads it at each tool-round boundary
+    /// (`IntelRunCompaction.swift`). Unbound for every other caller.
+    @TaskLocal static var autoCompaction: IntelRunCompaction.Config?
+
     /// Intel: the chat's execution mode (folder or none), bound by chat
     /// around the cloud engine so engine-run `share_artifact` calls resolve
     /// paths as upstream's chat loop does (`processShareArtifactResult`).

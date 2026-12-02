@@ -1746,6 +1746,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         resolved: resolvedTrimWindow, contextPositionCap: request.contextPositionCap)
                     let compactionWatermark = CompactionWatermark()
                     var tokenBudgetNoticeFired = false
+                    // Intel: automatic compaction attempts this run (cap: one).
+                    var autoCompactionAttempts = 0
                     var codexReplayItems: [[String: Any]] = []
                     let maxToolRounds = request.maxToolRounds ?? 12
                     var round = 0
@@ -1808,6 +1810,47 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     ? ((wireMessages.first?["content"] as? String)?.count ?? 0) : 0,
                                 toolTokens: Self.estimatedToolSpecTokens(liveToolSpecs),
                                 maxResponseTokens: request.max_tokens)
+                            // Upstream #3258, opt-in on Intel: once a tool batch
+                            // is fully recorded and the history reached 85% of
+                            // its budget, summarize the older messages (one
+                            // paid request, at most once per run) before the
+                            // trim. Fails closed: the run goes on uncompacted.
+                            if round > 1, interactiveChatRun,
+                                let autoCompaction = ChatExecutionContext.autoCompaction,
+                                autoCompactionAttempts < IntelRunCompaction.maxAttemptsPerRun,
+                                IntelRunCompaction.shouldCompact(
+                                    historyTokens: IntelWireHistoryTrim.historyTokens(wireMessages),
+                                    historyBudget: manager.historyBudget),
+                                IntelRunCompaction.cutIndex(
+                                    tail: (wireMessages.first?["role"] as? String == "system"
+                                        ? Array(wireMessages.dropFirst()) : wireMessages
+                                    ).map(IntelWireHistoryTrim.chatMessage)) != nil
+                            {
+                                autoCompactionAttempts += 1
+                                continuation.yield(
+                                    StreamingCompactionHint.encode(
+                                        .init(kind: .start, model: autoCompaction.model)))
+                                do {
+                                    if let outcome = try await IntelRunCompaction.compact(
+                                        .init(wire: wireMessages), config: autoCompaction)
+                                    {
+                                        wireMessages = outcome.wire
+                                        continuation.yield(StreamingCompactionHint.encode(outcome.report))
+                                    } else {
+                                        continuation.yield(
+                                            StreamingCompactionHint.encode(
+                                                .init(kind: .skipped, model: autoCompaction.model)))
+                                    }
+                                } catch is CancellationError {
+                                    throw CancellationError()
+                                } catch {
+                                    continuation.yield(
+                                        StreamingCompactionHint.encode(
+                                            .init(
+                                                kind: .failed, model: autoCompaction.model,
+                                                message: error.localizedDescription)))
+                                }
+                            }
                             sendMessages = IntelWireHistoryTrim.trim(
                                 wireMessages, manager: manager, watermark: compactionWatermark)
                             // Upstream's mid-run near-limit notice, once per run.

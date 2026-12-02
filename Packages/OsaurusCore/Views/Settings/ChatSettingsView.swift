@@ -48,6 +48,7 @@ struct ChatSettingsView: View {
     /// Upstream compaction model ("" = the chat's current model).
     @State private var tempCompactionModelProvider: String = ""
     @State private var tempCompactionModelName: String = ""
+    @State private var tempAutoCompactLongChats: Bool = false
     @State private var showCompactionModelPicker = false
     @State private var compactionModelPickerItems: [ModelPickerItem] = []
 
@@ -86,7 +87,7 @@ struct ChatSettingsView: View {
     /// Landing anchors rendered inside the Advanced disclosure, so a search
     /// result for one of them opens it before scrolling.
     nonisolated static let advancedAnchorIds: Set<String> = [
-        "settings.chat.thinkingDisplay", "settings.chat.compactionModel",
+        "settings.chat.thinkingDisplay", "settings.chat.compactionModel", "settings.chat.autoCompact",
         "settings.chat.systemPrompt", "settings.chat.temperature", "settings.chat.maxTokens",
         "settings.chat.contextLength", "settings.chat.topP", "settings.chat.maxToolAttempts",
     ]
@@ -289,6 +290,16 @@ struct ChatSettingsView: View {
                 }
             }
 
+            // Upstream #3258, opt-in on Intel: an extra request to the
+            // compaction model, paid when it is a cloud model.
+            SettingsToggle(
+                title: L("Compact Long Chats Automatically"),
+                description:
+                    "When a chat doing tool work fills about 85% of the model's context window, summarize the older messages between tool steps so the work can continue. This may send an extra request to the compaction model, which costs money if that is a cloud model. Off by default: without it, compaction only runs when you ask, and the model is told to wrap up when the context is nearly full.",
+                anchorId: "settings.chat.autoCompact",
+                isOn: $tempAutoCompactLongChats
+            )
+
             StyledSettingsTextArea(
                 label: "System Prompt",
                 text: $tempSystemPrompt,
@@ -470,6 +481,7 @@ struct ChatSettingsView: View {
         var memoryEnabled: Bool
         var compactionModelProvider: String = ""
         var compactionModelName: String = ""
+        var autoCompactLongChats: Bool = false
     }
 
     private var currentFormState: SaveableFormState {
@@ -486,7 +498,8 @@ struct ChatSettingsView: View {
             backfillDescriptions: tempBackfillAgentDescriptions,
             memoryEnabled: tempMemoryEnabled,
             compactionModelProvider: tempCompactionModelProvider,
-            compactionModelName: tempCompactionModelName
+            compactionModelName: tempCompactionModelName,
+            autoCompactLongChats: tempAutoCompactLongChats
         )
     }
 
@@ -505,6 +518,7 @@ struct ChatSettingsView: View {
         tempMemoryEnabled = MemoryConfigurationStore.load().enabled
         tempCompactionModelProvider = chat.compactionModelProvider ?? ""
         tempCompactionModelName = chat.compactionModelName ?? ""
+        tempAutoCompactLongChats = chat.autoCompactLongChats
         savedFormState = currentFormState
     }
 
@@ -555,6 +569,7 @@ struct ChatSettingsView: View {
         chat.generateFollowUpSuggestions = form.followUps
         chat.compactionModelProvider = form.compactionModelProvider.isEmpty ? nil : form.compactionModelProvider
         chat.compactionModelName = form.compactionModelName.isEmpty ? nil : form.compactionModelName
+        chat.autoCompactLongChats = form.autoCompactLongChats
         chat.backfillAgentDescriptions = form.backfillDescriptions
     }
 }
