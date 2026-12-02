@@ -7824,3 +7824,16 @@ Full table and port batches A–L in [`UPSTREAM_AUDIT_1X_2026-12-02.md`](UPSTREA
 ## FolderTools offered scope, 2026-12-02
 
 **FolderTools offered scope (2026-12-02).** The `MainActor.run` registry read in `file_read`'s anti-paging hint is replaced by `ChatExecutionContext.offeredToolNames`, Intel's slice of upstream's `toolExecutionScope` (Intel has no `ToolExecutionScope` class). `CloudChatEngine` binds it around each tool call from its active schema, next to `retainsOversizedToolResults`. No scope bound (HTTP bridge, plugins) still falls back to the registry hop, as before. Upstream parity: the hint names offered tools, so a read-only folder no longer suggests `file_edit`/`shell_run`. Tests: `FolderToolsOfferedScopeTests`. Pitfall: `ensureFolderToolsRegistered()` is main-actor, `await` it in nonisolated tests; `Thread.isMainThread` is unavailable in async code, use `pthread_main_np()`.
+
+## 1.x Batch A: security hardening, 2026-12-02
+
+**1.x Batch A (security hardening), 2026-12-02.** Ported from `upstream/main`: #3577 (image decoder refuses
+`file://`), #3568 (AXCloseButton presses classified `.edit`: confirm under balanced, deny read-only), #3600
+security slice only (Browser Use `ref` must be `E`+digits, every interpolated string is a JSON literal, no
+`innerHTML` typing; the 11-tool overhaul stays deferred), #3392 + #3551 (agent edits and config apply never turn
+the relay on; `keepTunnelOff` record in relay.json; only newly addressed agents are relayed, and only with a
+phone paired and Reach From Anywhere on; duplicate agent addresses repaired at launch; relay.json written off
+main). Intel notes: `RelayTunnelControlling` seam for tests, `AgentStore.reservedIdentities` lives on the Intel
+stub, no multi-phone adoption path. Tests never open a real tunnel.
+
+Also refused: `http(s)://` image inputs (only `data:` URIs and bare base64). Open decision for Renée: a brand-new agent that gets an address while a phone is paired and Reach From Anywhere is on still joins the relay (upstream behaviour); make `relayNewlyAddressedAgents` a no-op if even that should be manual. The duplicate-address repair at launch reads the master key non-interactively (`interactionNotAllowed`), only when duplicates exist, and skips if it can't. Full suite 7383 passed. Rosy: `ROSY_BUILD_81_SHORT_LIST.md`.

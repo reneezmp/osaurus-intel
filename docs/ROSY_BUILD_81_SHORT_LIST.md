@@ -13,3 +13,12 @@ Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/
 
 - **E.** Folder agent, a file over ~60k characters, ask the model to read it chunk by chunk: the second result's "far too large to page" hint names `file_search`/`file_edit`/`shell_run`.
 - **F.** Same with Read Only on: the hint does not mention `file_edit` or `shell_run`; writes still refuse.
+
+## 1.x Batch A: security hardening
+
+
+- **G.** Fresh profile, Reach From Anywhere off: edit and rename an agent, run `config apply` with an agents section; Settings > Remote Access stays off for every agent and nothing connects to the relay.
+- **H.** Pair the iPhone, turn Reach From Anywhere on, then edit an existing agent: its Remote Access switch does not change. Turn one agent's switch off, edit another agent: the first stays off.
+- **I.** `config apply` with `relay_enabled: false` for a new agent, then give it an address (Identity): it stays off.
+- **J.** Image API: POST `/v1/images/edits` with `"image": "file:///<any local png>"` is refused; a `data:` URI works.
+- **K.** Computer Use, balanced autonomy: asking it to close a window asks for confirmation first.
