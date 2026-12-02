@@ -1,8 +1,17 @@
 # Rosy build 78: short test list
 
-Not built yet (testing is deferred; sections are appended as features land).
-Build 77's list is [`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md);
-its checks still stand if build 77 was never tested.
+Archive (build Mac): `build/rosy-deploy/Osaurus-Intel-RC-1.0.62-78-2026-12-01.zip`,
+copy on the build Mac's Desktop. SHA-256
+`0a7dd5133819ec4bd927cd3e95cc0166c51f612f16bcf7d9d26a4741bc381b79`.
+Built from the commit after `d2941c101` (code of `d2941c101`, full suite 7297 passed,
+plus the CLI `mcp` argument fix below). Includes everything of build 77
+([`ROSY_BUILD_77_SHORT_LIST.md`](ROSY_BUILD_77_SHORT_LIST.md), checks A to T, never tested)
+and the test-runner hang fix.
+
+Extra check for the CLI fix (builds 76 and 77 dropped `osaurus mcp`'s arguments):
+in Terminal on Rosy run `osaurus mcp --help`. It must print usage and return
+(not start a server). `osaurus mcp --tools "osaurus_help" </dev/null` starts the
+stdio server; stop it with Ctrl+C.
 
 Send up to 5 screenshots per message.
 
