@@ -789,6 +789,12 @@ public enum SettingsSearchIndex {
         .init(
             id: "tasks.pause", tab: .tasks, section: "Tasks", title: "Pause Queue",
             keywords: ["pause", "resume", "hold", "stop new runs", "max waiting", "limit"]),
+        .init(
+            id: "tasks.maxConcurrent", tab: .tasks, section: "Tasks", title: "Max Concurrent Tasks",
+            keywords: ["background tasks", "parallel", "at once", "limit", "concurrency", "slots"]),
+        .init(
+            id: "tasks.stale", tab: .tasks, section: "Tasks", title: "Stale",
+            keywords: ["stale", "heartbeat", "lease", "stuck", "hung", "mark as failed"]),
         // MARK: Computer Use
         .init(
             id: "computerUse.enable", tab: .computerUse, title: "Computer Use",

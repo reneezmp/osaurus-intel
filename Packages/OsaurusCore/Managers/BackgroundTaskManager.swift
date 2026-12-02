@@ -230,6 +230,9 @@ public final class BackgroundTaskManager: ObservableObject {
         ledgerPolicyCancellable = ledger?.policyChanged.sink { [weak self] _ in
             self?.pumpQueue()
         }
+        // The lease of a running task is renewed while this manager still
+        // holds its run (`W-task-queue`, leases).
+        ledger?.isRunAlive = { [weak self] id in self?.backgroundTasks[id]?.status == .running }
     }
 
     // MARK: - Toast Ordering
@@ -1104,6 +1107,17 @@ public final class BackgroundTaskManager: ObservableObject {
         }
 
         return true
+    }
+
+    /// The Tasks tab's "Max Concurrent Tasks" stepper: clamps, saves the
+    /// setting (the same one as Settings, Advanced) and lets already-waiting
+    /// work use new room. The user's explicit action, like Resume.
+    func setMaxConcurrentTasks(_ value: Int) {
+        let manager = ToastManager.shared
+        let updated = manager.configuration.withMaxConcurrentTasks(value)
+        guard updated.maxConcurrentTasks != manager.configuration.maxConcurrentTasks else { return }
+        manager.updateConfiguration(updated)
+        pumpQueue()
     }
 
     /// Why a task that cannot start now has to wait (shown in the Tasks tab).

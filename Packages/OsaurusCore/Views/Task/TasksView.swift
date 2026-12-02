@@ -45,6 +45,7 @@ struct TasksView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if store.policy.paused { pausedBanner }
                     queueSummary
                     section(L("Waiting on you"), tasks: store.waitingOnYouTasks, emptyText: nil)
                     section(L("Running"), tasks: store.runningTasks, emptyText: L("Nothing is running."))
@@ -93,12 +94,37 @@ struct TasksView: View {
             )
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
-            if store.policy.paused {
-                Text(localized: "The queue is paused. New background runs wait here and nothing starts until you resume.")
-                    .font(.system(size: 12))
-                    .foregroundColor(theme.secondaryText)
-            }
         }
+    }
+
+    /// Shown while the queue is paused. A pause survives a restart (as
+    /// upstream), so this is how a forgotten pause gets noticed.
+    private var pausedBanner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "pause.circle.fill")
+                .font(.system(size: 16))
+                .foregroundColor(.orange)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(localized: "Queue is paused")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(theme.primaryText)
+                Text(
+                    localized:
+                        "New background runs wait here and nothing starts until you resume. The pause stays after a restart."
+                )
+                .font(.system(size: 12))
+                .foregroundColor(theme.secondaryText)
+            }
+            Spacer(minLength: 8)
+            Button(L("Resume")) { store.setPaused(false) }
+                .buttonStyle(SettingsButtonStyle(isPrimary: true))
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color.orange.opacity(0.12))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.orange.opacity(0.4), lineWidth: 1))
+        )
     }
 
     // MARK: - Sections
@@ -131,6 +157,22 @@ struct TasksView: View {
             SettingsGroupTitle(title: L("Limits"))
             SettingsGroup {
                 SettingsRow(
+                    title: L("Max Concurrent Tasks"),
+                    description: L("How many background runs may run at once. Runs past it wait their turn.")
+                ) {
+                    Stepper(
+                        value: Binding(
+                            get: { toast.configuration.maxConcurrentTasks },
+                            set: { BackgroundTaskManager.shared.setMaxConcurrentTasks($0) }
+                        ),
+                        in: ToastConfiguration.maxConcurrentTasksRange
+                    ) {
+                        Text(verbatim: String(toast.configuration.maxConcurrentTasks))
+                            .font(.system(size: 12))
+                            .foregroundColor(theme.secondaryText)
+                    }
+                }
+                SettingsRow(
                     title: L("Max Waiting Tasks"),
                     description: L(
                         "How many runs may wait for a turn. Past it, new runs are refused and listed as Skipped. 0 means no limit."
@@ -150,9 +192,6 @@ struct TasksView: View {
                     }
                 }
             }
-            Text(localized: "How many run at once is set in General → Advanced → Max Concurrent Tasks.")
-                .font(.system(size: 12))
-                .foregroundColor(theme.tertiaryText)
         }
     }
 
@@ -170,8 +209,11 @@ struct TasksView: View {
 
 struct TaskRow: View {
     @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var store = TaskStore.shared
     let task: OsaurusTask
     let onDetails: () -> Void
+
+    private var isStale: Bool { store.isStale(task) }
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
@@ -182,11 +224,14 @@ struct TaskRow: View {
                 .foregroundColor(Self.color(for: task.state, theme: theme))
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: task.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(theme.primaryText)
-                    .lineLimit(1)
-                Text(verbatim: TaskPresentation.statusLine(for: task, agentName: agentName))
+                HStack(spacing: 6) {
+                    Text(verbatim: task.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(theme.primaryText)
+                        .lineLimit(1)
+                    if isStale { TaskStaleBadge() }
+                }
+                Text(verbatim: TaskPresentation.statusLine(for: task, agentName: agentName, stale: isStale))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
                     .lineLimit(2)
@@ -196,7 +241,13 @@ struct TaskRow: View {
                 Button(L("Open")) { BackgroundTaskManager.shared.openTaskWindow(task.sessionId ?? task.id) }
                     .buttonStyle(SettingsButtonStyle())
             }
-            if !task.state.isTerminal {
+            if isStale {
+                Button(L("Mark as Failed")) { TaskStore.shared.markStaleAsFailed(task.id) }
+                    .buttonStyle(SettingsButtonStyle(isDestructive: true))
+                    .localizedHelp(
+                        "No sign of life from this run. This only closes the entry in the list; it does not touch the run."
+                    )
+            } else if !task.state.isTerminal {
                 Button(L("Stop")) { stop() }
                     .buttonStyle(SettingsButtonStyle(isDestructive: true))
             }
@@ -254,7 +305,9 @@ struct TaskRow: View {
 
 /// The one status line of a task row and its detail sheet.
 enum TaskPresentation {
-    static func statusLine(for task: OsaurusTask, agentName: String?, now: Date = Date()) -> String {
+    static func statusLine(
+        for task: OsaurusTask, agentName: String?, stale: Bool = false, now: Date = Date()
+    ) -> String {
         var parts: [String] = [task.origin.displayName]
         if let agentName { parts.append(agentName) }
         switch task.state {
@@ -262,7 +315,8 @@ enum TaskPresentation {
             parts.append(L("Waiting"))
             if let reason = waitReasonText(task.waitReason) { parts.append(reason) }
         case .admitted, .running:
-            parts.append(L("Running"))
+            parts.append(stale ? L("Stale") : L("Running"))
+            if stale { parts.append(L("No heartbeat from this run")) }
             if let started = task.startedAt { parts.append(duration(from: started, to: now)) }
         case .waitingUser:
             parts.append(L("Waiting on you"))
@@ -293,6 +347,7 @@ enum TaskPresentation {
         case "queue_full": return L("The waiting list was full")
         case "replaced": return L("Replaced by a newer run")
         case "removed": return L("Removed")
+        case "stale_closed": return L("Closed by you after it went stale")
         default: return nil
         }
     }
@@ -302,5 +357,17 @@ enum TaskPresentation {
         if seconds < 60 { return "\(seconds)s" }
         if seconds < 3600 { return "\(seconds / 60)m \(seconds % 60)s" }
         return "\(seconds / 3600)h \((seconds % 3600) / 60)m"
+    }
+}
+
+/// "Stale": a running task whose lease expired.
+struct TaskStaleBadge: View {
+    var body: some View {
+        Text(localized: "Stale")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundColor(.orange)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.orange.opacity(0.15)))
     }
 }

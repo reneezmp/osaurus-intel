@@ -369,6 +369,8 @@ public enum TaskEventKind: String, Codable, Sendable, CaseIterable {
     case childSpawned = "child_spawned"
     case finished, cancelled, error
     case suppressed
+    /// The owner stopped renewing a running task's lease (slice 3).
+    case leaseExpired = "lease_expired"
 
     public var displayName: String {
         switch self {
@@ -386,6 +388,7 @@ public enum TaskEventKind: String, Codable, Sendable, CaseIterable {
         case .cancelled: L("Stopped")
         case .error: L("Error")
         case .suppressed: L("Skipped")
+        case .leaseExpired: L("No heartbeat")
         }
     }
 }

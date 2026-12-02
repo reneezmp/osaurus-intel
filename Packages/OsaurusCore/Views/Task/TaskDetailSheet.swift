@@ -29,7 +29,8 @@ struct TaskDetailSheet: View {
                     .lineLimit(2)
                 Text(
                     verbatim: TaskPresentation.statusLine(
-                        for: task, agentName: task.agentId.flatMap { AgentManager.shared.agent(for: $0)?.name })
+                        for: task, agentName: task.agentId.flatMap { AgentManager.shared.agent(for: $0)?.name },
+                        stale: store.isStale(task))
                 )
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
@@ -47,6 +48,10 @@ struct TaskDetailSheet: View {
                     .foregroundColor(theme.secondaryText)
             }
             HStack {
+                if let task, store.isStale(task) {
+                    Button(L("Mark as Failed")) { store.markStaleAsFailed(task.id) }
+                        .buttonStyle(SettingsButtonStyle(isDestructive: true))
+                }
                 Spacer()
                 Button(L("Close")) { onClose() }
                     .buttonStyle(SettingsButtonStyle(isPrimary: true))
@@ -65,7 +70,7 @@ struct TaskDetailSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             row(L("Runs"), task.work.kind.displayName)
             row(L("Started by"), task.origin.displayName)
-            row(L("State"), task.state.displayName)
+            row(L("State"), store.isStale(task) ? L("Stale") : task.state.displayName)
             if let queued = task.queuedAt, let admitted = task.startedAt {
                 row(L("Waited"), TaskPresentation.duration(from: queued, to: admitted))
             }

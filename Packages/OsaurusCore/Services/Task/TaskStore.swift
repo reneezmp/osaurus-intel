@@ -19,6 +19,10 @@
 //    left open is closed (waiting -> cancelled, running -> interrupted), as
 //    upstream does. A queued task therefore never runs "later by surprise".
 //  - A terminal task never changes state again.
+//  - Leases (slice 3) only describe liveness. The store renews the lease of
+//    a running task while its run is still held by the manager; when the
+//    lease expires the task is shown as Stale, and "Mark as failed" edits the
+//    record only: it never stops, retries or re-queues the run.
 //
 
 import Combine
@@ -38,11 +42,23 @@ public final class TaskStore: ObservableObject {
     @Published public private(set) var queue: TaskQueue
     /// Fires when the policy changes, so the manager re-evaluates admission.
     public let policyChanged = PassthroughSubject<TaskQueuePolicy, Never>()
+    /// Running tasks whose lease expired (shown as Stale). Refreshed by
+    /// `heartbeat()`.
+    @Published public private(set) var staleIds: Set<UUID> = []
+
+    /// Lease length and renewal cadence come from `TaskLease`.
+    static let leaseOwner = "osaurus-app"
 
     private let database: SchedulerDatabase
     private let opensDatabase: Bool
     private let defaults: UserDefaults
     private let writer = DispatchQueue(label: "ai.osaurus.tasks.writer", qos: .utility)
+    /// Injectable clock (tests).
+    private let now: () -> Date
+    /// Whether the run in chat session `id` is still held by the manager;
+    /// only such runs get their lease renewed.
+    var isRunAlive: (UUID) -> Bool = { _ in true }
+    private var heartbeatTask: Task<Void, Never>?
 
     private var started = false
     /// Status subscriptions of live runs, by ledger id.
@@ -54,7 +70,11 @@ public final class TaskStore: ObservableObject {
 
     public var policy: TaskQueuePolicy { queue.policy }
 
-    init(database: SchedulerDatabase, defaults: UserDefaults, opensDatabase: Bool) {
+    init(
+        database: SchedulerDatabase, defaults: UserDefaults, opensDatabase: Bool,
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.now = now
         self.database = database
         self.defaults = defaults
         self.opensDatabase = opensDatabase
@@ -110,6 +130,7 @@ public final class TaskStore: ObservableObject {
         }
         merged.sort { $0.createdAt > $1.createdAt }
         tasks = Array(merged.prefix(Self.recentLimit))
+        if opens { startHeartbeat() }
     }
 
     /// What the last launch left open becomes: a task still waiting is
@@ -181,7 +202,10 @@ public final class TaskStore: ObservableObject {
         task.waitReason = waitReason
         let initial = TaskState(state.status)
         if initial != .queued { task.transition(to: initial) }
-        if initial == .running { task.attemptCount = 1 }
+        if initial == .running {
+            task.attemptCount = 1
+            task.lease = TaskLease(owner: Self.leaseOwner, at: now())
+        }
         task.version = 1
         upsertLocal(task)
         persist(
@@ -247,9 +271,12 @@ public final class TaskStore: ObservableObject {
         case .queued, .running, .waitingForInput:
             var updated = task
             let previous = task.state
-            updated.transition(to: next)
+            updated.transition(to: next, at: now())
             updated.version += 1
             if next == .running, previous == .queued { updated.attemptCount = max(1, updated.attemptCount) }
+            // The run (re)started: its owner holds a fresh lease.
+            if next == .running { updated.lease = TaskLease(owner: Self.leaseOwner, at: now()) }
+            if next != .running { staleIds.remove(ledgerId) }
             upsertLocal(updated)
             let kind: TaskEventKind =
                 next == .waitingUser ? .waitingUser : (previous == .waitingUser ? .resumed : .started)
@@ -258,11 +285,12 @@ public final class TaskStore: ObservableObject {
     }
 
     private func finish(
-        ledgerId: UUID, as final: TaskState, reason: String?, error: String?, summary: String?
+        ledgerId: UUID, as final: TaskState, reason: String?, error: String?, summary: String?,
+        actor: TaskActor? = nil
     ) {
         guard var task = task(id: ledgerId), !task.state.isTerminal else { return }
         let byUser = final == .cancelled && task.sessionId.map { stoppedByUser.remove($0) != nil } == true
-        task.transition(to: final)
+        task.transition(to: final, at: now())
         task.version += 1
         task.reason = byUser ? "stopped_by_user" : reason
         task.lastError = error.map { Self.clip($0) }
@@ -273,9 +301,10 @@ public final class TaskStore: ObservableObject {
         persist(
             task,
             event: TaskEvent(
-                taskId: ledgerId, kind: kind, actor: byUser ? .user : nil, reason: task.reason,
+                taskId: ledgerId, at: now(), kind: kind, actor: byUser ? .user : actor, reason: task.reason,
                 data: task.lastError.map { ["error": $0] } ?? [:]))
         subscriptions.removeValue(forKey: ledgerId)?.cancel()
+        staleIds.remove(ledgerId)
         if let sessionId = task.sessionId, openLedgerId[sessionId] == ledgerId {
             openLedgerId.removeValue(forKey: sessionId)
         }
@@ -283,6 +312,55 @@ public final class TaskStore: ObservableObject {
 
     private static func clip(_ text: String, limit: Int = 400) -> String {
         text.count > limit ? String(text.prefix(limit)) + "…" : text
+    }
+
+    // MARK: - Leases (slice 3)
+
+    /// Starts the periodic heartbeat (once). Started by `start()` for the
+    /// real store; tests call `heartbeat()` with their own clock.
+    func startHeartbeat() {
+        guard heartbeatTask == nil else { return }
+        heartbeatTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: UInt64(TaskLease.heartbeatInterval * 1_000_000_000))
+                self?.heartbeat()
+            }
+        }
+    }
+
+    /// One heartbeat: renews the lease of every running task whose run is
+    /// still held by the manager, then flags running tasks whose lease has
+    /// expired as stale (journaled once). Records only; nothing is stopped.
+    func heartbeat() {
+        let at = now()
+        for index in tasks.indices where tasks[index].state == .running {
+            guard let sessionId = tasks[index].sessionId, isRunAlive(sessionId) else { continue }
+            if tasks[index].lease == nil {
+                tasks[index].lease = TaskLease(owner: Self.leaseOwner, at: at)
+            } else {
+                tasks[index].lease?.renew(at: at)
+            }
+        }
+        let stale = Set(tasks.filter { $0.isStale(at: at) }.map(\.id))
+        let fresh = stale.subtracting(staleIds)
+        if stale != staleIds { staleIds = stale }
+        for id in fresh {
+            persist(nil, event: TaskEvent(taskId: id, at: at, kind: .leaseExpired, actor: .system("lease")))
+        }
+    }
+
+    public func isStale(_ task: OsaurusTask) -> Bool { staleIds.contains(task.id) }
+
+    /// "Mark as failed" on a stale task: closes the record as Failed. This
+    /// edits the ledger only; the run itself (if it somehow still exists) is
+    /// neither stopped nor retried, and its later status changes are ignored
+    /// because a finished task never changes state again. Returns false if the
+    /// task is not stale (nothing is edited).
+    @discardableResult
+    func markStaleAsFailed(_ taskId: UUID) -> Bool {
+        guard let task = task(id: taskId), task.state == .running, task.isStale(at: now()) else { return false }
+        finish(ledgerId: taskId, as: .failed, reason: "stale_closed", error: nil, summary: nil, actor: .user)
+        return true
     }
 
     // MARK: - Reading
@@ -364,6 +442,9 @@ public final class TaskStore: ObservableObject {
             openLedgerId.removeAll()
             stoppedByUser.removeAll()
             tasks.removeAll()
+            staleIds = []
+            heartbeatTask?.cancel()
+            heartbeatTask = nil
             started = false
             defaults.removeObject(forKey: Self.policyDefaultsKey)
             queue = TaskQueue.makeDefault()

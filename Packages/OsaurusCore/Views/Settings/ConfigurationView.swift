@@ -577,7 +577,7 @@ struct ConfigurationView: View {
             guard !trimmedMaxConcurrent.isEmpty, let v = Int(trimmedMaxConcurrent) else {
                 return defaults.maxConcurrentTasks
             }
-            return max(1, min(50, v))
+            return ToastConfiguration.clampMaxConcurrentTasks(v)
         }()
 
         let config = ToastConfiguration(

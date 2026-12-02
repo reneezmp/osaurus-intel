@@ -122,6 +122,21 @@ public struct ToastConfiguration: Codable, Equatable, Sendable {
     /// Maximum number of background tasks allowed to run concurrently
     public var maxConcurrentTasks: Int
 
+    /// The range the "Max Concurrent Tasks" setting accepts (Settings, Advanced,
+    /// and the Tasks tab stepper).
+    public static let maxConcurrentTasksRange = 1 ... 50
+
+    public static func clampMaxConcurrentTasks(_ value: Int) -> Int {
+        min(max(value, maxConcurrentTasksRange.lowerBound), maxConcurrentTasksRange.upperBound)
+    }
+
+    /// A copy with the concurrency limit clamped into range.
+    public func withMaxConcurrentTasks(_ value: Int) -> ToastConfiguration {
+        var copy = self
+        copy.maxConcurrentTasks = Self.clampMaxConcurrentTasks(value)
+        return copy
+    }
+
     public init(
         position: ToastPosition = .topRight,
         defaultTimeout: TimeInterval = 5.0,
