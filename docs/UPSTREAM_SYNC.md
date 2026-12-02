@@ -7612,3 +7612,60 @@ unit tests; the build script's check (`osaurus mcp --help` must print help,
 run with `timeout`) is the only guard. Affected builds 76 and 77 (the
 `--tools` filter, `--access-key` and `--help` did nothing through the real entry point;
 the bridge grant is read from the environment, not from arguments, so it was not affected).
+
+
+## Guide topics and CLI dispatch test, 2026-12-02
+
+Two small jobs after build 78.
+
+**In-app guide (`osaurus_help`).** Five new topics under
+`Packages/OsaurusCore/Resources/Guide/`, written from Intel's code (details in
+`GUIDE_INTEL.md`): `approvals` (Approvals page, Approve the Rest, notification
+routing), `tasks` (Tasks page, Pause Queue, Max Waiting Tasks, the restart
+rule), `spaces` (Dock menu), `read-only-folder`, `model-defaults`. Upstream's
+`guide-tasks.md` was not copied: it describes queues, workflows and History
+that Intel does not have. Each topic states what the feature does not cover:
+Approve the Rest never covers spend, secrets, configuration, network exposure,
+Computer Use or anything that asks every time; the read-only folder does not
+bind native plugins, MCP, AppleScript, Shortcuts or Computer Use; a restart
+never re-runs a queued task. No topic names a user path or secret. The guide
+is English only (not in the string catalog), so `scripts/i18n/check.sh` is not
+involved. Tests (`OsaurusHelpToolTests`): the required-topic list now includes
+the five, `everyGuideFileOnDiskLoads` (every `guide-*.md` in the source tree
+parses and is in the bundled index, since a bad front matter drops a topic
+silently), `newFeatureTopicsStateTheirLimits`, and `osaurusHelpIndexListsNewFeatureTopics`
+(the tool's `topics` action). `guide_check.py` flags only emphasised prose
+(button names such as "Approve N Calls"), no missing UI label or code name.
+
+**CLI dispatch is testable.** `CommandType` and `parseCommand` moved out of
+the executable target (`OsaurusCLI.swift`, no tests) into
+`Packages/OsaurusCLI/Sources/OsaurusCLICore/CLIDispatch.swift`:
+`CLIDispatch.parse` returns `.invoke(<CLICommandName>, args)` or `.help`, and
+`CLIDispatch.run(_:executors:)` hands the arguments to the command (the real
+table is `CLIDispatch.live`; tests pass recorders, so no command, and in
+particular no `osaurus mcp` server, ever runs). `main()` is now `parse`, then
+`run`, then print usage on help. Behaviour is identical (`show`/`run`/`pull`
+still pass only the first word as the model id, and need one; `status`, `stop`,
+`list`, `ui`, `version` pass no arguments). `Tests/OsaurusCLITests/CLIDispatchTests.swift`
+(10 Swift Testing tests): every argument-taking command (`serve`, `doctor`,
+`mcp`, `tools`, `manifest`, `bundle`, `coord`, `import`) forwards its words
+unchanged, model ids reach `show`/`run`/`pull`, `--help`/`-h`/`help` and
+`version`/`--version`/`-v` map correctly, unknown input is invalid, `run`
+reaches the executor with the parsed arguments, and each case word equals the
+command type's own `name`. Checked by mutation: making `mcp` drop its arguments
+again fails 4 expectations. Still true: the build script's
+`osaurus mcp --help` check (with `timeout`) guards the packaged binary.
+
+**Validation (2026-12-02).** Full safe gate (`gate_pty.sh guide`): 7300 tests in
+940 suites passed, 6 known issues (as before), `mdat unchanged`. The first run
+failed one new test (a wording check on the approvals topic); fixed and rerun.
+Live hits were the installed Osaurus 1.x's files (`tasks/tasks.sqlite-wal`,
+`activity/*`, `sync/*`, `sync-local/*`, `file-history/shadows/*/manifest.json`,
+and in the first run `knowledge/vectura/*`); `lsof` shows pid 38684
+(`/Applications/osaurus.app`) holding `tasks.sqlite`, `activity.sqlite` and
+`sync.db` open. CLI package, natively (`swift test --scratch-path <temp>
+--no-parallel`, temp `OSAURUS_TEST_ROOT`, keychain off, `lockf`, temp dirs
+deleted): 106 XCTest and 52 Swift Testing tests passed (10 new). The
+`--arch x86_64` XCTest pass: 106 passed; its Swift Testing helper cannot load
+the x86_64 bundle on this Mac, as documented in `TEST_STORAGE_SAFETY.md`.
+`arch -x86_64 swift build --arch x86_64` of OsaurusCore: Build complete.

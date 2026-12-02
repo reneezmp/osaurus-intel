@@ -96,7 +96,7 @@ struct OsaurusGuideTests {
         for kept in ["spend", "secrets", "configuration", "network exposure", "Computer Use"] {
             #expect(approvals.contains(kept), "approvals topic must say Approve the Rest never covers \(kept)")
         }
-        #expect(approvals.contains("never their arguments"))
+        #expect(approvals.contains("never its arguments"))
 
         let readOnly = try body("read-only-folder")
         for unbound in ["native plugins", "MCP servers", "AppleScript", "Shortcuts", "Computer Use"] {

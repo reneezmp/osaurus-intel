@@ -69,6 +69,22 @@ Facts found while checking (all reflected in the guide):
 - Databases are always SQLCipher-encrypted on Intel (no opt-in toggle); no
   Privacy Filter, analytics or crash reporting.
 
+## Topics for the features after 1.0.62 (2026-12-02)
+
+Five topics written from Intel's code, not from upstream's text: `approvals`
+(Approvals page, Approve the Rest and what it never covers, notification
+routing: `Services/Attention/*`, `Views/Approvals/ApprovalsView.swift`), `tasks`
+(Tasks page and queue: `Models/Task/*`, `Views/Task/*`; upstream's
+`guide-tasks.md` describes queues, workflows and History that Intel lacks, so
+it was not copied), `spaces` (`Services/Spaces/*`, Dock menu), `read-only-folder`
+(`Folder/ReadOnlyWorkingFolder.swift`; says plainly that native plugins, MCP,
+AppleScript, Shortcuts and Computer Use are not bound) and `model-defaults`
+(`Views/Model/ModelDefaultsView.swift`). `OsaurusGuideTests.everyGuideFileOnDiskLoads`
+fails when any `guide-*.md` in the source tree does not parse (a broken front
+matter drops the topic silently at runtime), and `newFeatureTopicsStateTheirLimits`
+pins the sentences about what each feature does not cover. When one of these
+features changes, change its topic in the same commit.
+
 ## Checking the corpus
 
 `python3 scripts/upstream/guide_check.py Packages/OsaurusCore Packages/OsaurusCore/Resources/Guide $(ls Packages/OsaurusCore/Resources/Guide)`
