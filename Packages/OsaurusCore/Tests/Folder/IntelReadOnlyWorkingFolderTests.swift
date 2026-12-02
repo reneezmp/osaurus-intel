@@ -177,7 +177,7 @@ struct IntelReadOnlyWorkingFolderTests {
                 #expect(Self.saysReadOnly(result), "\(call.name): \(result)")
                 // No approval card either.
                 let rejection = try await run(agent.id, in: folder) {
-                    ToolRegistry.shared.preflightRejection(name: call.name, argumentsJSON: call.arguments)
+                    await ToolRegistry.shared.preflightRejection(name: call.name, argumentsJSON: call.arguments)
                 }
                 #expect(rejection.map(Self.saysReadOnly) == true, "\(call.name)")
             }
@@ -465,12 +465,12 @@ struct IntelReadOnlyWorkingFolderTests {
                 }
                 // An unrelated folder: the sandbox can't write there anyway.
                 let elsewhere = try await run(agent.id, in: folder) {
-                    ToolRegistry.shared.readOnlyFolderRefusal(for: name)
+                    await ToolRegistry.shared.readOnlyFolderRefusal(for: name)
                 }
                 #expect(elsewhere == nil, "\(name)")
             }
             let read = try await run(agent.id, in: reachable) {
-                ToolRegistry.shared.readOnlyFolderRefusal(for: "sandbox_read_file")
+                await ToolRegistry.shared.readOnlyFolderRefusal(for: "sandbox_read_file")
             }
             #expect(read == nil)
         }

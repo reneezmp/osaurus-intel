@@ -90,7 +90,7 @@ struct OsaurusConfigToolTests {
         #expect(Set(actions) == ["schema", "export", "plan", "apply", "templates"])
     }
 
-    @Test func registryExposesItOnlyToTheDefaultAgentAndItOwnsItsApproval() {
+    @Test @MainActor func registryExposesItOnlyToTheDefaultAgentAndItOwnsItsApproval() {
         let unbound = ToolRegistry.shared.openAISpecs(for: nil).map(\.function.name)
         let custom = ToolRegistry.shared.openAISpecs(for: UUID()).map(\.function.name)
         let orchestrator = ToolRegistry.shared.openAISpecs(for: Agent.defaultId).map(\.function.name)

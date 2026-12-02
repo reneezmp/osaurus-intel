@@ -69,11 +69,18 @@ struct IntelEngineBatchTests {
 
     @Test("After a refused call the rest of the batch is skipped with a rejected envelope")
     func restOfBatchIsSkippedAfterARefusal() async throws {
-        ToolRegistry.shared.setPolicy(.deny, for: "get_current_time")
-        defer { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
-        let deltas = try await Self.run(
-            [Self.twoCallStream(first: "call_a", second: "call_b"), Self.textStream()]
-        ) { $0.reportsToolStarts = true }
+        // The registry is `@MainActor`: hop for the policy, and always clear it.
+        await MainActor.run { ToolRegistry.shared.setPolicy(.deny, for: "get_current_time") }
+        let deltas: [String]
+        do {
+            deltas = try await Self.run(
+                [Self.twoCallStream(first: "call_a", second: "call_b"), Self.textStream()]
+            ) { $0.reportsToolStarts = true }
+        } catch {
+            await MainActor.run { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
+            throw error
+        }
+        await MainActor.run { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
 
         let done = deltas.compactMap(StreamingToolHint.decodeDone)
         #expect(done.count == 2)
@@ -141,7 +148,7 @@ struct IntelEngineBatchTests {
         var request = ChatCompletionRequest(
             model: "fixture-model",
             messages: [ChatMessage(role: "user", content: "What time is it?")])
-        request.tools = ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
+        request.tools = await ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
         configure(&request)
         var deltas: [String] = []
         for try await delta in try await engine.streamChat(request: request) { deltas.append(delta) }

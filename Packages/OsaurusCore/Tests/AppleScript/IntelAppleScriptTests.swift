@@ -37,7 +37,7 @@ struct IntelAppleScriptTests {
         }
     }
 
-    @Test func toolsAreRegisteredAndGatedByTheAgentSwitch() async throws {
+    @Test @MainActor func toolsAreRegisteredAndGatedByTheAgentSwitch() async throws {
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
         #expect(names.contains("applescript"))
         #expect(names.contains("mac_query"))

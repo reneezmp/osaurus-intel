@@ -78,7 +78,7 @@ struct IntelMediaToolsTests {
         #expect(video.contains("not enabled for this agent"))
     }
 
-    @Test func toolsAreRegistered() {
+    @Test @MainActor func toolsAreRegistered() {
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
         #expect(names.contains("image"))
         #expect(names.contains("video"))

@@ -50,46 +50,46 @@ struct MCPCanonicalToolNameTests {
     }
 
     @Test
-    func canonicalNameResolvesToTheSingleOfferedProvider() {
+    func canonicalNameResolvesToTheSingleOfferedProvider() async {
         let tool = MCPProviderTool(mcpTool: mcpTool("canonical_probe_abc"), providerId: UUID(), providerName: "Probe")
         register(tool)
         defer { cleanup([tool]) }
         #expect(tool.name == "probe_canonical_probe_abc")
         #expect(
-            ChatEngine.resolvedOfferedToolName("canonical_probe_abc", offered: offered([tool]))
+            await ChatEngine.resolvedOfferedToolName("canonical_probe_abc", offered: offered([tool]))
                 == "probe_canonical_probe_abc"
         )
     }
 
     @Test
-    func canonicalNameIsNotResolvedToAnUnofferedTool() {
+    func canonicalNameIsNotResolvedToAnUnofferedTool() async {
         let tool = MCPProviderTool(mcpTool: mcpTool("canonical_probe_hidden"), providerId: UUID(), providerName: "Probe")
         register(tool)
         defer { cleanup([tool]) }
         // Registered but not offered this turn: stays unresolved, so the
         // engine rejects it as not offered.
-        #expect(ChatEngine.resolvedOfferedToolName("canonical_probe_hidden", offered: []) == "canonical_probe_hidden")
-        #expect(ChatEngine.resolvedOfferedToolName("canonical_probe_hidden", offered: nil) == "canonical_probe_hidden")
+        #expect(await ChatEngine.resolvedOfferedToolName("canonical_probe_hidden", offered: []) == "canonical_probe_hidden")
+        #expect(await ChatEngine.resolvedOfferedToolName("canonical_probe_hidden", offered: nil) == "canonical_probe_hidden")
     }
 
     @Test
-    func ambiguousCanonicalNameIsNotGuessed() {
+    func ambiguousCanonicalNameIsNotGuessed() async {
         let a = MCPProviderTool(mcpTool: mcpTool("canonical_probe_dup"), providerId: UUID(), providerName: "Alpha")
         let b = MCPProviderTool(mcpTool: mcpTool("canonical_probe_dup"), providerId: UUID(), providerName: "Beta")
         register(a)
         register(b)
         defer { cleanup([a, b]) }
-        #expect(ChatEngine.resolvedOfferedToolName("canonical_probe_dup", offered: offered([a, b])) == "canonical_probe_dup")
+        #expect(await ChatEngine.resolvedOfferedToolName("canonical_probe_dup", offered: offered([a, b])) == "canonical_probe_dup")
         // Only one of the two offered: that one is unambiguous.
-        #expect(ChatEngine.resolvedOfferedToolName("canonical_probe_dup", offered: offered([a])) == a.name)
+        #expect(await ChatEngine.resolvedOfferedToolName("canonical_probe_dup", offered: offered([a])) == a.name)
     }
 
     @Test
-    func offeredExactNameIsNeverRewritten() {
+    func offeredExactNameIsNeverRewritten() async {
         let tool = MCPProviderTool(mcpTool: mcpTool("canonical_probe_exact"), providerId: UUID(), providerName: "Probe")
         register(tool)
         defer { cleanup([tool]) }
-        #expect(ChatEngine.resolvedOfferedToolName(tool.name, offered: offered([tool])) == tool.name)
+        #expect(await ChatEngine.resolvedOfferedToolName(tool.name, offered: offered([tool])) == tool.name)
     }
 
     // MARK: - Description hint

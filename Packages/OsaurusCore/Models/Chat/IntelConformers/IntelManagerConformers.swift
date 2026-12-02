@@ -759,7 +759,7 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         // calls `removeAgentState`). Strictly this agent's.
         await SandboxBackgroundJobs.shared.stopAll(
             agentName: SandboxToolRegistrar.hostAgentName(for: id.uuidString))
-        SandboxPluginManager.shared.removeAgentState(for: id.uuidString)
+        _ = await SandboxPluginManager.shared.removeAgentState(for: id.uuidString)
         // Upstream #2355: delete the agent's chat sessions and accumulated
         // memory. Agent UUIDs are never reused, so without this its sessions,
         // pinned facts, episodes and raw transcripts (embeddings are columns

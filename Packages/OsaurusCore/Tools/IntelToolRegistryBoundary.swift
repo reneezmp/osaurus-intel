@@ -129,7 +129,7 @@ extension ToolRegistry {
     /// excluded on Intel). Intel's `SecretPromptParser` is a stub that never
     /// matches, so the secret-prompt guard below is inert until secret
     /// prompts land; it is kept so the boundary stays upstream's.
-    static let secretPromptActionKey = "secret_prompt"
+    nonisolated static let secretPromptActionKey = "secret_prompt"
 
     /// `userInfo` keys on the code-7 (missing system permission) error
     /// (upstream; read by `ToolEnvelope.fromError`).

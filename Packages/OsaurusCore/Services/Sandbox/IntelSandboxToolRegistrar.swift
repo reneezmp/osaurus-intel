@@ -150,7 +150,7 @@ final class SandboxToolRegistrar: @unchecked Sendable {
         await MainActor.run { BuiltinSandboxTools.register() }
         // The agent's installed sandbox plugins (stage 4): their tools come
         // back after a relaunch the first time the agent uses the sandbox.
-        SandboxPluginManager.shared.registerTools(for: agentId.uuidString)
+        await SandboxPluginManager.shared.registerTools(for: agentId.uuidString)
         do {
             try await SandboxManager.shared.startContainer()
             try await SandboxManager.shared.bootstrapAgent(

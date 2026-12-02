@@ -2529,6 +2529,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 }
                                 throw CloudChatError.truncatedToolCall(toolName: cut.name, finishMarker: "response.completed")
                             }
+                            // The registry is main-actor bound: take its MCP name index
+                            // once per round, then resolve names synchronously.
+                            let exposedNameIndex = await ToolRegistry.shared.mcpExposedNameIndex()
                             // Intel desktop subagent step: hand the proposed
                             // calls back instead of running them.
                             if request.stopAtToolCalls {
@@ -2537,7 +2540,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         finalized.completion.toolCalls.map {
                                             .init(
                                                 callId: $0.callID,
-                                                name: Self.resolvedOfferedToolName($0.name, offered: activeTools),
+                                                name: Self.resolvedOfferedToolName($0.name, offered: activeTools, exposedNameIndex: exposedNameIndex),
                                                 arguments: $0.arguments)
                                         }))
                                 yieldUsageIfRequested()
@@ -2553,7 +2556,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 finalized.completion.toolCalls.count == 1,
                                 let only = finalized.completion.toolCalls.first,
                                 let summary = AgentToolLoop.completedDesktopSummaryBeforeMalformedRepeat(
-                                    toolName: Self.resolvedOfferedToolName(only.name, offered: activeTools),
+                                    toolName: Self.resolvedOfferedToolName(only.name, offered: activeTools, exposedNameIndex: exposedNameIndex),
                                     argumentsJSON: only.arguments, state: taskState)
                             {
                                 let tail = IntelTerminalRecovery.appendedText(summary, afterVisible: roundVisibleText())
@@ -2578,7 +2581,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             // see the chat-completions branch below for the shape.
                             let batchMode = AgentToolLoop.batchMode(
                                 forToolNames: finalized.completion.toolCalls.map {
-                                    Self.resolvedOfferedToolName($0.name, offered: activeTools)
+                                    Self.resolvedOfferedToolName($0.name, offered: activeTools, exposedNameIndex: exposedNameIndex)
                                 })
                             struct ToolSlot {
                                 var call: IntelCodexResponsesToolCall
@@ -2667,7 +2670,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 try Task.checkCancellation()
                                 let call = IntelCodexResponsesToolCall(
                                     callID: rawCall.callID,
-                                    name: Self.resolvedOfferedToolName(rawCall.name, offered: activeTools),
+                                    name: Self.resolvedOfferedToolName(rawCall.name, offered: activeTools, exposedNameIndex: exposedNameIndex),
                                     // Privacy Filter: run the tool on the real value.
                                     arguments: await IntelPrivacyWire.unscrubArguments(
                                         rawCall.arguments, map: privacyMap)
@@ -2708,9 +2711,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     // as Auto here; `execute` returns the `invalid_args` envelope.
                                     let preflightRejected = await ToolRegistry.shared.preflightRejection(
                                         name: call.name, argumentsJSON: call.arguments) != nil
-                                    let policy = preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
-                                        for: call.name, argumentsJSON: call.arguments)
-                                    let ownsApproval = ToolRegistry.shared.handlesOwnApproval(for: call.name)
+                                    let policy = await (preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
+                                        for: call.name, argumentsJSON: call.arguments))
+                                    let ownsApproval = await ToolRegistry.shared.handlesOwnApproval(for: call.name)
                                     let approved: Bool
                                     switch policy {
                                     case .deny: approved = false
@@ -2730,7 +2733,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         }
                                         // Upstream #2241: the global auto-allow switch
                                         // replaces the card, except for per-call tools.
-                                        if ToolApprovalSettings.skipsApprovalCard(
+                                        if await ToolApprovalSettings.skipsApprovalCard(
                                             perCallRequired: ToolRegistry.shared.requiresApprovalEveryCall(
                                                 call.name, argumentsJSON: call.arguments))
                                         {
@@ -2745,7 +2748,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         let description = activeTools?.first(where: { $0.function.name == call.name })?.function.description ?? ""
                                         // Upstream #2734 / run lease: the card names where the call
                                         // runs and offers "Allow for This Task" (not for per-call tools).
-                                        let perCallOnly = ToolRegistry.shared.requiresApprovalEveryCall(
+                                        let perCallOnly = await ToolRegistry.shared.requiresApprovalEveryCall(
                                             call.name, argumentsJSON: call.arguments)
                                         if !perCallOnly, permissionRunScope.allows(call.name) {
                                             approved = true
@@ -3253,9 +3256,11 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
 
                         // Echo the assistant's tool-call message into the
                         // continuation context.
+                        let exposedNameIndex = await ToolRegistry.shared.mcpExposedNameIndex()
                         var orderedCalls = partials.sorted { $0.key < $1.key }.map { entry in
                             var call = entry.value
-                            call.name = Self.resolvedOfferedToolName(call.name, offered: activeTools)
+                            call.name = Self.resolvedOfferedToolName(
+                                call.name, offered: activeTools, exposedNameIndex: exposedNameIndex)
                             // Recording view: every later use of the call (result card,
                             // history, model re-feed, Insights, logs) sees the scrubbed
                             // arguments; `sandbox_secret_set` ignores `value` anyway.
@@ -3479,9 +3484,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 // the batch path above).
                                 let preflightRejected = await ToolRegistry.shared.preflightRejection(
                                     name: call.name, argumentsJSON: call.arguments) != nil
-                                let policy = preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
-                                    for: call.name, argumentsJSON: call.arguments)
-                                let ownsApproval = ToolRegistry.shared.handlesOwnApproval(for: call.name)
+                                let policy = await (preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
+                                    for: call.name, argumentsJSON: call.arguments))
+                                let ownsApproval = await ToolRegistry.shared.handlesOwnApproval(for: call.name)
                                 let approved: Bool
                                 switch policy {
                                 case .deny:
@@ -3503,7 +3508,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     }
                                     // Upstream #2241: the global auto-allow switch
                                     // replaces the card, except for per-call tools.
-                                    if ToolApprovalSettings.skipsApprovalCard(
+                                    if await ToolApprovalSettings.skipsApprovalCard(
                                         perCallRequired: ToolRegistry.shared.requiresApprovalEveryCall(
                                             call.name, argumentsJSON: call.arguments))
                                     {
@@ -3524,7 +3529,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         .function.description ?? ""
                                     // Upstream #2734 / run lease: the card names where the call
                                     // runs and offers "Allow for This Task" (not for per-call tools).
-                                    let perCallOnly = ToolRegistry.shared.requiresApprovalEveryCall(
+                                    let perCallOnly = await ToolRegistry.shared.requiresApprovalEveryCall(
                                         call.name, argumentsJSON: call.arguments)
                                     if !perCallOnly, permissionRunScope.allows(call.name) {
                                         approved = true
@@ -3983,12 +3988,23 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
     /// can match, so the not-offered rejection, permission policy, and
     /// approval prompt all still run — on the resolved name. A name that is
     /// itself offered, or ambiguous across offered providers, is unchanged.
-    nonisolated static func resolvedOfferedToolName(_ name: String, offered: [Tool]?) -> String {
+    ///
+    /// `exposedNameIndex` is `ToolRegistry.mcpExposedNameIndex()`: the registry
+    /// is main-actor bound, so callers take it once per round.
+    nonisolated static func resolvedOfferedToolName(
+        _ name: String, offered: [Tool]?, exposedNameIndex: [String: [String]]
+    ) -> String {
         guard let offered, !offered.contains(where: { $0.function.name == name }) else { return name }
         let offeredNames = Set(offered.map(\.function.name))
-        let candidates = ToolRegistry.shared.mcpExposedNames(forCanonical: name)
+        let candidates = (exposedNameIndex[name] ?? [])
             .filter { offeredNames.contains($0) }
         return candidates.count == 1 ? candidates[0] : name
+    }
+
+    /// Convenience that fetches the index itself (tests, one-off callers).
+    nonisolated static func resolvedOfferedToolName(_ name: String, offered: [Tool]?) async -> String {
+        resolvedOfferedToolName(
+            name, offered: offered, exposedNameIndex: await ToolRegistry.shared.mcpExposedNameIndex())
     }
 
     nonisolated static func rejectsSamplingTemperature(modelId: String) -> Bool {
@@ -4094,7 +4110,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         let names = await buffer.drain()
         guard !names.isEmpty else { return nil }
         var current = tools ?? []
-        for spec in CapabilityLoadBuffer.validSpecs(ToolRegistry.shared.openAISpecs(named: names))
+        for spec in CapabilityLoadBuffer.validSpecs(await ToolRegistry.shared.openAISpecs(named: names))
         where !current.contains(where: { $0.function.name == spec.function.name }) {
             current.append(spec)
         }

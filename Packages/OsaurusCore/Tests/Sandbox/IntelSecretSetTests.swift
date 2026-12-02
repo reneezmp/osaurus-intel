@@ -178,7 +178,7 @@ struct IntelSecretSetTests {
 
     // MARK: Registration and opt-in
 
-    @Test func theToolIsRegisteredButOnlyAnOptedInAgentSeesIt() async throws {
+    @Test @MainActor func theToolIsRegisteredButOnlyAnOptedInAgentSeesIt() async throws {
         await MainActor.run { BuiltinSandboxTools.register() }
         defer { Task { @MainActor in ToolRegistry.shared.unregisterAllBuiltinSandboxTools() } }
         let registry = ToolRegistry.shared

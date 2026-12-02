@@ -21,6 +21,7 @@ struct IntelKnowledgeWriteTests {
     private static let writeTools: Set<String> = ["write_knowledge", "edit_knowledge", "delete_knowledge"]
 
     @Test("Write tools are registered and follow the Knowledge grant set")
+    @MainActor
     func registration() {
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
         #expect(Self.writeTools.isSubset(of: names))

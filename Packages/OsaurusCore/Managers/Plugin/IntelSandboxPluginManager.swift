@@ -154,7 +154,7 @@ final class SandboxPluginManager: @unchecked Sendable {
         var errors = Self.validate(plugin)
         if managerOverride == nil {
             for tool in plugin.tools ?? []
-            where !ToolRegistry.shared.canRegisterSandboxPluginTool(named: "\(plugin.id)_\(tool.id)") {
+            where !(await ToolRegistry.shared.canRegisterSandboxPluginTool(named: "\(plugin.id)_\(tool.id)")) {
                 errors.append("Tool name `\(plugin.id)_\(tool.id)` is already used by another tool")
             }
         }
@@ -198,7 +198,7 @@ final class SandboxPluginManager: @unchecked Sendable {
             record.status = .ready
             upsert(record, for: agentId)
             save(agentId)
-            registerTools(of: plugin)
+            await registerTools(of: plugin)
             NotificationCenter.default.post(
                 name: .sandboxPluginInstalled, object: nil,
                 userInfo: ["pluginId": plugin.id, "agentId": agentId])
@@ -242,7 +242,7 @@ final class SandboxPluginManager: @unchecked Sendable {
         save(agentId)
         // Tools disappear from the registry once no agent has the plugin.
         let stillUsed = lock.withLock { installed.values.contains { $0.contains { $0.id == pluginId } } }
-        if !stillUsed { ToolRegistry.shared.unregisterSandboxPluginTools(pluginId: pluginId) }
+        if !stillUsed { await ToolRegistry.shared.unregisterSandboxPluginTools(pluginId: pluginId) }
         NotificationCenter.default.post(
             name: .sandboxPluginUninstalled, object: nil,
             userInfo: ["pluginId": pluginId, "agentId": agentId])
@@ -251,7 +251,7 @@ final class SandboxPluginManager: @unchecked Sendable {
     /// Drop an agent's plugin record when the agent is deleted. The plugin
     /// files live in the agent's sandbox home, removed with it.
     @discardableResult
-    func removeAgentState(for agentId: String) -> Bool {
+    func removeAgentState(for agentId: String) async -> Bool {
         load(agentId)
         let removedIds = lock.withLock { (installed[agentId] ?? []).map(\.id) }
         let had = lock.withLock { () -> Bool in
@@ -263,7 +263,7 @@ final class SandboxPluginManager: @unchecked Sendable {
         if managerOverride == nil {
             for id in removedIds {
                 let stillUsed = lock.withLock { installed.values.contains { $0.contains { $0.id == id } } }
-                if !stillUsed { ToolRegistry.shared.unregisterSandboxPluginTools(pluginId: id) }
+                if !stillUsed { await ToolRegistry.shared.unregisterSandboxPluginTools(pluginId: id) }
             }
         }
         let dir = storeDirectory(for: agentId)
@@ -276,15 +276,15 @@ final class SandboxPluginManager: @unchecked Sendable {
 
     /// Load this agent's record and register its ready plugins' tools. Called
     /// when an agent with the sandbox first composes or sends.
-    func registerTools(for agentId: String) {
+    func registerTools(for agentId: String) async {
         for entry in plugins(for: agentId) where entry.status == .ready {
-            registerTools(of: entry.plugin)
+            await registerTools(of: entry.plugin)
         }
     }
 
-    private func registerTools(of plugin: SandboxPlugin) {
+    private func registerTools(of plugin: SandboxPlugin) async {
         guard managerOverride == nil else { return }
-        ToolRegistry.shared.registerSandboxPluginTools(plugin: plugin)
+        await ToolRegistry.shared.registerSandboxPluginTools(plugin: plugin)
     }
 
     // MARK: - Persistence

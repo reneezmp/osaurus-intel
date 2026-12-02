@@ -28,6 +28,7 @@ private struct FixturePluginTool: OsaurusTool, PermissionedTool {
 @Suite("Intel tool discovery", .serialized)
 struct IntelToolDiscoveryTests {
     /// Registers two plugin tools under one group, runs `body`, unregisters.
+    @MainActor
     private static func withPluginTools<T: Sendable>(
         _ body: @Sendable (_ weather: String, _ stocks: String, _ group: String) async throws -> T
     ) async throws -> T {

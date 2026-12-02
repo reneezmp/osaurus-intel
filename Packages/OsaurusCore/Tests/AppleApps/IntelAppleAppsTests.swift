@@ -37,6 +37,7 @@ struct IntelAppleAppsTests {
     // MARK: - What ships
 
     @Test("All nine apps are registered")
+    @MainActor
     func registration() {
         #expect(AppleApp.availableOnIntel == AppleApp.allCases)
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
@@ -48,6 +49,7 @@ struct IntelAppleAppsTests {
     }
 
     @Test("Reads run automatically, changes ask, and deletes ask every single time")
+    @MainActor
     func approvals() async throws {
         try await ChatHistoryTestStorage.run {
             for tool in AppleAppToolCatalog.makeTools() {
@@ -69,6 +71,7 @@ struct IntelAppleAppsTests {
     }
 
     @Test("A Mail draft can be pre-approved; sending asks every time")
+    @MainActor
     func mailSendApproval() async throws {
         try await ChatHistoryTestStorage.run {
             let draft = #"{"to":["ada@example.com"],"subject":"Hi","body":"x"}"#

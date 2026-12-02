@@ -18,6 +18,7 @@ import Testing
 @Suite("Intel agent-loop tools", .serialized)
 struct IntelAgentLoopToolsTests {
     @Test("todo, complete, clarify and get_current_time are registered built-ins")
+    @MainActor
     func registration() {
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
         #expect(ToolRegistry.agentLoopToolNames == ["todo", "complete", "clarify", "get_current_time", "calculate"])
@@ -100,7 +101,7 @@ struct IntelAgentLoopToolsTests {
         var request = ChatCompletionRequest(
             model: "fixture-model",
             messages: [ChatMessage(role: "user", content: "Help me")])
-        request.tools = ToolRegistry.shared.openAISpecs().filter { $0.function.name == toolName }
+        request.tools = await ToolRegistry.shared.openAISpecs().filter { $0.function.name == toolName }
         var hints: [String] = []
         for try await delta in try await engine.streamChat(request: request) {
             if let done = StreamingToolHint.decodeDone(delta) { hints.append(done.name) }

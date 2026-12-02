@@ -365,6 +365,7 @@ struct IntelAnnounceAndStopEngineTests {
     }
 
     @Test("A denied call ends the chat run with the closing line; the model is not asked again")
+    @MainActor
     func deniedCallEndsTheRun() async throws {
         ToolRegistry.shared.setPolicy(.deny, for: "get_current_time")
         defer { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
@@ -379,6 +380,7 @@ struct IntelAnnounceAndStopEngineTests {
     }
 
     @Test("A denied call also hands its typed user_denied envelope to the chat (recordTerminalToolRejection)")
+    @MainActor
     func deniedCallCarriesATypedEnvelope() async throws {
         ToolRegistry.shared.setPolicy(.deny, for: "get_current_time")
         defer { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
@@ -397,6 +399,7 @@ struct IntelAnnounceAndStopEngineTests {
     }
 
     @Test("Outside the chat a denied call still goes back to the model")
+    @MainActor
     func deniedCallOutsideTheChatKeepsLooping() async throws {
         ToolRegistry.shared.setPolicy(.deny, for: "get_current_time")
         defer { ToolRegistry.shared.clearPolicy(for: "get_current_time") }

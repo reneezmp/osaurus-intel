@@ -65,7 +65,7 @@ struct OsaurusInspectToolTests {
         #expect(orchestrator.tools.contains { $0.function.name == OsaurusInspectTool.toolName })
         #expect(orchestrator.prompt.contains("osaurus_inspect"))
         #expect(ToolRegistry.orchestratorOnlyToolNames.contains(OsaurusInspectTool.toolName))
-        #expect(ToolRegistry.shared.handlesOwnApproval(for: OsaurusInspectTool.toolName) == false)
+        #expect(await ToolRegistry.shared.handlesOwnApproval(for: OsaurusInspectTool.toolName) == false)
     }
 
     @Test

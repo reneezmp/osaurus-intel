@@ -142,7 +142,7 @@ struct IntelBrowserUseTests {
         }
     }
 
-    @Test func toolIsRegisteredAndGatedByTheAgentSwitch() async throws {
+    @Test @MainActor func toolIsRegisteredAndGatedByTheAgentSwitch() async throws {
         #expect(Set(ToolRegistry.shared.listTools().map(\.name)).contains("browser_use"))
         let result = try await ChatExecutionContext.$currentAgentId.withValue(UUID()) {
             try await ToolRegistry.shared.execute(name: "browser_use", argumentsJSON: #"{"goal":"open example.com"}"#)

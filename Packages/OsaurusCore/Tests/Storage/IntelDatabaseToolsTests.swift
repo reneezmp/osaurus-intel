@@ -36,6 +36,7 @@ struct IntelDatabaseToolsTests {
     // MARK: - Registration and approvals
 
     @Test("All seventeen database tools are registered, including import/export")
+    @MainActor
     func registration() {
         let names = Set(ToolRegistry.shared.listTools().map(\.name))
         #expect(ToolRegistry.databaseToolNames.count == 17)
@@ -45,6 +46,7 @@ struct IntelDatabaseToolsTests {
     }
 
     @Test("Raw SQL and migrations ask by default; everything else runs automatically")
+    @MainActor
     func approvalDefaults() {
         for name in ToolRegistry.databaseToolNames {
             let info = ToolRegistry.shared.policyInfo(for: name)
@@ -55,6 +57,7 @@ struct IntelDatabaseToolsTests {
     }
 
     @Test("db_execute takes sql or a working-folder path")
+    @MainActor
     func executeSchema() throws {
         let tool = try #require(
             ToolRegistry.shared.listTools().first { $0.name == "db_execute" })

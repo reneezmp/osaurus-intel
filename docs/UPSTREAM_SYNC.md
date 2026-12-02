@@ -7726,3 +7726,51 @@ deleted): 106 XCTest and 52 Swift Testing tests passed (10 new). The
 `--arch x86_64` XCTest pass: 106 passed; its Swift Testing helper cannot load
 the x86_64 bundle on this Mac, as documented in `TEST_STORAGE_SAFETY.md`.
 `arch -x86_64 swift build --arch x86_64` of OsaurusCore: Build complete.
+
+## ToolRegistry on the main actor, 2026-12-02
+
+Intel's `ToolRegistry` (`Models/Chat/IntelConformers/IntelStubConformers.swift`;
+upstream's `Tools/ToolRegistry.swift` stays excluded) was `@unchecked
+Sendable` with only its tool map and `listTools()` memo locked (2026-11-28 race
+in `listAllTools()`). It is now `@MainActor` like upstream's, which also covers
+the sibling sets that were still unguarded (`disabledToolNames`,
+`mcpToolNames`, `builtInToolNames`, `pluginToolGroups`, policies). The storage
+lock stays as defence in depth. Behaviour is unchanged: same lists, gates,
+approval flow, scope gate and MCP/plugin registration. The compiler flagged
+only a handful of sites (the registry's callers were already `async`), so no
+broad refactor was needed.
+
+What changed at call sites:
+
+- Added `await` where async callers read the registry: `CloudChatEngine`
+  (`effectivePolicy`, `handlesOwnApproval`, `requiresApprovalEveryCall`,
+  `openAISpecs`; in the ternary `preflightRejected ? .auto : ...` the whole
+  expression is awaited, because `await` cannot sit right of an operator),
+  `CapabilityTools` (`openAISpecs(named:)`), `FolderTools` (the "offered
+  tools" check for the anti-paging hint now reads four names in one
+  `MainActor.run`).
+- `SandboxPluginManager` stays nonisolated; its `install`, `uninstall`,
+  `removeAgentState(for:)` (now `async`) and `registerTools(for:)` (now
+  `async`) hop for their registry calls. Their callers were already async.
+- `ChatEngine.resolvedOfferedToolName` was a synchronous nonisolated function
+  that read the registry from `map` closures. It now takes an
+  `exposedNameIndex` (`ToolRegistry.mcpExposedNameIndex()`, a value snapshot
+  with the same rules as `mcpExposedNames(forCanonical:)`) that each round
+  fetches once; an `async` overload fetches it for tests.
+- Pure constants and helpers are `nonisolated` so off-main code keeps using
+  them: `agentHasReadOnlyWorkingFolder` (Intel's `AgentManager` is not
+  main-actor), `orchestratorExcludesWhenDelegating`,
+  `orchestratorOnlyToolNames`, `secretPromptActionKey`.
+- No `MainActor.assumeIsolated` was added. Tool bodies still run in the
+  nonisolated `runToolBody` / `runToolBodyUntimed`, so a long tool never holds
+  the main thread; `execute`'s synchronous prologue (policy checks, preflight)
+  now runs on main, as upstream's does. Nothing blocks main waiting for main:
+  the only `DispatchSemaphore`/`assumeIsolated` uses in non-test code do not
+  touch the registry (`BackgroundTaskManager` flush runs on a worker).
+- Tests: `IntelToolRegistryConcurrencyTests` now awaits every call (it still
+  hammers register/list/unregister from several tasks); four other tests got
+  `@MainActor` or `await`.
+
+Lesson for next time: a `@MainActor` registry makes every nonisolated reader
+`async`; keep new registry predicates either `nonisolated` constants or
+`await`ed, and never wrap them in `assumeIsolated` off the main thread.

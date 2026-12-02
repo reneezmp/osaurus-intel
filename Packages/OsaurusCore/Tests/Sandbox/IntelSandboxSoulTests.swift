@@ -103,7 +103,7 @@ struct IntelSandboxSoulTests {
             tools: [SandboxToolSpec(id: "t", description: "T", run: "true")])
         try await plugins.install(plugin: plugin, for: a, networkEnabled: false)
         try await plugins.install(plugin: plugin, for: b, networkEnabled: false)
-        #expect(plugins.removeAgentState(for: a))
+        #expect(await plugins.removeAgentState(for: a))
         #expect(plugins.plugins(for: a).isEmpty)
         #expect(plugins.plugin(id: "demo", for: b)?.status == .ready)
         let reopened = SandboxPluginManager(storeRoot: root.appendingPathComponent("store"), manager: manager)

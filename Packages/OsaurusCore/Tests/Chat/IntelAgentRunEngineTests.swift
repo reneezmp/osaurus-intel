@@ -58,7 +58,7 @@ struct IntelAgentRunEngineTests {
         var request = ChatCompletionRequest(
             model: "fixture-model",
             messages: [ChatMessage(role: "user", content: "What time is it?")])
-        request.tools = ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
+        request.tools = await ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
         configure(&request)
         var deltas: [String] = []
         for try await delta in try await engine.streamChat(request: request) { deltas.append(delta) }

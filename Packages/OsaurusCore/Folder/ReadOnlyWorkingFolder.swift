@@ -128,7 +128,7 @@ extension ToolRegistry {
     ]
 
     /// The default agent never has a read-only working folder.
-    static func agentHasReadOnlyWorkingFolder(_ agentId: UUID?) -> Bool {
+    nonisolated static func agentHasReadOnlyWorkingFolder(_ agentId: UUID?) -> Bool {
         guard let agentId, agentId != Agent.defaultId else { return false }
         return AgentManager.shared.agent(for: agentId)?.settings.workingFolderReadOnly == true
     }

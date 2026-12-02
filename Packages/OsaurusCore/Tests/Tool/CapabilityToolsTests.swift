@@ -279,7 +279,7 @@ struct CapabilitiesLoadToolTests {
         #expect(result.contains("skill") || result.contains("Skill"))
     }
 
-    @Test func toolLoadBuffersSpec() async throws {
+    @Test @MainActor func toolLoadBuffersSpec() async throws {
         await MainActor.run {
             ToolRegistry.shared.setEnabled(true, for: "capabilities_discover")
         }

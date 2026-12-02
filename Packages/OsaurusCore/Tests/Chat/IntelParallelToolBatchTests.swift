@@ -178,6 +178,7 @@ struct IntelParallelToolBatchTests {
     }
 
     @Test("A Deny in the middle: earlier calls run, the refused one reports, later ones are skipped and never run")
+    @MainActor
     func denyInTheMiddleOfABatch() async throws {
         let names = ["pt_first", "pt_denied", "pt_last"]
         try await Self.withTools(names, [.instant, .instant, .instant]) {
@@ -262,6 +263,7 @@ struct IntelParallelToolBatchTests {
     }
 
     @Test("The Responses wire skips the rest of a batch after a Deny")
+    @MainActor
     func responsesWireDenyInTheMiddle() async throws {
         let names = ["pt_r_first", "pt_r_denied", "pt_r_last"]
         try await Self.withTools(names, [.instant, .instant, .instant]) {
@@ -283,8 +285,9 @@ struct IntelParallelToolBatchTests {
 
     // MARK: - Fixture plumbing
 
+    @MainActor
     private static func withTools(
-        _ names: [String], _ behaviors: [ProbeTool.Behavior], _ body: () async throws -> Void
+        _ names: [String], _ behaviors: [ProbeTool.Behavior], _ body: @MainActor () async throws -> Void
     ) async throws {
         await ProbeTool.timeline.reset()
         for (index, name) in names.enumerated() {
@@ -377,7 +380,7 @@ struct IntelParallelToolBatchTests {
         FixtureProtocol.configure(responses: responses)
         let engine = makeEngine(responses: isResponses)
         var request = makeRequest(tools: names, reportsToolStarts: reportsToolStarts)
-        request.tools = ToolRegistry.shared.openAISpecs().filter { names.contains($0.function.name) }
+        request.tools = await ToolRegistry.shared.openAISpecs().filter { names.contains($0.function.name) }
         var deltas: [String] = []
         for try await delta in try await engine.streamChat(request: request) { deltas.append(delta) }
         return deltas

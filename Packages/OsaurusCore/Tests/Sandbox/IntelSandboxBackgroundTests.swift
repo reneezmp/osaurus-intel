@@ -449,7 +449,7 @@ struct IntelSandboxBackgroundTests {
         }
     }
 
-    @Test func registryNeverLetsAPluginShadowAnotherTool() {
+    @Test @MainActor func registryNeverLetsAPluginShadowAnotherTool() {
         let registry = ToolRegistry.shared
         #expect(registry.canRegisterSandboxPluginTool(named: "brand_new_tool_\(UUID().uuidString.prefix(6))"))
         // A registered built-in is never replaceable by a plugin tool.

@@ -157,9 +157,10 @@ struct IntelProviderWireSafetyTests {
 
             """
         let fixture = WireFixture(host: "compat.invalid", steps: [sse, Self.textStream("done")])
+        let timeSpecs = await ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
         let deltas = try await fixture.run(type: .openaiLegacy) {
             $0.reportsToolStarts = true
-            $0.tools = ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
+            $0.tools = timeSpecs
         }
         let done = deltas.compactMap(StreamingToolHint.decodeDone)
         #expect(done.count == 2)
@@ -219,9 +220,10 @@ struct IntelProviderWireSafetyTests {
         let fixture = WireFixture(host: "responses.invalid", steps: [sse, sse, sse])
         var failed = false
         do {
+            let timeSpecs = await ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
             let deltas = try await fixture.run(type: .openResponses, interactive: true) {
                 $0.reportsToolStarts = true
-                $0.tools = ToolRegistry.shared.openAISpecs().filter { $0.function.name == "get_current_time" }
+                $0.tools = timeSpecs
             }
             #expect(deltas.compactMap(StreamingToolHint.decodeDone).isEmpty)
         } catch { failed = true }

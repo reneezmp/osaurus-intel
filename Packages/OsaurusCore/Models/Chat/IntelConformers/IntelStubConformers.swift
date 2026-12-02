@@ -1223,10 +1223,11 @@ protocol CapabilityToolGroupDeclaring: OsaurusTool {
 
 // MARK: - ToolRegistry (stub)
 
-final class ToolRegistry: ObservableObject, @unchecked Sendable {
+@MainActor
+final class ToolRegistry: ObservableObject {
     static let shared = ToolRegistry()
 
-    static let knowledgeToolNames: Set<String> = [
+    nonisolated static let knowledgeToolNames: Set<String> = [
         "list_knowledge", "read_knowledge", "search_knowledge",
         // Writing follows the collection grant (upstream): the grant is the
         // boundary, the per-call approval card (paths + diff) is the consent,
@@ -1241,7 +1242,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// Like Knowledge, the Database ability toggle is the grant: these bypass
     /// the Tools-tab allowlist and are gated on `effectiveDBEnabled` at
     /// prompt composition and again at dispatch.
-    static let databaseToolNames: Set<String> = [
+    nonisolated static let databaseToolNames: Set<String> = [
         "db_schema", "db_create_table", "db_alter_table", "db_migrate",
         "db_insert", "db_upsert", "db_update", "db_delete", "db_restore",
         "db_query", "db_execute", "db_import", "db_export",
@@ -1252,7 +1253,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// The agent's per-app toggle is the grant: these bypass the Tools-tab
     /// allowlist and are gated on `effectiveAppleApps` at prompt composition
     /// and again at dispatch.
-    static let appleAppToolNames: Set<String> = AppleApp.toolNames(for: Set(AppleApp.availableOnIntel))
+    nonisolated static let appleAppToolNames: Set<String> = AppleApp.toolNames(for: Set(AppleApp.availableOnIntel))
 
     /// Agent-loop tools (upstream `AgentLoopTools` + `get_current_time` +
     /// `calculate`, upstream #3039).
@@ -1260,12 +1261,12 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// agent's tools are on, bypassing the Tools-tab allowlist like upstream's
     /// baseline. `complete`, `clarify` and `prompt_working_folder` end the run
     /// (see `AgentLoopRunEnd`).
-    static let agentLoopToolNames: Set<String> = ["todo", "complete", "clarify", "get_current_time", "calculate"]
+    nonisolated static let agentLoopToolNames: Set<String> = ["todo", "complete", "clarify", "get_current_time", "calculate"]
 
     /// Optional built-ins a custom agent has switched off (upstream #3307
     /// `disabledOptionalToolNames`; Intel has no redaction tools). The
     /// Default agent never uses this.
-    static func disabledOptionalToolNames(_ settings: AgentSettings) -> Set<String> {
+    nonisolated static func disabledOptionalToolNames(_ settings: AgentSettings) -> Set<String> {
         var names: Set<String> = []
         if !settings.calculatorEnabled { names.insert(CalculatorTool.toolName) }
         if !settings.taskChecklistEnabled { names.formUnion(["todo", "complete"]) }
@@ -1362,21 +1363,21 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
 
     /// Self-scheduling tools; the agent's Self-scheduling switch is the grant
     /// (`effectiveSelfSchedulingEnabled`), bypassing the Tools-tab allowlist.
-    static let selfSchedulingToolNames: Set<String> = ["schedule_next_run", "cancel_next_run", "notify"]
+    nonisolated static let selfSchedulingToolNames: Set<String> = ["schedule_next_run", "cancel_next_run", "notify"]
 
     /// The `speak` tool; the agent's Speak Tool switch is the grant
     /// (`effectiveSpeakEnabled`), bypassing the Tools-tab allowlist.
-    static let speakToolName = "speak"
+    nonisolated static let speakToolName = "speak"
 
     /// `image` / `video` (upstream names): the agent's Images / Video
     /// switches are the grants (`effectiveImageEnabled` /
     /// `effectiveVideoEnabled`), bypassing the Tools-tab allowlist.
-    static let imageToolName = "image"
-    static let videoToolName = "video"
-    static let appleScriptToolNames: Set<String> = [AppleScriptTool.toolName, MacQueryTool.toolName]
-    static let browserUseToolName = BrowserUseTool.toolName
-    static let computerUseToolName = ComputerUseTool.toolName
-    static let spawnAgentToolName = SubagentCapabilityRegistry.spawnAgentToolName
+    nonisolated static let imageToolName = "image"
+    nonisolated static let videoToolName = "video"
+    nonisolated static let appleScriptToolNames: Set<String> = [AppleScriptTool.toolName, MacQueryTool.toolName]
+    nonisolated static let browserUseToolName = BrowserUseTool.toolName
+    nonisolated static let computerUseToolName = ComputerUseTool.toolName
+    nonisolated static let spawnAgentToolName = SubagentCapabilityRegistry.spawnAgentToolName
 
     init() {
         loadPersistedPolicies()
@@ -1449,6 +1450,8 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
             invalidateListToolsLocked()
         }
     }
+    // The registry is `@MainActor` like upstream's, so the lock is no longer
+    // what makes the storage safe; it is kept as cheap defence in depth.
     private var storedTools: [String: OsaurusTool] = [:]
     private let storageLock = NSRecursiveLock()
     /// Memoized `listTools()` (upstream #1672): it sorts every tool and builds
@@ -2082,6 +2085,20 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// Exposed (prefixed) names of registered MCP tools whose server-side
     /// name is `canonical`. A registered tool literally named `canonical`
     /// always wins, so nothing is resolved for it.
+    /// Every canonical MCP tool name mapped to its exposed names (what
+    /// `mcpExposedNames(forCanonical:)` returns for each), as one value
+    /// snapshot for nonisolated callers.
+    func mcpExposedNameIndex() -> [String: [String]] {
+        var index: [String: [String]] = [:]
+        for tool in toolsByName.values.compactMap({ $0 as? MCPProviderTool }) {
+            index[tool.mcpToolName, default: []].append(tool.name)
+        }
+        for canonical in Array(index.keys) {
+            if toolsByName[canonical] != nil { index[canonical] = nil } else { index[canonical]?.sort() }
+        }
+        return index
+    }
+
     func mcpExposedNames(forCanonical canonical: String) -> [String] {
         guard toolsByName[canonical] == nil else { return [] }
         return toolsByName.values
@@ -2382,7 +2399,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// deliver files themselves), leaves the Orchestrator's schema. Applies
     /// only to the Default agent and only while delegation is offered; with
     /// no runnable target the Orchestrator keeps its full folder tools.
-    static func orchestratorExcludesWhenDelegating(
+    nonisolated static func orchestratorExcludesWhenDelegating(
         _ name: String,
         folderToolNames: Set<String>
     ) -> Bool {
@@ -2390,7 +2407,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
         return folderToolNames.contains(name) && !["file_read", "file_search"].contains(name)
     }
 
-    static let orchestratorOnlyToolNames: Set<String> = [
+    nonisolated static let orchestratorOnlyToolNames: Set<String> = [
         OsaurusConfigTool.toolName,
         IntelOrchestratorDelegationTool.toolName,
         IntelOrchestratorTargetsTool.toolName,
@@ -2404,7 +2421,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// Tools tab lists only plugin and MCP tools (#2050), so a saved list can't
     /// name them. Used by the composer and by the dispatch check, which must
     /// agree. Found 2026-11-28: agents with a saved list lost web search.
-    static func switchGrantedBuiltInNames(
+    nonisolated static func switchGrantedBuiltInNames(
         webSearch: Bool, renderChart: Bool, searchMemory: Bool
     ) -> Set<String> {
         var names: Set<String> = ["share_artifact"]
@@ -2414,7 +2431,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
         return names
     }
 
-    static func isAdmittedBySeededAllowlist(
+    nonisolated static func isAdmittedBySeededAllowlist(
         name: String,
         enabledToolNames: Set<String>,
         runtimeManagedToolNames: Set<String>
@@ -2429,7 +2446,7 @@ final class ToolRegistry: ObservableObject, @unchecked Sendable {
     /// "invalid_tool_arguments"` in the result JSON), this returns a
     /// `ToolEnvelope.failure()` with diagnostic metadata so the agent loop
     /// can retry rather than treating the hallucination as a real tool error.
-    static func invalidToolArgumentsEnvelope(
+    nonisolated static func invalidToolArgumentsEnvelope(
         _ argumentsJSON: String,
         toolName: String
     ) -> String? {

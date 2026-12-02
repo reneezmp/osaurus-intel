@@ -1590,7 +1590,12 @@ struct FileReadTool: OsaurusTool {
             // the full folder surface applies there.
             // Intel: no per-request tool scope; offer only tools this build
             // registers (e.g. no `redact_file` yet).
-            func offered(_ tool: String) -> Bool { ToolRegistry.shared.entry(named: tool) != nil }
+            let registeredNames = await MainActor.run {
+                Set(["redact_file", "file_edit", "file_search", "shell_run"].filter {
+                    ToolRegistry.shared.entry(named: $0) != nil
+                })
+            }
+            func offered(_ tool: String) -> Bool { registeredNames.contains(tool) }
             var alternatives: [String] = []
             if offered("redact_file") {
                 alternatives.append("`redact_file`/`detect_pii` for redaction")

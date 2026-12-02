@@ -48,7 +48,7 @@ recheck a large item before starting it. Next build number > 75.
 | **Bug: images refused** | **Fixed in code 2026-12-01; awaiting Rosy (build 76).** Rosy, 1.0.62: attaching a picture to a DeepSeek `deepseek-flash` chat toasted "The current model is text-only." Cause: `Views/Chat/ChatContentView.swift` passed `supportsImages: false` to `FloatingInputCard` (a leftover from Phase 8C), so only model names `ModelMediaCapabilities` recognises could attach, although the send path treats every remote model as image-capable. It now passes `observedSession.selectedModelSupportsImages` (guard tests in `IntelImageInputTests`). DeepSeek's API docs say `deepseek-flash` accepts `image_url` on Chat Completions and `deepseek-v4-pro` does not (api-docs.deepseek.com/guides/vision). If a provider refuses images, `IntelImageInputFallback` resends without them, so a Rosy check must confirm the model describes the picture. | S |
 | `W-ventura-polish` (3) | **Built 2026-12-01; awaiting Rosy (build 76).** Sheets drag by their top (the window moves with them) and shift into view when cut off; no automatic centring (owner's choice). `UPSTREAM_SYNC.md`, "Fixes after release 1.0.62". | S–M |
 | `W-chat-auto-compaction` | Awaiting the owner's decision (row below). | M |
-| `ToolRegistry` | Make Intel's registry `@MainActor` as upstream; only its tool storage is locked today (`UPSTREAM_SYNC.md`, 2026-11-28). | M |
+| `ToolRegistry` | **Done 2026-12-02 (pending the full gate result in `UPSTREAM_SYNC.md`, "ToolRegistry on the main actor").** Intel's registry is `@MainActor` as upstream's; the storage lock stays as defence in depth. | M |
 
 ### Goal 2: the owner's 1.x picks (2026-11-28)
 

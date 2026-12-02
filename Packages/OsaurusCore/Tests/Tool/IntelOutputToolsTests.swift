@@ -13,7 +13,7 @@ import Testing
 @testable import OsaurusCore
 
 struct IntelOutputToolsTests {
-    @Test func outputToolsAreRegisteredBuiltIns() {
+    @MainActor @Test func outputToolsAreRegisteredBuiltIns() {
         let names = Set(ToolRegistry.shared.openAISpecs().map(\.function.name))
         for name in ["share_artifact", "render_chart", "search_memory"] {
             #expect(names.contains(name), "\(name) is registered")

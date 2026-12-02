@@ -271,7 +271,7 @@ struct IntelSandboxToolsTests {
 
     // MARK: - Registry gates
 
-    @Test func sandboxToolsAreHiddenFromAgentsThatDidNotOptIn() async throws {
+    @MainActor @Test func sandboxToolsAreHiddenFromAgentsThatDidNotOptIn() async throws {
         await MainActor.run { BuiltinSandboxTools.register() }
         defer { Task { @MainActor in ToolRegistry.shared.unregisterAllBuiltinSandboxTools() } }
         let registry = ToolRegistry.shared

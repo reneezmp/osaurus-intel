@@ -678,7 +678,7 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
         var skipped: [CapabilitySchemaDiagnostic] = []
         if !toolNames.isEmpty {
             var rejected: Set<String> = []
-            for spec in ToolRegistry.shared.openAISpecs(named: toolNames) {
+            for spec in await ToolRegistry.shared.openAISpecs(named: toolNames) {
                 if let diagnostic = CapabilityLoadBuffer.validateDynamicToolSchema(spec) {
                     skipped.append(diagnostic)
                     rejected.insert(spec.function.name)
