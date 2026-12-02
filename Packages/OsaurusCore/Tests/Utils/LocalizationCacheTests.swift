@@ -55,6 +55,31 @@ struct LocalizationCacheTests {
         #expect(LCached(key) == L(String.LocalizationValue(key)))
     }
 
+    /// Static labels rendered from `FileChangesPanel` body getters and the
+    /// `ManagementTab` sidebar (upstream #3534 / #3556).
+    private static let panelAndSidebarLabels = [
+        "Timeline", "Files", "Revert All", "Roll Back", "Reverted", "Partly reverted",
+        "Created", "Modified", "Deleted", "Skip Edited Files",
+        "General", "Local Models", "Cloud Models", "Tools & MCP", "Developer Tools",
+    ]
+
+    @Test("LCached matches L for file changes and sidebar labels", arguments: panelAndSidebarLabels)
+    func matchesUncachedLookupForPanelAndSidebar(key: String) {
+        #expect(LCached(key) == L(String.LocalizationValue(key)))
+    }
+
+    @Test("ManagementTab labels are stable across reads")
+    func managementTabLabelsAreStable() {
+        for tab in ManagementTab.allCases {
+            let first = tab.label
+            #expect(!first.isEmpty, "\(tab.rawValue) needs a label")
+            #expect(tab.label == first, "\(tab.rawValue) label must be stable across reads")
+        }
+        for section in ManagementSection.allCases {
+            #expect(!section.title.isEmpty, "\(section.rawValue) needs a title")
+        }
+    }
+
     @Test("LCached returns empty key unchanged")
     func emptyKey() {
         #expect(LCached("") == "")

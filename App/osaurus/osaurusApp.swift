@@ -555,9 +555,19 @@ private extension osaurusApp {
         }
     }
 
+    /// Opens `string` in its default handler app without blocking the main thread.
+    ///
+    /// `NSWorkspace.shared.open(_:)` waits on a LaunchServices mach reply until the
+    /// handler (usually the browser) has launched; from a Help menu action that
+    /// froze the UI for seconds on a cold launch (upstream #3419, Sentry
+    /// APPLE-MACOS-3V1). Uses the shared `openAsync` helper.
     func openURL(_ string: String) {
-        if let url = URL(string: string) {
-            NSWorkspace.shared.open(url)
+        guard let url = URL(string: string) else { return }
+        Task {
+            let opened = await NSWorkspace.shared.openAsync(url)
+            if !opened {
+                NSLog("[osaurus] Failed to open URL %@", url.absoluteString)
+            }
         }
     }
 }

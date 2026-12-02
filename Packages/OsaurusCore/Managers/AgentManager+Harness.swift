@@ -16,10 +16,30 @@ import Foundation
 extension AgentManager {
     /// Which loop runs this agent's chats.
     public func effectiveRuntime(for agentId: UUID) -> AgentRuntime {
+        if let runtime = configuredRuntime(forBuiltInAgent: agentId) { return runtime }
+        return agent(for: agentId)?.runtime ?? .builtIn
+    }
+
+    /// Agent-instance overload that avoids a second `agents` array access
+    /// (upstream #3334). Pass a pre-fetched `Agent` value to skip the
+    /// `agent(for:)` lookup (and the `@Published` property read) when
+    /// iterating over a snapshot of the agents array. Resolves the Default
+    /// agent through the same `configuredRuntime(forBuiltInAgent:)` as the id
+    /// overload, so both always agree.
+    public func effectiveRuntime(for agent: Agent) -> AgentRuntime {
+        if let runtime = configuredRuntime(forBuiltInAgent: agent.id) { return runtime }
+        return agent.runtime ?? .builtIn
+    }
+
+    /// The Default agent keeps its runtime in a configuration store rather
+    /// than on the `Agent` row. Every built-in special case lives here (and
+    /// only here) so the id and value overloads can't drift apart. (Intel has
+    /// no Architect agent, so upstream's second case does not exist.)
+    private func configuredRuntime(forBuiltInAgent agentId: UUID) -> AgentRuntime? {
         if agentId == Agent.defaultId {
             return DefaultAgentConfigurationStore.load().runtime ?? .builtIn
         }
-        return agent(for: agentId)?.runtime ?? .builtIn
+        return nil
     }
 
     /// The harness this agent runs on, or nil for the built-in loop. A

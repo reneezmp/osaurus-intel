@@ -319,11 +319,11 @@ struct FileChangesPanel: View {
 
     private func confirmTitle(_ pending: PendingRevert) -> String {
         if pending.preview.conflictCount > 0 {
-            return L("Some files were edited after this change")
+            return LCached("Some files were edited after this change")
         }
         switch pending.scope {
-        case .all: return L("Revert all changes from this chat?")
-        case .rollback: return L("Roll back to this point?")
+        case .all: return LCached("Revert all changes from this chat?")
+        case .rollback: return LCached("Roll back to this point?")
         case .set, .file:
             let n = pending.preview.items.count
             return L("Revert \(n) files?")
@@ -334,27 +334,27 @@ struct FileChangesPanel: View {
         var lines: [String] = []
         if pending.preview.conflictCount > 0 {
             lines.append(
-                L("Files marked “edited since” were changed outside this chat after it touched them. Skip them to revert everything else, or overwrite them."))
+                LCached("Files marked “edited since” were changed outside this chat after it touched them. Skip them to revert everything else, or overwrite them."))
         }
         if pending.preview.unrestorableCount > 0 {
-            lines.append(L("Files marked “can't be restored” were too large to keep in history and will be left as they are."))
+            lines.append(LCached("Files marked “can't be restored” were too large to keep in history and will be left as they are."))
         }
-        lines.append(L("Every revert is recorded, so you can undo it afterwards."))
+        lines.append(LCached("Every revert is recorded, so you can undo it afterwards."))
         return lines.joined(separator: "\n\n")
     }
 
     private var confirmButtons: [AlertButtonConfig] {
-        guard let pending = pendingRevert else { return [.cancel(L("Cancel"))] }
-        var buttons: [AlertButtonConfig] = [.cancel(L("Cancel"))]
+        guard let pending = pendingRevert else { return [.cancel(LCached("Cancel"))] }
+        var buttons: [AlertButtonConfig] = [.cancel(LCached("Cancel"))]
         let others = pending.preview.items.count - pending.preview.conflictCount - pending.preview.unrestorableCount
         if others > 0 {
             let title: String
             if pending.preview.conflictCount > 0 {
-                title = L("Skip Edited Files")
+                title = LCached("Skip Edited Files")
             } else {
                 switch pending.scope {
-                case .all: title = L("Revert All")
-                case .rollback: title = L("Roll Back")
+                case .all: title = LCached("Revert All")
+                case .rollback: title = LCached("Roll Back")
                 case .set, .file: title = L("Revert \(others) files")
                 }
             }
@@ -362,7 +362,7 @@ struct FileChangesPanel: View {
         }
         if pending.preview.conflictCount > 0 {
             buttons.append(
-                .destructive(L("Overwrite Edited Files")) {
+                .destructive(LCached("Overwrite Edited Files")) {
                     Task { await perform(pending.scope, force: true) }
                 })
         }
@@ -423,7 +423,7 @@ struct FileChangesPanel: View {
         guard let sid = sessionId?.uuidString else { return }
         let preview = await journal.previewRevert(scope, sessionId: sid)
         if preview.items.isEmpty {
-            toast = Toast(message: L("Nothing to revert."), undoSetId: nil, isWarning: false)
+            toast = Toast(message: LCached("Nothing to revert."), undoSetId: nil, isWarning: false)
             return
         }
         if Self.needsConfirmation(scope, preview: preview) {
@@ -506,14 +506,14 @@ private struct RevertOutcomeList: View {
     }
 
     private func outcome(_ item: FileRevertPreviewItem) -> String {
-        if item.isConflict { return L("edited since") }
-        if item.isUnrestorable { return L("can't be restored") }
-        if item.target == nil { return L("will be deleted") }
-        if item.expected == nil { return L("will be recreated") }
+        if item.isConflict { return LCached("edited since") }
+        if item.isUnrestorable { return LCached("can't be restored") }
+        if item.target == nil { return LCached("will be deleted") }
+        if item.expected == nil { return LCached("will be recreated") }
         switch pending.scope {
         case .all, .file:
-            return item.isTruncated ? L("back to the oldest change still in history") : L("back to before this chat")
-        case .set, .rollback: return L("back to before this change")
+            return item.isTruncated ? LCached("back to the oldest change still in history") : LCached("back to before this chat")
+        case .set, .rollback: return LCached("back to before this change")
         }
     }
 
@@ -569,7 +569,7 @@ private struct ChangeSetRow: View {
                     }
                     if canRollBack {
                         Button(action: onRollback) {
-                            Label(L("Roll Back to Before This"), systemImage: "clock.arrow.circlepath")
+                            Label(LCached("Roll Back to Before This"), systemImage: "clock.arrow.circlepath")
                                 .font(.system(size: 11, weight: .medium))
                         }
                         .buttonStyle(PanelPillButtonStyle(tint: theme.secondaryText))
@@ -622,7 +622,7 @@ private struct ChangeSetRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(accessibilityTitle))
-            .accessibilityHint(Text(isExpanded ? L("Collapse") : L("Expand to see files and differences")))
+            .accessibilityHint(Text(isExpanded ? LCached("Collapse") : LCached("Expand to see files and differences")))
             if canAct {
                 Button(action: onRevert) {
                     Text(isRevert ? "Undo" : "Revert", bundle: .module)
@@ -631,20 +631,20 @@ private struct ChangeSetRow: View {
                 .buttonStyle(PanelPillButtonStyle(tint: theme.accentColor))
                 .disabled(actionsDisabled)
                 .opacity(isHovered || isFocused ? 1 : 0.7)
-                .help(Text(isRevert ? L("Put this change back") : L("Restore these files to how they were before this change")))
-                .accessibilityLabel(Text(isRevert ? L("Undo This Revert") : L("Revert This Change")))
+                .help(Text(isRevert ? LCached("Put this change back") : LCached("Restore these files to how they were before this change")))
+                .accessibilityLabel(Text(isRevert ? LCached("Undo This Revert") : LCached("Revert This Change")))
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .contextMenu {
             Button(action: onRevert) {
-                Label(isRevert ? L("Undo This Revert") : L("Revert This Change"), systemImage: "arrow.uturn.backward")
+                Label(isRevert ? LCached("Undo This Revert") : LCached("Revert This Change"), systemImage: "arrow.uturn.backward")
             }
             .disabled(!canAct || actionsDisabled)
             if canRollBack {
                 Button(action: onRollback) {
-                    Label(L("Roll Back to Before This"), systemImage: "clock.arrow.circlepath")
+                    Label(LCached("Roll Back to Before This"), systemImage: "clock.arrow.circlepath")
                 }
                 .disabled(actionsDisabled)
             }
@@ -655,9 +655,9 @@ private struct ChangeSetRow: View {
     private var accessibilityTitle: String {
         var parts = [changeSet.displayTitle, fileSummary]
         switch changeSet.status {
-        case .reverted where !isRevert: parts.append(L("Reverted"))
-        case .partiallyReverted: parts.append(L("Partly reverted"))
-        case .untracked: parts.append(L("Not tracked"))
+        case .reverted where !isRevert: parts.append(LCached("Reverted"))
+        case .partiallyReverted: parts.append(LCached("Partly reverted"))
+        case .untracked: parts.append(LCached("Not tracked"))
         default: break
         }
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
@@ -681,11 +681,11 @@ private struct ChangeSetRow: View {
     private var statusPill: some View {
         switch changeSet.status {
         case .reverted where !isRevert:
-            PanelStatusPill(text: L("Reverted"), color: theme.secondaryText)
+            PanelStatusPill(text: LCached("Reverted"), color: theme.secondaryText)
         case .partiallyReverted:
-            PanelStatusPill(text: L("Partly reverted"), color: theme.warningColor)
+            PanelStatusPill(text: LCached("Partly reverted"), color: theme.warningColor)
         case .untracked:
-            PanelStatusPill(text: L("Not tracked"), color: theme.warningColor)
+            PanelStatusPill(text: LCached("Not tracked"), color: theme.warningColor)
         default:
             EmptyView()
         }
@@ -730,9 +730,9 @@ private struct EntryRow: View {
                     }
                     Spacer(minLength: 4)
                     if entry.state == .reverted {
-                        PanelStatusPill(text: L("Reverted"), color: theme.secondaryText)
+                        PanelStatusPill(text: LCached("Reverted"), color: theme.secondaryText)
                     } else if entry.state == .conflicted {
-                        PanelStatusPill(text: L("Edited since"), color: theme.warningColor)
+                        PanelStatusPill(text: LCached("Edited since"), color: theme.warningColor)
                     }
                 }
                 .contentShape(Rectangle())
@@ -740,7 +740,7 @@ private struct EntryRow: View {
             .buttonStyle(.plain)
             .help(Text(entry.pathKey.hostURL.path))
             .accessibilityLabel(Text("\(kindLabel): \(entry.pathKey.shortDisplayPath)"))
-            .accessibilityHint(Text(entry.entryType == .directory ? "" : L("Shows what changed in this file")))
+            .accessibilityHint(Text(entry.entryType == .directory ? "" : LCached("Shows what changed in this file")))
             if isExpanded {
                 FileDiffPanelView(key: entry.pathKey, before: entry.before, after: entry.after)
             }
@@ -760,9 +760,9 @@ private struct EntryRow: View {
 
     private var kindLabel: String {
         switch entry.kind {
-        case .created: return L("Created")
-        case .modified: return L("Modified")
-        case .deleted: return L("Deleted")
+        case .created: return LCached("Created")
+        case .modified: return LCached("Modified")
+        case .deleted: return LCached("Deleted")
         }
     }
 }
@@ -811,7 +811,7 @@ private struct NetFileRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("\(kindLabel): \(change.key.shortDisplayPath)"))
-                .accessibilityHint(Text(isExpanded ? L("Collapse") : L("Shows what changed in this file")))
+                .accessibilityHint(Text(isExpanded ? LCached("Collapse") : LCached("Shows what changed in this file")))
                 if change.latest != nil {
                     HeaderActionButton(icon: "folder", help: "Reveal in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([change.key.hostURL])
@@ -828,14 +828,14 @@ private struct NetFileRow: View {
             }
             .contextMenu {
                 Button(action: onRevert) {
-                    Label(L("Revert File"), systemImage: "arrow.uturn.backward")
+                    Label(LCached("Revert File"), systemImage: "arrow.uturn.backward")
                 }
                 .disabled(actionsDisabled)
                 if change.latest != nil {
                     Button {
                         NSWorkspace.shared.activateFileViewerSelecting([change.key.hostURL])
                     } label: {
-                        Label(L("Reveal in Finder"), systemImage: "folder")
+                        Label(LCached("Reveal in Finder"), systemImage: "folder")
                     }
                 }
             }
@@ -859,9 +859,9 @@ private struct NetFileRow: View {
 
     private var kindLabel: String {
         switch change.kind {
-        case .created: return L("Created")
-        case .modified: return L("Modified")
-        case .deleted: return L("Deleted")
+        case .created: return LCached("Created")
+        case .modified: return LCached("Modified")
+        case .deleted: return LCached("Deleted")
         }
     }
 }
@@ -916,14 +916,14 @@ struct FileDiffPanelView: View {
             DiffLinesView(diff: diff)
         case .image:
             HStack(alignment: .top, spacing: 8) {
-                DiffImageSide(url: content.beforeURL, label: L("Before"))
-                DiffImageSide(url: content.afterURL, label: L("After"))
+                DiffImageSide(url: content.beforeURL, label: LCached("Before"))
+                DiffImageSide(url: content.afterURL, label: LCached("After"))
             }
             .padding(8)
         case .binary:
             notice(L("Binary file · \(sizeText(content.beforeSize)) → \(sizeText(content.afterSize))"))
         case .directory:
-            notice(L("Folder"))
+            notice(LCached("Folder"))
         case .symlink(let before, let after):
             notice(L("Link: \(before ?? "—") → \(after ?? "—")"))
         case .unavailable(let reason):
@@ -943,10 +943,10 @@ struct FileDiffPanelView: View {
         if content.beforeURL != nil || content.afterURL != nil {
             HStack(spacing: 12) {
                 if let url = content.beforeURL {
-                    openButton(L("Open before"), url)
+                    openButton(LCached("Open before"), url)
                 }
                 if let url = content.afterURL {
-                    openButton(L("Open after"), url)
+                    openButton(LCached("Open after"), url)
                 }
                 Spacer()
             }

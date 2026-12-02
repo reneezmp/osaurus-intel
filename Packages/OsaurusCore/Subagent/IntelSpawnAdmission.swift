@@ -215,8 +215,8 @@ enum IntelSpawnAdmission {
             }
             // An agent on a harness runtime is never runnable here
             // (`spawn_agent` can't drive it; upstream #3175 `runsOnHarness`).
-            let runsOnHarness = AgentManager.shared.effectiveRuntime(for: id).harnessId != nil
-            let finalState: SpawnTargetState = runsOnHarness && agent != nil ? .harness : state
+            let runsOnHarness = agent.map { AgentManager.shared.effectiveRuntime(for: $0).harnessId != nil } ?? false
+            let finalState: SpawnTargetState = runsOnHarness ? .harness : state
             return SpawnAgentTarget(
                 descriptor: SpawnAgentDescriptor(
                     id: id,

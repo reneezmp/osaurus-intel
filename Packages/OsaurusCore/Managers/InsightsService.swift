@@ -85,15 +85,32 @@ final class InsightsService: ObservableObject {
 
     private let store: ActivityLogStore
     private var storeAvailable = false
+    /// True while the store is being opened (and migrated) off the main
+    /// thread. Rows logged meanwhile are queued in `pendingAppends`.
+    private var storeOpening = false
+    /// Rows logged before the background open finished; appended in order
+    /// once the store is available so they aren't lost from the store.
+    private var pendingAppends: [RequestLog] = []
+    /// Set when `clear()` runs while the store is still opening; the store
+    /// is cleared before `pendingAppends` are flushed so cleared rows don't
+    /// come back on the post-open reload.
+    private var clearOnOpen = false
     private var pagesLoaded = 1
     private var cancellables = Set<AnyCancellable>()
     /// Fired on every append / clear so the dashboard refreshes (debounced).
     private let changed = PassthroughSubject<Void, Never>()
-    /// Store presence answers for `hasLog`, which the Credits timeline asks
-    /// once per row on every body pass. Emptied on every `changed` signal
-    /// (each append, clear, prune and settings write sends one on main), so
-    /// an answer never outlives the store state it was read from.
+    /// Store presence answers for `hasLog` / `knownHasLog`, which the Credits
+    /// timeline asks once per row on every body pass. Appends only add rows,
+    /// so a `changed` signal drops just the negative answers; `clear()` and a
+    /// prune that removed rows drop everything via `resetPresence()`.
+    /// (Upstream #3446.)
     private var presenceCache: [String: Bool] = [:]
+    /// Keys a `knownHasLog` miss asked for that are queued or being read off
+    /// the main thread, so repeated body passes don't queue them again.
+    private var requestedPresence: Set<PresenceProbe> = []
+    private var queuedPresence: [PresenceProbe] = []
+    /// Bumped by `resetPresence()`; a read that started before it is dropped.
+    private var presenceGeneration = 0
     private var retentionTimer: Timer?
 
     // MARK: - Initialization
@@ -107,16 +124,14 @@ final class InsightsService: ObservableObject {
     init(store: ActivityLogStore, openStore: Bool) {
         self.store = store
         if openStore {
-            // (Intel) No `StorageMutationGate` key-rotation wait exists here, so
-            // upstream #3289's deferred open is not needed.
-            do {
-                try store.open()
-                storeAvailable = true
-            } catch {
-                storeAvailable = false
-                storeError = error.localizedDescription
-                NSLog("[Osaurus][Insights] activity log unavailable: %@", "\(error)")
-            }
+            // Never open the store on the main thread (upstream #3474).
+            // Intel has no `StorageMutationGate` key-rotation wait, but
+            // `store.open()` still waits in
+            // `StorageMigrationCoordinator.blockingAwaitReady()` and runs
+            // schema migrations over the whole activity table. Open off the
+            // main thread; the hot cache serves rows meanwhile, and rows
+            // logged before it finishes are queued, in order.
+            openStoreInBackground()
         } else {
             storeAvailable = store.isOpen
         }
@@ -133,7 +148,10 @@ final class InsightsService: ObservableObject {
             .store(in: &cancellables)
 
         changed
-            .sink { [weak self] in self?.presenceCache.removeAll() }
+            .sink { [weak self] in
+                guard let self else { return }
+                self.presenceCache = self.presenceCache.filter(\.value)
+            }
             .store(in: &cancellables)
 
         changed
@@ -150,13 +168,116 @@ final class InsightsService: ObservableObject {
             }
             .store(in: &cancellables)
 
-        if openStore {
-            pruneForRetention()
-            retentionTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
-                Task { @MainActor in self?.pruneForRetention() }
+        reload()
+    }
+
+    /// Opens (and migrates) the store on a background queue, then publishes
+    /// the result on the main actor.
+    private func openStoreInBackground() {
+        guard !storeAvailable, !storeOpening else { return }
+        storeOpening = true
+        let store = self.store
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let result: Result<Void, Error> = Result { try store.open() }
+            Task { @MainActor [weak self] in
+                self?.finishOpeningStore(result)
             }
         }
-        reload()
+    }
+
+    private func finishOpeningStore(_ result: Result<Void, Error>) {
+        switch result {
+        case .success:
+            if clearOnOpen {
+                // A clear arrived mid-open. Clear the store and flush the rows
+                // logged after it in one task, in that order, before any live
+                // append can run; `storeOpening` stays true so rows logged in
+                // the meantime keep queuing.
+                clearOnOpen = false
+                let pending = pendingAppends
+                pendingAppends.removeAll()
+                let store = self.store
+                Task.detached(priority: .utility) { [weak self] in
+                    do {
+                        try store.clear()
+                    } catch {
+                        NSLog("[Osaurus][Insights] clear failed: %@", "\(error)")
+                    }
+                    var chainedRows: [RequestLog] = []
+                    var appendError: Error?
+                    for record in pending {
+                        do {
+                            chainedRows.append(try store.append(record))
+                        } catch {
+                            NSLog("[Osaurus][Insights] append failed: %@", "\(error)")
+                            appendError = error
+                        }
+                    }
+                    let failure = appendError
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        for chained in chainedRows {
+                            if let index = self.logs.firstIndex(where: { $0.id == chained.id }) {
+                                self.logs[index] = chained
+                            }
+                        }
+                        self.resetPresence()
+                        // Re-enter: completes the open, or clears again if
+                        // another clear arrived during this task.
+                        self.finishOpeningStore(.success(()))
+                        if let failure { self.storeError = failure.localizedDescription }
+                    }
+                }
+                return
+            }
+            storeOpening = false
+            storeAvailable = true
+            storeError = nil
+            let pending = pendingAppends
+            pendingAppends.removeAll()
+            appendToStore(pending)
+            startRetention()
+            reload()
+        case .failure(let error):
+            storeOpening = false
+            storeAvailable = false
+            clearOnOpen = false
+            pendingAppends.removeAll()
+            storeError = error.localizedDescription
+            NSLog("[Osaurus][Insights] activity log unavailable: %@", "\(error)")
+        }
+    }
+
+    /// Appends rows to the store in order off the main thread, swapping the
+    /// hot-cache entries for their chained copies.
+    private func appendToStore(_ records: [RequestLog]) {
+        guard !records.isEmpty else { return }
+        let store = self.store
+        Task.detached(priority: .utility) { [weak self] in
+            for record in records {
+                do {
+                    let chained = try store.append(record)
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        if let index = self.logs.firstIndex(where: { $0.id == chained.id }) {
+                            self.logs[index] = chained
+                        }
+                        self.changed.send()
+                    }
+                } catch {
+                    NSLog("[Osaurus][Insights] append failed: %@", "\(error)")
+                    await MainActor.run { [weak self] in self?.storeError = error.localizedDescription }
+                }
+            }
+        }
+    }
+
+    private func startRetention() {
+        pruneForRetention()
+        retentionTimer?.invalidate()
+        retentionTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pruneForRetention() }
+        }
     }
 
     // MARK: - Logging
@@ -174,37 +295,32 @@ final class InsightsService: ObservableObject {
         hasLogs = true
 
         guard storeAvailable else {
+            if storeOpening {
+                pendingAppends.append(record)
+            }
             changed.send()
             return
         }
-        let store = self.store
-        Task.detached(priority: .utility) { [weak self] in
-            do {
-                let chained = try store.append(record)
-                await MainActor.run { [weak self] in
-                    guard let self else { return }
-                    if let index = self.logs.firstIndex(where: { $0.id == chained.id }) {
-                        self.logs[index] = chained
-                    }
-                    self.changed.send()
-                }
-            } catch {
-                NSLog("[Osaurus][Insights] append failed: %@", "\(error)")
-                await MainActor.run { [weak self] in self?.storeError = error.localizedDescription }
-            }
-        }
+        appendToStore([record])
     }
 
     /// Remove every row (store + hot cache). The store records a tombstone.
     func clear() {
+        resetPresence()
         logs.removeAll()
         totalRequestCountRaw = 0
         pendingFocusLogId = nil
-        pagedLogs = []
+        replacePagedLogs(with: [])
         summary = .empty
         totalRequestCount = 0
         hasLogs = false
-        guard storeAvailable else { return }
+        pendingAppends.removeAll()
+        guard storeAvailable else {
+            // The store is still opening: clear it once the open finishes,
+            // before rows logged after this point are flushed.
+            if storeOpening { clearOnOpen = true }
+            return
+        }
         let store = self.store
         Task.detached(priority: .utility) { [weak self] in
             do {
@@ -212,7 +328,10 @@ final class InsightsService: ObservableObject {
             } catch {
                 NSLog("[Osaurus][Insights] clear failed: %@", "\(error)")
             }
-            await MainActor.run { [weak self] in self?.changed.send() }
+            await MainActor.run { [weak self] in
+                self?.resetPresence()
+                self?.changed.send()
+            }
         }
     }
 
@@ -252,9 +371,8 @@ final class InsightsService: ObservableObject {
     func hasLog(turnId: UUID) -> Bool {
         if logs.contains(where: { $0.turnId == turnId }) { return true }
         guard storeAvailable else { return false }
-        return cachedPresence("turn:\(turnId.uuidString)") {
-            (try? store.exists(turnId: turnId)) ?? false
-        }
+        let probe = PresenceProbe.turn(turnId)
+        return cachedPresence(probe.cacheKey) { probe.read(from: store) }
     }
 
     func hasLog(requestId: String) -> Bool {
@@ -262,9 +380,8 @@ final class InsightsService: ObservableObject {
         guard !normalized.isEmpty else { return false }
         if logs.contains(where: { $0.requestId == normalized }) { return true }
         guard storeAvailable else { return false }
-        return cachedPresence("request:\(normalized)") {
-            (try? store.exists(requestId: normalized)) ?? false
-        }
+        let probe = PresenceProbe.request(normalized)
+        return cachedPresence(probe.cacheKey) { probe.read(from: store) }
     }
 
     private func cachedPresence(_ key: String, probe: () -> Bool) -> Bool {
@@ -272,6 +389,65 @@ final class InsightsService: ObservableObject {
         let found = probe()
         presenceCache[key] = found
         return found
+    }
+
+    /// `hasLog(turnId:)` for view bodies: never waits on the store queue,
+    /// which appends hold while a turn is logging. An unknown key reads
+    /// `false` and is read off the main thread; `objectWillChange` fires
+    /// when a read finds a row, so the view asks again.
+    func knownHasLog(turnId: UUID) -> Bool {
+        if logs.contains(where: { $0.turnId == turnId }) { return true }
+        guard storeAvailable else { return false }
+        return knownPresence(.turn(turnId))
+    }
+
+    /// `hasLog(requestId:)` for view bodies; see `knownHasLog(turnId:)`.
+    func knownHasLog(requestId: String) -> Bool {
+        let normalized = requestId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty else { return false }
+        if logs.contains(where: { $0.requestId == normalized }) { return true }
+        guard storeAvailable else { return false }
+        return knownPresence(.request(normalized))
+    }
+
+    private func knownPresence(_ probe: PresenceProbe) -> Bool {
+        if let hit = presenceCache[probe.cacheKey] { return hit }
+        guard requestedPresence.insert(probe).inserted else { return false }
+        if queuedPresence.isEmpty {
+            // One read for every miss in this body pass.
+            DispatchQueue.main.async { [weak self] in self?.readQueuedPresence() }
+        }
+        queuedPresence.append(probe)
+        return false
+    }
+
+    private func readQueuedPresence() {
+        let probes = queuedPresence
+        queuedPresence.removeAll()
+        guard !probes.isEmpty else { return }
+        let generation = presenceGeneration
+        let store = self.store
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let answers = probes.map { ($0, $0.read(from: store)) }
+            await MainActor.run { [weak self] in
+                guard let self, self.presenceGeneration == generation else { return }
+                for (probe, found) in answers {
+                    self.presenceCache[probe.cacheKey] = found
+                    self.requestedPresence.remove(probe)
+                }
+                if answers.contains(where: \.1) {
+                    self.objectWillChange.send()
+                }
+            }
+        }
+    }
+
+    /// Rows were removed: every cached answer and in-flight read is stale.
+    private func resetPresence() {
+        presenceCache.removeAll()
+        requestedPresence.removeAll()
+        queuedPresence.removeAll()
+        presenceGeneration += 1
     }
 
     private func focus(log: RequestLog) {
@@ -292,7 +468,7 @@ final class InsightsService: ObservableObject {
         guard storeAvailable else {
             // Hot-cache fallback keeps the tab useful if the store is down.
             let filtered = Self.filterInMemory(logs, filter)
-            pagedLogs = filtered
+            replacePagedLogs(with: filtered)
             totalRequestCount = filtered.count
             hasLogs = !logs.isEmpty
             canLoadMore = false
@@ -313,7 +489,7 @@ final class InsightsService: ObservableObject {
             let agents = (try? store.distinctValues(column: .agentName)) ?? []
             await MainActor.run { [weak self] in
                 guard let self, self.filter == filter else { return }
-                self.pagedLogs = rows
+                self.replacePagedLogs(with: rows)
                 self.totalRequestCount = count
                 self.summary = summary
                 self.canLoadMore = rows.count < count
@@ -323,6 +499,19 @@ final class InsightsService: ObservableObject {
                 self.knownAgents = agents
                 self.isLoading = false
             }
+        }
+    }
+
+    /// Swap in a new page of rows without freeing the old ones on the main
+    /// actor. Rows can carry full prompt/response bodies, so tearing down
+    /// hundreds of them synchronously in the `pagedLogs` setter hung the
+    /// main thread (upstream #3563). The outgoing array is handed to a box
+    /// that holds its last reference and is emptied on a background task.
+    private func replacePagedLogs(with rows: [RequestLog]) {
+        let outgoing = RetiredRows(pagedLogs)
+        pagedLogs = rows
+        Task.detached(priority: .utility) {
+            outgoing.release()
         }
     }
 
@@ -363,7 +552,10 @@ final class InsightsService: ObservableObject {
         Task.detached(priority: .utility) { [weak self] in
             let removed = (try? store.prune(olderThan: cutoff)) ?? 0
             if removed > 0 {
-                await MainActor.run { [weak self] in self?.changed.send() }
+                await MainActor.run { [weak self] in
+                    self?.resetPresence()
+                    self?.changed.send()
+                }
             }
         }
     }
@@ -1079,5 +1271,39 @@ extension InsightsService {
             sessionId: sessionId,
             clientIP: clientIP
         )
+    }
+}
+
+private enum PresenceProbe: Hashable, Sendable {
+    case turn(UUID)
+    case request(String)
+
+    var cacheKey: String {
+        switch self {
+        case .turn(let id): return "turn:\(id.uuidString)"
+        case .request(let id): return "request:\(id)"
+        }
+    }
+
+    func read(from store: ActivityLogStore) -> Bool {
+        switch self {
+        case .turn(let id): return (try? store.exists(turnId: id)) ?? false
+        case .request(let id): return (try? store.exists(requestId: id)) ?? false
+        }
+    }
+}
+
+/// Sole owner of a `pagedLogs` array being replaced, so its teardown runs on
+/// whichever thread calls `release()` rather than in the main-actor setter.
+/// Only touched by the background task after hand-off.
+private final class RetiredRows: @unchecked Sendable {
+    private var rows: [RequestLog]
+
+    init(_ rows: [RequestLog]) {
+        self.rows = rows
+    }
+
+    func release() {
+        rows = []
     }
 }

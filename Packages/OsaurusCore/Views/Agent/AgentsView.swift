@@ -5892,7 +5892,7 @@ struct AgentDetailView: View {
         dbEnabled = agent.settings.dbEnabled
         webSearchEnabled = agent.settings.webSearchEnabled
         claudeCodeConfig = agentManager.effectiveClaudeCodeConfig(for: agent.id)
-        agentRuntime = agentManager.effectiveRuntime(for: agent.id)
+        agentRuntime = agentManager.effectiveRuntime(for: agent)
         autoSpeak = agent.autoSpeak ?? false
         ttsVoice = agent.ttsVoice ?? ""
         avatar = agent.avatar

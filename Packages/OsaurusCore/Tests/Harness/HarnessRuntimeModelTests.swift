@@ -91,6 +91,36 @@ struct HarnessRuntimeModelTests {
         }
     }
 
+    /// The Agent-instance overload reads the runtime straight from the value
+    /// (no `agent(for:)` lookup), so per-agent loops stay cheap on the main
+    /// thread (upstream #3334).
+    @Test func effectiveRuntimeForAgentValueReadsItsRuntime() {
+        let harnessId = UUID()
+        let manager = AgentManager.shared
+        #expect(manager.effectiveRuntime(for: Agent(name: "Plain")) == .builtIn)
+        #expect(
+            manager.effectiveRuntime(for: Agent(name: "Harnessed", runtime: .harness(harnessId)))
+                == .harness(harnessId)
+        )
+        // An agent the manager doesn't know still resolves from its own value.
+        let unregistered = Agent(name: "Detached", runtime: .harness(harnessId))
+        #expect(manager.effectiveRuntime(for: unregistered.id) == .builtIn)
+        #expect(manager.effectiveRuntime(for: unregistered).harnessId == harnessId)
+    }
+
+    /// The Default agent reads its runtime from a configuration store, not
+    /// `agent.runtime`; both overloads must agree even when the value
+    /// carries a different runtime.
+    @Test func defaultAgentRuntimeAgreesAcrossOverloads() {
+        let manager = AgentManager.shared
+        let defaultAgent = Agent(id: Agent.defaultId, name: "Default", runtime: .harness(UUID()))
+        #expect(manager.effectiveRuntime(for: defaultAgent) == manager.effectiveRuntime(for: Agent.defaultId))
+        #expect(
+            manager.effectiveRuntime(for: defaultAgent)
+                == (DefaultAgentConfigurationStore.load().runtime ?? .builtIn)
+        )
+    }
+
     @Test func agentsWithoutARuntimeKeyStillDecode() throws {
         let agent = Agent(name: "Legacy")
         var object = try #require(
