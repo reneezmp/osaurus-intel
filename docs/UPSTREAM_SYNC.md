@@ -7856,7 +7856,7 @@ Plan after the 1.x audit (Renée, 2026-12-02): finish batches A–E (fixes to co
 
 Enforcement map (file:line) and 47 tests: see `ToolApprovalSafety.swift`, `AgentToolApproval.swift`, `ToolApprovalGate.swift`; tests named in the commits. Full suite on the rebased tree: 7475 tests, the only new failures were Vision OCR tests that fail the same way on older commits (machine, see `TEST_STORAGE_SAFETY.md` 2026-12-02).
 
-### Choices made (owner to confirm; lead suggested keeping 1 and 3 as they are)
+### Choices made (Renée confirmed 2026-12-02: keep 1, Intel's stricter default for MCP tools with no hints, and 3, Never Ask / per-tool Auto also apply to unattended runs, like the global switch)
 
 1. **MCP tools with no hints** (Intel stricter than upstream). Upstream #3481 counts only an explicit `destructiveHint: true` as blanket-exempt, so after it Auto-Allow All Tool Calls covers almost every connector tool. Intel keeps the spec default for no hints (not read-only, destructive): `MCPToolHints.isExemptFromBlanketApproval = !isReadOnly && destructive != false` (`MCPProviderTool.swift:59`). Effect: global Auto-Allow and Never Ask still do not cover an unannotated connector tool (unchanged from today), but the user can now grant the tool itself. If you want upstream's behaviour, change that one line.
 2. **A destructive MCP tool may take a per-tool agent Auto** (the grant that names it), per #3481. It never takes Never Ask or the global switch. Everything else excluded (spend, secrets, ...) cannot take even a named grant.
