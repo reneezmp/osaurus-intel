@@ -19,7 +19,7 @@ struct OsaurusCLI {
         case show(String)
         case run(String)
         case pull(String)
-        case mcp
+        case mcp([String])
         case ui
         case tools([String])
         case manifest([String])
@@ -48,7 +48,7 @@ struct OsaurusCLI {
         case "pull":
             if let modelId = rest.first, !modelId.isEmpty { return .pull(modelId) }
             return nil
-        case "mcp": return .mcp
+        case "mcp": return .mcp(rest)
         case "ui": return .ui
         case "tools": return .tools(rest)
         case "manifest": return .manifest(rest)
@@ -86,8 +86,8 @@ struct OsaurusCLI {
             await RunCommand.execute(args: [modelId])
         case .pull(let modelId):
             await PullCommand.execute(args: [modelId])
-        case .mcp:
-            await MCPCommand.execute(args: [])
+        case .mcp(let args):
+            await MCPCommand.execute(args: args)
         case .ui:
             await UICommand.execute(args: [])
         case .tools(let args):

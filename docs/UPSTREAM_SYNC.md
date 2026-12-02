@@ -7599,3 +7599,16 @@ appcast commit is `dfda3d5a4`. **The next release needs a build number above
 65.** The release was built with Xcode 27.2 against the 27.2 SDK; it was not
 launched on the build Mac (macOS beta, `TEST_STORAGE_SAFETY.md`), only on
 Rosy (candidate builds from the same commit line).
+
+
+### CLI `mcp` arguments were dropped, found 2026-12-01 (build 78)
+
+`OsaurusCLI.swift` mapped `osaurus mcp` to `.mcp` and called
+`MCPCommand.execute(args: [])`, so `--help`, `--tools` and `--access-key` never
+reached the command (running `osaurus mcp --help` started the stdio server).
+The unit tests call `MCPCommand` directly, so they could not see it. Fixed:
+`.mcp([String])` forwards the arguments. Lesson: the executable target has no
+unit tests; the build script's check (`osaurus mcp --help` must print help,
+run with `timeout`) is the only guard. Affected builds 76 and 77 (the
+`--tools` filter, `--access-key` and `--help` did nothing through the real entry point;
+the bridge grant is read from the environment, not from arguments, so it was not affected).
