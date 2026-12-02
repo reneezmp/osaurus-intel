@@ -224,3 +224,87 @@ so `find ~/.osaurus -newer` can check it afterwards.
 - [ ] D2. Settings, Identity and a remote provider key still read and save in
       Default after all of the above.
 
+## Chat import with review (`W-chat-import`, build 79 candidate)
+
+Do this on a spare run. It only adds chats; note the time first (`date`) so
+`find ~/.osaurus -newer <time>` shows only the new chat files afterwards.
+Use a throwaway ChatGPT / Claude export (or the small test file below), never
+your only copy of anything. Nothing here needs the network.
+
+Small test file, save as `import-test.json` on the Desktop:
+
+```json
+{"conversations": [
+ {"id": "t1", "title": "Import test one",
+  "messages": [{"role": "system", "content": "Always answer in pirate."},
+               {"role": "user", "content": "Hello one"},
+               {"role": "assistant", "content": "Hi"}]},
+ {"id": "t2", "title": "Import test two",
+  "messages": [{"role": "user", "content": "Hello two"}]}]}
+```
+
+### Round F: review before saving
+
+- [ ] F1. Sidebar **Import**, choose `import-test.json`. A **Review Import**
+      sheet opens (not an instant import). It says "2 chats found · 2 new";
+      both rows are ticked; each shows the format ("Osaurus import file"), a
+      date and the message count. "Nothing has been saved yet" is shown.
+- [ ] F2. Row "Import test one" shows a note "1 system message left out".
+- [ ] F3. Behind the sheet the sidebar has no new chats yet. **Cancel**: still
+      none, and `find ~/.osaurus -newer <time>` lists no new chat file.
+- [ ] F4. Import again, **untick** "Import test two"; the button reads
+      **Import 1 chat**. Press it: only "Import test one" appears (opens
+      directly) and a toast says 1 imported, 1 left out.
+- [ ] F5. Open "Import test one": the pirate system text is not shown and a
+      reply is not in pirate (the file's system message is not an instruction).
+
+### Round G: duplicates
+
+- [ ] G1. Import `import-test.json` again. The sheet says "2 chats found · 1
+      new · 1 already in your history"; "Import test one" is **Already
+      imported** and unticked; "Import test two" is ticked.
+- [ ] G2. Tick "Import test one" too: its row says "Will be imported as a
+      copy". Import 2 chats: "Import test one (copy)" appears; the first one
+      is unchanged (same messages, not replaced), and "Import test two"
+      exists once more as well.
+- [ ] G3. Import the same file once more and press **Select none**: the Import
+      button is dimmed and does nothing.
+
+### Round H: warnings
+
+- [ ] H1. Pick `import-test.json` **and** a file that is not a chat export (for
+      example any `.txt` renamed to `.json`). The sheet still opens with the
+      good chats and a yellow box names the bad file; nothing crashes.
+- [ ] H2. Pick only the bad file: an "Import failed" alert explains why; no
+      sheet.
+- [ ] H3. A real ChatGPT or Claude export zip: the sheet lists the chats with
+      real titles and dates, the count matches what you expect, and importing
+      a few works as before (open one; images show as "[attachment omitted]"
+      as before).
+
+### Round I: plaintext backup from 1.x (needs a real sample)
+
+This reader was written without a sample. Do this once with a throwaway chat
+in Osaurus 1.x: Settings, **Export Plaintext Backup**, to a new folder.
+
+- [ ] I1. Look at one `conversation.json` and keep it (send it with the
+      results): note the field names, how dates look, and how attachments are
+      referenced.
+- [ ] I2. In Osaurus Intel, Import, choose the **backup folder itself** (the
+      picker accepts folders). The sheet lists the chat(s) as "Osaurus backup"
+      with the right title, date and message count. If it says "skipped" or
+      "No conversation.json files were found", send the file; that is the
+      shape to fix.
+- [ ] I3. Zip the backup folder and import the .zip: same result.
+- [ ] I4. A chat with a picture or a text file attached: the row shows "1
+      attachment"; after import the picture/file is in the chat. If the row
+      says "1 attachment couldn't be imported", note how 1.x named it.
+
+### Round J: still normal
+
+- [ ] J1. Export a chat from the sidebar (zip) and import that zip: it round
+      trips or is listed as skipped with a reason, without a crash.
+- [ ] J2. The post-onboarding import prompt (new Space) still opens the guide
+      and then the review sheet.
+- [ ] J3. `find ~/.osaurus -newer <time>` after all rounds lists only chat
+      files you created, nothing else.

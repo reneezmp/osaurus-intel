@@ -158,6 +158,34 @@
         }
       }
     },
+    "\"%@\" couldn't be prepared for saving. Nothing was imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ konnte nicht zum Speichern vorbereitet werden. Es wurde nichts importiert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备保存“%@”。未导入任何内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”을(를) 저장할 수 없어요. 아무것도 가져오지 않았습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подготовить «%@» к сохранению. Ничего не импортировано."
+          }
+        }
+      }
+    },
     "\"%@\" has no build this Mac can run (%@)." : {
       "localizations" : {
         "de" : {
@@ -212,6 +240,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» собрано только для Apple silicon (%@), и этот Mac на Intel не может его запустить. Установите сборку для Intel (x86_64) или версию из npm."
+          }
+        }
+      }
+    },
+    "%@ (copy)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Kopie)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（副本）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (복사본)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (копия)"
           }
         }
       }
@@ -374,6 +430,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法導入 %@"
+          }
+        }
+      }
+    },
+    "%@ couldn't be imported: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht importiert werden: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入 %@：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 가져올 수 없어요: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось импортировать %@: %@"
           }
         }
       }
@@ -1386,6 +1470,34 @@
         }
       }
     },
+    "%lld already in your history" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld bereits in deinem Verlauf"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个已在你的历史记录中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개는 이미 기록에 있어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже в вашей истории: %lld"
+          }
+        }
+      }
+    },
     "%lld artifacts" : {
       "localizations" : {
         "de" : {
@@ -1420,6 +1532,62 @@
         }
       }
     },
+    "%lld attachments" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Anhänge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个附件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첨부 파일 %lld개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вложений: %lld"
+          }
+        }
+      }
+    },
+    "%lld attachments couldn't be imported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Anhänge konnten nicht importiert werden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个附件无法导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첨부 파일 %lld개를 가져올 수 없어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось импортировать вложений: %lld"
+          }
+        }
+      }
+    },
     "%lld changed" : {
       "localizations" : {
         "de" : {
@@ -1450,6 +1618,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個變更"
+          }
+        }
+      }
+    },
+    "%lld chats found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats gefunden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 个聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 %lld개 찾음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено чатов: %lld"
+          }
+        }
+      }
+    },
+    "%lld chats were skipped and won't be imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats wurden übersprungen und werden nicht importiert:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过 %lld 个聊天，不会导入："
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 %lld개를 건너뛰었으며 가져오지 않아요:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропущено чатов (не будут импортированы): %lld"
           }
         }
       }
@@ -1556,6 +1780,34 @@
         }
       }
     },
+    "%lld conversations in the files couldn't be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Unterhaltungen in den Dateien konnten nicht gelesen werden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件中有 %lld 个对话无法读取。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 속 대화 %lld개를 읽을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать разговоров в файлах: %lld"
+          }
+        }
+      }
+    },
     "%lld duplicates skipped" : {
       "localizations" : {
         "de" : {
@@ -1658,6 +1910,34 @@
         }
       }
     },
+    "%lld imported as copies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld als Kopien importiert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个已作为副本导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개를 복사본으로 가져옴"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировано как копии: %lld"
+          }
+        }
+      }
+    },
     "%lld in → %lld out" : {
       "localizations" : {
         "de" : {
@@ -1720,6 +2000,34 @@
         }
       }
     },
+    "%lld left out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ausgelassen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个未导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 제외됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано: %lld"
+          }
+        }
+      }
+    },
     "%lld manual-model providers" : {
       "localizations" : {
         "de" : {
@@ -1750,6 +2058,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個手動模型提供者"
+          }
+        }
+      }
+    },
+    "%lld messages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Nachrichten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条消息"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 %lld개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщений: %lld"
           }
         }
       }
@@ -1886,6 +2222,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個需要處理"
+          }
+        }
+      }
+    },
+    "%lld new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld neu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个新的"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 채팅 %lld개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новых: %lld"
           }
         }
       }
@@ -2356,6 +2720,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個 stdio 提供者"
+          }
+        }
+      }
+    },
+    "%lld system messages left out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Systemnachrichten ausgelassen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已略去 %lld 条系统消息"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 메시지 %lld개 제외됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системных сообщений пропущено: %lld"
           }
         }
       }
@@ -2898,6 +3290,62 @@
         }
       }
     },
+    "1 attachment" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Anhang"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个附件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첨부 파일 1개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вложений: 1"
+          }
+        }
+      }
+    },
+    "1 attachment couldn't be imported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Anhang konnte nicht importiert werden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个附件无法导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첨부 파일 1개를 가져올 수 없어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось импортировать вложений: 1"
+          }
+        }
+      }
+    },
     "1 changed" : {
       "localizations" : {
         "de" : {
@@ -2962,6 +3410,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 個字元"
+          }
+        }
+      }
+    },
+    "1 chat found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat gefunden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 1 个聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 1개 찾음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найдено чатов: 1"
+          }
+        }
+      }
+    },
+    "1 chat was skipped and won't be imported:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat wurde übersprungen und wird nicht importiert:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过 1 个聊天，不会导入："
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 1개를 건너뛰었으며 가져오지 않아요:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропущено чатов (не будут импортированы): 1"
           }
         }
       }
@@ -3064,6 +3568,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已導入 1 個對話"
+          }
+        }
+      }
+    },
+    "1 conversation in the files couldn't be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Unterhaltung in den Dateien konnte nicht gelesen werden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件中有 1 个对话无法读取。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 속 대화 1개를 읽을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать разговоров в файлах: 1"
           }
         }
       }
@@ -3204,6 +3736,34 @@
         }
       }
     },
+    "1 imported as a copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 als Kopie importiert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个已作为副本导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1개를 복사본으로 가져옴"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировано как копия: 1"
+          }
+        }
+      }
+    },
     "1 item" : {},
     "1 item installed" : {
       "localizations" : {
@@ -3303,6 +3863,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 個手動模型提供者"
+          }
+        }
+      }
+    },
+    "1 message" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Nachricht"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 条消息"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 1개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сообщений: 1"
           }
         }
       }
@@ -3837,6 +4425,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 個步驟"
+          }
+        }
+      }
+    },
+    "1 system message left out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Systemnachricht ausgelassen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已略去 1 条系统消息"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 메시지 1개 제외됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Системных сообщений пропущено: 1"
           }
         }
       }
@@ -7827,6 +8443,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在另一台 Mac 上拥有身份？"
+          }
+        }
+      }
+    },
+    "Already imported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereits importiert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 가져옴"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже импортирован"
           }
         }
       }
@@ -13587,6 +14231,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выберите допущенного агента"
+          }
+        }
+      }
+    },
+    "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), an Osaurus plaintext backup (folder or .zip), or an Osaurus import JSON file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Export von ChatGPT, Claude, Grok, Gemini oder Open WebUI (.zip oder .json), ein Osaurus-Klartext-Backup (Ordner oder .zip) oder eine Osaurus-Import-JSON-Datei."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择来自 ChatGPT、Claude、Grok、Gemini 或 Open WebUI 的导出文件（.zip 或 .json）、Osaurus 明文备份（文件夹或 .zip），或 Osaurus 导入 JSON 文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT, Claude, Grok, Gemini, Open WebUI의 내보내기 파일(.zip 또는 .json), Osaurus 일반 텍스트 백업(폴더 또는 .zip), 또는 Osaurus 가져오기 JSON 파일을 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите экспорт из ChatGPT, Claude, Grok, Gemini или Open WebUI (.zip или .json), текстовую резервную копию Osaurus (папка или .zip) либо файл импорта Osaurus в формате JSON."
           }
         }
       }
@@ -27951,6 +28623,62 @@
         }
       }
     },
+    "Import %lld chats" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats importieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 %lld 个聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 %lld개 가져오기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать чатов: %lld"
+          }
+        }
+      }
+    },
+    "Import 1 chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat importieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入 1 个聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 1개 가져오기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать чатов: 1"
+          }
+        }
+      }
+    },
     "Import Osaurus Bundle" : {
       "localizations" : {
         "de" : {
@@ -36051,6 +36779,34 @@
         }
       }
     },
+    "No conversation.json files were found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine conversation.json-Dateien gefunden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 conversation.json 文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json 파일을 찾을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы conversation.json не найдены."
+          }
+        }
+      }
+    },
     "No default" : {
       "localizations" : {
         "de" : {
@@ -36277,6 +37033,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件中未找到可導入的對話。"
+          }
+        }
+      }
+    },
+    "No importable conversations were found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurden keine importierbaren Unterhaltungen gefunden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到可导入的对话。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져올 수 있는 대화를 찾을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подходящих для импорта разговоров не найдено."
           }
         }
       }
@@ -37297,6 +38081,34 @@
         }
       }
     },
+    "No turns or messages list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Liste mit Beiträgen oder Nachrichten."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有轮次或消息列表。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "턴 또는 메시지 목록이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет списка реплик или сообщений."
+          }
+        }
+      }
+    },
     "No ungrouped chats to add" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -37621,6 +38433,34 @@
       }
     },
     "Not used by any agent" : {},
+    "Not valid JSON, or not a conversation object." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein gültiges JSON oder kein Unterhaltungsobjekt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是有效的 JSON，或不是对话对象。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올바른 JSON이 아니거나 대화 객체가 아니에요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Некорректный JSON или не объект разговора."
+          }
+        }
+      }
+    },
     "Note" : {
       "localizations" : {
         "de" : {
@@ -37679,6 +38519,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有任何问题阻止此智能体。下面的提示值得一看,但不会妨碍它运行。"
+          }
+        }
+      }
+    },
+    "Nothing has been saved yet. Untick any chat you don't want." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde noch nichts gespeichert. Entferne das Häkchen bei Chats, die du nicht willst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未保存任何内容。取消勾选你不想要的聊天。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 아무것도 저장되지 않았어요. 원하지 않는 채팅은 체크를 해제하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока ничего не сохранено. Снимите отметку с ненужных чатов."
           }
         }
       }
@@ -38783,6 +39651,34 @@
       }
     },
     "Only the Default agent can change Osaurus configuration." : {},
+    "Only the first %lld chats are shown. Import the rest in a second pass." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die ersten %lld Chats werden angezeigt. Importiere den Rest in einem zweiten Durchgang."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示前 %lld 个聊天。其余的请再导入一次。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "처음 %lld개 채팅만 표시돼요. 나머지는 한 번 더 가져오세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показаны только первые чаты: %lld. Остальные импортируйте вторым заходом."
+          }
+        }
+      }
+    },
     "Only used when every other source fails — this source sometimes returns unreliable results." : {
       "comment" : "Tooltip text for the \"Last resort\" label on a free source row.",
       "isCommentAutoGenerated" : true,
@@ -40186,6 +41082,34 @@
         }
       }
     },
+    "Osaurus backup" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus-Backup"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 备份"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 백업"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервная копия Osaurus"
+          }
+        }
+      }
+    },
     "Osaurus can read and write %@." : {
       "localizations" : {
         "de" : {
@@ -40273,6 +41197,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus 將登入和請求委託給 Anthropic 的 Claude Code CLI。憑證保留在 CLI 中，模型請求在雲端執行。"
+          }
+        }
+      }
+    },
+    "Osaurus import file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus-Importdatei"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 导入文件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 가져오기 파일"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл импорта Osaurus"
           }
         }
       }
@@ -47430,6 +48382,34 @@
         }
       }
     },
+    "Repeated in these files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesen Dateien doppelt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这些文件中重复"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일들에서 중복됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторяется в этих файлах"
+          }
+        }
+      }
+    },
     "Repetition" : {
       "localizations" : {
         "de" : {
@@ -53026,6 +54006,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择模型即可立即使用。点击星标可将其保留在你的列表中。"
+          }
+        }
+      }
+    },
+    "Select new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue auswählen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择新的"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 항목 선택"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать новые"
+          }
+        }
+      }
+    },
+    "Select none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine auswählen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全不选"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 안 함"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снять выбор"
           }
         }
       }
@@ -59112,6 +60148,34 @@
         }
       }
     },
+    "The chat has no user messages." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Chat enthält keine Nachrichten von dir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该聊天没有用户消息。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 채팅에는 사용자 메시지가 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В чате нет сообщений пользователя."
+          }
+        }
+      }
+    },
     "The connection to %@ dropped. Click Retry to reconnect." : {
       "localizations" : {
         "de" : {
@@ -59218,6 +60282,34 @@
         }
       }
     },
+    "The file couldn't be read." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei konnte nicht gelesen werden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取该文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일을 읽을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать файл."
+          }
+        }
+      }
+    },
     "The file is not valid JSON." : {
       "localizations" : {
         "de" : {
@@ -59248,6 +60340,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "該文件不是有效的 JSON。"
+          }
+        }
+      }
+    },
+    "The file is too large to import (over 4 GB)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei ist zu groß zum Importieren (über 4 GB)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件太大，无法导入（超过 4 GB）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일이 너무 커서 가져올 수 없어요(4GB 초과)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл слишком большой для импорта (более 4 ГБ)."
           }
         }
       }
@@ -59924,6 +61044,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "截圖已捕獲，但無法寫入。"
+          }
+        }
+      }
+    },
+    "The selected chats are too large to import at once. Nothing was imported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die ausgewählten Chats sind zu groß, um sie auf einmal zu importieren. Es wurde nichts importiert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选聊天太大，无法一次导入。未导入任何内容。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 채팅이 너무 커서 한 번에 가져올 수 없어요. 아무것도 가져오지 않았습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбранные чаты слишком велики для импорта за один раз. Ничего не импортировано."
           }
         }
       }
@@ -67170,6 +68318,34 @@
       "comment" : "A heading for the user who generated the log.",
       "isCommentAutoGenerated" : true
     },
+    "Will be imported as a copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird als Kopie importiert"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将作为副本导入"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사본으로 가져와요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Будет импортирован как копия"
+          }
+        }
+      }
+    },
     "With local model swapping on, the AppleScript model stays loaded briefly for same-session follow-up calls. Turning swapping off disables this warm hold." : {
       "localizations" : {
         "de" : {
@@ -70077,6 +71253,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "config.json 缺失"
+          }
+        }
+      }
+    },
+    "conversation.json is missing, unreadable or too large." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json fehlt, ist nicht lesbar oder zu groß."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json 缺失、无法读取或太大。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json이 없거나, 읽을 수 없거나, 너무 커요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json отсутствует, не читается или слишком велик."
           }
         }
       }
@@ -86953,6 +88157,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "…以及另外 %lld 個"
+          }
+        }
+      }
+    },
+    "…and %lld more skipped." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…und %lld weitere übersprungen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…以及另外 %lld 个已跳过。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…외 %lld개를 더 건너뛰었어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…и ещё пропущено: %lld."
+          }
+        }
+      }
+    },
+    "…and %lld more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…und %lld weitere."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…以及另外 %lld 个。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…외 %lld개 더 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…и ещё: %lld."
           }
         }
       }

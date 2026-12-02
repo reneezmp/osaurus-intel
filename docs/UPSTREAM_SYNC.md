@@ -27,6 +27,63 @@
 
 ---
 
+## Chat import review, 2026-12-02 (after build 78)
+
+Checklist: the lettered round appended to [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md)
+(it becomes the build 79 list). Backlog row `W-chat-import`.
+
+- **No upstream chat-review exists.** `upstream/main`'s `Services/ChatImport/*`,
+  `PendingImportProcessor` and `ChatImportReviewView` are the *agent-config*
+  importer (`osaurus_import`: MCP servers, skills, from a link or snippet), not a
+  chat importer. Upstream's chat import (`ChatSessionImporter`, Intel already had
+  it) writes straight away. The review step is Intel's own design.
+- **Flow.** `ChatSessionImportCoordinator.run` -> `ChatImportReader.read`
+  (background, writes nothing) -> `ChatImportPlanner.classify` (duplicates) ->
+  `ChatImportReviewSheet` -> `ChatImportApplier.apply` for the ticked rows only.
+  Files: `Managers/Chat/ChatImportReview.swift`,
+  `Views/Chat/ChatImportReviewSheet.swift`, tests in
+  `Tests/Chat/ChatImportReviewTests.swift`.
+- **Duplicates.** Same `externalSessionKey` as an existing chat (as before), or
+  the same key earlier in this batch ("Repeated in these files"), or, for chats
+  without an id, the same title + message count + opening user message as an
+  existing *imported* chat. Duplicates start unticked; if ticked they are saved
+  as a new session titled "... (copy)". A saved session always gets a fresh id
+  when its id exists: nothing is overwritten, nothing deleted.
+- **All-or-nothing apply.** Every ticked chat is encoded before the first is
+  saved (a chat that can't be encoded, or a batch over 2 GB, saves nothing). The
+  saves themselves are the manager's atomic per-file writes.
+- **Imported text is data.** Imported `system` turns are dropped (and counted on
+  the row): a system message from a file would reach the model as an instruction
+  on the next reply. This also applies to the old formats, which kept them
+  before. Tool calls, tool results, folder paths, model ids and agent ids are never
+  carried over. Nothing in this path can run a tool or raise an approval.
+- **1.x "Export Plaintext Backup" (guessed shape).** Folder or zip, one
+  `conversation.json` per chat, attachments in `<chat dir>/attachments/` (also
+  tried: `<chat dir>/attachments/<id>/`, and the same under the parent folder).
+  Parser: a chat needs a `turns` (or `messages`) array and a user message;
+  `id`, `title`, dates (ISO string, epoch s / ms, or seconds since 2001),
+  `archived`, `pinned`, `thinking` are read; everything else is ignored.
+  Attachments: either the app's own inline `Attachment` JSON (`kind`), or a
+  file name resolved *only by its last path component* inside the chat's
+  attachments area (images, audio, video, text-like documents); hash
+  references into 1.x's blob store can't be resolved and are counted as
+  "couldn't be imported". **This was written from the backlog description, with
+  no sample file. Get a real `conversation.json` from a throwaway 1.x chat and
+  compare** (field names, date encoding, attachment references).
+- **Safety.** Archives are never extracted to disk (entries are read in memory;
+  names with `..`, absolute paths, NUL or `__MACOSX`/`._` are ignored); folders
+  are read only inside the picked root, symlinks refused (checked on the file
+  and on its resolved path). Caps: 4 GB per file, 50,000 chats per run, 20,000
+  per backup, 64 MB per `conversation.json`, 50 MB per attachment, 200 MB of
+  attachments per chat. Intel has no encrypted attachment spill store (the
+  chat's own JSON is its attachment store), so imported attachments live inline
+  in the new chat's file, like any attachment the user adds.
+- **Known limits.** Applying runs on the main actor (thousands of chats at
+  once will pause the UI for a moment). The existing zip reader still
+  inflates a whole entry in memory (`ZipArchive.extract`); the backup path
+  checks the declared size before and the result size after, the legacy format
+  path does not.
+
 ## Fixes after release 1.0.62, 2026-12-01 (build 76 candidate)
 
 Checklist: [`ROSY_BUILD_76_SHORT_LIST.md`](ROSY_BUILD_76_SHORT_LIST.md).

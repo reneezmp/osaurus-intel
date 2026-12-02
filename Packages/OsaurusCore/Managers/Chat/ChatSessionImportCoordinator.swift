@@ -2,8 +2,10 @@
 //  ChatSessionImportCoordinator.swift
 //  osaurus
 //
-//  Glue: NSOpenPanel UX, off-main parsing, de-dup against existing
-//  imports, persistence via ChatSessionsManager. Mirror image of
+//  Glue: NSOpenPanel UX, off-main parsing (`ChatImportReader`), the review
+//  sheet (`ChatImportReviewSheet`), and saving the ticked chats
+//  (`ChatImportApplier`) via ChatSessionsManager. Nothing is written before
+//  the user confirms the review. Mirror image of
 //  ChatSessionExportCoordinator.
 //
 //  Intel port of upstream 311f327c + 48c6d197. `persist` rebuilds each
@@ -89,23 +91,11 @@ enum ChatSessionImportCoordinator {
 
     struct ImportSummary {
         var importedSessions: [ChatSessionData] = []
-        var skippedDuplicates: Int = 0
-        /// Conversations the export contained but the parser couldn't read.
-        var unreadable: Int = 0
-        /// Files that failed wholesale (unreadable, invalid, unrecognized).
-        var failedFiles: [String] = []
+        /// Duplicates the user ticked, saved as copies.
+        var copies: Int = 0
+        /// Chats left out in the review (unticked), duplicates included.
+        var leftOut: Int = 0
         var imported: Int { importedSessions.count }
-        var hasIssues: Bool { unreadable > 0 || !failedFiles.isEmpty }
-    }
-
-    /// Accumulated result of parsing every chosen file. A failing file is
-    /// recorded and skipped rather than aborting the batch, so one bad
-    /// file can't discard the conversations of the good ones.
-    private struct ParseOutcome: Sendable {
-        var conversations: [ChatSessionImporter.ImportedConversation] = []
-        var unreadable: Int = 0
-        var failedFiles: [String] = []
-        var firstError: Error?
     }
 
     /// Presents the open panel, parses the chosen export files and saves
@@ -122,12 +112,14 @@ enum ChatSessionImportCoordinator {
         onOpen: ((ChatSessionData) -> Void)? = nil
     ) {
         let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
+        // Folders too: 1.x's "Export Plaintext Backup" is a folder of
+        // one conversation.json per chat.
+        panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.json, .zip]
+        panel.allowedContentTypes = [.json, .zip, .folder]
         panel.title = L("Import Conversations")
         panel.message = L(
-            "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), or an Osaurus import JSON file."
+            "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), an Osaurus plaintext backup (folder or .zip), or an Osaurus import JSON file."
         )
 
         // `beginModal()`'s async form is macOS 14+; `runModal()` is the
@@ -142,7 +134,7 @@ enum ChatSessionImportCoordinator {
             ThemedAlertCenter.shared.present(
                 ThemedAlertRequest(
                     id: progressAlertId,
-                    title: "Importing Conversations",
+                    title: "Reading Conversations",
                     message: nil,
                     buttons: [],
                     customContent: AnyView(ImportProgressContent(state: progress)),
@@ -155,70 +147,119 @@ enum ChatSessionImportCoordinator {
             }
 
             // Parsing large exports (ChatGPT dumps run to hundreds of MB)
-            // must not block the main thread. Files fail independently:
-            // one bad file must not discard the good ones' conversations.
-            let outcome: ParseOutcome =
+            // must not block the main thread. Nothing is written here: the
+            // review sheet decides what is saved.
+            var read: ChatImportReadResult =
                 await Task.detached(priority: .userInitiated) {
-                    var outcome = ParseOutcome()
-                    var claudeIndexFiles: [String] = []
-                    var claudeIndexError: Error?
-                    for url in urls {
-                        onProgress(L("Reading \(url.lastPathComponent)…"))
-                        do {
-                            let data = try Data(contentsOf: url)
-                            let result = try ChatSessionImporter.parse(
-                                data: data, onProgress: onProgress)
-                            outcome.conversations.append(contentsOf: result.conversations)
-                            outcome.unreadable += result.unreadable
-                        } catch let error as ChatSessionImporter.ImportError
-                            where error.isClaudeExportIndex
-                        {
-                            claudeIndexFiles.append(url.lastPathComponent)
-                            if claudeIndexError == nil { claudeIndexError = error }
-                        } catch {
-                            outcome.failedFiles.append(url.lastPathComponent)
-                            if outcome.firstError == nil { outcome.firstError = error }
-                        }
-                    }
-                    // Selecting the manifest together with its batch ZIPs is
-                    // normal. It becomes an error only when no batch supplied
-                    // importable conversations.
-                    if Self.shouldReportClaudeExportIndexes(
-                        importedConversationCount: outcome.conversations.count
-                    ) {
-                        outcome.failedFiles.append(contentsOf: claudeIndexFiles)
-                        if outcome.firstError == nil { outcome.firstError = claudeIndexError }
-                    }
-                    return outcome
+                    ChatImportReader.read(urls: urls, onProgress: onProgress)
                 }.value
 
             ThemedAlertCenter.shared.dismiss(scope: scope, id: progressAlertId)
 
-            // Every file failed and nothing was salvaged: a themed error
-            // alert explains why instead of a summary toast.
-            if outcome.conversations.isEmpty, let error = outcome.firstError {
-                presentError(error, scope: scope)
+            // Nothing readable: explain why instead of an empty review.
+            if read.candidates.isEmpty {
+                presentNothingToImport(read, scope: scope)
                 return
             }
 
-            var summary = persist(outcome.conversations, agentId: agentId)
-            summary.unreadable = outcome.unreadable
-            summary.failedFiles = outcome.failedFiles
-            NotificationCenter.default.post(name: .chatSessionsImported, object: nil)
-            presentSummary(summary)
-            if summary.importedSessions.count == 1, let only = summary.importedSessions.first {
-                onOpen?(only)
-            }
-            if !summary.importedSessions.isEmpty {
-                let ids = Set(summary.importedSessions.map(\.id))
-                // Deferred one main-actor turn: the notification's
-                // sidebar refresh is itself a queued task, and the
-                // flash's scroll-to-row needs the new rows in the list.
-                Task { @MainActor in
-                    ChatSessionImportHighlight.shared.flash(ids)
-                }
-            }
+            let existing = ChatImportExistingIndex(
+                sessions: Array(ChatSessionsManager.shared.sessions.values))
+            read.candidates = ChatImportPlanner.classify(read.candidates, existing: existing)
+            presentReview(read, agentId: agentId, scope: scope, onOpen: onOpen)
         }
+    }
+
+    /// Shows the review sheet; the import itself runs from its button.
+    private static func presentReview(
+        _ read: ChatImportReadResult,
+        agentId: UUID?,
+        scope: ThemedAlertScope,
+        onOpen: ((ChatSessionData) -> Void)?
+    ) {
+        let requestId = UUID()
+        let model = ChatImportReviewModel(read: read)
+        let dismiss = { ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId) }
+        let sheet = ChatImportReviewSheet(
+            model: model,
+            onCancel: { dismiss() },
+            onImport: {
+                let selected = model.selectedCandidates
+                let leftOut = model.candidates.count - selected.count
+                dismiss()
+                finish(selected, leftOut: leftOut, read: read, agentId: agentId, onOpen: onOpen, scope: scope)
+            }
+        )
+        ThemedAlertCenter.shared.present(
+            ThemedAlertRequest(
+                id: requestId,
+                title: "Review Import",
+                message: nil,
+                buttons: [],
+                showsCloseButton: true,
+                customContent: AnyView(sheet),
+                width: 560,
+                onDismiss: { dismiss() }
+            ),
+            scope: scope
+        )
+    }
+
+    private static func finish(
+        _ selected: [ChatImportCandidate],
+        leftOut: Int,
+        read: ChatImportReadResult,
+        agentId: UUID?,
+        onOpen: ((ChatSessionData) -> Void)?,
+        scope: ThemedAlertScope
+    ) {
+        guard !selected.isEmpty else { return }
+        var summary = ImportSummary()
+        do {
+            let outcome = try ChatImportApplier.apply(
+                selected,
+                agentId: agentId,
+                existingIds: Set(ChatSessionsManager.shared.sessions.keys),
+                save: { ChatSessionsManager.shared.save($0) }
+            )
+            summary.importedSessions = outcome.saved
+            summary.copies = outcome.copies
+            summary.leftOut = leftOut
+        } catch {
+            presentError(error, scope: scope)
+            return
+        }
+        NotificationCenter.default.post(name: .chatSessionsImported, object: nil)
+        presentSummary(summary)
+        if summary.importedSessions.count == 1, let only = summary.importedSessions.first {
+            onOpen?(only)
+        }
+        let ids = Set(summary.importedSessions.map(\.id))
+        // Deferred one main-actor turn: the notification's sidebar refresh
+        // is itself a queued task, and the flash's scroll-to-row needs the
+        // new rows in the list.
+        Task { @MainActor in
+            ChatSessionImportHighlight.shared.flash(ids)
+        }
+    }
+
+    private static func presentNothingToImport(_ read: ChatImportReadResult, scope: ThemedAlertScope) {
+        var lines: [String] = []
+        if let error = read.firstError {
+            lines.append((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        } else {
+            lines.append(L("No importable conversations were found."))
+        }
+        for skipped in read.skipped.prefix(10) {
+            lines.append("• \(skipped.name ?? skipped.file): \(skipped.reason)")
+        }
+        if read.skipped.count > 10 { lines.append(L("…and \(read.skipped.count - 10) more skipped.")) }
+        presentError(
+            ChatImportMessage(text: lines.joined(separator: "\n")), scope: scope)
+    }
+
+    private struct ChatImportMessage: LocalizedError {
+        let text: String
+        var errorDescription: String? { text }
     }
 
     /// Kept pure for regression coverage: a Claude index is informational
@@ -227,81 +268,22 @@ enum ChatSessionImportCoordinator {
         importedConversationCount == 0
     }
 
-    // MARK: - Persistence
-
-    private static func persist(
-        _ conversations: [ChatSessionImporter.ImportedConversation],
-        agentId: UUID?
-    ) -> ImportSummary {
-        let existingKeys = Set(
-            ChatSessionsManager.shared.sessions.values.compactMap(\.externalSessionKey)
-        )
-        let targetAgentId = agentId ?? Agent.defaultId
-        var summary = ImportSummary()
-        for imported in conversations {
-            if let key = imported.session.externalSessionKey, existingKeys.contains(key) {
-                summary.skippedDuplicates += 1
-                continue
-            }
-            // Rebuild rather than mutate: `ChatSessionData.agentId` is a
-            // non-optional `let` on Intel.
-            let session = ChatSessionData(
-                id: imported.session.id,
-                title: imported.session.title,
-                createdAt: imported.session.createdAt,
-                updatedAt: imported.session.updatedAt,
-                selectedModel: imported.session.selectedModel,
-                turns: imported.session.turns,
-                agentId: targetAgentId,
-                source: imported.session.source,
-                sourcePluginId: imported.session.sourcePluginId,
-                externalSessionKey: imported.session.externalSessionKey,
-                dispatchTaskId: imported.session.dispatchTaskId,
-                archived: imported.session.archived,
-                pinned: imported.session.pinned,
-                capabilities: imported.session.capabilities,
-                projectId: imported.session.projectId
-            )
-            ChatSessionsManager.shared.save(session)
-            summary.importedSessions.append(session)
-        }
-        return summary
-    }
-
     // MARK: - Feedback
 
     private static func presentSummary(_ summary: ImportSummary) {
-        if summary.imported == 0, summary.skippedDuplicates > 0, !summary.hasIssues {
-            ToastManager.shared.info(
-                L("Nothing to import"),
-                message: L("All conversations in the file were already imported.")
-            )
-            return
-        }
         var parts = [
             summary.imported == 1
                 ? L("1 conversation imported")
                 : L("\(summary.imported) conversations imported")
         ]
-        if summary.skippedDuplicates > 0 {
-            parts.append(L("\(summary.skippedDuplicates) duplicates skipped"))
-        }
-        if summary.unreadable > 0 {
+        if summary.copies > 0 {
             parts.append(
-                summary.unreadable == 1
-                    ? L("1 conversation couldn't be read")
-                    : L("\(summary.unreadable) conversations couldn't be read"))
+                summary.copies == 1 ? L("1 imported as a copy") : L("\(summary.copies) imported as copies"))
         }
-        for name in summary.failedFiles {
-            parts.append(L("\(name) couldn't be imported"))
+        if summary.leftOut > 0 {
+            parts.append(L("\(summary.leftOut) left out"))
         }
-        if summary.hasIssues {
-            ToastManager.shared.warning(
-                L("Import finished with issues"), message: parts.joined(separator: " · "))
-        } else {
-            ToastManager.shared.success(
-                L("Import complete"), message: parts.joined(separator: " · "))
-        }
+        ToastManager.shared.success(L("Import complete"), message: parts.joined(separator: " · "))
     }
 
     private static func presentError(_ error: Error, scope: ThemedAlertScope) {
