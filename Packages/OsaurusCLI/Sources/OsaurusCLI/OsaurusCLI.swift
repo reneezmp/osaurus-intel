@@ -10,99 +10,18 @@ import OsaurusCLICore
 
 @main
 struct OsaurusCLI {
-    private enum CommandType {
-        case status
-        case doctor([String])
-        case serve([String])
-        case stop
-        case list
-        case show(String)
-        case run(String)
-        case pull(String)
-        case mcp([String])
-        case ui
-        case tools([String])
-        case manifest([String])
-        case bundle([String])
-        case coord([String])
-        case importCmd([String])
-        case version
-        case help
-    }
-
-    private static func parseCommand(_ args: ArraySlice<String>) -> CommandType? {
-        guard let command = args.first else { return nil }
-        let rest = Array(args.dropFirst())
-        switch command {
-        case "status": return .status
-        case "doctor": return .doctor(rest)
-        case "serve": return .serve(rest)
-        case "stop": return .stop
-        case "list": return .list
-        case "show":
-            if let modelId = rest.first, !modelId.isEmpty { return .show(modelId) }
-            return nil
-        case "run":
-            if let modelId = rest.first, !modelId.isEmpty { return .run(modelId) }
-            return nil
-        case "pull":
-            if let modelId = rest.first, !modelId.isEmpty { return .pull(modelId) }
-            return nil
-        case "mcp": return .mcp(rest)
-        case "ui": return .ui
-        case "tools": return .tools(rest)
-        case "manifest": return .manifest(rest)
-        case "bundle": return .bundle(rest)
-        case "coord": return .coord(rest)
-        case "import": return .importCmd(rest)
-        case "version", "--version", "-v": return .version
-        case "help", "-h", "--help": return .help
-        default: return nil
-        }
-    }
-
+    // The mapping from words to commands and arguments is `CLIDispatch` in
+    // OsaurusCLICore, where unit tests cover it (2026-12-02; `osaurus mcp`
+    // lost its arguments here once and no test could see it).
     static func main() async {
         let arguments = CommandLine.arguments.dropFirst()
-        guard let cmd = parseCommand(arguments) else {
+        guard let cmd = CLIDispatch.parse(arguments) else {
             if let first = arguments.first { fputs("Unknown or invalid command: \(first)\n\n", stderr) }
             printUsage()
             exit(EXIT_FAILURE)
         }
 
-        switch cmd {
-        case .status:
-            await StatusCommand.execute(args: [])
-        case .doctor(let args):
-            await DoctorCommand.execute(args: args)
-        case .serve(let args):
-            await ServeCommand.execute(args: args)
-        case .stop:
-            await StopCommand.execute(args: [])
-        case .list:
-            await ListCommand.execute(args: [])
-        case .show(let modelId):
-            await ShowCommand.execute(args: [modelId])
-        case .run(let modelId):
-            await RunCommand.execute(args: [modelId])
-        case .pull(let modelId):
-            await PullCommand.execute(args: [modelId])
-        case .mcp(let args):
-            await MCPCommand.execute(args: args)
-        case .ui:
-            await UICommand.execute(args: [])
-        case .tools(let args):
-            await ToolsCommand.execute(args: args)
-        case .manifest(let args):
-            await ManifestCommand.execute(args: args)
-        case .bundle(let args):
-            await BundleCommand.execute(args: args)
-        case .coord(let args):
-            await CoordCommand.execute(args: args)
-        case .importCmd(let args):
-            await ImportCommand.execute(args: args)
-        case .version:
-            await VersionCommand.execute(args: [])
-        case .help:
+        if await CLIDispatch.run(cmd) == false {
             printUsage()
             exit(EXIT_SUCCESS)
         }
