@@ -101,6 +101,13 @@ final class BrowserToolExecutor {
 
     func execute(name: String, argumentsJSON: String) async -> String {
         let args = Self.parseArgs(argumentsJSON)
+        // A model-supplied ref is untrusted: refuse a malformed one before it
+        // reaches the gate, the label lookup or any page script (upstream #3600).
+        if let ref = args["ref"] as? String, !browserIsValidRef(ref) {
+            return ToolEnvelope.failure(
+                kind: .invalidArgs, message: browserInvalidRefMessage(ref), field: "ref",
+                expected: "a ref from browser_snapshot, like E12", tool: name)
+        }
         switch name {
         case "browser_navigate": return await navigate(args)
         case "browser_navigate_back": return await navigateBack(args)
@@ -493,6 +500,17 @@ final class BrowserToolExecutor {
             return ToolEnvelope.failure(
                 kind: .invalidArgs, message: "`actions` is required.", field: "actions",
                 expected: "array of action objects", tool: "browser_do")
+        }
+        // Validate every step's ref up front so a bad one cannot run after
+        // earlier steps already changed the page.
+        for (index, item) in actions.enumerated() {
+            if let ref = item["ref"] as? String, !browserIsValidRef(ref) {
+                return ToolEnvelope.failure(
+                    kind: .invalidArgs,
+                    message: "Action \(index): \(browserInvalidRefMessage(ref))",
+                    field: "actions", expected: "a ref from browser_snapshot, like E12",
+                    tool: "browser_do")
+            }
         }
         let detail = detail(args)
         if actions.isEmpty {

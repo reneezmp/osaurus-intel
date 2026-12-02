@@ -43,6 +43,36 @@ public func browserEscapeSelector(_ selector: String) -> String {
         .replacingOccurrences(of: "\t", with: "\\t")
 }
 
+/// Whether `ref` is a snapshot element ref: `E` followed by digits (the only
+/// shape `takeSnapshot` hands out). A model-supplied ref is untrusted, so it is
+/// validated before it can reach page script (upstream #3600).
+public func browserIsValidRef(_ ref: String) -> Bool {
+    guard ref.count >= 2, ref.count <= 12, ref.first == "E" else { return false }
+    return ref.dropFirst().allSatisfy { $0.isASCII && $0.isNumber }
+}
+
+/// The error text for a malformed ref (kept in one place so the tool boundary
+/// and the session agree).
+public func browserInvalidRefMessage(_ ref: String) -> String {
+    "Invalid ref. Refs look like E12 and come from browser_snapshot."
+}
+
+/// Encode any string as a JavaScript string literal (double-quoted JSON, with
+/// the JS line separators U+2028/U+2029 escaped too). Every model- or
+/// page-supplied string interpolated into page script goes through this
+/// (upstream #3600).
+public func browserJSLiteral(_ s: String) -> String {
+    guard let data = try? JSONSerialization.data(withJSONObject: [s], options: []),
+        var text = String(data: data, encoding: .utf8),
+        text.hasPrefix("["), text.hasSuffix("]")
+    else { return "\"\"" }
+    text.removeFirst()
+    text.removeLast()
+    return text
+        .replacingOccurrences(of: "\u{2028}", with: "\\u2028")
+        .replacingOccurrences(of: "\u{2029}", with: "\\u2029")
+}
+
 /// Escape a string for interpolation inside a double-quoted JSON literal.
 public func browserEscapeJSON(_ s: String) -> String {
     s
