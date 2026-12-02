@@ -2702,7 +2702,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         name: call.name,
                                         arguments: call.arguments,
                                         result: result,
-                                        isError: result.hasPrefix("⛔️")
+                                        isError: result.hasPrefix("⛔️"),
+                                        approvalSkip: ToolApprovalAudit.peek(callId: call.callID)
                                     )
                                 )
                                 // #2936 on the Responses / Codex wire too (stage 4 left
@@ -2774,13 +2775,20 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     // as Auto here; `execute` returns the `invalid_args` envelope.
                                     let preflightRejected = await ToolRegistry.shared.preflightRejection(
                                         name: call.name, argumentsJSON: call.arguments) != nil
-                                    let policy = await (preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
-                                        for: call.name, argumentsJSON: call.arguments))
+                                    // #3434: the registry's policy composed with the calling custom agent's
+                                    // Tool Approvals, bounded by `ToolApprovalSafety` (never spend, secrets,
+                                    // config, network, Computer Use, delegation, send/delete, destructive MCP).
+                                    let approvalGate = await ToolApprovalGate.decide(
+                                        toolName: call.name, argumentsJSON: call.arguments, preflightRejected: preflightRejected)
+                                    let policy = approvalGate.policy
                                     let ownsApproval = await ToolRegistry.shared.handlesOwnApproval(for: call.name)
                                     let approved: Bool
                                     switch policy {
                                     case .deny: approved = false
-                                    case .auto: approved = true
+                                    case .auto:
+                                        approved = true
+                                        ToolApprovalAudit.record(
+                                            await approvalGate.policySkipReason, callId: call.callID)
                                     case .ask:
                                         if ownsApproval {
                                             approved = true
@@ -2795,11 +2803,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                             break
                                         }
                                         // Upstream #2241: the global auto-allow switch
-                                        // replaces the card, except for per-call tools.
-                                        if await ToolApprovalSettings.skipsApprovalCard(
-                                            perCallRequired: ToolRegistry.shared.requiresApprovalEveryCall(
-                                                call.name, argumentsJSON: call.arguments))
-                                        {
+                                        // replaces the card, except for per-call tools; #3434: so does the
+                                        // agent's Never Ask, for ordinary tools only.
+                                        if let skip = await approvalGate.cardSkipReason() {
+                                            ToolApprovalAudit.record(skip, callId: call.callID)
                                             approved = true
                                             break
                                         }
@@ -2825,7 +2832,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                                 for: call.name, argumentsJSON: call.arguments),
                                             perCallApprovalOnly: perCallOnly,
                                             executionSurface: await ToolRegistry.shared.executionSurface(
-                                                for: call.name, argumentsJSON: call.arguments)
+                                                for: call.name, argumentsJSON: call.arguments),
+                                            agentChoice: approvalGate.agentChoice,
+                                            revalidate: await approvalGate.revalidation(callId: call.callID)
                                         )
                                         switch outcome {
                                         case .denied:
@@ -3476,7 +3485,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     arguments: call.arguments,
                                     result: result,
                                     durationMs: slot.durationMs ?? Date().timeIntervalSince(slot.started) * 1_000,
-                                    isError: result.hasPrefix("⛔️")
+                                    isError: result.hasPrefix("⛔️"),
+                                    approvalSkip: ToolApprovalAudit.peek(callId: callId)
                                 )
                             )
                             // Images a tool staged (`file_read` on a picture) ride
@@ -3551,8 +3561,12 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 // the batch path above).
                                 let preflightRejected = await ToolRegistry.shared.preflightRejection(
                                     name: call.name, argumentsJSON: call.arguments) != nil
-                                let policy = await (preflightRejected ? .auto : ToolRegistry.shared.effectivePolicy(
-                                    for: call.name, argumentsJSON: call.arguments))
+                                // #3434: the registry's policy composed with the calling custom agent's
+                                // Tool Approvals, bounded by `ToolApprovalSafety` (never spend, secrets,
+                                // config, network, Computer Use, delegation, send/delete, destructive MCP).
+                                let approvalGate = await ToolApprovalGate.decide(
+                                    toolName: call.name, argumentsJSON: call.arguments, preflightRejected: preflightRejected)
+                                let policy = approvalGate.policy
                                 let ownsApproval = await ToolRegistry.shared.handlesOwnApproval(for: call.name)
                                 let approved: Bool
                                 switch policy {
@@ -3560,6 +3574,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     approved = false
                                 case .auto:
                                     approved = true
+                                    ToolApprovalAudit.record(
+                                        await approvalGate.policySkipReason, callId: callId)
                                 case .ask:
                                     if ownsApproval {
                                         approved = true
@@ -3574,11 +3590,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         break
                                     }
                                     // Upstream #2241: the global auto-allow switch
-                                    // replaces the card, except for per-call tools.
-                                    if await ToolApprovalSettings.skipsApprovalCard(
-                                        perCallRequired: ToolRegistry.shared.requiresApprovalEveryCall(
-                                            call.name, argumentsJSON: call.arguments))
-                                    {
+                                    // replaces the card, except for per-call tools; #3434: so does the
+                                    // agent's Never Ask, for ordinary tools only.
+                                    if let skip = await approvalGate.cardSkipReason() {
+                                        ToolApprovalAudit.record(skip, callId: callId)
                                         approved = true
                                         break
                                     }
@@ -3610,7 +3625,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                             for: call.name, argumentsJSON: call.arguments),
                                         perCallApprovalOnly: perCallOnly,
                                         executionSurface: await ToolRegistry.shared.executionSurface(
-                                            for: call.name, argumentsJSON: call.arguments)
+                                            for: call.name, argumentsJSON: call.arguments),
+                                        agentChoice: approvalGate.agentChoice,
+                                        revalidate: await approvalGate.revalidation(callId: callId)
                                     )
                                     switch outcome {
                                     case .denied:

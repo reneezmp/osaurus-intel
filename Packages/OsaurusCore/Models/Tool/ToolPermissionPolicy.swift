@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum ToolPermissionPolicy: String, Codable, Sendable {
+public enum ToolPermissionPolicy: String, Codable, Sendable, CaseIterable {
     case auto
     case ask
     case deny

@@ -357,6 +357,15 @@ enum ConfigPlanner {
 
         validateModelReferences(document: document, into: &issues)
 
+        // #3434: every per-agent policy value is checked before anything applies.
+        for entry in document.agents ?? [] {
+            for (tool, raw) in entry.tools?.policies ?? [:]
+            where AgentToolPolicyValue(raw: raw) == nil {
+                issues.append(
+                    "agents[\(entry.name)].tools.policies[\(tool)]: must be one of: auto, ask, deny, default.")
+            }
+        }
+
         if let tools = document.tools, let policies = tools.policies {
             for (tool, raw) in policies {
                 if ToolPermissionPolicy(rawValue: raw.lowercased()) == nil {
@@ -1150,6 +1159,44 @@ enum ConfigPlanner {
         }
     }
 
+    /// #3434: `tool_approvals` and `tools.policies` for one agent. Loosening
+    /// (Never Ask, a policy turned to Auto) is HIGH RISK, so the whole plan
+    /// needs the user's approval; Ask, Deny and Default are not. `current`
+    /// is nil for a new agent (default mode, no overrides).
+    static func diffToolApprovals(
+        _ entry: AgentEntry, current: Agent?, into changes: inout [String], risks: inout [String]
+    ) {
+        let currentMode = current?.settings.toolApprovalMode ?? .useGlobal
+        if let mode = entry.toolApprovals, mode != currentMode {
+            changes.append("tool_approvals: \(currentMode.rawValue) -> \(mode.rawValue)")
+            if mode == .neverAsk { risks.append(ConfigRisk.neverAsk(entry.name)) }
+        }
+        let currentPolicies = current?.settings.toolPolicies ?? [:]
+        for (tool, raw) in (entry.tools?.policies ?? [:]).sorted(by: { $0.key < $1.key }) {
+            guard let value = AgentToolPolicyValue(raw: raw) else { continue }
+            let wanted = value.policy
+            guard currentPolicies[tool] != wanted else { continue }
+            changes.append(
+                "tools.policies[\(tool)]: \(currentPolicies[tool]?.rawValue ?? "default") -> \(wanted?.rawValue ?? "default")")
+            guard wanted == .auto else { continue }
+            // A tool not registered right now (a plugin that is not installed) is
+            // judged by its name alone; a registered one by everything known.
+            let registry = ToolRegistry.shared
+            let exclusion =
+                registry.isRegistered(tool)
+                ? ToolApprovalSafety.perToolAutoExclusion(
+                    for: registry.approvalSafetyFacts(for: tool, argumentsJSON: "{}"))
+                : ToolApprovalSafety.exclusion(forToolNamed: tool)
+            if exclusion != nil || registry.requiresPerCallApproval(tool) {
+                risks.append(ConfigRisk.agentAutoPolicyIgnoredPerCall(entry.name, tool))
+            } else if ToolRegistry.shared.mayRequirePerCallApproval(tool) {
+                risks.append(ConfigRisk.agentAutoPolicySendsStillAsk(entry.name, tool))
+            } else {
+                risks.append(ConfigRisk.agentAutoPolicy(entry.name, tool))
+            }
+        }
+    }
+
     private static func diffGroupList(
         _ key: String, desired: AgentToolGroupsEntry, currentEnabled: [String],
         into changes: inout [String]
@@ -1262,6 +1309,7 @@ enum ConfigPlanner {
                     diffCapabilities(caps, agent: agent, into: &changes, risks: &risks)
                 }
                 diffPortableSettings(entry, agent: agent, into: &changes)
+                diffToolApprovals(entry, current: agent, into: &changes, risks: &risks)
                 risks.append(
                     contentsOf: Self.sandboxRisks(
                         entry.name, entry.sandbox,
@@ -1300,6 +1348,7 @@ enum ConfigPlanner {
                     }
                 }
                 summarizePortableSettings(entry, into: &changes)
+                diffToolApprovals(entry, current: nil, into: &changes, risks: &risks)
                 risks.append(
                     contentsOf: Self.sandboxRisks(
                         entry.name, entry.sandbox, current: .default, currentlyEnabled: false))

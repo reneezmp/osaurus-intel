@@ -1492,17 +1492,20 @@ final class NativeToolCallRowView: NSView {
 
     private func applyNameLabel(expanded: Bool) {
         guard let item = currentItem else { return }
+        // #3434: an audit marker for a call that ran without its approval card.
+        nameLabel.toolTip = item.approvalSkip?.displayDetail
         if expanded {
             nameLabel.stringValue = item.call.function.name
             nameLabel.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
         } else {
             let failed = item.result.map { isErrorResult($0, callId: item.call.id) } ?? false
-            let title = ToolDisplayName.friendly(
+            var title = ToolDisplayName.friendly(
                 for: item.call.function.name,
                 running: item.result == nil,
                 arguments: item.call.function.arguments,
                 failed: failed
             )
+            if item.approvalSkip != nil { title += " · " + L("Ran without asking") }
             let progress = item.result == nil ? MCPToolProgressRegistry.shared.message(for: item.call.id) : nil
             let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
             nameLabel.font = font

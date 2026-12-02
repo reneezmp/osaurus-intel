@@ -1679,6 +1679,12 @@ private struct OverviewTab: View {
                                     .textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            if let skip = tool.approvalSkip {
+                                Text(verbatim: L("Ran without asking") + " · " + skip.displayDetail)
+                                    .font(.system(size: 10))
+                                    .foregroundColor(theme.warningColor)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         Spacer()
                         if let duration = tool.durationMs {

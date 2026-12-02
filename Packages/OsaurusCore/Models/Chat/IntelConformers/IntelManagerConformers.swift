@@ -691,6 +691,40 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
     /// the tool/memory switches are `disableTools` / `disableMemory`. Not copied:
     /// identity (id, address, index), order, working folder bookmark, custom
     /// avatar file, Bonjour flag.
+    // MARK: Tool approvals (upstream #3434)
+
+    /// Sets a custom agent's Tool Approvals. The Default agent and the
+    /// built-ins have no per-agent setting, so this refuses them.
+    @discardableResult
+    func updateToolApprovalMode(for agentId: UUID, mode: AgentToolApprovalMode) -> Bool {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn, agentId != Agent.defaultId else { return false }
+        guard agent.settings.toolApprovalMode != mode else { return true }
+        agent.settings.toolApprovalMode = mode
+        update(agent)
+        return true
+    }
+
+    /// Sets (or, with nil, clears) this agent's policy for one tool.
+    @discardableResult
+    func updateToolPolicy(for agentId: UUID, tool: String, policy: ToolPermissionPolicy?) -> Bool {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn, agentId != Agent.defaultId, !tool.isEmpty else {
+            return false
+        }
+        guard agent.settings.toolPolicies[tool] != policy else { return true }
+        agent.settings.toolPolicies[tool] = policy
+        update(agent)
+        return true
+    }
+
+    @discardableResult
+    func resetToolPolicies(for agentId: UUID) -> Bool {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn, agentId != Agent.defaultId else { return false }
+        guard !agent.settings.toolPolicies.isEmpty else { return true }
+        agent.settings.toolPolicies = [:]
+        update(agent)
+        return true
+    }
+
     static func duplicateRecord(from agent: Agent, name: String, now: Date = Date()) -> Agent {
         Agent(
             id: UUID(),
@@ -719,7 +753,15 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             avatar: agent.avatar,
             autoSpeak: agent.autoSpeak,
             ttsVoice: agent.ttsVoice,
-            settings: agent.settings,
+            settings: {
+                // A copy starts at the default approvals: Never Ask and Auto
+                // grants were given to the original, not to whoever Duplicate
+                // creates (Intel safety rule, #3434).
+                var settings = agent.settings
+                settings.toolApprovalMode = .useGlobal
+                settings.toolPolicies = [:]
+                return settings
+            }(),
             sourceTemplateName: agent.sourceTemplateName,
             sourceTemplateID: agent.sourceTemplateID,
             generatedDescription: agent.generatedDescription,

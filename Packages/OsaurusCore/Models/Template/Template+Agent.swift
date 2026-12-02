@@ -92,10 +92,21 @@ extension Template {
             if let v = overrides.sandbox { entry.sandbox = v }
             if let v = overrides.subagents { entry.subagents = v }
         }
+        // #3434 / #3489: a template never carries an approval switch, whatever
+        // a hand-edited file or the orchestrator's overrides say.
+        Self.strippingApprovals(&entry)
         var doc = OsaurusConfigDocument()
         doc.version = 1
         doc.agents = [entry]
         return doc
+    }
+
+    /// Removes `tool_approvals` and `tools.policies`: Never Ask and Auto grants
+    /// are the owner's decision for one agent on one Mac, not something a
+    /// shared template may install.
+    static func strippingApprovals(_ entry: inout AgentEntry) {
+        entry.toolApprovals = nil
+        entry.tools?.policies = nil
     }
 
     private func merge(_ base: AgentCapabilitiesEntry?, _ over: AgentCapabilitiesEntry) -> AgentCapabilitiesEntry {
@@ -214,6 +225,7 @@ extension Template {
     ) -> Template {
         var entry = ConfigExporter.exportAgent(agent)
         entry = droppingUnregisteredTools(entry, registered: Set(ToolRegistry.shared.listTools().map(\.name)))
+        strippingApprovals(&entry)
         var reqs = TemplateRequirements()
 
         // Knowledge collections are not on Intel (no agent keys for them), so

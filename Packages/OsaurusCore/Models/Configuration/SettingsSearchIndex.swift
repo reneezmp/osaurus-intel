@@ -919,6 +919,21 @@ public enum SettingsSearchIndex {
         .init(
             id: "agents.overview", tab: .agents, title: "Agents",
             keywords: ["create agent", "new agent", "agent settings", "abilities", "database", "bundles"]),
+        .init(
+            id: "agents.toolApprovals", tab: .agents, section: "Tools", title: "Tool Approvals",
+            keywords: [
+                "tool approvals", "approval card", "never ask", "ask before running", "approvals off",
+                "skip approvals", "agent approvals",
+            ],
+            disambiguation:
+                "Per custom agent (Agents → the agent → Tools): Use Global Setting, Ask, or Never Ask. Never Ask only skips the card for ordinary tools; spending, secrets, configuration, network access, Computer Use, delegation, send and delete confirmations and destructive MCP tools still ask. The global switch is Tools & MCP → All Tools."
+        ),
+        .init(
+            id: "agents.toolPolicies", tab: .agents, section: "Tools", title: "Per-Tool Policies",
+            keywords: ["tool policy", "allow automatically", "block tool", "per agent tool permission", "ask first"],
+            disambiguation:
+                "Overrides one tool's Allow automatically / Ask / Block for a single custom agent, on its Tools tab. The global per-tool policy is Tools & MCP → All Tools."
+        ),
 
         // MARK: Agent runtimes (upstream #3175 / #3180 / #3293, W-harness-runtimes stage 5)
         .init(

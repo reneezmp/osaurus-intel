@@ -121,8 +121,21 @@ struct ToolApprovalPaths: Equatable, Sendable {
 
     /// `..` and `.` resolved, and existing symlinks followed (a link inside the
     /// working folder that points out of it is reported as outside).
+    ///
+    /// A file that does not exist yet (a write) still follows a symlinked
+    /// directory above it: the deepest existing ancestor is resolved and the
+    /// remaining components are appended.
     private static func canonical(_ url: URL) -> URL {
-        url.standardizedFileURL.resolvingSymlinksInPath()
+        let standard = url.standardizedFileURL
+        var existing = standard
+        var rest: [String] = []
+        while !FileManager.default.fileExists(atPath: existing.path), existing.pathComponents.count > 1 {
+            rest.insert(existing.lastPathComponent, at: 0)
+            existing = existing.deletingLastPathComponent()
+        }
+        var resolved = existing.resolvingSymlinksInPath()
+        for component in rest { resolved.appendPathComponent(component) }
+        return resolved
     }
 
     private static func contains(_ root: URL, _ url: URL) -> Bool {

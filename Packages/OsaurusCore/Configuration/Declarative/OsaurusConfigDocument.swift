@@ -386,8 +386,36 @@ public struct AgentCapabilitiesEntry: Codable, Equatable, Sendable {
 public struct AgentToolsEntry: Codable, Equatable, Sendable {
     public var mode: String?
     public var enabled: [String]?
+    /// Tool name → this agent's policy for it (`auto` | `ask` | `deny` |
+    /// `default`; `default` removes the override). HIGH RISK when it turns a
+    /// tool to `auto`: never applied without the user's approval, and never
+    /// carried by a template or a bundle import.
+    public var policies: [String: String]?
 
     public init() {}
+}
+
+/// One value of `agents[].tools.policies`: a policy, or `default`, which
+/// removes the agent's override so the global policy applies again.
+enum AgentToolPolicyValue {
+    case policy(ToolPermissionPolicy)
+    case useDefault
+
+    init?(raw: String) {
+        let lowered = raw.lowercased()
+        if lowered == "default" {
+            self = .useDefault
+            return
+        }
+        guard let policy = ToolPermissionPolicy(rawValue: lowered) else { return nil }
+        self = .policy(policy)
+    }
+
+    /// Nil for `default`.
+    var policy: ToolPermissionPolicy? {
+        if case .policy(let policy) = self { return policy }
+        return nil
+    }
 }
 
 /// Named group enablement (MCP servers by name, plugins by registry id).
@@ -473,6 +501,11 @@ public struct AgentEntry: Equatable, Sendable {
     /// `true` makes the working folder read only
     /// (`AgentSettings.workingFolderReadOnly`); absent preserves it.
     public var workingFolderReadOnly: Bool?
+    /// Tool Approvals for this agent (`AgentSettings.toolApprovalMode`):
+    /// `use_global` | `ask` | `never_ask`. `never_ask` is HIGH RISK and never
+    /// applies without the user's approval; absent preserves it. Never part
+    /// of a template, a bundle import or an agent draft.
+    public var toolApprovals: AgentToolApprovalMode?
     /// Provenance: the agent template this agent was created from.
     public var sourceTemplate: String?
     /// `builtin` or a registered harness runtime's name.
@@ -504,6 +537,7 @@ extension AgentEntry: Codable {
         case subagents
         case workingFolder = "working_folder"
         case workingFolderReadOnly = "working_folder_read_only"
+        case toolApprovals = "tool_approvals"
         case sourceTemplate = "source_template"
         case runtime
         case claudeCode = "claude_code"
@@ -529,6 +563,7 @@ extension AgentEntry: Codable {
         subagents = try c.decodeIfPresent(AgentSubagentsEntry.self, forKey: .subagents)
         workingFolder = try c.configField(String.self, forKey: .workingFolder)
         workingFolderReadOnly = try c.decodeIfPresent(Bool.self, forKey: .workingFolderReadOnly)
+        toolApprovals = try c.decodeIfPresent(AgentToolApprovalMode.self, forKey: .toolApprovals)
         sourceTemplate = try c.decodeIfPresent(String.self, forKey: .sourceTemplate)
         runtime = try c.decodeIfPresent(String.self, forKey: .runtime)
         claudeCode = try c.decodeIfPresent(AgentClaudeCodeEntry.self, forKey: .claudeCode)
@@ -554,6 +589,7 @@ extension AgentEntry: Codable {
         try c.encodeIfPresent(subagents, forKey: .subagents)
         try c.encode(configField: workingFolder, forKey: .workingFolder)
         try c.encodeIfPresent(workingFolderReadOnly, forKey: .workingFolderReadOnly)
+        try c.encodeIfPresent(toolApprovals, forKey: .toolApprovals)
         try c.encodeIfPresent(sourceTemplate, forKey: .sourceTemplate)
         try c.encodeIfPresent(runtime, forKey: .runtime)
         try c.encodeIfPresent(claudeCode, forKey: .claudeCode)

@@ -20,6 +20,10 @@ enum MCPActivityLogger {
         let argumentsJSON: String
         let attribution: InsightsService.ActivityAttribution
         let started = Date()
+        /// #3434: read on the caller's task, where the chat engine's gate has
+        /// already recorded why the call ran without its card.
+        let approvalSkip: ToolApprovalSkipReason? =
+            ChatExecutionContext.currentToolCallId.flatMap { ToolApprovalAudit.peek(callId: $0) }
 
         func finish(_ result: Result<String, Error>) {
             let durationMs = Date().timeIntervalSince(started) * 1000
@@ -58,7 +62,8 @@ enum MCPActivityLogger {
                         name: exposedToolName ?? toolName,
                         arguments: recordedArgs,
                         result: resultPreview ?? errorMessage,
-                        isError: errorMessage != nil
+                        isError: errorMessage != nil,
+                        approvalSkip: approvalSkip
                     )
                 ],
                 attribution: attribution

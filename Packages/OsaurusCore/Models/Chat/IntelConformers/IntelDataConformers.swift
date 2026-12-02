@@ -116,6 +116,9 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     /// call id. Recorded by `setToolResult(_:for:)` and persisted so a
     /// reloaded chat still shows "· 1.2s" next to the tool title (upstream
     /// #1259).
+    /// #3434: tool calls that ran without their approval card, and why, by
+    /// call id. Collected from `ToolApprovalAudit` when the result lands.
+    var toolCallApprovalSkips: [String: ToolApprovalSkipReason] = [:]
     @Published var toolCallDurations: [String: TimeInterval] = [:]
     /// Finished subagent step logs by tool-call id (upstream
     /// `toolCallLogs`, W-subagents stage 5): saved with the turn so an
@@ -229,6 +232,8 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
             (turn as? ChatTurnData)?.injectedContextPrefix ?? (turn as? ChatTurn)?.injectedContextPrefix
         self.toolCallDurations =
             (turn as? ChatTurnData)?.toolCallDurations ?? (turn as? ChatTurn)?.toolCallDurations ?? [:]
+        self.toolCallApprovalSkips =
+            (turn as? ChatTurnData)?.toolCallApprovalSkips ?? (turn as? ChatTurn)?.toolCallApprovalSkips ?? [:]
         self.toolCallLogs =
             (turn as? ChatTurnData)?.toolCallLogs ?? (turn as? ChatTurn)?.toolCallLogs ?? [:]
         // A reloaded chat replays its saved step logs through the archive.
@@ -278,6 +283,7 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     /// durations persist.
     func setToolResult(_ result: String, for callId: String) {
         toolResults[callId] = result
+        if let skip = ToolApprovalAudit.take(callId: callId) { toolCallApprovalSkips[callId] = skip }
         // The run has finished by the time its result lands, and the feed
         // registry keeps it for a short grace window: keep the step log
         // (upstream; only kinds in `SubagentRunLog.persistedKindIds`).
@@ -442,8 +448,11 @@ struct ToolCallItem: Equatable {
     /// until measured / for calls whose duration wasn't recorded (upstream
     /// #1259).
     var duration: TimeInterval? = nil
+    /// #3434: why the call ran without its approval card, when it did.
+    var approvalSkip: ToolApprovalSkipReason? = nil
     static func == (lhs: ToolCallItem, rhs: ToolCallItem) -> Bool {
         lhs.call.id == rhs.call.id && lhs.result == rhs.result && lhs.duration == rhs.duration
+            && lhs.approvalSkip == rhs.approvalSkip
     }
 }
 
@@ -786,6 +795,7 @@ struct ChatTurnData: ChatTurnProtocol, ChatTurnDataProtocol, @unchecked Sendable
     var terminalStopReason: String?
     var injectedContextPrefix: String?
     var toolCallDurations: [String: TimeInterval] = [:]
+    var toolCallApprovalSkips: [String: ToolApprovalSkipReason] = [:]
     /// Saved subagent step logs by tool-call id (see `ChatTurn.toolCallLogs`).
     var toolCallLogs: [String: SubagentRunLog] = [:]
     var thinkingDuration: TimeInterval?
@@ -826,6 +836,8 @@ struct ChatTurnData: ChatTurnProtocol, ChatTurnDataProtocol, @unchecked Sendable
             (turn as? ChatTurn)?.injectedContextPrefix ?? (turn as? ChatTurnData)?.injectedContextPrefix
         self.toolCallDurations =
             (turn as? ChatTurn)?.toolCallDurations ?? (turn as? ChatTurnData)?.toolCallDurations ?? [:]
+        self.toolCallApprovalSkips =
+            (turn as? ChatTurn)?.toolCallApprovalSkips ?? (turn as? ChatTurnData)?.toolCallApprovalSkips ?? [:]
         self.toolCallLogs =
             (turn as? ChatTurn)?.toolCallLogs ?? (turn as? ChatTurnData)?.toolCallLogs ?? [:]
         self.thinkingDuration =
@@ -896,6 +908,7 @@ extension ChatTurnData: Codable {
         case terminalStopReason
         case injectedContextPrefix
         case toolCallDurations, thinkingDuration
+        case toolCallApprovalSkips
         case toolCallLogs
         case anthropicThinkingBlocks
     }
@@ -927,6 +940,8 @@ extension ChatTurnData: Codable {
             (try? c.decodeIfPresent([String: TimeInterval].self, forKey: .toolCallDurations)) ?? [:]
         self.toolCallLogs =
             (try? c.decodeIfPresent([String: SubagentRunLog].self, forKey: .toolCallLogs)) ?? [:]
+        let rawSkips = try? c.decodeIfPresent([String: String].self, forKey: .toolCallApprovalSkips)
+        self.toolCallApprovalSkips = rawSkips?.compactMapValues(ToolApprovalSkipReason.init(rawValue:)) ?? [:]
         self.thinkingDuration = try? c.decodeIfPresent(TimeInterval.self, forKey: .thinkingDuration)
         self.anthropicThinkingBlocks =
             (try? c.decodeIfPresent([JSONValue].self, forKey: .anthropicThinkingBlocks)) ?? []
@@ -953,6 +968,7 @@ extension ChatTurnData: Codable {
         try c.encodeIfPresent(terminalStopReason, forKey: .terminalStopReason)
         try c.encodeIfPresent(injectedContextPrefix, forKey: .injectedContextPrefix)
         if !toolCallDurations.isEmpty { try c.encode(toolCallDurations, forKey: .toolCallDurations) }
+        if !toolCallApprovalSkips.isEmpty { try c.encode(toolCallApprovalSkips, forKey: .toolCallApprovalSkips) }
         if !toolCallLogs.isEmpty { try c.encode(toolCallLogs, forKey: .toolCallLogs) }
         try c.encodeIfPresent(thinkingDuration, forKey: .thinkingDuration)
         if !anthropicThinkingBlocks.isEmpty { try c.encode(anthropicThinkingBlocks, forKey: .anthropicThinkingBlocks) }
@@ -2368,7 +2384,9 @@ final class BlockMemoizer: @unchecked Sendable {
                 for call in toolCalls {
                     let result = turn.toolResults[call.id]
                     regularItems.append(
-                        ToolCallItem(call: call, result: result, duration: turn.toolCallDurations[call.id]))
+                        ToolCallItem(
+                            call: call, result: result, duration: turn.toolCallDurations[call.id],
+                            approvalSkip: turn.toolCallApprovalSkips[call.id]))
                     guard let diff = Self.fileDiff(
                         for: call, result: result, isStreaming: isStreaming, knownFiles: knownFiles)
                     else { continue }

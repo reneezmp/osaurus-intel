@@ -25,6 +25,16 @@ An agent's page opens with a header: **‹ Agents** goes back, clicking the agen
 - **Automation** — the agent's schedules and watchers. With Self-scheduling on, a **Next Run** banner above the tabs shows the agent's next wake-up, with Run now, Pause and editing its instructions.
 - **Memory** — the agent's memory and its private Database.
 
+## Tool approvals per agent (agent → Abilities → Tools)
+
+- **Tool Approvals** at the top of a custom agent's Tools tab decides whether its tools set to Ask show an approval card. **Use Global Setting** (the default, and what every agent starts on) follows Tools & MCP → All Tools → **Auto-Allow All Tool Calls**. **Ask** always shows the card for this agent, even when that switch is on. **Never Ask** runs ordinary tools without a card. Choosing it asks you to confirm.
+- **Never Ask** and a per-tool **Auto** skip only the standard approval card of an ordinary tool. These still ask, or still refuse: tools set to **Deny**; anything that spends money (image and video generation); secrets and credentials; configuration changes; turning on network access; Computer and Browser Use; delegating to other agents; sending messages or mail and deleting events, reminders or knowledge (every time); AppleScript confirmation; and MCP tools their server marks destructive or publishes no hints for (until you allow that tool itself).
+- A tool's row in the same list has a policy menu: **Default** follows the policy under Tools & MCP → All Tools, while **Auto**, **Ask** or **Deny** apply to this agent only. A tool set to Deny under All Tools stays denied, and tools that always ask do not offer **Auto**. **Reset All** under **Per-Tool Policies** clears the agent's overrides.
+- These settings do not apply to the built-in agents, and **Duplicate**, templates, bundles and drafts never carry them: a new agent or copy starts on **Use Global Setting**.
+- From an approval card, **Don't ask again** offers **Always Allow for *Agent*…** (this tool, this agent only), **Always Allow for Every Agent…** (the global policy) and **Never Ask for *Agent*…**. The agent entries show only for a custom agent's own chat answered on this Mac, never on a send or delete card, and a paired phone can approve a call but never changes these settings.
+- When cards are being skipped for the agent in the open chat, the composer shows an **Approvals Off** chip; its popover says whether the agent or the global switch is the cause, lists what still asks, and has **Turn Back On** and **Open Settings**. A tool call that ran without its card is marked **Ran without asking** (hover for why), and the Insights activity log records it too.
+- In config YAML these are `agents[].tool_approvals` (`use_global | ask | never_ask`) and `agents[].tools.policies` (tool name → `auto | ask | deny | default`). `never_ask` and each `auto` are high-risk lines on the plan card, and nothing applies until you approve the plan.
+
 ## Per-agent abilities (Abilities → Overview)
 
 - Tools and Memory.

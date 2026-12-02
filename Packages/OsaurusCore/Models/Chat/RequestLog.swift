@@ -19,6 +19,10 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
     let result: String?
     let durationMs: Double?
     let isError: Bool
+    /// #3434: set when the call ran without its approval card, and why
+    /// (an agent's Never Ask or per-tool Auto, or the global switch). Absent
+    /// from the encoded row when nil, so existing rows are unchanged.
+    let approvalSkip: ToolApprovalSkipReason?
 
     init(
         id: UUID = UUID(),
@@ -26,7 +30,8 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
         arguments: String,
         result: String? = nil,
         durationMs: Double? = nil,
-        isError: Bool = false
+        isError: Bool = false,
+        approvalSkip: ToolApprovalSkipReason? = nil
     ) {
         self.id = id
         self.name = name
@@ -34,6 +39,7 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
         self.result = Self.redactedResult(toolName: name, result: result)
         self.durationMs = durationMs
         self.isError = isError
+        self.approvalSkip = approvalSkip
     }
 
     /// Decoding bypasses the redactors: persisted rows were redacted when
@@ -47,11 +53,13 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
         result = try c.decodeIfPresent(String.self, forKey: .result)
         durationMs = try c.decodeIfPresent(Double.self, forKey: .durationMs)
         isError = try c.decodeIfPresent(Bool.self, forKey: .isError) ?? false
+        approvalSkip = (try? c.decodeIfPresent(String.self, forKey: .approvalSkip))
+            .flatMap { $0 }.flatMap(ToolApprovalSkipReason.init(rawValue:))
     }
 
     private init(
         rawId: UUID, rawName: String, rawArguments: String, rawResult: String?,
-        rawDurationMs: Double?, rawIsError: Bool
+        rawDurationMs: Double?, rawIsError: Bool, rawApprovalSkip: ToolApprovalSkipReason?
     ) {
         id = rawId
         name = rawName
@@ -59,6 +67,7 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
         result = rawResult
         durationMs = rawDurationMs
         isError = rawIsError
+        approvalSkip = rawApprovalSkip
     }
 
     /// Copy with every free-text field replaced by a marker. Used when the
@@ -70,7 +79,8 @@ struct ToolCallLog: Identifiable, Sendable, Codable, Equatable {
             rawArguments: RequestLog.contentWithheldMarker,
             rawResult: result == nil ? nil : RequestLog.contentWithheldMarker,
             rawDurationMs: durationMs,
-            rawIsError: isError
+            rawIsError: isError,
+            rawApprovalSkip: approvalSkip
         )
     }
 

@@ -87,6 +87,10 @@ struct CapabilityRenderingContext {
     let onGroupStatusTap: ((String) -> Void)?
 
     let onToggleTool: ((String, Bool) -> Void)?
+
+    /// #3434: the saved custom agent whose per-tool Auto / Ask / Deny menu
+    /// each tool row shows. Nil hides the menu.
+    var policyAgentId: UUID? = nil
 }
 
 // MARK: - CapabilitiesTableRepresentable
@@ -102,6 +106,7 @@ struct CapabilitiesTableRepresentable: NSViewRepresentable {
     var onGroupStatusTap: ((String) -> Void)?
 
     var onToggleTool: ((String, Bool) -> Void)?
+    var policyAgentId: UUID? = nil
 
     // MARK: - NSViewRepresentable Lifecycle
 
@@ -134,7 +139,8 @@ struct CapabilitiesTableRepresentable: NSViewRepresentable {
             onEnableAllInGroup: onEnableAllInGroup,
             onDisableAllInGroup: onDisableAllInGroup,
             onGroupStatusTap: onGroupStatusTap,
-            onToggleTool: onToggleTool
+            onToggleTool: onToggleTool,
+            policyAgentId: policyAgentId
         )
     }
 
@@ -451,7 +457,8 @@ extension CapabilitiesTableRepresentable {
                     catalogTokens: catalogTokens,
                     estimatedTokens: estimatedTokens,
                     isHovered: isHovered,
-                    onToggle: { [weak self] in self?.ctx?.onToggleTool?(id, enabled) }
+                    onToggle: { [weak self] in self?.ctx?.onToggleTool?(id, enabled) },
+                    policyAgentId: ctx?.policyAgentId
                 )
             )
         }
@@ -688,6 +695,8 @@ struct ToolRowCell: View {
     let estimatedTokens: Int
     let isHovered: Bool
     let onToggle: () -> Void
+    /// #3434: shows this agent's per-tool policy menu when set.
+    var policyAgentId: UUID? = nil
 
     @Environment(\.theme) private var theme
 
@@ -723,6 +732,10 @@ struct ToolRowCell: View {
             }
 
             Spacer()
+
+            if let policyAgentId {
+                AgentToolPolicyMenu(agentId: policyAgentId, toolName: name)
+            }
 
             TokenBadge(count: catalogTokens)
                 .help(

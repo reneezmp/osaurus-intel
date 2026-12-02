@@ -2058,6 +2058,22 @@ final class ToolRegistry: ObservableObject {
         return policy
     }
 
+    /// What `ToolApprovalSafety` needs to know about a call (#3434): whether
+    /// it must be approved every time, runs its own review, or is a tool its
+    /// server declares destructive. Unknown tools are treated as having
+    /// their own review, so nothing unregistered is ever auto-answered.
+    func approvalSafetyFacts(for name: String, argumentsJSON: String) -> ToolApprovalSafety.Facts {
+        guard let tool = toolsByName[name] else {
+            return ToolApprovalSafety.Facts(toolName: name, handlesOwnApproval: true)
+        }
+        return ToolApprovalSafety.Facts(
+            toolName: name,
+            requiresApprovalEveryCall: requiresApprovalEveryCall(name, argumentsJSON: argumentsJSON),
+            handlesOwnApproval: (tool as? any PermissionedTool)?.handlesOwnApproval == true,
+            blanketExempt: (tool as? any BlanketApprovalExemptTool)?.isExemptFromBlanketApproval == true
+        )
+    }
+
     /// The approval-card manifest for a knowledge write tool (upstream
     /// `KnowledgeWritePreviewingTool`), or nil for every other tool.
     func knowledgeWritePreview(for name: String, argumentsJSON: String) async -> KnowledgeWritePreview? {

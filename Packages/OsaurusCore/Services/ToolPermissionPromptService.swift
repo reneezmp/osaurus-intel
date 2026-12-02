@@ -46,6 +46,21 @@ enum ToolPermissionPromptService {
         case allowOnce
         case allowForRun
         case alwaysAllow
+        /// #3434: "Don't ask again" for this tool, for the calling agent only.
+        /// Mac panel only; committed as the agent's per-tool Auto policy.
+        case alwaysAllowForAgent
+        /// #3434: the calling agent's Tool Approvals becomes Never Ask. Mac
+        /// panel only, ordinary tools only.
+        case neverAskForAgent
+    }
+
+    /// The custom agent a card can grant to (#3434). Present only on a card
+    /// the Mac panel answers, for an agent that has per-agent settings.
+    struct AgentApprovalChoice: Sendable, Equatable {
+        let agentId: UUID
+        let agentName: String
+        /// False for a tool Never Ask cannot cover (`ToolApprovalSafety`).
+        let offersNeverAsk: Bool
     }
 
     /// Re-evaluated immediately before an entry is presented. A non-nil value
@@ -80,6 +95,8 @@ enum ToolPermissionPromptService {
         /// #3409 (adapted): the working folder of the chat that raised the
         /// card, so the sheet can say where each path in the call lives.
         var folderRoot: URL? = nil
+        /// #3434: the calling custom agent, when the card may grant to it.
+        var agentChoice: AgentApprovalChoice? = nil
     }
 
     private struct PendingPrompt {
@@ -236,6 +253,8 @@ enum ToolPermissionPromptService {
     @discardableResult
     static func resolveRemotely(id: UUID, outcome: PromptResolution) -> Bool {
         guard continuations[id] != nil, pendingRequest(id: id)?.fromPairedPhone == true else { return false }
+        // The phone can approve this call, never change the agent's settings.
+        if outcome == .alwaysAllowForAgent || outcome == .neverAskForAgent { return false }
         resolve(id: id, outcome: outcome)
         return true
     }
@@ -282,7 +301,9 @@ enum ToolPermissionPromptService {
         knowledgeWritePreview: KnowledgeWritePreview? = nil,
         perCallApprovalOnly: Bool = false,
         executionSurface: ToolExecutionSurface? = nil,
-        ordinaryToolCall: Bool = false
+        ordinaryToolCall: Bool = false,
+        agentChoice: AgentApprovalChoice? = nil,
+        revalidate: Revalidation? = nil
     ) async -> ApprovalOutcome {
         if isHeadlessTestProcess { return .denied }
         if Task.isCancelled { return .denied }
@@ -291,6 +312,7 @@ enum ToolPermissionPromptService {
         // video, file history) is refused here as the backstop.
         if ChatExecutionContext.isUnattendedDispatch { return .denied }
 
+        let fromPhone = ChatExecutionContext.hasRemoteReviewer
         let resolution = await enqueue(
             PromptRequest(
                 toolName: toolName,
@@ -300,11 +322,12 @@ enum ToolPermissionPromptService {
                 perCallApprovalOnly: perCallApprovalOnly,
                 offersRunLease: !perCallApprovalOnly,
                 executionSurface: executionSurface,
-                fromPairedPhone: ChatExecutionContext.hasRemoteReviewer,
+                fromPairedPhone: fromPhone,
                 ordinaryToolCall: ordinaryToolCall && !perCallApprovalOnly && knowledgeWritePreview == nil,
-                folderRoot: ChatExecutionContext.currentFolderRoot
+                folderRoot: ChatExecutionContext.currentFolderRoot,
+                agentChoice: fromPhone || perCallApprovalOnly || knowledgeWritePreview != nil ? nil : agentChoice
             ),
-            revalidate: nil
+            revalidate: revalidate
         )
         switch resolution {
         case .denied:
@@ -316,6 +339,34 @@ enum ToolPermissionPromptService {
         case .alwaysAllow:
             ToolRegistry.shared.setPolicy(.auto, for: toolName)
             return .alwaysAllow
+        case .alwaysAllowForAgent, .neverAskForAgent:
+            commitAgentChoice(
+                resolution, choice: agentChoice, toolName: toolName, argumentsJSON: argumentsJSON)
+            return .allowOnce
+        }
+    }
+
+    /// Persists an agent-scoped "Don't ask again". Re-checks every hard
+    /// limit at commit time, whatever the card offered, so a stale or forged
+    /// resolution can never grant a tool `ToolApprovalSafety` excludes. The
+    /// call itself was approved either way.
+    static func commitAgentChoice(
+        _ resolution: PromptResolution,
+        choice: AgentApprovalChoice?,
+        toolName: String,
+        argumentsJSON: String
+    ) {
+        guard let choice else { return }
+        let facts = ToolRegistry.shared.approvalSafetyFacts(for: toolName, argumentsJSON: argumentsJSON)
+        switch resolution {
+        case .alwaysAllowForAgent:
+            guard ToolApprovalSafety.perToolAutoExclusion(for: facts) == nil else { return }
+            AgentManager.shared.updateToolPolicy(for: choice.agentId, tool: toolName, policy: .auto)
+        case .neverAskForAgent:
+            guard choice.offersNeverAsk, ToolApprovalSafety.exclusion(for: facts) == nil else { return }
+            AgentManager.shared.updateToolApprovalMode(for: choice.agentId, mode: .neverAsk)
+        default:
+            return
         }
     }
 
@@ -364,7 +415,7 @@ enum ToolPermissionPromptService {
         )
         switch resolution {
         case .denied: return .denied
-        case .allowOnce, .allowForRun: return .allowOnce
+        case .allowOnce, .allowForRun, .alwaysAllowForAgent, .neverAskForAgent: return .allowOnce
         case .alwaysAllow: return .alwaysAllow
         }
     }
@@ -504,7 +555,7 @@ enum ToolPermissionPromptService {
     nonisolated private static func attentionOutcome(for outcome: PromptResolution) -> AttentionResolution.Outcome {
         switch outcome {
         case .denied: return .denied
-        case .allowOnce, .alwaysAllow: return .approved
+        case .allowOnce, .alwaysAllow, .alwaysAllowForAgent, .neverAskForAgent: return .approved
         case .allowForRun: return .allowedForConversation
         }
     }
@@ -536,6 +587,21 @@ enum ToolPermissionPromptService {
         let onAllow = { resolve(id: id, outcome: .allowOnce) }
         let onDeny = { resolve(id: id, outcome: .denied) }
         let onAlwaysAllow = { resolve(id: id, outcome: .alwaysAllow) }
+        let agentChoices: ToolPermissionView.AgentChoices? = {
+            guard let choice = request.agentChoice, !request.perCallApprovalOnly,
+                request.knowledgeWritePreview == nil, !request.fromPairedPhone
+            else { return nil }
+            let facts = ToolRegistry.shared.approvalSafetyFacts(
+                for: request.toolName, argumentsJSON: request.argumentsJSON)
+            let grant = ToolApprovalSafety.perToolAutoExclusion(for: facts) == nil
+            let never = choice.offersNeverAsk && ToolApprovalSafety.exclusion(for: facts) == nil
+            guard grant || never else { return nil }
+            return ToolPermissionView.AgentChoices(
+                agentName: choice.agentName,
+                onAlwaysAllowForAgent: grant ? { resolve(id: id, outcome: .alwaysAllowForAgent) } : nil,
+                onNeverAskForAgent: never ? { resolve(id: id, outcome: .neverAskForAgent) } : nil
+            )
+        }()
         let onAllowForRun: (() -> Void)? =
             request.offersRunLease && !request.perCallApprovalOnly
             ? { resolve(id: id, outcome: .allowForRun) }
@@ -553,6 +619,7 @@ enum ToolPermissionPromptService {
             onDeny: onDeny,
             onAlwaysAllow: onAlwaysAllow,
             onAllowForRun: onAllowForRun,
+            agentChoices: agentChoices,
             knowledgeWritePreview: request.knowledgeWritePreview,
             perCallApprovalOnly: request.perCallApprovalOnly,
             queuedBehind: queuedBehind,

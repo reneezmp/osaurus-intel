@@ -159,6 +159,13 @@ enum ConfigExporter {
         entry.subagents = exportSubagents(of: agent, agents: agents)
         entry.workingFolder = agent.workingFolderPath.map { .value($0) } ?? .null
         entry.workingFolderReadOnly = agent.settings.workingFolderReadOnly ? true : nil
+        // #3434: only a non-default approval setting is written.
+        entry.toolApprovals = agent.settings.toolApprovalMode == .useGlobal ? nil : agent.settings.toolApprovalMode
+        if !agent.settings.toolPolicies.isEmpty {
+            var tools = entry.tools ?? AgentToolsEntry()
+            tools.policies = agent.settings.toolPolicies.mapValues(\.rawValue)
+            entry.tools = tools
+        }
         entry.sourceTemplate = agent.sourceTemplateName
         entry.runtime = ConfigHarness.runtimeKey(for: agent.runtime)
         entry.claudeCode = agent.claudeCode.map { ConfigHarness.export($0, includeConfigWrites: false) }

@@ -69,10 +69,15 @@ struct ConfigApplyOptions: Sendable, Equatable {
     /// Register an MCP server whose secret reference does not resolve, with
     /// the secret keys pending, instead of refusing to add it.
     var registerWithUnresolvedSecrets = false
+    /// Apply `agents[].tool_approvals` and `agents[].tools.policies`. Only an
+    /// apply the user approved after seeing the high-risk plan may; a bundle
+    /// import and a template draft never carry the switch (#3434).
+    var appliesToolApprovals = true
 
     static let `default` = ConfigApplyOptions()
     static let bundleImport = ConfigApplyOptions(
-        keepUnregisteredTools: true, registerWithUnresolvedSecrets: true)
+        keepUnregisteredTools: true, registerWithUnresolvedSecrets: true, appliesToolApprovals: false)
+    static let draft = ConfigApplyOptions(appliesToolApprovals: false)
 }
 
 enum ConfigApplier {
@@ -487,7 +492,11 @@ enum ConfigApplier {
             temperature: entry.temperature.valueOrNil.map(Float.init),
             maxTokens: entry.maxTokens.valueOrNil
         )
-        let outcome = patch(&agent, from: entry)
+        var outcome = patch(&agent, from: entry, options: .draft)
+        if entry.toolApprovals != nil || !(entry.tools?.policies ?? [:]).isEmpty {
+            outcome.notes.append(
+                "tool_approvals and tool policies are not copied from a template; the agent starts with the default approvals (Use Global Setting).")
+        }
         return (agent, outcome)
     }
 
@@ -521,6 +530,7 @@ enum ConfigApplier {
             prepared: preparedFolder ?? prepareWorkingFolder(entry.workingFolder),
             outcome: &outcome)
         if let readOnly = entry.workingFolderReadOnly { agent.settings.workingFolderReadOnly = readOnly }
+        if options.appliesToolApprovals { patchToolApprovals(&agent, from: entry) }
         if let source = entry.sourceTemplate {
             agent.sourceTemplateName = source.isEmpty ? nil : source
         }
@@ -528,6 +538,17 @@ enum ConfigApplier {
         guard let caps = entry.capabilities else { return outcome }
         patchCapabilities(&agent, from: caps)
         return outcome
+    }
+
+    /// #3434: absent keys preserve what the agent has; `default` removes one
+    /// policy override. Reached only by an apply the user approved.
+    @MainActor
+    private static func patchToolApprovals(_ agent: inout Agent, from entry: AgentEntry) {
+        if let mode = entry.toolApprovals { agent.settings.toolApprovalMode = mode }
+        for (tool, raw) in entry.tools?.policies ?? [:] {
+            guard let value = AgentToolPolicyValue(raw: raw) else { continue }
+            agent.settings.toolPolicies[tool] = value.policy
+        }
     }
 
     /// An unknown runtime only reaches here from a template draft (apply

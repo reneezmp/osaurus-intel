@@ -481,6 +481,14 @@ struct AgentCapabilityManagerView: View {
     /// Apple groups are a custom-agent surface. The Default agent never
     /// carries Apple tools (`orchestratorExcludedToolNames`), so its picker
     /// hides them instead of showing switches that could not take effect.
+    /// #3434: the saved custom agent whose tool rows get a policy menu.
+    private var policyAgentId: UUID? {
+        guard case .live(let agentId) = source, agentId != Agent.defaultId,
+            agentManager.agent(for: agentId)?.isBuiltIn == false
+        else { return nil }
+        return agentId
+    }
+
     private var includesAppleApps: Bool {
         switch source {
         case .live(let agentId): return agentId != Agent.defaultId
@@ -525,7 +533,8 @@ struct AgentCapabilityManagerView: View {
                     onEnableAllInGroup: { handleBulkToggle(in: $0, enable: true) },
                     onDisableAllInGroup: { handleBulkToggle(in: $0, enable: false) },
                     onGroupStatusTap: handleGroupStatusTap,
-                    onToggleTool: handleToggleTool
+                    onToggleTool: handleToggleTool,
+                    policyAgentId: policyAgentId
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -590,6 +599,13 @@ struct AgentCapabilityManagerView: View {
             }
 
             autoDiscoverCard
+
+            // #3434: Tool Approvals for a saved custom agent.
+            if case .live(let agentId) = source, agentId != Agent.defaultId,
+                agentManager.agent(for: agentId)?.isBuiltIn == false
+            {
+                AgentToolApprovalsCard(agentId: agentId)
+            }
         }
         .padding(.horizontal, compact ? 20 : 24)
         .padding(.vertical, 14)

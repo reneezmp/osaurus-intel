@@ -2095,6 +2095,10 @@ extension FloatingInputCard {
             sandboxToggleChip
         }
 
+        // #3434: "Approvals Off" while approval cards are skipped for this
+        // chat's agent (Never Ask or the global switch).
+        ToolApprovalsChip(agentId: effectiveAgentId, compact: compact)
+
         // Clipboard chip (visible when there's something new on the clipboard and monitoring is enabled)
         if AppConfiguration.shared.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent {
             clipboardToggleChip(compact: compact)

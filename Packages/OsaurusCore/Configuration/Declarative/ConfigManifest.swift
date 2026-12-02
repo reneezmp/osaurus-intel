@@ -281,6 +281,12 @@ public enum ConfigManifest {
                             ConfigKeySpec(
                                 "enabled", .scalarList(.string, example: ["get_current_time", "web_search"]),
                                 comment: "tool names; MCP/plugin tools go under mcp_servers / plugins"),
+                            ConfigKeySpec(
+                                "policies",
+                                .freeformMap(
+                                    .string, allowedValues: ["auto", "ask", "deny", "default"],
+                                    exampleKey: "file_write", exampleValue: "ask"),
+                                comment: "this agent's policy per tool; default clears it (auto is HIGH RISK)"),
                         ]),
                         comment: "per-agent tool selection"),
                     ConfigKeySpec(
@@ -347,6 +353,12 @@ public enum ConfigManifest {
                     ConfigKeySpec(
                         "working_folder_read_only", .scalar(.boolean, example: "false"),
                         comment: "true: the agent reads its working folder but never changes it"),
+                    ConfigKeySpec(
+                        "tool_approvals",
+                        .scalar(.string, example: "use_global", allowed: ["use_global", "ask", "never_ask"]),
+                        comment: "approval cards for this agent's ordinary tools; never_ask is HIGH RISK",
+                        moreComments: ["(spending, secrets, config, network, Computer Use, delegation,",
+                                       " send / delete and destructive MCP tools still ask)"]),
                     ConfigKeySpec(
                         "source_template", .scalar(.string, example: "\"\""),
                         comment: "provenance: agent template this agent came from"),

@@ -796,6 +796,34 @@
       }
     },
     "%@ is set by Osaurus and can't be overridden." : {},
+    "%@ is set to Never Ask, so ordinary tool calls run without an approval card." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ steht auf „Nie fragen“, daher laufen gewöhnliche Werkzeugaufrufe ohne Genehmigungskarte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已设为不再询问，因此普通工具调用不会显示审批卡片。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@이(가) ‘묻지 않기’로 설정되어 있어서 일반 도구 호출은 승인 카드 없이 실행돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для %@ выбрано «Не спрашивать», поэтому обычные вызовы инструментов выполняются без карточки подтверждения."
+          }
+        }
+      }
+    },
     "%@ isn't signed in. Sign in to it, then try again." : {
       "localizations" : {
         "de" : {
@@ -2939,6 +2967,40 @@
         }
       }
     },
+    "%lld tools have their own policy for this agent. A tool set to Deny for every agent stays denied." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Tools haben eine eigene Richtlinie für diesen Agenten. Ein Tool, das für alle Agenten auf „Ablehnen“ steht, bleibt abgelehnt."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 %lld개에 이 에이전트 전용 정책이 있습니다. 모든 에이전트에 대해 거부로 설정된 도구는 계속 거부됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструментов со своим правилом для этого агента: %lld. Инструмент, запрещённый для всех агентов, остаётся запрещённым."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 个工具为此智能体单独设置了策略。对所有智能体设为“拒绝”的工具仍会被拒绝。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 個工具為此代理單獨設定了策略。對所有代理設為「拒絕」的工具仍會被拒絕。"
+          }
+        }
+      }
+    },
     "%lld transactions" : {
       "localizations" : {
         "de" : {
@@ -4640,6 +4702,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "發現了 1 個工具。"
+          }
+        }
+      }
+    },
+    "1 tool has its own policy for this agent. A tool set to Deny for every agent stays denied." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Tool hat eine eigene Richtlinie für diesen Agenten. Ein Tool, das für alle Agenten auf „Ablehnen“ steht, bleibt abgelehnt."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 1개에 이 에이전트 전용 정책이 있습니다. 모든 에이전트에 대해 거부로 설정된 도구는 계속 거부됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У 1 инструмента есть своё правило для этого агента. Инструмент, запрещённый для всех агентов, остаётся запрещённым."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 1 个工具为此智能体单独设置了策略。对所有智能体设为“拒绝”的工具仍会被拒绝。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 1 個工具為此代理單獨設定了策略。對所有代理設為「拒絕」的工具仍會被拒絕。"
           }
         }
       }
@@ -8685,6 +8781,96 @@
         }
       }
     },
+    "Always Allow \"%@\" for %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ für %2$@ immer erlauben?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@에서 \"%1$@\"을(를) 항상 허용할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда разрешать «%1$@» для %2$@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对 %2$@ 始终允许“%1$@”？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對 %2$@ 始終允許「%1$@」？"
+          }
+        }
+      }
+    },
+    "Always Allow for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ immer erlauben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终允许 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 항상 허용"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда разрешать для %@"
+          }
+        }
+      }
+    },
+    "Always Allow for Every Agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für alle Agenten immer erlauben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终允许所有智能体"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 에이전트에 항상 허용"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда разрешать для всех агентов"
+          }
+        }
+      }
+    },
     "Always allow" : {
       "localizations" : {
         "de" : {
@@ -9313,6 +9499,34 @@
         }
       }
     },
+    "Anything that spends money, such as image and video generation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles, was Geld kostet, etwa Bild- und Videogenerierung."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何会花钱的操作，例如图像和视频生成。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지·영상 생성처럼 비용이 드는 모든 작업."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё, что тратит деньги, например создание изображений и видео."
+          }
+        }
+      }
+    },
     "App" : {
       "localizations" : {
         "de" : {
@@ -9860,6 +10074,34 @@
         }
       }
     },
+    "Approval cards are skipped for ordinary tools. %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigungskarten werden für gewöhnliche Werkzeuge übersprungen. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "普通工具会跳过审批卡片。%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일반 도구는 승인 카드를 건너뛰어요. %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для обычных инструментов карточки подтверждения пропускаются. %@"
+          }
+        }
+      }
+    },
     "Approvals" : {
       "localizations" : {
         "de" : {
@@ -9884,6 +10126,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Одобрения"
+          }
+        }
+      }
+    },
+    "Approvals Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigungen aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "承認オフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인 꺼짐"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрения выкл."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审批已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "審批已關閉"
+          }
+        }
+      }
+    },
+    "Approvals are off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genehmigungen sind aus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "承認オフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인이 꺼져 있음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрения отключены"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭审批"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉審批"
           }
         }
       }
@@ -10090,6 +10412,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "除閱讀外，在每個動作前都要詢問。"
+          }
+        }
+      }
+    },
+    "Ask for This Agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Agenten fragen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对此智能体保持询问"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트는 계속 묻기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать для этого агента"
           }
         }
       }
@@ -10686,6 +11036,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动工具"
+          }
+        }
+      }
+    },
+    "Auto-Allow All Tool Calls is on, so approval cards are skipped." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Werkzeugaufrufe automatisch erlauben“ ist an, daher werden Genehmigungskarten übersprungen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动允许所有工具调用”已开启，因此会跳过审批卡片。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘모든 도구 호출 자동 허용’이 켜져 있어서 승인 카드를 건너뛰어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено «Автоматически разрешать все вызовы инструментов», поэтому карточки подтверждения пропускаются."
+          }
+        }
+      }
+    },
+    "Auto-Allow All Tool Calls is on, so tool calls run without an approval card." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Tool-Aufrufe automatisch erlauben“ ist aktiviert, daher laufen Tool-Aufrufe ohne Genehmigungskarte."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'모든 도구 호출 자동 허용'이 켜져 있어 도구 호출이 승인 카드 없이 실행됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено «Автоматически разрешать все вызовы инструментов», поэтому вызовы выполняются без карточки одобрения."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动允许所有工具调用”已开启，因此工具调用无需审批卡片即可运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「自動允許所有工具呼叫」已開啟，因此工具呼叫無需審批卡片即可執行。"
+          }
+        }
+      }
+    },
+    "Auto-Allow All Tool Calls is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Alle Tool-Aufrufe automatisch erlauben“ ist aktiviert."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'모든 도구 호출 자동 허용'이 켜져 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включено «Автоматически разрешать все вызовы инструментов»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“自动允许所有工具调用”已开启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「自動允許所有工具呼叫」已開啟。"
           }
         }
       }
@@ -20008,6 +20454,34 @@
     "Delegated from turn" : {
       "comment" : "A label for a log entry that identifies a parent turn ID.",
       "isCommentAutoGenerated" : true
+    },
+    "Delegating to other agents, AppleScript confirmation, and Computer or Browser Use." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delegieren an andere Agenten, AppleScript-Bestätigung sowie Computer- oder Browser-Nutzung."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "委派给其他智能体、AppleScript 确认，以及电脑或浏览器操控。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 에이전트에 위임, AppleScript 확인, 컴퓨터 또는 브라우저 사용."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Делегирование другим агентам, подтверждение AppleScript и управление компьютером или браузером."
+          }
+        }
+      }
     },
     "Delegation runs on cloud models only. The agents and models you admit under Settings → Orchestrator → Delegation still apply." : {
       "localizations" : {
@@ -33009,6 +33483,40 @@
       }
     },
     "MCP tool call" : {},
+    "MCP tools their server marks as destructive, until you choose Always Allow for that tool." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP-Tools, die ihr Server als destruktiv kennzeichnet, bis du für dieses Tool „Immer erlauben“ wählst."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 파괴적이라고 표시한 MCP 도구. 해당 도구에 항상 허용을 선택할 때까지 묻습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты MCP, которые их сервер помечает как деструктивные, пока вы не выберете «Всегда разрешать» для этого инструмента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器标记为破坏性的 MCP 工具，直到你为该工具选择“始终允许”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器標記為破壞性的 MCP 工具，直到你為該工具選擇「始終允許」。"
+          }
+        }
+      }
+    },
     "METADATA" : {
       "comment" : "The title of the metadata section in the memory console.",
       "extractionState" : "stale",
@@ -36660,6 +37168,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "專為 AI 智能體打造的神經搜尋，每條結果附帶關鍵摘錄。"
+          }
+        }
+      }
+    },
+    "Never Ask" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie fragen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묻지 않기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никогда не спрашивать"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从不询问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從不詢問"
+          }
+        }
+      }
+    },
+    "Never Ask for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ nie fragen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对 %@ 不再询问"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에는 묻지 않기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не спрашивать для %@"
+          }
+        }
+      }
+    },
+    "Never Ask for %@?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %@ nie fragen?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에서 묻지 않을까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Никогда не спрашивать для %@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对 %@ 从不询问？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對 %@ 從不詢問？"
           }
         }
       }
@@ -43703,6 +44307,40 @@
         }
       }
     },
+    "Per-Tool Policies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richtlinien pro Tool"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구별 정책"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правила для отдельных инструментов"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按工具设置的策略"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按工具設定的策略"
+          }
+        }
+      }
+    },
     "Per-app contribution" : {
       "localizations" : {
         "de" : {
@@ -46496,6 +47134,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已运行"
+          }
+        }
+      }
+    },
+    "Ran without asking" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Nachfrage ausgeführt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묻지 않고 실행됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выполнено без запроса"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未询问即运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未詢問即執行"
           }
         }
       }
@@ -54830,6 +55502,34 @@
         }
       }
     },
+    "Secrets and credentials, configuration changes, and turning on network access." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geheimnisse und Zugangsdaten, Konfigurationsänderungen und das Aktivieren des Netzwerkzugriffs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥和凭据、配置更改，以及开启网络访问。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀 값과 자격 증명, 설정 변경, 네트워크 접근 켜기."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секреты и учётные данные, изменения настроек и включение доступа к сети."
+          }
+        }
+      }
+    },
     "Security" : {
       "localizations" : {
         "de" : {
@@ -55321,6 +56021,40 @@
         }
       }
     },
+    "Sending messages or mail, and deleting events, reminders or knowledge. These ask every time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten oder E-Mails senden sowie Termine, Erinnerungen oder Wissen löschen. Hier wird jedes Mal gefragt."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지나 메일 보내기, 일정·미리 알림·지식 삭제. 이 작업은 매번 묻습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка сообщений или писем и удаление событий, напоминаний или знаний. Это спрашивается каждый раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送消息或邮件，以及删除日程、提醒事项或知识。这些操作每次都会询问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送訊息或郵件，以及刪除行程、提醒事項或知識。這些操作每次都會詢問。"
+          }
+        }
+      }
+    },
     "Sending, deleting, or purchasing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -55643,6 +56377,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Задан"
+          }
+        }
+      }
+    },
+    "Set Auto, Ask or Deny for this agent with the menu on an enabled tool's row." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege über das Menü in der Zeile eines aktivierten Tools „Auto“, „Fragen“ oder „Ablehnen“ für diesen Agenten fest."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성화된 도구 행의 메뉴에서 이 에이전트에 대해 자동, 묻기 또는 거부를 설정하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите «Авто», «Просить» или «Отрицать» для этого агента в меню в строке включённого инструмента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已启用工具所在行的菜单中，为此智能体设置“自动”“询问”或“拒绝”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已啟用工具所在列的選單中，為此代理設定「自動」「詢問」或「拒絕」。"
           }
         }
       }
@@ -58770,6 +59538,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "步数"
+          }
+        }
+      }
+    },
+    "Still asks:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragt weiterhin:"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속 묻는 항목:"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По-прежнему спрашивается:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍会询问："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍會詢問："
           }
         }
       }
@@ -62946,6 +63748,46 @@
         }
       }
     },
+    "This Agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Agent"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このエージェント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот агент"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代理"
+          }
+        }
+      }
+    },
     "This Claude Code version doesn't provide machine-readable sign-in status. Osaurus won't guess or inspect its credentials." : {
       "localizations" : {
         "de" : {
@@ -63247,6 +64089,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此智能体使用的设置在这台 Mac 上暂时无法满足。在修复之前,它无法按预期工作。"
+          }
+        }
+      }
+    },
+    "This agent's Tool Approvals is set to Never Ask." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Tool-Genehmigungen dieses Agenten stehen auf „Nie fragen“."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트의 도구 승인이 '묻지 않기'로 설정되어 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого агента в «Одобрении инструментов» выбрано «Никогда не спрашивать»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此智能体的工具审批设为“从不询问”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代理的工具審批設為「從不詢問」。"
+          }
+        }
+      }
+    },
+    "This agent's policy for this tool is Auto." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Richtlinie dieses Agenten für dieses Tool ist „Auto“."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트에서 이 도구의 정책은 '자동'입니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Правило этого агента для этого инструмента — «Авто»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此智能体对该工具的策略为“自动”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此代理對該工具的策略為「自動」。"
           }
         }
       }
@@ -64132,6 +65042,74 @@
         }
       }
     },
+    "This tool will run without asking for every agent. You can change this under Tools & MCP → All Tools." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Tool läuft für alle Agenten ohne Nachfrage. Du kannst das unter Tools & MCP → All Tools ändern."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 도구는 모든 에이전트에서 묻지 않고 실행됩니다. 도구 및 MCP → All Tools에서 변경할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот инструмент будет выполняться без запроса для всех агентов. Изменить это можно в разделе «Инструменты и MCP» → All Tools."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工具将对所有智能体直接运行，无需询问。你可以在“工具与 MCP → 所有工具”中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工具將對所有代理直接執行，無需詢問。你可以在「工具與 MCP → 所有工具」中變更。"
+          }
+        }
+      }
+    },
+    "This turns off Auto-Allow All Tool Calls for every agent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch wird „Alle Tool-Aufrufe automatisch erlauben“ für alle Agenten deaktiviert."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 에이전트에 대해 '모든 도구 호출 자동 허용'이 꺼집니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это отключит «Автоматически разрешать все вызовы инструментов» для всех агентов."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会为所有智能体关闭“自动允许所有工具调用”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會為所有代理關閉「自動允許所有工具呼叫」。"
+          }
+        }
+      }
+    },
     "This uses the exact same search your agents get — what you see here is what they see." : {
       "comment" : "A description under the Try-it box, explaining that the results shown here are the same as those that the user's agents would see.",
       "isCommentAutoGenerated" : true,
@@ -64677,6 +65655,40 @@
         }
       }
     },
+    "Tool Approvals" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tool-Genehmigungen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도구 승인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одобрение инструментов"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具审批"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工具審批"
+          }
+        }
+      }
+    },
     "Tool Permission" : {
       "localizations" : {
         "de" : {
@@ -64894,6 +65906,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具说明"
+          }
+        }
+      }
+    },
+    "Tools set to Ask always show an approval card for this agent, even when Auto-Allow All Tool Calls is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools mit „Fragen“ zeigen für diesen Agenten immer eine Genehmigungskarte, auch wenn „Alle Tool-Aufrufe automatisch erlauben“ aktiviert ist."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묻기로 설정된 도구는 '모든 도구 호출 자동 허용'이 켜져 있어도 이 에이전트에서 항상 승인 카드를 표시합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для этого агента инструменты с «Просить» всегда показывают карточку одобрения, даже если включено «Автоматически разрешать все вызовы инструментов»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使开启了“自动允许所有工具调用”，设为“询问”的工具也始终会为此智能体显示审批卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使開啟了「自動允許所有工具呼叫」，設為「詢問」的工具也始終會為此代理顯示審批卡片。"
+          }
+        }
+      }
+    },
+    "Tools set to Ask show an approval card, as set under Tools & MCP → All Tools." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools mit „Fragen“ zeigen eine Genehmigungskarte, wie unter Tools & MCP → All Tools festgelegt."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묻기로 설정된 도구는 도구 및 MCP → All Tools의 설정에 따라 승인 카드를 표시합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты с «Просить» показывают карточку одобрения, как задано в разделе «Инструменты и MCP» → All Tools."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为“询问”的工具会按“工具与 MCP → 所有工具”中的设置显示审批卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設為「詢問」的工具會按「工具與 MCP → 所有工具」中的設定顯示審批卡片。"
+          }
+        }
+      }
+    },
+    "Tools set to Deny, which never run." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tools mit „Ablehnen“, die nie ausgeführt werden."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "거부로 설정된 도구는 실행되지 않습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Инструменты с «Отрицать» — они никогда не выполняются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为“拒绝”的工具，永远不会运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設為「拒絕」的工具，永遠不會執行。"
           }
         }
       }
@@ -65660,6 +66774,34 @@
     "Turn" : {
       "comment" : "A label for a turn ID.",
       "isCommentAutoGenerated" : true
+    },
+    "Turn Back On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder einschalten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开启"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 켜기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить снова"
+          }
+        }
+      }
     },
     "Turn Off" : {
       "comment" : "A button label that turns off the Osaurus router.",
@@ -67059,6 +68201,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用雲視覺？"
+          }
+        }
+      }
+    },
+    "Use Global Setting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globale Einstellung verwenden"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전역 설정 사용"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать общую настройку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用全局设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用全域設定"
           }
         }
       }

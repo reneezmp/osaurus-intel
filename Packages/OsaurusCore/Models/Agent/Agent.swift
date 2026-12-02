@@ -800,6 +800,11 @@ public struct AgentSettings: Codable, Sendable, Equatable {
     /// (upstream 1.0 `workingFolderReadOnly`, `ReadOnlyWorkingFolder`).
     /// Default off.
     public var workingFolderReadOnly: Bool = false
+    /// Approval-card behaviour for this agent's `.ask` tools (upstream #3434).
+    /// Default `.useGlobal`: nothing changes until the person flips it.
+    public var toolApprovalMode: AgentToolApprovalMode = .useGlobal
+    /// Per-tool Auto / Ask / Deny overrides for this agent, by tool name.
+    public var toolPolicies: [String: ToolPermissionPolicy] = [:]
     /// Self-scheduling bounds. Always present so the UI never has to disambiguate
     /// "schedule disabled" vs "schedule with default bounds"; `mode = .manual`
     /// (dailyRunCap = 0) is the off state.
@@ -898,9 +903,13 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         subagentPermissions: SubagentPermissionDefaults = SubagentPermissionDefaults(),
         subagentBudgets: SubagentBudgets = SubagentBudgets(),
         subagentModelOverrides: [String: String] = [:],
-        workingFolderReadOnly: Bool = false
+        workingFolderReadOnly: Bool = false,
+        toolApprovalMode: AgentToolApprovalMode = .useGlobal,
+        toolPolicies: [String: ToolPermissionPolicy] = [:]
     ) {
         self.workingFolderReadOnly = workingFolderReadOnly
+        self.toolApprovalMode = toolApprovalMode
+        self.toolPolicies = toolPolicies
         self.computerUseEnabled = computerUseEnabled
         self.computerUseCeiling = nil
         self.screenContextEnabled = screenContextEnabled
@@ -957,6 +966,11 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         clarifyEnabled = try c.decodeIfPresent(Bool.self, forKey: .clarifyEnabled) ?? true
         artifactsEnabled = try c.decodeIfPresent(Bool.self, forKey: .artifactsEnabled) ?? true
         workingFolderReadOnly = try c.decodeIfPresent(Bool.self, forKey: .workingFolderReadOnly) ?? false
+        // Lenient: an unknown mode means the default, an unknown policy is dropped.
+        let rawMode = try? c.decodeIfPresent(String.self, forKey: .toolApprovalMode)
+        toolApprovalMode = rawMode.flatMap(AgentToolApprovalMode.init(rawValue:)) ?? .useGlobal
+        let rawPolicies = try? c.decodeIfPresent([String: String].self, forKey: .toolPolicies)
+        toolPolicies = rawPolicies?.compactMapValues(ToolPermissionPolicy.init(rawValue:)) ?? [:]
         imageEnabled = try c.decodeIfPresent(Bool.self, forKey: .imageEnabled) ?? false
         videoEnabled = try c.decodeIfPresent(Bool.self, forKey: .videoEnabled) ?? false
         // Tolerant: a malformed target means "choose automatically".
@@ -1005,6 +1019,8 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         case clarifyEnabled
         case artifactsEnabled
         case workingFolderReadOnly
+        case toolApprovalMode
+        case toolPolicies
         case imageEnabled
         case videoEnabled
         case imageGenerationTarget
@@ -1045,6 +1061,8 @@ public struct AgentSettings: Codable, Sendable, Equatable {
         try c.encode(clarifyEnabled, forKey: .clarifyEnabled)
         try c.encode(artifactsEnabled, forKey: .artifactsEnabled)
         if workingFolderReadOnly { try c.encode(workingFolderReadOnly, forKey: .workingFolderReadOnly) }
+        if toolApprovalMode != .useGlobal { try c.encode(toolApprovalMode, forKey: .toolApprovalMode) }
+        if !toolPolicies.isEmpty { try c.encode(toolPolicies, forKey: .toolPolicies) }
         try c.encode(imageEnabled, forKey: .imageEnabled)
         try c.encode(videoEnabled, forKey: .videoEnabled)
         try c.encodeIfPresent(imageGenerationTarget, forKey: .imageGenerationTarget)

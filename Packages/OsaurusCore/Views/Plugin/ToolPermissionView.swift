@@ -16,6 +16,10 @@ struct ToolPermissionView: View {
     let onDeny: () -> Void
     let onAlwaysAllow: () -> Void
     var onAllowForRun: (() -> Void)? = nil
+    /// #3434: "Don't ask again" for the calling custom agent. Nil on cards
+    /// the Mac panel does not answer, for built-in agents, and for tools an
+    /// agent grant cannot cover.
+    var agentChoices: AgentChoices? = nil
     /// Knowledge writes replace the generic JSON arguments block with a
     /// per-document manifest and diffs. Approving a document replacement out
     /// of a pretty-printed JSON blob is not informed consent, and knowledge
@@ -45,10 +49,59 @@ struct ToolPermissionView: View {
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
     @State private var copied = false
-    @State private var showAlwaysAllowConfirm = false
+    @State private var confirmation: Confirmation?
     @State private var appeared = false
     @State private var alertScopeId = UUID()
     private var alertScope: ThemedAlertScope { .toolPermission(alertScopeId) }
+
+    /// What the agent-scoped "Don't ask again" menu offers.
+    struct AgentChoices {
+        let agentName: String
+        let onAlwaysAllowForAgent: (() -> Void)?
+        let onNeverAskForAgent: (() -> Void)?
+    }
+
+    private enum Confirmation: Identifiable {
+        case everyAgent, thisAgent, neverAsk
+        var id: Int { hashValue }
+    }
+
+    private var confirmationBinding: Binding<Bool> {
+        Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })
+    }
+
+    private var confirmationTitle: String {
+        switch confirmation {
+        case .neverAsk: return ToolApprovalEducation.neverAskConfirmTitle(agentName: agentChoices?.agentName ?? "")
+        case .thisAgent: return L("Always Allow \"\(toolName)\" for \(agentChoices?.agentName ?? "")?")
+        default: return L("Always Allow \"\(toolName)\"?")
+        }
+    }
+
+    private var confirmationMessage: String {
+        let name = agentChoices?.agentName ?? ""
+        switch confirmation {
+        case .neverAsk: return ToolApprovalEducation.neverAskConfirmMessage(agentName: name)
+        case .thisAgent: return ToolApprovalEducation.alwaysAllowForAgentMessage(agentName: name)
+        default:
+            return L(
+                "This tool will be automatically allowed to run without prompting in the future. You can change this in the Tools settings."
+            )
+        }
+    }
+
+    private var confirmationButton: String {
+        confirmation == .neverAsk ? ToolApprovalEducation.neverAskConfirmButton : L("Always Allow")
+    }
+
+    private func confirmCurrent() {
+        switch confirmation {
+        case .everyAgent: onAlwaysAllow()
+        case .thisAgent: agentChoices?.onAlwaysAllowForAgent?()
+        case .neverAsk: agentChoices?.onNeverAskForAgent?()
+        case nil: break
+        }
+    }
 
     private var cardGradient: LinearGradient {
         LinearGradient(
@@ -193,13 +246,10 @@ struct ToolPermissionView: View {
         }
         .environment(\.theme, themeManager.currentTheme)
         .themedAlert(
-            L("Always Allow \"\(toolName)\"?"),
-            isPresented: $showAlwaysAllowConfirm,
-            message:
-                L(
-                    "This tool will be automatically allowed to run without prompting in the future. You can change this in the Tools settings."
-                ),
-            primaryButton: .primary(L("Always Allow")) { onAlwaysAllow() },
+            confirmationTitle,
+            isPresented: confirmationBinding,
+            message: confirmationMessage,
+            primaryButton: .primary(confirmationButton) { confirmCurrent() },
             secondaryButton: .cancel(L("Cancel"))
         )
         .themedAlertScope(alertScope)
@@ -316,7 +366,18 @@ struct ToolPermissionView: View {
                     if let onAllowForRun {
                         RunAllowButton(action: onAllowForRun)
                     }
-                    AlwaysAllowButton(action: { showAlwaysAllowConfirm = true })
+                    if let agentChoices, agentChoices.onAlwaysAllowForAgent != nil || agentChoices.onNeverAskForAgent != nil {
+                        DontAskAgainMenu(
+                            agentName: agentChoices.agentName,
+                            offersThisAgent: agentChoices.onAlwaysAllowForAgent != nil,
+                            offersNeverAsk: agentChoices.onNeverAskForAgent != nil,
+                            onThisAgent: { confirmation = .thisAgent },
+                            onEveryAgent: { confirmation = .everyAgent },
+                            onNeverAsk: { confirmation = .neverAsk }
+                        )
+                    } else {
+                        AlwaysAllowButton(action: { confirmation = .everyAgent })
+                    }
                 }
             }
         }
@@ -580,6 +641,48 @@ private struct KeyboardShortcutBadge: View {
                 Capsule()
                     .fill(isPrimary ? Color.white.opacity(0.15) : theme.tertiaryBackground.opacity(0.5))
             )
+    }
+}
+
+// MARK: - Don't Ask Again menu (#3434)
+
+private struct DontAskAgainMenu: View {
+    let agentName: String
+    let offersThisAgent: Bool
+    let offersNeverAsk: Bool
+    let onThisAgent: () -> Void
+    let onEveryAgent: () -> Void
+    let onNeverAsk: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Menu {
+            if offersThisAgent {
+                Button(L("Always Allow for \(agentName)"), action: onThisAgent)
+            }
+            Button(L("Always Allow for Every Agent"), action: onEveryAgent)
+            if offersNeverAsk {
+                Divider()
+                Button(L("Never Ask for \(agentName)"), action: onNeverAsk)
+            }
+        } label: {
+            Label {
+                Text("Don't Ask Again", bundle: .module)
+            } icon: {
+                Image(systemName: "checkmark.circle")
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(isHovered ? theme.primaryText : theme.secondaryText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(theme.tertiaryBackground.opacity(isHovered ? 0.8 : 0.5)))
+        }
+        .themedMenu()
+        .fixedSize()
+        .onHover { isHovered = $0 }
+        .accessibilityIdentifier("toolPermission.dontAskAgain")
     }
 }
 

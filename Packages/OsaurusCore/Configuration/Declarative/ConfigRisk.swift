@@ -28,6 +28,24 @@ enum ConfigRisk {
     static func autoPolicySendsStillAsk(_ tool: String) -> String {
         "Sets tool `\(tool)` to auto — drafts will run without asking; calls that send as the user still show an approval card every time."
     }
+    /// #3434. Never Ask only replaces the card for ordinary tool calls, and
+    /// the line says what keeps asking so the approver reads the real scope.
+    static func neverAsk(_ agent: String) -> String {
+        "Sets agent `\(agent)` to Never Ask — its ordinary tool calls will run without an approval card. "
+            + "Spending, secrets, configuration changes, network access, Computer or Browser Use, delegation, "
+            + "send and delete confirmations and destructive MCP tools still ask."
+    }
+    static func agentAutoPolicy(_ agent: String, _ tool: String) -> String {
+        "Sets tool `\(tool)` to auto for agent `\(agent)` — it will run without asking in that agent's chats."
+    }
+    /// A tool that always asks (send / delete, spend, secrets, config, network,
+    /// Computer Use, delegation, own review): the stored `auto` is inert.
+    static func agentAutoPolicyIgnoredPerCall(_ agent: String, _ tool: String) -> String {
+        "Sets tool `\(tool)` to auto for agent `\(agent)`, but it always asks for approval whatever an agent is set to — the setting is stored and has no effect."
+    }
+    static func agentAutoPolicySendsStillAsk(_ agent: String, _ tool: String) -> String {
+        "Sets tool `\(tool)` to auto for agent `\(agent)` — drafts will run without asking; calls that send as the user still show an approval card every time."
+    }
     static func computerUse(_ agent: String) -> String {
         "Gives agent `\(agent)` screen control (computer use)."
     }
