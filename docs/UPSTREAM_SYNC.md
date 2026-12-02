@@ -7782,3 +7782,7 @@ window). `arch -x86_64 swift build --arch x86_64`: Build complete. The
 registry changes are compile-checked, not exercised by Rosy: a manual smoke on
 Ventura (a tool approval card, an MCP tool call, a plugin tool, a delegated
 agent run) is worth one pass in the next candidate.
+
+## Automatic chat compaction (#3258), 2026-12-02
+
+`W-chat-auto-compaction` done as an opt-in. Setting "Compact Long Chats Automatically" (`chat.json` `autoCompactLongChats`, default off, Renée 2026-12-02) because each compaction is an extra, possibly paid, request to the compaction model. Intel's loop is in `CloudChatEngine`, so the engine compacts its own wire history (`IntelRunCompaction`, `ChatExecutionContext.autoCompaction`) and tells the chat by a stream hint; the chat stores a `ConversationSummary` (marker shows) and toasts the model. One attempt per run (upstream may repeat; `IntelRunCompaction.maxAttemptsPerRun`), fail closed. Unlike upstream the wrap-up nudge `contextNearLimitNotice` stays: it is the only protection when the setting is off, and with it on it is not reached after a successful compaction. Pitfall: on Intel's `ContextBudgetManager`, `estimateTokens(for: Array(messageSlice))` picks the `Any?` overload and returns 0; use a typed `[ChatMessage]` local. Tests: `IntelRunCompactionTests` (20); full suite 7333 passed. Rosy: `ROSY_BUILD_80_SHORT_LIST.md` rounds A–E.

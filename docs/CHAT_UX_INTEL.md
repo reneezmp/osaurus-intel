@@ -109,8 +109,16 @@ what Intel adapted; everything else is upstream verbatim.
   one saves it as the compaction model and runs, with progress, the result
   and Retry in the dialog.
 - **Intel differences:**
-  - Never automatic (decision recorded in `UPSTREAM_SYNC.md`, #136): no
-    pre-send trigger, so the dialog never shows for an auto run and
+  - Automatic compaction is opt-in (2026-12-02, #3258): Settings >
+    Conversation > Advanced > Compact Long Chats Automatically, off by
+    default. When on, a chat doing tool work that reaches about 85% of the
+    context budget is summarised between tool steps, once per run, by the
+    compaction model (else the chat model). The usual marker appears and a
+    toast names the model and the tokens freed; on failure a toast says it
+    continues without compacting. With it off, compaction is only on
+    request and the wrap-up notice stays. Code: `IntelRunCompaction`,
+    `ChatExecutionContext.autoCompaction`; tests `IntelRunCompactionTests`.
+  - No pre-send trigger (#136), so the dialog never shows for an auto run and
     `hasPendingSendAfterCompaction` is always false.
   - Outcomes outside the dialog stay toasts; upstream shows them as popover
     rows.

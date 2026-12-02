@@ -83,3 +83,7 @@ Selecting a model with options reveals an options column beside Provider and Mod
 ## Credits in chat
 
 Hover over the Credits button to preview your wallet, or click to keep it open. The arrowless card aligns with the button's trailing edge and stays inside the chat window. If space is limited, scroll to reach the remaining activity and actions. Click outside or press Escape to dismiss it. Add credits opens the top-up dialog; View all opens Credits in Settings.
+
+## Long chats and compaction
+
+Every model has a context window. The context popover shows how full it is, and its Compact button (or the /compact command) summarises the older messages with the Compaction Model, else the chat model. Settings, Conversation, Advanced also has Compact Long Chats Automatically. It is off by default. When on, a chat doing tool work that reaches about 85% of the window is summarised once per run between tool steps; this may send one extra request to the compaction model, which is paid if that is a cloud model. A marker shows where the summary starts and a toast names the model. The full chat stays visible. If compaction fails, the run continues without it.
