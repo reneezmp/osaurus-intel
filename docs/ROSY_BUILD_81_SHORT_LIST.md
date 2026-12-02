@@ -45,3 +45,10 @@ Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/
 - **V. Per-tool policy.** On the agent's Tools tab set one tool to Auto, another to Deny: Auto runs with the marker, Deny refuses. Tools that always ask do not offer Auto. Reset All clears. Duplicate the agent: the copy is back on Use Global with no overrides.
 - **W. Config and import.** Ask the Default agent to set `tool_approvals: never_ask` through osaurus_config: the plan card shows the high-risk line, Deny applies nothing, approve applies it. Save the agent as a template and install it: it arrives on Use Global. Import an agent bundle: same.
 - **X. MCP.** Connect an MCP server: an annotated read-only tool runs, a normal tool's card offers "For the Rest of This Reply" and Always Allow; a tool with no hints or a destructive hint ignores Auto-Allow All Tool Calls and the agent's Never Ask until Always Allow is chosen for that tool by name (card shows no Never Ask).
+
+## 1.x Batch C2: chat and tools
+
+- **Y.** Right-click a chat tab, "Open in New Window": the chat moves to a new window and disappears from the old one (also from History pane).
+- **Z.** Open the same chat in two windows, delete it from one: it vanishes from both and does not come back after relaunch.
+- **AA.** Ask "what's the status of my order?" with Orchestrator tools on: normal prose answer, no "completed without the required tool call" error. "Use `status`." still forces the call.
+- **AB.** A plugin `complete` call without `session_id` creates no chat; with a `session_id` it still grows one chat; older id-less plugin/API chats no longer list.

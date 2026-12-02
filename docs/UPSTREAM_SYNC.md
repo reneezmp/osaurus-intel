@@ -7867,3 +7867,7 @@ Enforcement map (file:line) and 47 tests: see `ToolApprovalSafety.swift`, `Agent
 7. `ToolAutoAllowToggle` copy is unchanged (it is not an `L()` string upstream either); the chip popover and card list what still asks.
 8. Not done: per-tool policy menu is on the Tools tab rows of a saved custom agent only (not on the Create Agent sheet draft); no `ToolApprovalPresentation` redesign (#3409).
 
+
+## 1.x Batch C2: chat and tools fixes, 2026-12-02
+
+1.x Batch C2: #3501 (plain-word tool names force a call only when invoked), #3300 (`$..$` math), #3480 (one-shot plugin `complete`/`complete_stream` without `session_id` no longer write chats; session-scoped plugin chats kept, unlike upstream which drops them; legacy http/plugin rows without dispatch task or session key hidden from the list, files kept), #3440 (Open in New Window moves the chat), #3467 (deletes from tab strip/History detach every window; pending-deletes/importer halves N/A) ported. #3322 and #3514 N/A: their files (`OpenAIAPI.swift`, `PromptManifest.swift`, `ToolRegistry.swift`) are excluded on Intel. Full-suite OCR failures were the stale e5rt test-helper cache (`TEST_STORAGE_SAFETY.md`). Rebased gate after Batch B: 191 tests passed.

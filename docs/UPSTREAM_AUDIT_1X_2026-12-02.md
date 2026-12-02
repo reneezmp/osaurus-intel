@@ -207,6 +207,8 @@
 | 195 | `871e7fba7` #3600 | **Port** | SPLIT: security first, S: model-supplied `ref` is interpolated raw into `evaluateJavaScript` (Intel `Browser/Runtime/BrowserSession.swift` l.639 and `refPreamble` l.610 `window.__osaurus_refs?.get('\(ref)')`) so a crafted ref runs script in the page and bypasses the autonomy gate; typed text escaping is hand-rolled (l.700, no `\r`, U+2028) and writes `innerHTML` on contenteditable. The rest (isolated content world page engine, 11-tool child loop, live run card, preview window) is a large rework: L, optional. Batch A (fix) and L. |
 | 196 | `f058620d8` #3601 | **Port** | Export Conversation: opt-in Thinking and Diagnostics toggles (Markdown/PDF/Zip). Intel has `Managers/Chat/ChatSessionExporter.swift`, `ChatSessionExportCoordinator`, `ChatExportOptions`, `ExportChooserSheet`. S-M. Batch H2. |
 
+Correction 2026-12-02: rows 33 (#3322) and 134 (#3514) are N/A, not Port: `OpenAIAPI.swift`, `PromptManifest.swift` and `ToolRegistry.swift` are in `Package.swift`'s `exclude:` list on Intel (the audit grepped files without checking exclusion).
+
 ## Port batches, ordered by user value
 
 Sizes: S = under a day with tests, M = 1-3 days. L items are listed last and need an owner decision. Each batch ends with its Rosy retest. Never take a row's Deferred or Incompatible half.
