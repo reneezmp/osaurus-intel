@@ -1,4 +1,6 @@
-# Rosy build 81 short list (candidate, not cut)
+# Rosy build 81 short list (cut 2026-12-02)
+
+Archive: `Osaurus-Intel-RC-1.0.62-81-2026-12-02.zip` (Desktop of the build Mac), SHA-256 `c25d7362b444330e109ea23be4b187864b5eec0c2c39e70fdc538ac0f36d749e`, from `632c2d335`. Contains everything in builds 79 and 80. Test build 81 only; 80 can be skipped. The app target (Help menu async open, #3419) compiled in this build.
 
 Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-81`.
 
