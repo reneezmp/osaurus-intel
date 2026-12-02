@@ -7816,3 +7816,7 @@ Recovery plan for Intel:
 6. Port after `W-attention-center` needs are settled; channels/workflow consumers stay deferred.
 7. Never touch the Sparkle or identity keys; add them to a negative test as here.
 
+
+## 1.x audit `39dd0c1eb..upstream/main` (196 commits), 2026-12-02
+
+Full table and port batches A–L in [`UPSTREAM_AUDIT_1X_2026-12-02.md`](UPSTREAM_AUDIT_1X_2026-12-02.md): 59 Port, 6 Covered, 35 Deferred, 57 Incompatible, 39 Skip (verdicts from git/grep, UNSURE rows marked). Classic has no new commits since 0.25.33. Security-relevant first (Batch A): Remote Access re-enabled for every agent after config apply / agent edit (#3392, #3551), `file://` read through the image API (#3577), model-supplied Browser Use `ref` run as JavaScript (#3600), window close not classed consequential (#3568). Keys slice 2: exclude the new `com.osaurus.account.archive` service (#3509) and use `CredentialReveal.confirmOwner` (#3399).
