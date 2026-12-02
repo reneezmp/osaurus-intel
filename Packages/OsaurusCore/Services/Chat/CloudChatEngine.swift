@@ -875,7 +875,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         let offForm = Self.reasoningOffForm(
             providerType: endpoint.provider?.providerType,
             host: URL(string: endpoint.url)?.host ?? "",
-            isOsaurusRouter: endpoint.isOsaurusRouter)
+            isOsaurusRouter: endpoint.isOsaurusRouter,
+            port: endpoint.provider?.port ?? URL(string: endpoint.url)?.port)
         let host = URL(string: endpoint.url)?.host ?? ""
         let wire = IntelReasoningWire.resolve(
             providerType: endpoint.provider?.providerType, host: host, model: endpoint.modelId)
@@ -923,8 +924,21 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         /// Self-hosted servers (vLLM, SGLang, llama.cpp, LM Studio) read
         /// `chat_template_kwargs.enable_thinking` and ignore a DeepSeek flag.
         case templateKwargs
+        /// Ollama's `/v1` drops `chat_template_kwargs` and reads only
+        /// `reasoning_effort: "none"` (upstream #3438 / #3435).
+        case reasoningEffortNone
         /// Strict hosted schemas reject unknown fields: send nothing.
         case none
+    }
+
+    /// Ollama's default port, used by the Ollama preset.
+    nonisolated static let ollamaDefaultPort = 11434
+
+    /// Ollama, local (default port) or hosted (`ollama.com`). A server proxied
+    /// to another port and host is indistinguishable from any other
+    /// self-hosted server and keeps the generic controls (upstream #3438).
+    nonisolated static func isOllama(host: String, port: Int?) -> Bool {
+        port == ollamaDefaultPort || host.range(of: "ollama", options: .caseInsensitive) != nil
     }
 
     /// Hosted OpenAI-compatible APIs with strict request schemas (unknown
@@ -942,7 +956,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
     /// Router turns have always carried it, and dropping it could turn
     /// reasoning back on for Router models).
     nonisolated static func reasoningOffForm(
-        providerType: RemoteProviderType?, host: String, isOsaurusRouter: Bool
+        providerType: RemoteProviderType?, host: String, isOsaurusRouter: Bool, port: Int? = nil
     ) -> ReasoningOffForm {
         guard let providerType else { return .deepSeekThinking }
         if isOsaurusRouter || providerType == .osaurusRouter { return .deepSeekThinking }
@@ -951,6 +965,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
             let lowered = host.lowercased()
             if lowered.contains("deepseek") { return .deepSeekThinking }
             if strictSchemaHosts.contains(where: { lowered.contains($0) }) { return .none }
+            if isOllama(host: host, port: port) { return .reasoningEffortNone }
             return .templateKwargs
         case .azureOpenAI, .anthropic, .openResponses, .openAICodex, .gemini, .osaurus, .osaurusRouter:
             return .none
@@ -961,6 +976,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         switch form {
         case .deepSeekThinking: body["thinking"] = ["type": "disabled"]
         case .templateKwargs: body["chat_template_kwargs"] = ["enable_thinking": false]
+        case .reasoningEffortNone: body["reasoning_effort"] = "none"
         case .none: break
         }
     }
