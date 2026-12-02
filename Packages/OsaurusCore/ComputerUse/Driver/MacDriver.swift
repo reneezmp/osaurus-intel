@@ -33,6 +33,8 @@ public struct CUElement: Sendable, Equatable, Codable {
     public let id: String
     public let role: String
     public let roleDescription: String?
+    /// AX subrole (e.g. `AXCloseButton`); feeds `EffectClassifier` (upstream #3568).
+    public let subrole: String?
     public let label: String?
     public let value: String?
     /// The element's currently selected substring, when any. Populated only
@@ -53,6 +55,7 @@ public struct CUElement: Sendable, Equatable, Codable {
         id: String,
         role: String,
         roleDescription: String? = nil,
+        subrole: String? = nil,
         label: String? = nil,
         value: String? = nil,
         selectedText: String? = nil,
@@ -70,6 +73,7 @@ public struct CUElement: Sendable, Equatable, Codable {
         self.id = id
         self.role = role
         self.roleDescription = roleDescription
+        self.subrole = subrole
         self.label = label
         self.value = value
         self.selectedText = selectedText

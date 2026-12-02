@@ -75,6 +75,7 @@ struct ElementInfo: Encodable, Sendable {
     let id: String
     let role: String
     let roleDescription: String?
+    let subrole: String?
     let label: String?
     let value: String?
     let selectedText: String?
@@ -817,6 +818,7 @@ final class AccessibilityManager: @unchecked Sendable {
             ?? nonEmpty(pairedTitleValue) ?? nonEmpty(help)
 
         let roleDescription = nonEmpty(getAttribute(element, kAXRoleDescriptionAttribute) as? String)
+        let subrole = nonEmpty(getAttribute(element, kAXSubroleAttribute) as? String)
         let value = stringifyValue(getAttribute(element, kAXValueAttribute))
         let placeholder = nonEmpty(getAttribute(element, kAXPlaceholderValueAttribute) as? String)
         // Selection only exists on text-bearing roles; gate the extra AX read
@@ -888,6 +890,7 @@ final class AccessibilityManager: @unchecked Sendable {
                     id: elementId,
                     role: normalizedRole,
                     roleDescription: roleDescription,
+                    subrole: subrole,
                     label: label,
                     value: value,
                     selectedText: selectedText,

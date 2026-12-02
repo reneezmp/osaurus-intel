@@ -83,6 +83,25 @@ import Testing
         #expect(effect == .consequential)
     }
 
+    /// Upstream #3568: a window close button (`AXCloseButton`, no label) matches
+    /// `⌘W` (`.edit`): confirms under `balanced`, denied under `readOnly`.
+    @Test func testWindowCloseButtonEscalatesToEditMatchingCommandW() {
+        let closeClick = EffectClassifier.classify(
+            action: click(),
+            resolvedRole: "button",
+            resolvedSubrole: "AXCloseButton",
+            resolvedRoleDescription: "close button"
+        )
+        let cmdW = EffectClassifier.classify(
+            action: AgentAction(verb: .pressKey, key: "w", modifiers: ["cmd"]),
+            appName: "Calculator"
+        )
+        #expect(closeClick == .edit)
+        #expect(closeClick == cmdW)
+        #expect(AutonomyPreset.balanced.disposition(for: closeClick) == .confirm)
+        #expect(AutonomyPreset.readOnly.disposition(for: closeClick) == .deny)
+    }
+
     /// A field's `value` is USER CONTENT, not control intent: typing the word
     /// "save" into a text field must NOT escalate via the value path (it stays
     /// the edit baseline), or every draft would re-trigger the commit rule.

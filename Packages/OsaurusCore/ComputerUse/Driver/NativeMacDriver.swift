@@ -367,6 +367,7 @@ private func mapSnapshot(
                 id: $0.id,
                 role: $0.role,
                 roleDescription: $0.roleDescription,
+                subrole: $0.subrole,
                 label: $0.label,
                 value: $0.value,
                 selectedText: $0.selectedText,
