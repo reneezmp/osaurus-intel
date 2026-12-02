@@ -39,6 +39,8 @@ struct OsaurusGuideTests {
             "agent-db", "memory", "knowledge", "server-api", "voice", "themes",
             "privacy-storage", "identity", "insights", "troubleshooting", "images",
             "config", "settings", "automation",
+            // Added 2026-12-02 for the features after 1.0.62.
+            "approvals", "tasks", "spaces", "read-only-folder", "model-defaults",
         ] {
             #expect(ids.contains(required), "guide topic `\(required)` missing")
         }
@@ -62,6 +64,64 @@ struct OsaurusGuideTests {
             "Download a local model",
         ] {
             #expect(!corpus.contains(upstreamOnly), "guide still says `\(upstreamOnly)`")
+        }
+    }
+
+    /// Every `guide-*.md` file in the source tree must parse. `loadAll` drops a
+    /// malformed topic (with an assertion only in debug), so a typo in front
+    /// matter would silently remove a topic from the index.
+    @Test
+    func everyGuideFileOnDiskLoads() throws {
+        let dir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Guide", isDirectory: true)
+        let files = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+            .filter { $0.hasPrefix("guide-") && $0.hasSuffix(".md") }
+        #expect(files.count >= 30, "found only \(files.count) guide files; is the path right?")
+        let loaded = Set(OsaurusGuide.topics.map(\.id))
+        for file in files {
+            let id = OsaurusGuide.normalizeTopicId(file)
+            let contents = try String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
+            #expect(OsaurusGuide.parseTopic(id: id, contents: contents) != nil, "\(file) does not parse")
+            #expect(loaded.contains(id), "\(file) is not in the bundled index")
+        }
+        #expect(loaded.count == files.count)
+    }
+
+    @Test
+    func newFeatureTopicsStateTheirLimits() throws {
+        func body(_ id: String) throws -> String { try #require(OsaurusGuide.topic(id: id)).body }
+
+        let approvals = try body("approvals")
+        for kept in ["spend", "secrets", "configuration", "network exposure", "Computer Use"] {
+            #expect(approvals.contains(kept), "approvals topic must say Approve the Rest never covers \(kept)")
+        }
+        #expect(approvals.contains("never their arguments"))
+
+        let readOnly = try body("read-only-folder")
+        for unbound in ["native plugins", "MCP servers", "AppleScript", "Shortcuts", "Computer Use"] {
+            #expect(readOnly.contains(unbound), "read-only topic must say \(unbound) is not bound")
+        }
+
+        let tasks = try body("tasks")
+        #expect(tasks.contains("nothing is re-run or resumed automatically"))
+        #expect(tasks.contains("never stored"))
+
+        #expect(try body("spaces").contains("Default Space"))
+        #expect(try body("model-defaults").contains("Subagent Model"))
+    }
+
+    @Test
+    func osaurusHelpIndexListsNewFeatureTopics() async throws {
+        let envelope = try await ChatExecutionContext.$currentAgentId.withValue(Agent.defaultId) {
+            try await OsaurusHelpTool().execute(argumentsJSON: #"{"action": "topics"}"#)
+        }
+        let data = try #require(envelope.data(using: .utf8))
+        let dict = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let result = try #require(dict["result"] as? [String: Any])
+        let ids = Set(try #require(result["topics"] as? [[String: Any]]).compactMap { $0["id"] as? String })
+        for id in ["approvals", "tasks", "spaces", "read-only-folder", "model-defaults"] {
+            #expect(ids.contains(id), "osaurus_help topics is missing \(id)")
         }
     }
 
