@@ -95,6 +95,21 @@ struct IntelHTTPMediaTests {
         #expect(throws: ImageGenerationError.self) { try HTTPHandler.validateRemoteImageBatch(seeded) }
     }
 
+    /// Upstream #3577: an API caller must not make Osaurus read a local file.
+    @Test func decodeImageInput_rejectsFileAndRemoteURLs() throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("img-\(UUID().uuidString).png")
+        try Data([1, 2, 3, 4]).write(to: tmp)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        #expect(HTTPHandler.decodeImageInput(tmp.absoluteString) == nil)
+        #expect(HTTPHandler.decodeImageInput("file:///etc/hosts") == nil)
+        #expect(HTTPHandler.decodeImageInput("http://example.com/a.png") == nil)
+        #expect(HTTPHandler.decodeImageInput("https://example.com/a.png") == nil)
+        let b64 = Data([1, 2, 3, 4]).base64EncodedString()
+        #expect(HTTPHandler.decodeImageInput("data:image/png;base64,\(b64)") == Data([1, 2, 3, 4]))
+        #expect(HTTPHandler.decodeImageInput(b64) == Data([1, 2, 3, 4]))
+    }
+
     @Test func helpers_matchUpstream() {
         #expect(HTTPHandler.resolveImageSize(size: "512x768", width: nil, height: nil) == (512, 768))
         #expect(HTTPHandler.resolveImageSize(size: "512x768", width: 64, height: 64) == (64, 64))

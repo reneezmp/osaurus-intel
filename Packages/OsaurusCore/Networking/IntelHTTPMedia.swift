@@ -101,17 +101,15 @@ extension HTTPHandler {
         return String(decoding: redacted, as: UTF8.self)
     }
 
-    /// Decode an image input field — a `data:` URI, a `file://` URL, or raw
-    /// base64 (upstream; used by the on-device paths' checks).
+    /// Decode an image input field — a `data:` URI or raw base64 (used by the
+    /// on-device paths' checks). `file://` and `http(s)://` return nil so an
+    /// API caller cannot make Osaurus read local files (upstream #3577).
     static func decodeImageInput(_ value: String) -> Data? {
         if value.hasPrefix("data:") {
             guard let comma = value.firstIndex(of: ",") else { return nil }
             return Data(base64Encoded: String(value[value.index(after: comma)...]))
         }
-        if value.hasPrefix("file://"), let url = URL(string: value) {
-            return try? Data(contentsOf: url)
-        }
-        if value.hasPrefix("http://") || value.hasPrefix("https://") {
+        if value.hasPrefix("file://") || value.hasPrefix("http://") || value.hasPrefix("https://") {
             return nil
         }
         return Data(base64Encoded: value)
