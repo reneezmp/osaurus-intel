@@ -161,6 +161,45 @@ enum AgentStore {
     static func save(_ agent: Agent) {}
     static func delete(id: UUID) -> Bool { false }
     static func loadAll() -> [Agent] { [] }
+
+    /// The identity fields of an agent record this build could not decode
+    /// (upstream #3392).
+    struct ReservedIdentity: Equatable, Sendable {
+        let index: UInt32?
+        let deviceScope: String?
+        let address: String?
+    }
+
+    private struct IdentityStub: Decodable {
+        let agentIndex: UInt32?
+        let agentDeviceScope: String?
+        let agentAddress: String?
+    }
+
+    /// Identity slots held by agent files `AgentManager.reload` skips because
+    /// they fail to decode here (written by a newer or older build). Minting
+    /// must still treat their index and address as taken: reusing them gives
+    /// a second agent the same address once a build that reads both files
+    /// runs. Scans the directory on every call, so it is for minting only.
+    /// (Intel: the loaded set is whatever decodes as `Agent`, like `reload`.)
+    static func reservedIdentities() -> [ReservedIdentity] {
+        guard
+            let files = try? FileManager.default.contentsOfDirectory(
+                at: OsaurusPaths.agents(), includingPropertiesForKeys: nil)
+        else { return [] }
+        let agentDecoder = JSONDecoder()
+        agentDecoder.dateDecodingStrategy = .iso8601
+        let stubDecoder = JSONDecoder()
+        return files.compactMap { file -> ReservedIdentity? in
+            guard file.pathExtension == "json", let data = try? Data(contentsOf: file),
+                (try? agentDecoder.decode(Agent.self, from: data)) == nil,
+                let stub = try? stubDecoder.decode(IdentityStub.self, from: data),
+                stub.agentIndex != nil || stub.agentAddress != nil
+            else { return nil }
+            return ReservedIdentity(
+                index: stub.agentIndex, deviceScope: stub.agentDeviceScope, address: stub.agentAddress)
+        }
+    }
 }
 
 // MARK: - Chat History Database (Intel: reads ChatSessionsManager)

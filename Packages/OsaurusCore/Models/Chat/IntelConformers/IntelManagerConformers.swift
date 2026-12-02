@@ -10,6 +10,7 @@
 #if OSAURUS_INTEL
 
 import Foundation
+import LocalAuthentication
 
 // MARK: - AgentManager
 
@@ -165,6 +166,7 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         // that read `AgentManager.shared`, which is still initializing here.
         Task { @MainActor [weak self] in
             self?.migrateClaudeCodeModelsToHarness()
+            self?.reassignDuplicateAddressesInBackground()
         }
         // Auto-grow seeded tool lists when new tools register (upstream
         // #966 / #2647; W-tool-list-growth). Only names new relative to the
@@ -881,8 +883,8 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         var masterKeyData = try MasterKey.getPrivateKey(context: context)
         defer { masterKeyData.zeroOut() }
 
-        let path = nextUnusedKeyPath()
-        let address = try AgentKey.deriveAddress(masterKey: masterKeyData, path: path)
+        let (path, address) = try Self.deriveUnclaimedIdentity(
+            masterKey: masterKeyData, claims: identityClaims(), deviceScope: Self.currentDeviceScope())
 
         var updated = agent
         updated.agentIndex = path.index
@@ -912,8 +914,8 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         var masterKeyData = try MasterKey.getPrivateKey(context: context)
         defer { masterKeyData.zeroOut() }
 
-        let path = nextUnusedKeyPath()
-        let newAddress = try AgentKey.deriveAddress(masterKey: masterKeyData, path: path)
+        let (path, newAddress) = try Self.deriveUnclaimedIdentity(
+            masterKey: masterKeyData, claims: identityClaims(), deviceScope: Self.currentDeviceScope())
         let previousAddress = agent.agentAddress
 
         var updated = agent
@@ -971,22 +973,118 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         return repaired
     }
 
+    /// Give every agent that shares its address with an older agent
+    /// (`IdentityHealthCheck.duplicateAddressAgents`) a fresh one. Records
+    /// minted while a build couldn't read every agent file reused the same
+    /// slot, so two agents answered to one address (upstream #3392).
+    ///
+    /// The record changes only once a new address is derived (non-interactive
+    /// master-key read; a no-op without one). Keys for the old address are
+    /// NOT revoked: that audience still belongs to the agent that keeps it.
+    /// The re-addressed agent keeps its Remote Access setting, now served
+    /// under its new address. Never turns a tunnel on.
+    func reassignDuplicateAddressesInBackground() {
+        let duplicateIds = IdentityHealthCheck.duplicateAddressAgents(agents).map(\.id)
+        guard !duplicateIds.isEmpty else { return }
+        let claims = identityClaims()
+        let deviceScope = Self.currentDeviceScope()
+        Task.detached(priority: .utility) {
+            guard MasterKey.exists() else { return }
+            let context = OsaurusIdentityContext.biometric()
+            context.interactionNotAllowed = true
+            guard var masterKeyData = try? MasterKey.getPrivateKey(context: context) else { return }
+            defer { masterKeyData.zeroOut() }
+            var claimed = claims
+            var minted: [(id: UUID, path: AgentKeyPath, address: OsaurusID)] = []
+            for id in duplicateIds {
+                guard
+                    let identity = try? Self.deriveUnclaimedIdentity(
+                        masterKey: masterKeyData, claims: claimed, deviceScope: deviceScope)
+                else { return }
+                claimed.indexes.insert(identity.path.index)
+                claimed.addresses.insert(identity.address.lowercased())
+                minted.append((id, identity.path, identity.address))
+            }
+            await MainActor.run { [minted] in
+                AgentManager.shared.applyReassignedAddresses(minted)
+            }
+        }
+    }
+
+    @MainActor
+    func applyReassignedAddresses(_ minted: [(id: UUID, path: AgentKeyPath, address: OsaurusID)]) {
+        for entry in minted {
+            let stillDuplicate = IdentityHealthCheck.duplicateAddressAgents(agents).contains { $0.id == entry.id }
+            guard stillDuplicate, var current = agent(for: entry.id), agent(byAddress: entry.address) == nil,
+                !agents.contains(where: { $0.agentIndex == entry.path.index })
+            else { continue }
+            let previous = current.agentAddress ?? ""
+            current.agentIndex = entry.path.index
+            current.agentDeviceScope = entry.path.deviceScope
+            current.agentAddress = entry.address
+            update(current)
+            // After the address change, so the old address resolves to the
+            // agent that kept it.
+            RelayTunnelManager.shared.handleAddressReassigned(agentId: entry.id, sharedAddress: previous)
+            MobileConnectLog.write(
+                "identity: \(entry.id.uuidString) shared \(previous.lowercased()) with an older agent; "
+                    + "gave it \(entry.address.lowercased())"
+            )
+        }
+    }
+
+    /// Indices and addresses a freshly minted identity must not reuse: every
+    /// loaded agent's, plus those of agent files this build can't decode
+    /// (`AgentStore.reservedIdentities`). (Upstream #3392.)
+    struct IdentityClaims: Sendable {
+        var indexes: Set<UInt32>
+        var addresses: Set<String>
+    }
+
+    func identityClaims() -> IdentityClaims {
+        let reserved = AgentStore.reservedIdentities()
+        return IdentityClaims(
+            indexes: Set(agents.compactMap(\.agentIndex)).union(reserved.compactMap(\.index)),
+            addresses: Set(agents.compactMap { $0.agentAddress?.lowercased() })
+                .union(reserved.compactMap { $0.address?.lowercased() })
+        )
+    }
+
+    private static func currentDeviceScope() -> String? {
+        guard let scope = try? DeviceKey.currentDeviceId(), !scope.isEmpty else { return nil }
+        return scope
+    }
+
     /// The key path a freshly minted (or rotated) agent identity uses
     /// (upstream, `W-identity-mobile` stage 7): the device-scoped v2 layout
-    /// under this device's ID, at the first index no agent uses. Indices are
-    /// never reused, because earlier addresses may still be referenced by
-    /// clients holding osk-v1 tokens. Device scoping keeps two devices that
-    /// share one master (the M4 and Rosy) from minting the same address for
-    /// their agent #N. Falls back to the legacy layout only when this device
-    /// has no device ID yet.
-    private func nextUnusedKeyPath() -> AgentKeyPath {
-        let used = Set(agents.compactMap(\.agentIndex))
+    /// under this device's ID, at the first index not already claimed.
+    /// Indices are never reused, because earlier addresses may still be
+    /// referenced by clients holding osk-v1 tokens. Device scoping keeps two
+    /// devices that share one master (the M4 and Rosy) from minting the same
+    /// address for their agent #N. Falls back to the legacy layout only when
+    /// this device has no device ID yet.
+    nonisolated static func firstUnclaimedPath(indexes: Set<UInt32>, deviceScope: String?) -> AgentKeyPath {
         var index: UInt32 = 0
-        while used.contains(index) { index += 1 }
-        if let scope = try? DeviceKey.currentDeviceId(), !scope.isEmpty {
-            return .deviceScoped(index: index, deviceScope: scope)
-        }
+        while indexes.contains(index) { index += 1 }
+        if let deviceScope { return .deviceScoped(index: index, deviceScope: deviceScope) }
         return .legacy(index: index)
+    }
+
+    /// The first key path whose index and derived address no agent claims.
+    /// An index can be free while its address is not: a record minted by a
+    /// build that couldn't see every agent file may already hold it.
+    nonisolated static func deriveUnclaimedIdentity(
+        masterKey: Data,
+        claims: IdentityClaims,
+        deviceScope: String?
+    ) throws -> (path: AgentKeyPath, address: OsaurusID) {
+        var indexes = claims.indexes
+        while true {
+            let path = firstUnclaimedPath(indexes: indexes, deviceScope: deviceScope)
+            let address = try AgentKey.deriveAddress(masterKey: masterKey, path: path)
+            if !claims.addresses.contains(address.lowercased()) { return (path, address) }
+            indexes.insert(path.index)
+        }
     }
 
     private func revokeActiveKeys(forAudience audience: OsaurusID) {

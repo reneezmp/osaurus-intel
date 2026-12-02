@@ -112,6 +112,18 @@ struct PairedMobileDevice: Codable, Sendable, Equatable {
 
 // MARK: - Service
 
+/// The slice of `RelayTunnelManager` the pairing service drives. A seam so
+/// tests can prove what the service would turn on without ever opening a
+/// real tunnel (Intel: network exposure is never turned on by a test).
+@MainActor
+protocol RelayTunnelControlling: AnyObject {
+    func isTunnelEnabled(for agentId: UUID) -> Bool
+    func isTunnelKeptOff(for agentId: UUID) -> Bool
+    func setTunnelEnabled(_ enabled: Bool, for agentId: UUID)
+}
+
+extension RelayTunnelManager: RelayTunnelControlling {}
+
 @MainActor
 final class MobilePairingService: ObservableObject {
     static let shared = MobilePairingService()
@@ -165,25 +177,34 @@ final class MobilePairingService: ObservableObject {
     private var keepAwakeToken: NSObjectProtocol?
     private let defaults: UserDefaults
     private var agentsCancellable: AnyCancellable?
+    /// Custom agents that had an address at the last `$agents` publish, so
+    /// only agents that just got one count as new (upstream #3392).
+    private var addressedAgentIds: Set<UUID>
+    private let relayOverride: RelayTunnelControlling?
+    private var relay: RelayTunnelControlling { relayOverride ?? RelayTunnelManager.shared }
     private var deviceExpiryTask: Task<Void, Never>?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, relay: RelayTunnelControlling? = nil) {
         self.defaults = defaults
+        self.relayOverride = relay
+        addressedAgentIds = Self.addressedAgentIds(in: AgentManager.shared.agents)
         if let data = defaults.data(forKey: Self.pairedDeviceDefaultsKey) {
             pairedDevice = try? JSONDecoder().decode(PairedMobileDevice.self, from: data)
         }
         refreshKeepAwake()
         // A key that lapsed while the app was closed ends the pairing now.
         scheduleDeviceExpiry()
-        // Agents created while a phone is paired get the relay too.
+        // Agents created while a phone is paired get the relay too. Their
+        // address is assigned after creation, so this watches every publish,
+        // but only acts on agents that just got one (upstream #3392).
         // Intel: `AgentManager` is not main-actor bound and can publish from
         // any thread; this main-actor sink would trap there, so hop first
         // (like Intel's other `$agents` subscribers).
         agentsCancellable = AgentManager.shared.$agents
             .dropFirst()
             .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                Task { @MainActor in self?.syncRelay() }
+            .sink { [weak self] agents in
+                Task { @MainActor in self?.relayNewlyAddressedAgents(agents) }
             }
     }
 
@@ -568,17 +589,22 @@ extension MobilePairingService {
         Set((defaults.stringArray(forKey: Self.relayManagedAgentsKey) ?? []).compactMap { UUID(uuidString: $0) })
     }
 
-    /// Keeps the relay tunnel on for every remote agent while a phone is
-    /// paired and "Reach From Anywhere" is on; otherwise turns off exactly
-    /// the tunnels this service turned on.
+    /// Turns the relay tunnel on for every remote agent not kept off on
+    /// purpose while a phone is paired and "Reach From Anywhere" is on;
+    /// otherwise turns off exactly the tunnels this service turned on.
+    ///
+    /// Runs only on one-off events: a pairing change or the toggle in
+    /// `OsaurusConnectView`. Agent edits go through `relayNewlyAddressedAgents`,
+    /// which never touches an agent that already had an address, so a tunnel
+    /// someone turned off stays off (upstream #3392).
     func syncRelay() {
-        let relay = RelayTunnelManager.shared
+        let relay = self.relay
         var managed = relayManagedAgentIds
         let shouldReach = pairedDevice != nil && Self.isReachAnywhereEnabled(in: defaults)
 
         if shouldReach {
             let remoteIds = Set(Self.remoteAgents().compactMap { UUID(uuidString: $0.id) })
-            for agentId in remoteIds where !relay.isTunnelEnabled(for: agentId) {
+            for agentId in remoteIds where !relay.isTunnelEnabled(for: agentId) && !relay.isTunnelKeptOff(for: agentId) {
                 relay.setTunnelEnabled(true, for: agentId)
                 managed.insert(agentId)
             }
@@ -591,5 +617,32 @@ extension MobilePairingService {
             managed.removeAll()
         }
         defaults.set(managed.map(\.uuidString).sorted(), forKey: Self.relayManagedAgentsKey)
+    }
+
+    /// Turns the relay on for agents that just got an address while a phone
+    /// is paired and "Reach From Anywhere" is on, unless they were kept off on
+    /// purpose (`RelayTunnelManager.keepTunnelOff`). An edit to an agent that
+    /// already had an address never changes its tunnel (upstream #3392).
+    func relayNewlyAddressedAgents(_ agents: [Agent]) {
+        let addressed = Self.addressedAgentIds(in: agents)
+        let fresh = addressed.subtracting(addressedAgentIds)
+        addressedAgentIds = addressed
+        guard !fresh.isEmpty, pairedDevice != nil, Self.isReachAnywhereEnabled(in: defaults) else { return }
+        let relay = self.relay
+        var managed = relayManagedAgentIds
+        for agentId in fresh.sorted(by: { $0.uuidString < $1.uuidString })
+        where !relay.isTunnelEnabled(for: agentId) && !relay.isTunnelKeptOff(for: agentId) {
+            relay.setTunnelEnabled(true, for: agentId)
+            managed.insert(agentId)
+        }
+        defaults.set(managed.map(\.uuidString).sorted(), forKey: Self.relayManagedAgentsKey)
+    }
+
+    private static func addressedAgentIds(in agents: [Agent]) -> Set<UUID> {
+        Set(
+            agents.compactMap { agent in
+                guard !agent.isBuiltIn, let address = agent.agentAddress, !address.isEmpty else { return nil }
+                return agent.id
+            })
     }
 }
