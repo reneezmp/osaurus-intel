@@ -32,3 +32,15 @@ Tasks left open when Osaurus quit are closed at the next launch: a waiting one a
 The record holds the title, agent, origin, state and short status text. The prompt, tool arguments and secrets are never stored. Finished tasks are kept for 30 days (up to 5,000) and pruned at launch, and deleting an agent removes its tasks. The queue only decides when a run starts: approvals, spend gates, the read-only folder and every other check still apply inside the run.
 
 Not in this build: your own queues, history filters, retries and run windows. There is one queue, **Default**.
+
+## Stale runs
+
+If a running task shows a Stale badge, Osaurus has lost sight of that run: nothing has reported on it for a minute. It does not mean the run failed, and nothing is stopped for you. Press Mark as Failed to close the entry in the list (this only changes the list, not the run). Tasks still open when Osaurus quits are closed automatically at the next launch.
+
+## Paused queue
+
+When the queue is paused, a banner at the top of the Tasks tab says so. New background runs wait, runs already going finish, and the pause stays after you quit and reopen Osaurus until you press Resume.
+
+## Max Concurrent Tasks
+
+Set how many background runs may go at once (1 to 50) in the Limits section. The same setting is in Settings, Advanced.
