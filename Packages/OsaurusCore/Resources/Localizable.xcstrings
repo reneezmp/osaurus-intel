@@ -1526,6 +1526,34 @@
         }
       }
     },
+    "%d new agents are reachable from your iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Agenten, von deinem iPhone aus erreichbar: %d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可从你的 iPhone 访问的新智能体：%d"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone에서 접근할 수 있는 새 에이전트: %d개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые агенты доступны с вашего iPhone: %d"
+          }
+        }
+      }
+    },
     "%lld already in your history" : {
       "localizations" : {
         "de" : {
@@ -89155,6 +89183,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剩餘 %lld 秒"
+          }
+        }
+      }
+    },
+    "“%@” is reachable from your iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist von deinem iPhone aus erreichbar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”现在可以从你的 iPhone 访问。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 iPhone에서 “%@”에 접근할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» теперь доступен с вашего iPhone."
           }
         }
       }

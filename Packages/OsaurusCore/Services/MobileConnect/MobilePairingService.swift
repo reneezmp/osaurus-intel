@@ -184,6 +184,22 @@ final class MobilePairingService: ObservableObject {
     private var relay: RelayTunnelControlling { relayOverride ?? RelayTunnelManager.shared }
     private var deviceExpiryTask: Task<Void, Never>?
 
+    /// Called with the names of agents `relayNewlyAddressedAgents` just put
+    /// on the relay, so joining is never silent (Intel, Renée 2026-12-02).
+    /// Test seam; the default shows a toast.
+    var announceReachable: ([String]) -> Void = { names in
+        MobilePairingService.showReachableToast(for: names)
+    }
+
+    static func showReachableToast(for names: [String]) {
+        guard !names.isEmpty else { return }
+        let message =
+            names.count == 1
+            ? String(format: L("“%@” is reachable from your iPhone."), names[0])
+            : String(format: L("%d new agents are reachable from your iPhone."), names.count)
+        ToastManager.shared.info(L("Reach From Anywhere"), message: message)
+    }
+
     init(defaults: UserDefaults = .standard, relay: RelayTunnelControlling? = nil) {
         self.defaults = defaults
         self.relayOverride = relay
@@ -630,12 +646,15 @@ extension MobilePairingService {
         guard !fresh.isEmpty, pairedDevice != nil, Self.isReachAnywhereEnabled(in: defaults) else { return }
         let relay = self.relay
         var managed = relayManagedAgentIds
+        var joined: [String] = []
         for agentId in fresh.sorted(by: { $0.uuidString < $1.uuidString })
         where !relay.isTunnelEnabled(for: agentId) && !relay.isTunnelKeptOff(for: agentId) {
             relay.setTunnelEnabled(true, for: agentId)
             managed.insert(agentId)
+            if let agent = agents.first(where: { $0.id == agentId }) { joined.append(agent.name) }
         }
         defaults.set(managed.map(\.uuidString).sorted(), forKey: Self.relayManagedAgentsKey)
+        announceReachable(joined)
     }
 
     private static func addressedAgentIds(in agents: [Agent]) -> Set<UUID> {

@@ -7837,3 +7837,5 @@ main). Intel notes: `RelayTunnelControlling` seam for tests, `AgentStore.reserve
 stub, no multi-phone adoption path. Tests never open a real tunnel.
 
 Also refused: `http(s)://` image inputs (only `data:` URIs and bare base64). Decided by Renée 2026-12-02: keep upstream behaviour, a brand-new agent that gets an address while a phone is paired and Reach From Anywhere is on joins the relay (Reach From Anywhere, off by default, is the consent). Don't make `relayNewlyAddressedAgents` a no-op. The duplicate-address repair at launch reads the master key non-interactively (`interactionNotAllowed`), only when duplicates exist, and skips if it can't. Full suite 7383 passed. Rosy: `ROSY_BUILD_81_SHORT_LIST.md`.
+
+Toast for new agents (Renée 2026-12-02): `relayNewlyAddressedAgents` calls `announceReachable` with the names it put on the relay; the default shows an info toast "Reach From Anywhere" / "“X” is reachable from your iPhone." (or a count). Nothing is shown for kept-off agents or while Reach From Anywhere is off. Tests: `RelayExposureHardeningTests.newlyAddressedAgentJoinsAndIsAnnounced`, `keptOffOrUnreachableAgentsAreNeverAnnounced`.

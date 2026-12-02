@@ -176,6 +176,50 @@ struct RelayExposureHardeningTests {
         await cleanUp([agent])
     }
 
+    /// Upstream behaviour kept (Renée 2026-12-02): with a phone paired and
+    /// Reach From Anywhere on, a brand-new agent joins, and a toast says so.
+    @Test func newlyAddressedAgentJoinsAndIsAnnounced() async throws {
+        let relay = RecordingRelay()
+        let service = try pairedService(relay: relay)
+        var announced: [[String]] = []
+        service.announceReachable = { announced.append($0) }
+
+        let agent = Agent(name: "Relay New On \(UUID().uuidString.prefix(6))")
+        AgentManager.shared.add(agent)
+        var addressed = try #require(AgentManager.shared.agent(for: agent.id))
+        addressed.agentAddress = randomAddress()
+        AgentManager.shared.update(addressed)
+        await drainMainActor()
+
+        #expect(relay.enableCalls == [agent.id])
+        #expect(announced.flatMap { $0 } == [agent.name])
+        withExtendedLifetime(service) {}
+        await cleanUp([agent])
+    }
+
+    @Test func keptOffOrUnreachableAgentsAreNeverAnnounced() async throws {
+        let relay = RecordingRelay()
+        let service = try pairedService(reach: false, relay: relay)
+        var announced: [String] = []
+        service.announceReachable = { announced += $0 }
+        let kept = Agent(name: "Relay Quiet Kept \(UUID().uuidString.prefix(6))")
+        AgentManager.shared.add(kept)
+        RelayTunnelManager.shared.keepTunnelOff(for: kept.id)
+        let keptRelay = RecordingRelay()
+        let keptService = try pairedService(relay: keptRelay)
+        keptService.announceReachable = { announced += $0 }
+
+        var addressed = try #require(AgentManager.shared.agent(for: kept.id))
+        addressed.agentAddress = randomAddress()
+        AgentManager.shared.update(addressed)
+        await drainMainActor()
+
+        #expect(relay.enableCalls.isEmpty && keptRelay.enableCalls.isEmpty)
+        #expect(announced.isEmpty)
+        withExtendedLifetime((service, keptService)) {}
+        await cleanUp([kept])
+    }
+
     @Test func syncRelaySkipsKeptOffAgents() async throws {
         let kept = addRemoteAgent("Relay Sync Kept")
         RelayTunnelManager.shared.keepTunnelOff(for: kept.id)
