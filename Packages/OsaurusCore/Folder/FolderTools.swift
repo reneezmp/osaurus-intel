@@ -1588,14 +1588,21 @@ struct FileReadTool: OsaurusTool {
             // trades paging churn for tool_not_found churn. A nil scope
             // means the surface publishes no schema (direct registry use);
             // the full folder surface applies there.
-            // Intel: no per-request tool scope; offer only tools this build
-            // registers (e.g. no `redact_file` yet).
-            let registeredNames = await MainActor.run {
-                Set(["redact_file", "file_edit", "file_search", "shell_run"].filter {
-                    ToolRegistry.shared.entry(named: $0) != nil
-                })
+            // Intel: the engine binds the offered tool names in
+            // `ChatExecutionContext.offeredToolNames` (upstream's
+            // `toolExecutionScope`), so no main-actor hop. With no scope
+            // (direct registry use) fall back to what this build registers.
+            let offeredNames: Set<String>
+            if let scoped = ChatExecutionContext.offeredToolNames {
+                offeredNames = scoped
+            } else {
+                offeredNames = await MainActor.run {
+                    Set(["redact_file", "file_edit", "file_search", "shell_run"].filter {
+                        ToolRegistry.shared.entry(named: $0) != nil
+                    })
+                }
             }
-            func offered(_ tool: String) -> Bool { registeredNames.contains(tool) }
+            func offered(_ tool: String) -> Bool { offeredNames.contains(tool) }
             var alternatives: [String] = []
             if offered("redact_file") {
                 alternatives.append("`redact_file`/`detect_pii` for redaction")

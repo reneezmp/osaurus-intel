@@ -134,6 +134,25 @@ public enum ChatExecutionContext {
     /// handed to a model that cannot read it.
     @TaskLocal static var retainsOversizedToolResults: Bool = false
 
+    /// Upstream's per-request `toolExecutionScope` (#2018), reduced to what
+    /// folder tools read: the names of the tools this request offered. The
+    /// cloud engine binds it around each tool call from its active schema, so
+    /// `FolderTools` answers "was `file_edit` offered?" without a main-actor
+    /// hop to `ToolRegistry`. `nil` means no schema was published (direct
+    /// registry use: HTTP bridge, plugins); the tool then falls back to the
+    /// registry, as before. Intel has no `ToolExecutionScope` class.
+    @TaskLocal static var offeredToolNames: Set<String>?
+
+    /// `file_read` is offered (#3336 retention).
+    nonisolated static func offersFileRead(_ tools: [Tool]?) -> Bool {
+        tools?.contains(where: { $0.function.name == "file_read" }) == true
+    }
+
+    /// Names of the offered tools; `nil` when no schema was published.
+    nonisolated static func offeredNames(_ tools: [Tool]?) -> Set<String>? {
+        tools.map { Set($0.map(\.function.name)) }
+    }
+
     /// Intel: the run comes from the chat window, which supplies what
     /// upstream wires through chat-only `AgentLoopHooks`. The cloud engine
     /// then runs the grounded-claim checks (the chat splits an ungrounded

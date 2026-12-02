@@ -2637,8 +2637,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             let loadBufferForRun = loadBuffer
                             let modelForRun = resolvedModel
                             let requestForRun = request
-                            let runTool: @Sendable (IntelBatchCall, Bool) async throws -> String = {
-                                batchCall, retainsOversized in
+                            let runTool: @Sendable (IntelBatchCall, [Tool]?) async throws -> String = {
+                                batchCall, offeredTools in
                                 // Tools that bind UI to their call (`speak`)
                                 // read the call id from the task-local.
                                 try await Self.withSubagentScope(model: modelForRun, request: requestForRun) {
@@ -2646,8 +2646,11 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         try await CapabilityLoadBuffer.$current.withValue(loadBufferForRun) {
                                             // #3336: retain oversized results only when `file_read` can page them.
                                             try await ChatExecutionContext.$retainsOversizedToolResults.withValue(
-                                                retainsOversized
+                                                ChatExecutionContext.offersFileRead(offeredTools)
                                             ) {
+                                              try await ChatExecutionContext.$offeredToolNames.withValue(
+                                                ChatExecutionContext.offeredNames(offeredTools)
+                                              ) {
                                                 // See the chat-completions branch below.
                                                 await IntelSecretPromptIntercept.resolving(
                                                     toolName: batchCall.toolName,
@@ -2656,6 +2659,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                                         argumentsJSON: batchCall.jsonArguments
                                                     ))
                                             }
+                                              }
                                         }
                                     }
                                 }
@@ -2835,7 +2839,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                                 IntelBatchCall(
                                                     callId: call.callID, toolName: call.name,
                                                     jsonArguments: call.arguments),
-                                                activeTools?.contains(where: { $0.function.name == "file_read" }) == true)
+                                                activeTools)
                                             NSLog("[CloudChatEngine] tool '\(call.name)' finished in \(String(format: "%.1f", Date().timeIntervalSince(toolStart)))s (result \(result.count) chars)")
                                         } catch {
                                             NSLog("[CloudChatEngine] tool '\(call.name)' THREW after \(String(format: "%.1f", Date().timeIntervalSince(toolStart)))s: \(error.localizedDescription)")
@@ -2856,7 +2860,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 let runnable = slots.indices.filter { slots[$0].needsExecution }
                                 if !runnable.isEmpty {
                                     NSLog("[CloudChatEngine] executing \(runnable.count) approved call(s)\(batchMode == .parallel ? " in parallel" : " in order"): \(runnable.map { slots[$0].call.name }.joined(separator: ", "))")
-                                    let retainsOversized = activeTools?.contains(where: { $0.function.name == "file_read" }) == true
+                                    let offeredForBatch = activeTools
                                     let executions = await AgentToolLoop.runBatchInParallel(
                                         runnable.map {
                                             IntelBatchCall(
@@ -2864,7 +2868,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                                 jsonArguments: slots[$0].call.arguments)
                                         },
                                         serial: batchMode == .serial
-                                    ) { batchCall in try await runTool(batchCall, retainsOversized) }
+                                    ) { batchCall in try await runTool(batchCall, offeredForBatch) }
                                     for (index, execution) in zip(runnable, executions) {
                                         slots[index].result = execution.result
                                     }
@@ -3405,15 +3409,18 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         let loadBufferForRun = loadBuffer
                         let modelForRun = resolvedModel
                         let requestForRun = request
-                        let runTool: @Sendable (IntelBatchCall, Bool) async throws -> String = {
-                            batchCall, retainsOversized in
+                        let runTool: @Sendable (IntelBatchCall, [Tool]?) async throws -> String = {
+                            batchCall, offeredTools in
                             try await Self.withSubagentScope(model: modelForRun, request: requestForRun) {
                                 try await ChatExecutionContext.$currentToolCallId.withValue(batchCall.callId) {
                                     try await CapabilityLoadBuffer.$current.withValue(loadBufferForRun) {
                                         // #3336: retain oversized results only when `file_read` can page them.
                                         try await ChatExecutionContext.$retainsOversizedToolResults.withValue(
-                                            retainsOversized
+                                            ChatExecutionContext.offersFileRead(offeredTools)
                                         ) {
+                                          try await ChatExecutionContext.$offeredToolNames.withValue(
+                                            ChatExecutionContext.offeredNames(offeredTools)
+                                          ) {
                                             // `sandbox_secret_set`'s prompt marker becomes the secure
                                             // dialog's answer here (IntelSecretPromptIntercept).
                                             await IntelSecretPromptIntercept.resolving(
@@ -3423,6 +3430,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                                     argumentsJSON: batchCall.jsonArguments
                                                 ))
                                         }
+                                          }
                                     }
                                 }
                             }
@@ -3615,7 +3623,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     do {
                                         result = try await runTool(
                                             IntelBatchCall(callId: callId, toolName: call.name, jsonArguments: call.arguments),
-                                            activeTools?.contains(where: { $0.function.name == "file_read" }) == true)
+                                            activeTools)
                                         NSLog("[CloudChatEngine] tool '\(call.name)' finished in \(String(format: "%.1f", Date().timeIntervalSince(toolStart)))s (result \(result.count) chars)")
                                     } catch {
                                         NSLog("[CloudChatEngine] tool '\(call.name)' THREW after \(String(format: "%.1f", Date().timeIntervalSince(toolStart)))s: \(error.localizedDescription)")
@@ -3636,7 +3644,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             let runnable = slots.indices.filter { slots[$0].needsExecution }
                             if !runnable.isEmpty {
                                 NSLog("[CloudChatEngine] executing \(runnable.count) approved call(s)\(batchMode == .parallel ? " in parallel" : " in order"): \(runnable.map { slots[$0].call.name }.joined(separator: ", "))")
-                                let retainsOversized = activeTools?.contains(where: { $0.function.name == "file_read" }) == true
+                                let offeredForBatch = activeTools
                                 let executions = await AgentToolLoop.runBatchInParallel(
                                     runnable.map {
                                         IntelBatchCall(
@@ -3644,7 +3652,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                             jsonArguments: slots[$0].call.arguments)
                                     },
                                     serial: batchMode == .serial
-                                ) { batchCall in try await runTool(batchCall, retainsOversized) }
+                                ) { batchCall in try await runTool(batchCall, offeredForBatch) }
                                 for (index, execution) in zip(runnable, executions) {
                                     slots[index].result = execution.result
                                     slots[index].durationMs = execution.durationMs
