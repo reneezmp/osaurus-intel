@@ -339,8 +339,10 @@ final class TerminalDisplayView: NSView {
         elapsedLabel.stringValue = Self.formatElapsed(0)
         elapsedTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
             [weak self] _ in
-            guard let self else { return }
-            MainActor.assumeIsolated {
+            // #3433: off-main ticks hop to main (a waiting AppleScript pumps
+            // the main run loop from its worker thread).
+            onMainRunLoopTick {
+                guard let self else { return }
                 let secs = Date().timeIntervalSince(startedAt)
                 self.elapsedLabel.stringValue = Self.formatElapsed(secs)
             }
