@@ -114,7 +114,7 @@ public enum OpenAICodexOAuthService {
     public static let codexBasePath = "/backend-api"
     public static let codexAPIBasePath = "\(codexBasePath)/codex"
     public static let modelsURL = URL(string: "https://\(codexBaseHost)\(codexAPIBasePath)/models")!
-    public static let codexClientVersion = "0.155.1"
+    public static let codexClientVersion = "0.169.0"
 
     private static let responsesLiteModels = OSAllocatedUnfairLock<Set<String>>(initialState: [])
     private static let contextWindowsBox = OSAllocatedUnfairLock<[String: Int]>(initialState: [:])

@@ -99,9 +99,9 @@ struct OpenAICodexOAuthServiceTests {
 
     @Test func catalogUsesCodexEndpointAndClientIdentity() {
         #expect(OpenAICodexOAuthService.modelsURL.path == "/backend-api/codex/models")
-        #expect(OpenAICodexOAuthService.codexClientVersion == "0.155.1")
+        #expect(OpenAICodexOAuthService.codexClientVersion == "0.169.0")
         let userAgent = OpenAICodexOAuthService.codexUserAgent()
-        #expect(userAgent.hasPrefix("codex_cli_rs/0.155.1 (Mac OS "))
+        #expect(userAgent.hasPrefix("codex_cli_rs/0.169.0 (Mac OS "))
         #expect(userAgent.hasSuffix(") unknown"))
     }
 
