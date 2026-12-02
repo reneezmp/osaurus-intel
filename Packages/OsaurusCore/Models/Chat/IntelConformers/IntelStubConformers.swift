@@ -1954,10 +1954,9 @@ final class ToolRegistry: ObservableObject {
     /// Upstream's name for `requiresApprovalEveryCall(_:)`, used by the
     /// Tools catalog (the policy menu hides Auto for these tools).
     func requiresPerCallApproval(_ name: String) -> Bool {
+        // Upstream #3481: MCP tools are pre-grantable, so the menu offers Auto
+        // for them; a destructive one is left out of blanket approvals instead.
         requiresApprovalEveryCall(name)
-            // Upstream #2990: an MCP tool whose server hints say it may
-            // destroy data asks every call, so the menu hides Auto.
-            || (toolsByName[name] as? MCPProviderTool)?.hints.requiresApprovalEveryCall == true
     }
 
     /// Whether the registered tool asks on every call for SOME arguments

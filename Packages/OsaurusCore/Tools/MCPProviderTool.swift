@@ -49,10 +49,14 @@ public struct MCPToolHints: Sendable, Equatable, Codable {
         isReadOnly && openWorld != true ? .auto : .ask
     }
 
-    /// Every call is confirmed (no task lease, no Always Allow) unless the
-    /// tool is read-only or explicitly non-destructive. Absent hints fall
-    /// back to the spec defaults: not read-only, destructive.
-    var requiresApprovalEveryCall: Bool {
+    /// Kept out of blanket approvals (Auto-Allow All Tool Calls, an agent's
+    /// Never Ask) unless the tool is read-only or explicitly non-destructive.
+    /// Upstream #3481 counts only an explicit `destructiveHint: true`; Intel
+    /// keeps the spec default for tools with no hints (not read-only,
+    /// destructive), so a connector that publishes no annotations is never
+    /// covered by a switch that did not name it. The person can still grant
+    /// the tool itself (task lease, Always Allow).
+    var isExemptFromBlanketApproval: Bool {
         !isReadOnly && destructive != false
     }
 }
@@ -69,7 +73,7 @@ public struct MCPDiscoveredToolSummary: Sendable, Equatable, Identifiable {
 }
 
 /// A tool provided by a remote MCP server
-final class MCPProviderTool: OsaurusTool, PermissionedTool, ArgumentAwarePerCallApprovalTool, @unchecked Sendable {
+final class MCPProviderTool: OsaurusTool, PermissionedTool, BlanketApprovalExemptTool, @unchecked Sendable {
     let name: String
     let description: String
     let parameters: JSONValue?
@@ -96,9 +100,10 @@ final class MCPProviderTool: OsaurusTool, PermissionedTool, ArgumentAwarePerCall
     /// `structuredContent` results.
     let outputSchema: JSONValue?
 
-    func requiresApprovalEveryCall(argumentsJSON: String) -> Bool {
-        hints.requiresApprovalEveryCall
-    }
+    /// Never `PerCallApprovalTool` (#3481): the card offers For the Rest of
+    /// This Reply and Always Allow like any tool. A tool declared destructive
+    /// (or with no hints, see `MCPToolHints`) takes only grants that name it.
+    var isExemptFromBlanketApproval: Bool { hints.isExemptFromBlanketApproval }
 
     var summary: MCPDiscoveredToolSummary {
         MCPDiscoveredToolSummary(name: mcpToolName, title: title, hints: hints, hasOutputSchema: outputSchema != nil)

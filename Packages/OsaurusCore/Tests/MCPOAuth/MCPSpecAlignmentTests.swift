@@ -255,40 +255,61 @@ struct MCPSpecAlignmentTests {
         )
     }
 
+    /// No hint makes an MCP tool per-call (#3481): every one can be pre-granted.
+    private func expectPreGrantable(_ t: MCPProviderTool) {
+        let tool: Any = t
+        #expect(!(tool is PerCallApprovalTool))
+        #expect(!(tool is ArgumentAwarePerCallApprovalTool))
+    }
+
     @Test func readOnlyClosedWorldToolRunsWithoutPrompt() {
         let t = tool(.init(readOnlyHint: true, openWorldHint: false))
         #expect(t.defaultPermissionPolicy == .auto)
-        #expect(!t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(!t.isExemptFromBlanketApproval)
+        expectPreGrantable(t)
     }
 
     @Test func readOnlyToolWithoutOpenWorldHintRunsWithoutPrompt() {
         let t = tool(.init(readOnlyHint: true))
         #expect(t.defaultPermissionPolicy == .auto)
-        #expect(!t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(!t.isExemptFromBlanketApproval)
     }
 
     @Test func readOnlyOpenWorldToolStillAsks() {
         let t = tool(.init(readOnlyHint: true, openWorldHint: true))
         #expect(t.defaultPermissionPolicy == .ask)
-        #expect(!t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(!t.isExemptFromBlanketApproval)
     }
 
-    @Test func unannotatedToolIsConfirmedEveryCall() {
+    /// Intel keeps the spec default for a tool with no hints (not read-only,
+    /// destructive): it is pre-grantable like any tool but no blanket setting
+    /// covers it. Upstream treats it as an ordinary Ask tool.
+    @Test func unannotatedToolIsPreGrantableButBlanketExempt() {
         let t = tool(.init())
         #expect(t.defaultPermissionPolicy == .ask)
-        #expect(t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(t.isExemptFromBlanketApproval)
+        expectPreGrantable(t)
     }
 
-    @Test func explicitlyNonDestructiveWriteToolAllowsALease() {
+    @Test func explicitlyNonDestructiveWriteToolIsAnOrdinaryAskTool() {
         let t = tool(.init(readOnlyHint: false, destructiveHint: false))
         #expect(t.defaultPermissionPolicy == .ask)
-        #expect(!t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(!t.isExemptFromBlanketApproval)
+        expectPreGrantable(t)
     }
 
-    @Test func destructiveToolIsConfirmedEveryCall() {
+    @Test func declaredDestructiveToolIsPreGrantableButBlanketExempt() {
         let t = tool(.init(destructiveHint: true, openWorldHint: false))
         #expect(t.defaultPermissionPolicy == .ask)
-        #expect(t.requiresApprovalEveryCall(argumentsJSON: "{}"))
+        #expect(t.isExemptFromBlanketApproval)
+        expectPreGrantable(t)
+    }
+
+    /// `destructiveHint` only applies when the tool is not read-only.
+    @Test func readOnlyToolIgnoresDestructiveHint() {
+        let t = tool(.init(readOnlyHint: true, destructiveHint: true))
+        #expect(t.defaultPermissionPolicy == .auto)
+        #expect(!t.isExemptFromBlanketApproval)
     }
 
     @Test func resourceLinkIsKept() throws {
