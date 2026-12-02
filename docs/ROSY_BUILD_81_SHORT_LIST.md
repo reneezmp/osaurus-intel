@@ -23,3 +23,10 @@ Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/
 - **I.** `config apply` with `relay_enabled: false` for a new agent, then give it an address (Identity): it stays off.
 - **J.** Image API: POST `/v1/images/edits` with `"image": "file:///<any local png>"` is refused; a `data:` URI works.
 - **K.** Computer Use, balanced autonomy: asking it to close a window asks for confirmation first.
+
+## 1.x Batch C1: providers and small fixes
+
+- **L.** Anthropic: chat, a tool call, then a follow-up in the same chat; no HTTP 400.
+- **M.** Ollama (if reachable): a chat title generates with thinking off.
+- **N.** Router off: wallet list shows no hold/settle rows after a billed turn; nothing fetches the media catalog.
+- **O.** Web search "how heat pumps work" returns on-topic hits. Run an AppleScript task while a terminal block shows an elapsed timer: no crash.
