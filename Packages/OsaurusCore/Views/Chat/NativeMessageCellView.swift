@@ -3149,7 +3149,7 @@ final class NativeMessageCellView: NSTableCellView {
         )
         if !sameKind || nativeFollowUpsView == nil {
             removeAllContentViews()
-            let hv = NSHostingView(rootView: rootView)
+            let hv = NSHostingView.embedded(rootView: rootView)
             hv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(hv)
             NSLayoutConstraint.activate([

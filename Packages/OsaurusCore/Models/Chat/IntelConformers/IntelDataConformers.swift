@@ -2498,6 +2498,16 @@ final class BlockMemoizer: @unchecked Sendable {
     /// `file_read` result text (line-number display prefixes stripped) and
     /// `file_write` argument content, latest version per path. Feeds
     /// `FileDiff.inferredEditPath`. Upstream `ContentBlock.knownFileContents`.
+    ///
+    /// Largest `file_read` result (UTF-8 bytes) `knownFileContents` will
+    /// JSON-parse. Bigger reads are left out of the index; an edit against
+    /// them just keeps its placeholder card name until `path` streams.
+    /// (Upstream #3430.)
+    static let knownFileParseByteLimit = 1_048_576
+
+    /// Per-entry character cap for `knownFileContents` (upstream #3429).
+    static let knownFileContentCap = 262_144
+
     static func knownFileContents(in turns: [ChatTurn]) -> [(path: String, content: String)] {
         var latest: [String: String] = [:]
         for turn in turns {
@@ -2506,6 +2516,10 @@ final class BlockMemoizer: @unchecked Sendable {
                 switch call.function.name {
                 case "file_read", "sandbox_read_file":
                     guard let result = turn.toolResults[call.id],
+                        // Skip oversized reads before the full JSON parse:
+                        // only a 256KB prefix is kept anyway, and parsing
+                        // multi-MB envelopes hung the main thread (#3430).
+                        result.utf8.count <= knownFileParseByteLimit,
                         let payload = ToolEnvelope.successPayload(result) as? [String: Any],
                         (payload["kind"] as? String) != "directory",
                         (payload["kind"] as? String) != "image",
@@ -2514,15 +2528,26 @@ final class BlockMemoizer: @unchecked Sendable {
                         let path = payload["path"] as? String, !path.isEmpty,
                         let text = payload["text"] as? String
                     else { continue }
-                    let content =
-                        payload["line_format"] == nil
-                        ? text
-                        : text.components(separatedBy: "\n")
+                    // Cap BEFORE any per-line work: splitting a large payload
+                    // on the main actor hung the UI for seconds (#3429). Only
+                    // the capped prefix is ever returned, so nothing is lost.
+                    var capped = text.prefix(knownFileContentCap)
+                    let content: String
+                    if payload["line_format"] == nil {
+                        content = String(capped)
+                    } else {
+                        // Drop a line cut mid-way by the cap so a truncated
+                        // `<line number>|` prefix is never kept as content.
+                        if capped.endIndex < text.endIndex, let lastNewline = capped.lastIndex(of: "\n") {
+                            capped = capped[..<lastNewline]
+                        }
+                        content = String(capped).components(separatedBy: "\n")
                             .map { line -> Substring in
                                 guard let bar = line.firstIndex(of: "|") else { return line[...] }
                                 return line[line.index(after: bar)...]
                             }
                             .joined(separator: "\n")
+                    }
                     latest[path] = content
                 case "file_write", "sandbox_write_file":
                     guard let data = call.function.arguments.data(using: .utf8),
@@ -2530,10 +2555,13 @@ final class BlockMemoizer: @unchecked Sendable {
                         let path = (obj["path"] as? String), !path.isEmpty,
                         let content = obj["content"] as? String
                     else { continue }
-                    latest[path] =
-                        (obj["mode"] as? String) == "append"
-                        ? (latest[path] ?? "") + content
-                        : content
+                    // Entries stay within the cap so repeated appends can't grow them.
+                    if (obj["mode"] as? String) == "append" {
+                        let base = latest[path] ?? ""
+                        latest[path] = String((base + content.prefix(knownFileContentCap)).prefix(knownFileContentCap))
+                    } else {
+                        latest[path] = String(content.prefix(knownFileContentCap))
+                    }
                 default:
                     continue
                 }
@@ -2541,7 +2569,7 @@ final class BlockMemoizer: @unchecked Sendable {
         }
         // Rebuilt on the streaming tick and matched with `contains`: cap each
         // entry so a huge read can't turn the tick into a main-thread scan.
-        return latest.map { (path: $0.key, content: String($0.value.prefix(262_144))) }
+        return latest.map { (path: $0.key, content: String($0.value.prefix(knownFileContentCap))) }
     }
 
     /// "Worked for" (upstream #2916): the finished reply's last assistant

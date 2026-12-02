@@ -106,7 +106,38 @@ final class CenteredMessageScrollView: NSScrollView {
     /// (Upstream; arrived on Intel with #2960.)
     private var lastFittedContentWidth: CGFloat = -1
 
+    /// True while `tile()` is running. Setting `contentInsets`, and the
+    /// table frame changes `sizeLastColumnToFit()` causes, make AppKit call
+    /// `tile()` again from inside the running pass. Those nested passes
+    /// pile up NSScrollView/NSClipView re-layout on the main thread and
+    /// showed up as multi-second app hangs, so a nested call is deferred.
+    /// (Upstream #3448.)
+    private var isTiling = false
+    /// A `tile()` arrived while one was running; replay it once afterwards
+    /// so a genuine layout change (e.g. a scroller appearing) isn't lost.
+    private var needsRetileAfterCurrentPass = false
+
     override func tile() {
+        guard !isTiling else {
+            needsRetileAfterCurrentPass = true
+            ChatPerfTrace.shared.count("tile.reentrantDeferred")
+            return
+        }
+        isTiling = true
+        defer {
+            isTiling = false
+            needsRetileAfterCurrentPass = false
+        }
+        performTile()
+        // Replay at most once: the replay itself can't recurse (isTiling is
+        // still set), and a request it raises is a no-op on settled insets.
+        if needsRetileAfterCurrentPass {
+            needsRetileAfterCurrentPass = false
+            performTile()
+        }
+    }
+
+    private func performTile() {
         let hInset = max(0, (bounds.width - maxContentWidth) / 2)
         if contentInsets.left != hInset || contentInsets.right != hInset {
             contentInsets = NSEdgeInsets(
@@ -735,9 +766,13 @@ extension MessageTableRepresentable {
             }
             var rows = IndexSet()
             for id in pendingHeightNoteIds {
-                if let row = rowIndexByBlockId[id], row < tv.numberOfRows {
-                    rows.insert(row)
-                }
+                guard let row = rowIndexByBlockId[id], row < tv.numberOfRows else { continue }
+                // A cell can report a transient height mid-configure and its
+                // settled one at the end; if that settles back on what AppKit
+                // already has, re-noting the row only costs a table relayout.
+                // (Upstream #3417.)
+                if let h = heightCache[id], let shown = lastNotedHeight[id], abs(h - shown) <= 0.5 { continue }
+                rows.insert(row)
             }
             let flushedIds = pendingHeightNoteIds
             pendingHeightNoteIds.removeAll()
@@ -1739,7 +1774,10 @@ extension MessageTableRepresentable {
             else { return 44 }
 
             // return cached height if we have it
-            if let cached = heightCache[block.id] { return cached }
+            if let cached = heightCache[block.id] {
+                lastNotedHeight[block.id] = cached  // #3417: AppKit now has this height
+                return cached
+            }
 
             // `expandedIds` is the sole source of truth and the thinking blocks
             // start collapsed by default and open only when the user taps
@@ -1751,6 +1789,7 @@ extension MessageTableRepresentable {
                 isExpanded: isExpanded
             )
             heightCache[block.id] = h
+            lastNotedHeight[block.id] = h  // #3417
             return h
         }
 
