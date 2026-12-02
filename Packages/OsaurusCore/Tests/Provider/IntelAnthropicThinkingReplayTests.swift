@@ -162,4 +162,62 @@ struct IntelAnthropicThinkingReplayTests {
         let message = try #require(RemoteSessionContinuation.message(from: turn))
         #expect(message.anthropic_thinking_blocks == [signed])
     }
+
+    // MARK: - #3457 current-exchange replay
+
+    private func thinkingTypes(_ message: [String: Any]) -> [String] {
+        (message["content"] as? [[String: Any]] ?? []).compactMap { $0["type"] as? String }
+    }
+
+    @Test func thinkingFromEarlierExchangesIsDropped() throws {
+        let wire = IntelAnthropicMessagesAdapter.wireThinkingBlocks([signed])
+        let out = try IntelAnthropicMessagesAdapter.makeRequest(chatCompletions: [
+            "model": "claude-sonnet-5",
+            "messages": [
+                ["role": "user", "content": "first question"],
+                ["role": "assistant", "content": "First answer.", "anthropic_thinking_blocks": wire],
+                ["role": "user", "content": "follow-up"],
+            ],
+        ])
+        let messages = try #require(out["messages"] as? [[String: Any]])
+        #expect(messages.map { $0["role"] as? String } == ["user", "assistant", "user"])
+        #expect(thinkingTypes(messages[1]) == ["text"])
+    }
+
+    @Test func thinkingInCurrentToolLoopIsKept() throws {
+        let wire = IntelAnthropicMessagesAdapter.wireThinkingBlocks([signed])
+        let out = try IntelAnthropicMessagesAdapter.makeRequest(chatCompletions: [
+            "model": "claude-sonnet-5",
+            "messages": [
+                ["role": "user", "content": "first question"],
+                ["role": "assistant", "content": "First answer.", "anthropic_thinking_blocks": wire],
+                ["role": "user", "content": "read the file"],
+                [
+                    "role": "assistant", "anthropic_thinking_blocks": wire,
+                    "tool_calls": [
+                        ["id": "toolu_1", "type": "function", "function": ["name": "read_file", "arguments": "{}"]]
+                    ],
+                ],
+                ["role": "tool", "tool_call_id": "toolu_1", "content": "RESULT"],
+            ],
+        ])
+        let messages = try #require(out["messages"] as? [[String: Any]])
+        #expect(messages.map { $0["role"] as? String } == ["user", "assistant", "user", "assistant", "user"])
+        #expect(thinkingTypes(messages[1]) == ["text"])
+        #expect(thinkingTypes(messages[3]) == ["thinking", "tool_use"])
+    }
+
+    @Test func earlierThinkingOnlyAssistantIsOmitted() throws {
+        let wire = IntelAnthropicMessagesAdapter.wireThinkingBlocks([signed])
+        let out = try IntelAnthropicMessagesAdapter.makeRequest(chatCompletions: [
+            "model": "claude-sonnet-5",
+            "messages": [
+                ["role": "user", "content": "first question"],
+                ["role": "assistant", "anthropic_thinking_blocks": wire],
+                ["role": "user", "content": "follow-up"],
+            ],
+        ])
+        let messages = try #require(out["messages"] as? [[String: Any]])
+        #expect(messages.map { $0["role"] as? String } == ["user", "user"])
+    }
 }

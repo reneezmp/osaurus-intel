@@ -74,7 +74,13 @@ enum IntelAnthropicMessagesAdapter {
             pendingResults = []
         }
 
-        for message in messages {
+        // #3457: a signed thinking block is bound to the exact content before
+        // it. Earlier user messages are rewritten between turns (windowing,
+        // summaries), so blocks from earlier exchanges fail with a
+        // prefix-mismatch 400. Anthropic only requires them within the
+        // current tool-use loop, so only replay after the last user message.
+        let currentExchangeStart = messages.lastIndex { ($0["role"] as? String ?? "user") == "user" } ?? -1
+        for (index, message) in messages.enumerated() {
             let role = message["role"] as? String ?? "user"
             switch role {
             case "system", "developer":
@@ -95,7 +101,9 @@ enum IntelAnthropicMessagesAdapter {
                 flush()
                 // Signed thinking goes back first, as upstream's
                 // `toAnthropicRequest` does.
-                var blocks: [[String: Any]] = replayableThinkingBlocks(of: message["anthropic_thinking_blocks"])
+                var blocks: [[String: Any]] =
+                    index > currentExchangeStart
+                    ? replayableThinkingBlocks(of: message["anthropic_thinking_blocks"]) : []
                 if let text = text(of: message["content"]), hasMeaningfulText(text) {
                     blocks.append(["type": "text", "text": text])
                 }
