@@ -1,6 +1,8 @@
-# Rosy build 80 short list (candidate, not cut)
+# Rosy build 80 short list (cut 2026-12-02)
 
-Build 79's list (`ROSY_BUILD_79_SHORT_LIST.md`) is still untested. Test it first; this adds one section for the next build. Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-80`.
+Archive: `Osaurus-Intel-RC-1.0.62-80-2026-12-02.zip` (Desktop of the build Mac), SHA-256 `702236784ffb94bf0ab1b5276fd86996e66e85bb46dd33d2e00ca60f420f1f5c`, from `ac1d4c174`. Contains everything in build 79 plus these sections. Test build 80 only; 79 can be skipped.
+
+Build 79's list (`ROSY_BUILD_79_SHORT_LIST.md`) still applies in full; this adds two sections. Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-80`.
 
 ## Automatic chat compaction (`W-chat-auto-compaction`)
 
