@@ -7793,3 +7793,26 @@ agent run) is worth one pass in the next candidate.
 - **Max Concurrent Tasks** editable in the Tasks tab (stepper 1...50, same stored setting as Settings > Advanced; upstream 1.x allows 0...64 but 0 would stall everything). Raising it lets waiting runs start. Search entry `tasks.maxConcurrent`.
 - **Paused queue** still survives restart (as upstream) and shows a "Queue is paused" banner with Resume.
 - Validation: full gate 7347 tests passed, mdat unchanged; UI not run on a real Mac yet (`ROSY_BUILD_80_SHORT_LIST.md` Tasks rounds). Possible later: activity-based staleness if Rosy shows stuck runs.
+
+## Keys page, slice 1 (`W-keys-credentials`), 2026-12-02
+
+Settings > General > Keys (after Mobile, `key.fill`, search `keys.overview`) lists every API key and sign-in over Intel's EXISTING stores (`Services/Keychain/KeysInventory.swift`, `KeysLiveStores.swift`, `Views/Settings/KeysView.swift`): cloud model API keys, sign-ins and secret headers, MCP tokens/sign-ins/headers/env, web search keys, TTS server key, GitHub token, plugin secrets, agent secrets. Name, kind, where used, status (set / not set / unknown), never the value. Replace (secure field) and Remove (confirmation) call the same managers/wrappers the owning pages use; sign-ins can be removed but not replaced; Open Settings jumps to the owner. Nothing migrated, no new keychain service. Excluded and never referenced (test scans the source): identity/master key, storage key, access keys, Osaurus ID session, Sparkle, Space wipe. Not listed: Hugging Face (no Intel store), channels (deferred). No last-changed dates (no store records one). Note: the test keychain switch is `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS`. Tests `Tests/Credentials/KeysInventoryTests.swift`; full suite 7361 passed. Rosy: `ROSY_BUILD_81_SHORT_LIST.md`.
+
+### Slice 2 (migration) plan
+
+Upstream's order of work: `CredentialStore` (new service, index.json with metadata, bindings.json), `CredentialRegistry`,
+resolver, consumers (MCP env/headers/token, plugin secrets, sandbox, workflows, channels), then `CredentialMigration`.
+Recovery plan for Intel:
+
+1. Copy-only, never delete or rewrite legacy items or `mcp.json`/provider configs (upstream's own hard rule), so an older
+   build on the same profile keeps working. Rollback is then "stop reading the new store"; keep a kill switch setting.
+2. Import at most once per legacy item (flag in the index), resumable, listing-incomplete means retry on unlock.
+3. Intel's fork-private services (`ai.osaurus.remote.intel`, `ai.osaurus.mcp.intel`) must be read by the importer, and
+   Space scoping (`SpaceKeychainScope`) must apply to the new service and to its wipe list.
+4. Back up `credentials/index.json` before every rewrite; rebuild from the Keychain if unreadable (upstream does this).
+5. Test only with the temp root and an isolated in-memory store (`_withIsolatedStoreForTesting` equivalent); never the
+   live Keychain. Expect Keychain prompts on Ventura for items written by another build: run Rosy with a throwaway profile
+   first and screenshot the prompts.
+6. Port after `W-attention-center` needs are settled; channels/workflow consumers stay deferred.
+7. Never touch the Sparkle or identity keys; add them to a negative test as here.
+

@@ -1,0 +1,10 @@
+# Rosy build 81 short list (candidate, not cut)
+
+Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-81`.
+
+## Keys page (`W-keys-credentials` slice 1)
+
+- **A.** Open General > Keys. Compare with Cloud Models, Tools & MCP, Web Search, Voice, Plugins and Agents: rows and Set / Not set badges match. Settings search "api keys" finds Keys.
+- **B.** Replace a cloud provider API key and an agent secret with a throwaway value (then put the real one back); the provider's own page and a chat still work, and no keychain prompt appears.
+- **C.** Remove a plugin secret and an MCP header secret (confirmation shown); the owning page shows it missing. Open Settings from a row lands on the right page.
+- **D.** Remove an MCP sign-in; the provider asks to sign in again; sign in again. Check light/dark and the Replace sheet.

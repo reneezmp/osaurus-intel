@@ -59,3 +59,7 @@ Each custom agent has an optional **Brief description** under Settings → Agent
 ## Where settings are stored
 
 Config JSON lives under `~/.osaurus/config/`. Secrets live in the macOS Keychain.
+
+## Keys
+
+Settings, General, Keys shows every key Osaurus keeps: what it is, where it is used, and whether it is set. Replace saves a new value where the key already lives; Remove asks first. Values are never shown or copied. Sign-ins can be removed here; sign in again on the provider's page.
