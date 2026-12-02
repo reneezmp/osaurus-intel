@@ -50,7 +50,8 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         // (`W-identity-mobile`, 2026-11-02).
         // Approvals leads (`W-attention-center`): everything waiting on the user.
         case .general: [
-            .approvals, .settings, .chat, .voice, .themes, .credits, .connect, .identity, .permissions, .privacy,
+            .approvals, .settings, .chat, .voice, .themes, .credits, .connect, .keys, .identity, .permissions,
+            .privacy,
         ]
         // Upstream 1.x lists Model Defaults under Models, after Providers
         // (`W-model-defaults-page`).
@@ -103,6 +104,9 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     /// Upstream's Privacy tab (`W-privacy-filter` stage 4): the redaction filter.
     case privacy
     case settings
+    /// Upstream 1.x Keys page, Intel slice 1 (`W-keys-credentials`): a view
+    /// over the existing key stores, nothing migrated.
+    case keys
     /// Upstream #2950 "Conversation": how chats look and behave.
     case chat
     /// Upstream's Browser Use settings (`W-browser-use`).
@@ -155,6 +159,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .storage: "externaldrive.fill.badge.checkmark"
         case .privacy: "hand.raised.fill"
         case .settings: "gearshape.fill"
+        case .keys: "key.fill"
         case .chat: "text.bubble.fill"
         case .browser: "globe"
         case .computerUse: "cursorarrow.rays"
@@ -192,6 +197,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .storage: L("Storage")
         case .privacy: L("Privacy")
         case .settings: L("General")
+        case .keys: L("Keys")
         case .chat: L("Conversation")
         case .browser: L("Browser Use")
         case .computerUse: L("Computer Use")

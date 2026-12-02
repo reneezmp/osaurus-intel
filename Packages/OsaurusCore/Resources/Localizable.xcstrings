@@ -1306,6 +1306,62 @@
     },
     "%@ will be removed." : {},
     "%@ will be removed. %@ will stop working until you pick another runtime for them." : {},
+    "%@ will be signed out. You can sign in again on its settings page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird abgemeldet. Du kannst dich auf der Einstellungsseite wieder anmelden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 将退出登录。你可以在它的设置页面重新登录。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 로그인이 해제돼요. 해당 설정 페이지에서 다시 로그인할 수 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ будет выполнен выход. Вы можете войти снова на его странице настроек."
+          }
+        }
+      }
+    },
+    "%@ will stop working until you add a key again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ funktioniert nicht mehr, bis du wieder einen Schlüssel hinzufügst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你重新添加密钥之前，%@ 将无法使用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 다시 추가하기 전까지 %@ 항목은 작동하지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ перестанет работать, пока вы снова не добавите ключ."
+          }
+        }
+      }
+    },
     "%@ · 1 line" : {
       "localizations" : {
         "de" : {
@@ -7200,6 +7256,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智能体运行"
+          }
+        }
+      }
+    },
+    "Agent secret" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten-Geheimnis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 비밀 값"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секрет агента"
           }
         }
       }
@@ -23079,6 +23163,34 @@
         }
       }
     },
+    "Environment variable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgebungsvariable"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "环境变量"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "환경 변수"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переменная окружения"
+          }
+        }
+      }
+    },
     "Episode forgotten." : {
       "localizations" : {
         "de" : {
@@ -23305,6 +23417,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google 日曆中的活動和空閒時間"
+          }
+        }
+      }
+    },
+    "Every API key and sign-in Osaurus keeps, in one list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle API-Schlüssel und Anmeldungen von Osaurus in einer Liste"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 保存的所有 API 密钥和登录信息，集中在一个列表中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus가 보관하는 모든 API 키와 로그인을 한 목록에서 확인해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все API-ключи и входы, которые хранит Osaurus, в одном списке"
           }
         }
       }
@@ -26768,6 +26908,34 @@
         }
       }
     },
+    "GitHub" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        }
+      }
+    },
     "GitHub connected" : {
       "localizations" : {
         "de" : {
@@ -27607,6 +27775,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有代碼嗎？"
+          }
+        }
+      }
+    },
+    "Header" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请求头"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "헤더"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заголовок"
           }
         }
       }
@@ -29282,6 +29478,34 @@
         }
       }
     },
+    "Importing skills and plugins" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skills und Plugins importieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入技能和插件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스킬과 플러그인 가져오기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт навыков и плагинов"
+          }
+        }
+      }
+    },
     "In Google Takeout, select My Activity → Gemini Apps and create the export. The zip contains MyActivity.json." : {
       "localizations" : {
         "de" : {
@@ -30586,6 +30810,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金鑰無效"
+          }
+        }
+      }
+    },
+    "Keys" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи"
+          }
+        }
+      }
+    },
+    "Keys stay where they are saved. This page only lists them, shows whether each one is set, and lets you replace or remove it. It never shows or copies a value." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel bleiben dort, wo sie gespeichert sind. Diese Seite listet sie nur auf, zeigt, ob sie gesetzt sind, und lässt dich sie ersetzen oder entfernen. Sie zeigt oder kopiert nie einen Wert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥仍保存在原来的位置。此页面只列出它们，显示是否已设置，并让你替换或移除。它从不显示或复制任何值。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키는 저장된 곳에 그대로 있어요. 이 페이지는 키 목록과 설정 여부를 보여 주고, 교체하거나 제거할 수 있게 해요. 값은 절대 표시하거나 복사하지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи остаются там, где сохранены. Эта страница только перечисляет их, показывает, задан ли каждый, и позволяет заменить или удалить его. Значения она никогда не показывает и не копирует."
           }
         }
       }
@@ -32145,6 +32425,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加載圖片模型…"
+          }
+        }
+      }
+    },
+    "Loading keys…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel werden geladen…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载密钥…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 불러오는 중…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузка ключей…"
           }
         }
       }
@@ -37404,6 +37712,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未安裝此共享ID的主題。"
+          }
+        }
+      }
+    },
+    "No keys to show yet. Keys appear here once you add a cloud model, tool, plugin or agent that uses one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Schlüssel. Sie erscheinen hier, sobald du ein Cloud-Modell, Tool, Plugin oder einen Agenten hinzufügst, der einen braucht."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无密钥。添加需要密钥的云端模型、工具、插件或智能体后，它们会显示在这里。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 표시할 키가 없어요. 키를 사용하는 클라우드 모델, 도구, 플러그인 또는 에이전트를 추가하면 여기에 나타나요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет ключей. Они появятся здесь, когда вы добавите облачную модель, инструмент, плагин или агента, которым нужен ключ."
           }
         }
       }
@@ -42735,6 +43071,34 @@
         }
       }
     },
+    "Paste the new value. It is saved where this key already lives and is never shown again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge den neuen Wert ein. Er wird dort gespeichert, wo dieser Schlüssel schon liegt, und nie wieder angezeigt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴新的值。它会保存在该密钥原来所在的位置，并且不会再次显示。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 값을 붙여넣으세요. 이 키가 이미 저장된 위치에 저장되며 다시 표시되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вставьте новое значение. Оно сохранится там же, где хранится этот ключ, и больше не будет показано."
+          }
+        }
+      }
+    },
     "Paste your API key" : {
       "localizations" : {
         "de" : {
@@ -44018,6 +44382,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插件调用 — %@。"
+          }
+        }
+      }
+    },
+    "Plugin secret" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin-Geheimnis"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "플러그인 비밀 값"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Секрет плагина"
           }
         }
       }
@@ -47435,6 +47827,34 @@
         }
       }
     },
+    "Refresh the list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste aktualisieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新列表"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "목록 새로고침"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обновить список"
+          }
+        }
+      }
+    },
     "Refresh themes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -48228,6 +48648,34 @@
     "Remove this filter" : {
       "comment" : "A tooltip for the \"x\" button in a filter token.",
       "isCommentAutoGenerated" : true
+    },
+    "Remove this key?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Schlüssel entfernen?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除此密钥？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 키를 제거할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить этот ключ?"
+          }
+        }
+      }
     },
     "Remove this region. Its presets stay as they are." : {
       "localizations" : {
@@ -54997,6 +55445,34 @@
         }
       }
     },
+    "Set" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesetzt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已设置"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задан"
+          }
+        }
+      }
+    },
     "Set Up" : {},
     "Set Up Agent" : {
       "localizations" : {
@@ -56738,6 +57214,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 tavily.com 註冊（免費，無需信用卡）。"
+          }
+        }
+      }
+    },
+    "Sign-in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход"
           }
         }
       }
@@ -59973,6 +60477,34 @@
         }
       }
     },
+    "Text-to-Speech Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text-zu-Sprache-Server"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字转语音服务器"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 음성 변환 서버"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер синтеза речи"
+          }
+        }
+      }
+    },
     "Text-to-text" : {
       "comment" : "Cloud model category based on supported input and output types.",
       "extractionState" : "manual",
@@ -60918,6 +61450,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图片提示词超出此模型的 %d 字符上限。"
+          }
+        }
+      }
+    },
+    "The key could not be removed. Try again from its settings page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel konnte nicht entfernt werden. Versuche es auf seiner Einstellungsseite erneut."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法移除该密钥。请在它的设置页面重试。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 제거하지 못했어요. 해당 설정 페이지에서 다시 시도해 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить ключ. Повторите попытку на его странице настроек."
+          }
+        }
+      }
+    },
+    "The key could not be saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel konnte nicht gespeichert werden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存该密钥。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 저장하지 못했어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить ключ."
+          }
+        }
+      }
+    },
+    "The key could not be saved. Try again from its settings page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel konnte nicht gespeichert werden. Versuche es auf seiner Einstellungsseite erneut."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存该密钥。请在它的设置页面重试。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 저장하지 못했어요. 해당 설정 페이지에서 다시 시도해 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить ключ. Повторите попытку на его странице настроек."
           }
         }
       }
@@ -63663,6 +64279,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輕量且快速。 可檢測姓名、地址以及 ID / 敏感信息。不支持日期檢測。"
+          }
+        }
+      }
+    },
+    "Token" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Token"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "令牌"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "토큰"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Токен"
           }
         }
       }
@@ -67359,6 +68003,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已对编排器可见"
+          }
+        }
+      }
+    },
+    "Voice → Text to Speech" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stimme → Text zu Sprache"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音 → 文字转语音"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 → 텍스트 음성 변환"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Голос → Синтез речи"
           }
         }
       }

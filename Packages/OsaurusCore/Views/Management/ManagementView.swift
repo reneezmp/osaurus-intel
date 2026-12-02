@@ -274,6 +274,8 @@ private extension ManagementView {
             PrivacyView()
         case .identity:
             IdentityView()
+        case .keys:
+            KeysView()
         case .storage, .settings:
             // Upstream #2950: Storage lives in General → Advanced →
             // Data & Storage; `.storage` is kept for old deep links.

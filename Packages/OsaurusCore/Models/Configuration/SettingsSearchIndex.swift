@@ -346,6 +346,7 @@ public enum SettingsSearchIndex {
         "knowledge.overview", "tools.overview", "skills.overview", "commands.overview",
         "plugins.overview", "schedules.overview", "watchers.overview", "insights.overview",
         "permissions.overview", "sandbox.overview", "agentRuntimes.overview", "modelDefaults.overview",
+        "keys.overview",
     ]
 
     public static let entries: [SettingsSearchEntry] = [
@@ -431,6 +432,18 @@ public enum SettingsSearchIndex {
             id: "privacy.activityLog.openInsights", tab: .settings, section: "Advanced",
             title: "Review Activity in Insights",
             keywords: ["open insights", "review activity", "audit", "export log", "verify chain"]),
+        // MARK: Keys (W-keys-credentials slice 1)
+        .init(
+            id: "keys.overview",
+            tab: .keys,
+            title: "Keys",
+            keywords: [
+                "api key", "api keys", "token", "tokens", "secret", "secrets", "credentials", "sign-in", "sign in",
+                "keychain", "replace key", "remove key", "plugin secrets", "agent secrets", "environment variable",
+            ],
+            disambiguation:
+                "One list of every API key, token and sign-in Osaurus keeps (cloud models, tools and MCP, web search, voice, GitHub, plugins, agents). Keys stay where they were saved; this page shows whether each is set and lets you replace or remove it. Not Access Keys (Server)."
+        ),
         // MARK: Privacy (W-privacy-filter stage 4; Activity Log entries above stay under General)
         .init(
             id: "privacy.tab",
