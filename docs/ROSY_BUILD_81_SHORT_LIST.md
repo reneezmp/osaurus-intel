@@ -30,3 +30,10 @@ Adds to `ROSY_BUILD_80_SHORT_LIST.md` (and 79's list). Back up first: `cp -Rp ~/
 - **M.** Ollama (if reachable): a chat title generates with thinking off.
 - **N.** Router off: wallet list shows no hold/settle rows after a billed turn; nothing fetches the media catalog.
 - **O.** Web search "how heat pumps work" returns on-topic hits. Run an AppleScript task while a terminal block shows an elapsed timer: no crash.
+
+## 1.x Batch D+E: chat table and hangs
+
+- **P.** Open a long chat (50+ messages with tool calls), expand/collapse several tool groups, resize the window and scroll up and down: no stutter or beach ball, rows don't jump, and the reply still follows when pinned to the bottom.
+- **Q.** Open a chat where the model read a large file (more than 1 MB), then let it edit that file: the edit card still shows (the name may stay a placeholder until the path streams) and the app does not freeze.
+- **R.** Launch with the existing Insights activity log: the app is responsive immediately, Insights fills in a moment later, and a chat message sent in the first seconds appears in Insights (Settings > Insights; Credits "view log" links also appear).
+- **S.** Help menu > Documentation and Keyboard Shortcuts open the browser without freezing the app; Credits tab and the sidebar labels (switch language once) render normally.
