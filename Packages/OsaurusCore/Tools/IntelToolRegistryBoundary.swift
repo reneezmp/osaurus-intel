@@ -228,22 +228,35 @@ extension ToolRegistry {
             )
         }
 
-        // Try to detect "coercion changed the shape" via canonicalised
-        // JSON byte equality. When the bytes match, hand back the
-        // original literal; otherwise re-serialise so the tool body
-        // gets native types.
-        let opts: JSONSerialization.WritingOptions = [.sortedKeys]
-        guard let coercedData = try? JSONSerialization.data(withJSONObject: coerced, options: opts),
-            let originalData = try? JSONSerialization.data(withJSONObject: parsed, options: opts)
+        // #3431: when coercion left the arguments as parsed, hand back the
+        // original literal; otherwise re-serialise so the tool body gets
+        // native types. Coercion only converts strings, renames keys and
+        // drops empty optionals, so Foundation equality sees every change,
+        // and unchanged values compare by identity instead of serialising
+        // a large payload twice.
+        if (coerced as AnyObject).isEqual(parsed) {
+            return .ready(argumentsJSON: argumentsJSON)
+        }
+        guard let coercedData = try? JSONSerialization.data(withJSONObject: coerced, options: [.sortedKeys]),
+            let coercedJSON = String(data: coercedData, encoding: .utf8)
         else { return .ready(argumentsJSON: argumentsJSON) }
-
-        if coercedData == originalData {
-            return .ready(argumentsJSON: argumentsJSON)
-        }
-        guard let coercedJSON = String(data: coercedData, encoding: .utf8) else {
-            return .ready(argumentsJSON: argumentsJSON)
-        }
         return .ready(argumentsJSON: coercedJSON)
+    }
+
+    /// The dispatcher's `preflight`, off the main actor (upstream #3431):
+    /// parsing, coercing and validating a large payload (a whole file in
+    /// `file_write`) would otherwise run on the UI thread.
+    @concurrent
+    nonisolated static func preflight(tool: any OsaurusTool, name: String, argumentsJSON: String) async
+        -> PreflightOutcome
+    {
+        preflight(
+            argumentsJSON: tool.normalizeArgumentsBeforeValidation(argumentsJSON),
+            schema: tool.parameters,
+            toolName: name,
+            hint: tool.argumentHint,
+            preservingEmpty: tool.preservedEmptyStringArguments
+        )
     }
 
     /// Registry-boundary result normalization, applied to EVERY executed
@@ -265,9 +278,11 @@ extension ToolRegistry {
     /// `file_read` is already offered to this run. Intel has no
     /// `toolExecutionScope`; the engine binds `retainsOversizedToolResults`
     /// from its offered tool list instead.
-    nonisolated static func normalizeExecutedToolResult(_ raw: String, tool: String) async throws -> String {
-        try Task.checkCancellation()
-        if raw.utf8.count <= ToolOutputCaps.universalResult {
+    ///
+    /// #3590: the body has already returned, so a Stop never discards its
+    /// result (often the tool's own cancelled envelope); it only skips retention.
+    nonisolated static func normalizeExecutedToolResult(_ raw: String, tool: String) async -> String {
+        if raw.utf8.count <= ToolOutputCaps.universalResult || Task.isCancelled {
             return normalizeToolResult(raw, tool: tool)
         }
         let owner = ChatExecutionContext.retainsOversizedToolResults
@@ -281,7 +296,6 @@ extension ToolRegistry {
         } onCancel: {
             work.cancel()
         }
-        try Task.checkCancellation()
         return result
     }
 

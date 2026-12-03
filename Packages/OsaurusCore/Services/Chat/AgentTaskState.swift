@@ -435,6 +435,16 @@ public final class AgentTaskState {
     /// `toolNotFoundRunThreshold` consecutive refusals for the first time;
     /// cleared by every other recorded call. `nextStepBias` surfaces it.
     private var pendingToolNotFoundNotice: String?
+    /// Runnable-mutation verification reminders, delivered at most once per
+    /// `(canonicalPath, diffTruncated)` so repeated edits to the same file do
+    /// not re-inject the same ~70-token reminder on every step. Pending ones
+    /// wait in record order; a key is spent only when `biasDelivered()`
+    /// reports its notice reached the model, so a batch of edits or a
+    /// higher-priority notice in the same step cannot drop one.
+    private var emittedRunnableMutationKeys: Set<String> = []
+    private var pendingRunnableMutations: [(key: String, notice: String)] = []
+    /// Key of the runnable-mutation notice the last `nextStepBias()` returned.
+    private var offeredRunnableMutationKey: String?
     /// The names this request is authorized to execute, supplied by the
     /// surface (chat binds it to `ToolExecutionScope.authorizedNames` via
     /// `AgentLoopHooks.authorizedToolNames`). Read lazily at notice time so
@@ -484,6 +494,9 @@ public final class AgentTaskState {
         toolNotFoundRuns.removeAll(keepingCapacity: true)
         toolNotFoundNoticedTools.removeAll(keepingCapacity: true)
         pendingToolNotFoundNotice = nil
+        emittedRunnableMutationKeys.removeAll(keepingCapacity: true)
+        pendingRunnableMutations.removeAll(keepingCapacity: true)
+        offeredRunnableMutationKey = nil
         successfulEditSnapshots.removeAll(keepingCapacity: true)
     }
 
@@ -670,6 +683,15 @@ public final class AgentTaskState {
         lastResultEnvelope = result
         lastResultClass = resultClass
         lastToolName = name
+
+        // Queue the post-mutation verification notice once per
+        // `(canonicalPath, diffTruncated)` key.
+        if let mutation = Self.runnableMutationNotice(tool: name, envelope: result),
+            !emittedRunnableMutationKeys.contains(mutation.key),
+            !pendingRunnableMutations.contains(where: { $0.key == mutation.key })
+        {
+            pendingRunnableMutations.append(mutation)
+        }
 
         // Every recorded call counts here — reads, writes, and replayed
         // duplicates alike (the driver records replays too, so the transcript
@@ -1025,6 +1047,24 @@ public final class AgentTaskState {
     /// reactive by nature (an observed failure) and always fires. Returns nil
     /// entirely when `biasEnabled` is false.
     public func nextStepBias() -> String? {
+        guard let bias = selectNextStepBias() else { return nil }
+        // A nil result leaves the previously staged notice in place, so only
+        // a returned bias changes which runnable notice is on offer.
+        offeredRunnableMutationKey = pendingRunnableMutations.first { $0.notice == bias }?.key
+        return bias
+    }
+
+    /// The surface delivered the last `nextStepBias()` notice to the model.
+    /// Spends the runnable-mutation key it carried, if any; the next pending
+    /// one is offered on a later step.
+    public func biasDelivered() {
+        guard let key = offeredRunnableMutationKey else { return }
+        offeredRunnableMutationKey = nil
+        pendingRunnableMutations.removeAll { $0.key == key }
+        emittedRunnableMutationKeys.insert(key)
+    }
+
+    private func selectNextStepBias() -> String? {
         guard biasEnabled, let last = lastResultClass else { return nil }
 
         // Consecutive argument rejections of one tool with varying
@@ -1046,10 +1086,7 @@ public final class AgentTaskState {
             return notice
         }
 
-        if let tool = lastToolName,
-            let envelope = lastResultEnvelope,
-            let notice = Self.runnableMutationNotice(tool: tool, envelope: envelope)
-        {
+        if let notice = pendingRunnableMutations.first?.notice {
             return notice
         }
 
@@ -1401,7 +1438,7 @@ public final class AgentTaskState {
         return list.isEmpty ? nil : list
     }
 
-    private static func runnableMutationNotice(tool: String, envelope: String) -> String? {
+    private static func runnableMutationNotice(tool: String, envelope: String) -> (key: String, notice: String)? {
         guard writeLikeTools.contains(tool),
             ToolEnvelope.isSuccess(envelope),
             let payload = ToolEnvelope.successPayload(envelope) as? [String: Any],
@@ -1412,15 +1449,18 @@ public final class AgentTaskState {
         else { return nil }
 
         let path = payload["path"] as? String ?? "the runnable artifact"
+        let diffTruncated = payload["diff_truncated"] as? Bool == true
         let diffNotice: String
-        if payload["diff_truncated"] as? Bool == true {
+        if diffTruncated {
             diffNotice =
                 " `diff_truncated:true` means only the review preview was shortened; the full file mutation completed. Do not rewrite the whole file because the diff preview was truncated."
         } else {
             diffNotice = ""
         }
-        return
+        let key = "\(canonicalPath(path)):\(diffTruncated)"
+        let notice =
             "The previous `\(tool)` succeeded for `\(path)`.\(diffNotice) Saving bytes proves persistence, not that runnable code works. Before claiming completion, use `shell_run` or another available syntax/build/test/behavior check; if no checker exists, inspect the critical initialization path. Fix only an evidenced defect rather than regenerating the whole file."
+        return (key, notice)
     }
 
     /// Convert a second identical transient extraction failure into the

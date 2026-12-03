@@ -1868,13 +1868,7 @@ final class ToolRegistry: ObservableObject {
         // invalid call returns its `invalid_args` envelope without running
         // (the cloud engine also checks this before the approval card).
         let effectiveArgumentsJSON: String
-        switch Self.preflight(
-            argumentsJSON: tool.normalizeArgumentsBeforeValidation(argumentsJSON),
-            schema: tool.parameters,
-            toolName: name,
-            hint: tool.argumentHint,
-            preservingEmpty: tool.preservedEmptyStringArguments
-        ) {
+        switch await Self.preflight(tool: tool, name: name, argumentsJSON: argumentsJSON) {
         case .rejected(let envelopeJSON):
             return envelopeJSON
         case .ready(let checked):
@@ -1930,19 +1924,12 @@ final class ToolRegistry: ObservableObject {
     /// arguments, or nil when they pass. The cloud engine calls it before the
     /// approval card so nobody is asked to approve a call that cannot run
     /// (upstream runs preflight before its permission gate).
-    func preflightRejection(name: String, argumentsJSON: String) -> String? {
+    func preflightRejection(name: String, argumentsJSON: String) async -> String? {
         // A call the read-only folder refuses raises no approval card.
         if let refusal = readOnlyFolderRefusal(for: name) { return refusal }
         guard let tool = toolsByName[name] else { return nil }
-        if case .rejected(let envelopeJSON) = Self.preflight(
-            argumentsJSON: tool.normalizeArgumentsBeforeValidation(argumentsJSON),
-            schema: tool.parameters,
-            toolName: name,
-            hint: tool.argumentHint,
-            preservingEmpty: tool.preservedEmptyStringArguments
-        ) {
-            return envelopeJSON
-        }
+        let outcome = await Self.preflight(tool: tool, name: name, argumentsJSON: argumentsJSON)
+        if case .rejected(let envelopeJSON) = outcome { return envelopeJSON }
         return nil
     }
 

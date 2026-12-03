@@ -38,6 +38,11 @@ struct QueuedSend: Equatable {
 
 @MainActor
 final class ChatSession: ObservableObject {
+    /// How long a send waits for an in-flight folder restore before it
+    /// composes without the folder (upstream #3590). A large local tree takes
+    /// about 10 s to scan, so the bound only catches stuck volumes.
+    static let folderRestoreSendTimeout: Duration = .seconds(30)
+
     @Published var turns: [ChatTurn] = [] {
         didSet {
             invalidateTranscriptTokenTotals()
@@ -4001,9 +4006,21 @@ final class ChatSession: ObservableObject {
                 guard isRunActive(runId) else { return }
                 // A restored session may still be rebuilding its folder tree.
                 // Wait before composing so the first turn cannot silently run
-                // without its project/chat working folder.
-                _ = await folderState.contextWaitingForRestore()
+                // without its project/chat working folder. Bounded (upstream
+                // #3590) so a folder on an unreachable volume can't stall the send.
+                let restoreWait = await folderState.contextWaitingForRestore(
+                    timeout: Self.folderRestoreSendTimeout)
                 guard isRunActive(runId) else { return }
+                if restoreWait.timedOut {
+                    let folderName =
+                        folderState.persistedPath
+                        .map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
+                    debugLog("[Folder] restore of '\(folderName)' still running at send; composing without it")
+                    _ = ToastManager.shared.info(
+                        L("Working folder is still loading"),
+                        message: L("This message was sent without it. The folder is used once it finishes loading.")
+                    )
+                }
                 // Upstream #2918: an attended, folder-less chat offers
                 // `prompt_working_folder` and hands the tool this session.
                 let offersFolderPrompt = canPromptForWorkingFolder
@@ -4162,6 +4179,10 @@ final class ChatSession: ObservableObject {
                 }
                 let delegatedContextPositions = self.delegationBudget?.contextPositions
 
+                // Upstream #3431: build attachment-bearing turn messages once per
+                // run (each build reads every attachment from the blob store).
+                let attachmentMessages = TurnAttachmentMessageCache()
+
                 /// Convert a single turn to a ChatMessage (returns nil if should be skipped)
                 @MainActor
                 func turnToMessage(_ t: ChatTurn, isLastTurn: Bool) -> ChatMessage? {
@@ -4207,13 +4228,15 @@ final class ChatSession: ObservableObject {
                             tool_call_id: t.toolCallId
                         )
                     case .user:
-                        let base = Self.buildUserChatMessage(
-                            content: t.content,
-                            attachments: t.attachments,
-                            supportsImages: selectedModelSupportsImages,
-                            supportsAudio: selectedModelSupportsAudio,
-                            supportsVideo: selectedModelSupportsVideo
-                        )
+                        let base = attachmentMessages.message(for: t) {
+                            Self.buildUserChatMessage(
+                                content: t.content,
+                                attachments: t.attachments,
+                                supportsImages: selectedModelSupportsImages,
+                                supportsAudio: selectedModelSupportsAudio,
+                                supportsVideo: selectedModelSupportsVideo
+                            )
+                        }
                         // The frozen memory / time block this turn was first
                         // sent with (upstream #1798).
                         return Self.applyingFrozenInjectedPrefix(t.injectedContextPrefix, to: base)

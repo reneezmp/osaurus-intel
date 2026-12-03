@@ -1720,6 +1720,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                     // Upstream: "Allow for This Task" grants last for this run only.
                     let permissionRunScope = ToolPermissionRunScope()
                     var pendingHarnessNotices: [String] = request.transientNotices
+                    // #3574/#3590: the next-step bias last staged, so its runnable-mutation
+                    // key is spent only once the notice actually rides on a request.
+                    var stagedBias: String?
                     // Chat runs get what upstream wires through chat-only
                     // loop hooks: the grounded-claim checks (the chat splits a
                     // corrected answer into its own turn) and the history trim.
@@ -1919,6 +1922,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         ]
                         let roundNotices = pendingHarnessNotices
                         pendingHarnessNotices.removeAll()
+                        if let bias = stagedBias, roundNotices.contains("[System Notice] " + bias) {
+                            taskState.biasDelivered()
+                            stagedBias = nil
+                        }
                         // This round's visible text, for the grounded checks.
                         let roundTextStart = responseText.utf8.count
                         // Nothing of this round reached the screen yet (text and
@@ -2922,6 +2929,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             refundDataMovementRound(roundDataMovement)
                             if let bias = taskState.nextStepBias() {
                                 Self.stageBiasNotice(bias, into: &pendingHarnessNotices)
+                                stagedBias = bias
                             }
                             if interactiveChatRun,
                                 let notice = grounded.toolTurnNotice(narration: roundVisibleText()),
@@ -3702,6 +3710,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         refundDataMovementRound(roundDataMovement)
                         if let bias = taskState.nextStepBias() {
                             Self.stageBiasNotice(bias, into: &pendingHarnessNotices)
+                            stagedBias = bias
                         }
                         // Upstream's file side-effect advisory: narration
                         // claiming a write this round's calls never made.

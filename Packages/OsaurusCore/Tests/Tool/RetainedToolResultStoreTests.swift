@@ -232,10 +232,10 @@ struct RetainedToolResultStoreTests {
             try await ChatExecutionContext.$currentSessionId.withValue("retention-integration") {
                 try await ChatExecutionContext.$currentAgentId.withValue(agent) {
                     // Intel: `file_read` offered == `retainsOversizedToolResults`.
-                    let unexposed = try await ToolRegistry.normalizeExecutedToolResult(raw, tool: "fetch")
+                    let unexposed = await ToolRegistry.normalizeExecutedToolResult(raw, tool: "fetch")
                     #expect(unexposed == ToolRegistry.normalizeToolResult(raw, tool: "fetch"))
-                    let normalized = try await ChatExecutionContext.$retainsOversizedToolResults.withValue(true) {
-                        try await ToolRegistry.normalizeExecutedToolResult(raw, tool: "fetch")
+                    let normalized = await ChatExecutionContext.$retainsOversizedToolResults.withValue(true) {
+                        await ToolRegistry.normalizeExecutedToolResult(raw, tool: "fetch")
                     }
                     let payload = try #require(ToolEnvelope.successPayload(normalized) as? [String: Any])
                     let reference = try #require(payload["full_result"] as? [String: Any])
