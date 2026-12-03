@@ -60,6 +60,7 @@ Settings → General → Advanced → Data & Storage → **File History** contro
 - `/screenshot` captures your main display into the chat's artifacts (needs Screen Recording permission).
 - `/skill-name` force-loads a skill for one message.
 - Voice: the mic button dictates with Apple Speech (see the Voice topic); the speaker button reads replies aloud when text-to-speech is enabled.
+- **Export Conversation** (chat sidebar menu) saves a chat as Markdown, PDF or Zip. Two optional switches, off by default: **Thinking** (the saved reasoning above each answer) and **Diagnostics** (tool call ids, stop reason and timings). Keys and secrets are never included.
 - Clipboard monitoring (Settings → Conversation → Behavior) offers recently copied text as context.
 - How much history fits is the model's context window, from the model catalog or, for models the catalog doesn't know, Settings… (⌘,) → Conversation → Advanced → Context Length. The composer Context Budget popover is read-only (it links to that setting). To send less, set **Context Window Cap** in Settings → Conversation → Advanced, or a cap on one agent (`generation_settings.context_length_cap`). The tightest of the agent cap, your cap and the model window wins, and the popover names it ("Agent context limit" or "Your context limit").
 - Thinking and effort choices in the model picker apply to this chat only and are saved with it; a new chat starts from the defaults.
