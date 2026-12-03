@@ -12,6 +12,10 @@ import os
 /// One live token: which agent it speaks for, and what it may reach.
 struct HarnessGrant: Sendable, Equatable {
     let agentId: UUID
+    /// The chat whose harness process holds the token (#3478), so its
+    /// in-flight `/mcp/call`s can be cancelled when the turn ends. Nil for a
+    /// token minted outside a chat.
+    var chatId: UUID? = nil
     /// Mutating config tools (`osaurus_config`) are behind their own opt-in.
     /// Fixed at mint time; the child cannot widen it.
     let allowsConfigWrites: Bool
@@ -96,6 +100,7 @@ final class HarnessGrantStore: @unchecked Sendable {
     /// Mint a token. The returned string is the only copy; it is never logged.
     func mint(
         agentId: UUID,
+        chatId: UUID? = nil,
         allowsConfigWrites: Bool,
         allowedToolNames: Set<String>? = nil,
         lifetime: TimeInterval? = nil,
@@ -104,6 +109,7 @@ final class HarnessGrantStore: @unchecked Sendable {
         let token = Self.makeToken()
         let grant = HarnessGrant(
             agentId: agentId,
+            chatId: chatId,
             allowsConfigWrites: allowsConfigWrites,
             allowedToolNames: allowedToolNames,
             expiresAt: lifetime.map { now.addingTimeInterval($0) }

@@ -141,6 +141,10 @@ extension ChatSession {
             }
         }
 
+        // Nothing waits for an Osaurus tool call once the turn is over (Stop,
+        // a failure, or a harness that exited mid-call) (#3478).
+        await HarnessBridgeCalls.shared.cancelAll(chatId: chatId)
+
         // Questions the harness stopped waiting for must not stay on screen.
         if !openDialogs.isEmpty {
             promptQueue.dismiss(Set(openDialogs.values.map { ObjectIdentifier($0) }))
@@ -225,6 +229,9 @@ extension ChatSession {
     /// when the runtime supports it).
     func closeHarnessSession(for chatId: UUID? = nil) {
         guard let id = chatId ?? sessionId else { return }
-        Task { await HarnessSessionManager.shared.close(chatId: id) }
+        Task {
+            await HarnessBridgeCalls.shared.cancelAll(chatId: id)
+            await HarnessSessionManager.shared.close(chatId: id)
+        }
     }
 }

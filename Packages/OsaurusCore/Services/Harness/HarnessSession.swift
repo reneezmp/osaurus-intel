@@ -158,6 +158,7 @@ actor HarnessSession {
         let adapter = HarnessAdapters.adapter(for: context.runtime)
         let token = HarnessGrantStore.shared.mint(
             agentId: context.agentId,
+            chatId: context.chatId,
             allowsConfigWrites: adapter.tokenAllowsConfigWrites(context: context),
             allowedToolNames: adapter.tokenToolScope(context: context)
         )

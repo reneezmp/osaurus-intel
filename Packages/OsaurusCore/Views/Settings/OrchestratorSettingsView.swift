@@ -9,6 +9,10 @@ import SwiftUI
 
 struct OrchestratorSettingsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var agentManager = AgentManager.shared
+    /// The Default agent's Claude Code options (#3478), saved on each change
+    /// by `ClaudeCodeOptionsSection`, outside the debounced identity save.
+    @State private var claudeCodeConfig = ClaudeCodeAgentConfig.default
     @State private var displayName = ""
     @State private var systemPrompt = ""
     @State private var temperature = ""
@@ -46,6 +50,13 @@ struct OrchestratorSettingsView: View {
                     capabilityStrip
                     identitySection
                     generationSection
+                    if runsOnClaudeCode {
+                        ClaudeCodeOptionsSection(
+                            agentId: Agent.defaultId,
+                            config: $claudeCodeConfig,
+                            anchorPrefix: "orchestrator.claudeCode"
+                        )
+                    }
                     delegationSection
                     SubagentSettingsSection(configuration: $subagentConfiguration)
                     OrchestratorDelegationsSection()
@@ -67,6 +78,9 @@ struct OrchestratorSettingsView: View {
                 .intelSheetChrome()
         }
         .onAppear(perform: load)
+        .onReceive(NotificationCenter.default.publisher(for: .agentUpdated)) { _ in
+            claudeCodeConfig = agentManager.effectiveClaudeCodeConfig(for: Agent.defaultId)
+        }
         .onReceive(ModelPickerItemCache.shared.$items) { pickerItems = $0 }
         .onChange(of: formSnapshot) { _ in scheduleSave() }
         // Spawn knobs persist immediately; the three-way merge keeps an
@@ -150,9 +164,31 @@ struct OrchestratorSettingsView: View {
         }
     }
 
+    /// The Default agent runs on a Claude Code harness (#3478).
+    private var runsOnClaudeCode: Bool {
+        if case .resolved(let runtime) = agentManager.effectiveHarness(for: Agent.defaultId) {
+            return runtime.kind == .claudeCode
+        }
+        return false
+    }
+
     private var generationSection: some View {
         SettingsSection(title: "Generation", icon: "slider.horizontal.3") {
             VStack(alignment: .leading, spacing: 18) {
+                if runsOnClaudeCode {
+                    // Model readiness reports the runtime, not "No model
+                    // selected" (#3478).
+                    Text(
+                        verbatim: String(
+                            format: L("The Orchestrator runs on Claude Code (%@). Claude Code sets the model and context; pick another model in the chat model picker to move it back."),
+                            ClaudeCodeModel(rawValue: claudeCodeConfig.resolvedModel)?.rawValue.capitalized
+                                ?? claudeCodeConfig.resolvedModel)
+                    )
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("orchestrator.readiness.runtime")
+                }
                 modelField
                 SettingsSliderField(label: "Temperature", help: "Randomness from 0 to 2. Leave Restore Defaults to inherit global chat settings.", text: $temperature, range: 0 ... 2, step: 0.1, defaultValue: 0.7, formatString: "%.1f")
                 SettingsStepperField(label: "Max Output Tokens", help: "Optional per-response cap. Blank inherits the active model default.", text: $maxTokens, range: 1 ... 65536, step: 1024, defaultValue: 16384)
@@ -253,6 +289,7 @@ struct OrchestratorSettingsView: View {
         temperature = config.temperature.map { String($0) } ?? ""
         maxTokens = config.maxTokens.map { String($0) } ?? ""
         delegation = config.delegation
+        claudeCodeConfig = agentManager.effectiveClaudeCodeConfig(for: Agent.defaultId)
         saveError = nil
         let latestSubagents = SubagentConfigurationStore.snapshot()
         subagentConfigurationBaseline = latestSubagents

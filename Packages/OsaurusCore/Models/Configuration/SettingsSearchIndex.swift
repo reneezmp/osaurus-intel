@@ -928,6 +928,16 @@ public enum SettingsSearchIndex {
             disambiguation:
                 "Shown only while no custom agent is allowed; allows every listed agent (their models still need to be admitted)."),
         .init(
+            id: "orchestrator.claudeCode", tab: .orchestrator, section: "Claude Code Options",
+            title: "Use Osaurus Tools",
+            keywords: [
+                "orchestrator claude code", "default agent claude code", "osaurus tools", "mcp bridge",
+                "allow osaurus configuration changes", "allow file changes", "allow shell commands",
+                "claude model", "claude effort", "execution mode", "text only",
+            ],
+            disambiguation:
+                "Shown only when the Default agent runs on Claude Code. Custom agents set theirs in Agents → Configure. Declarative block: `claude_code` on default_agent."),
+        .init(
             id: "orchestrator.declarative", tab: .orchestrator, title: "Declarative Configuration",
             keywords: ["osaurus config", "configuration", "yaml", "apply plan"]),
         .init(
@@ -987,11 +997,21 @@ public enum SettingsSearchIndex {
         .init(
             id: "agents.claudeCode", tab: .agents, section: "Claude Code Options", title: "Allow file changes",
             keywords: [
-                "execution mode", "text only", "allow shell commands", "bash", "allow osaurus read tools",
-                "allow osaurus configuration changes", "claude code permissions", "claude code tools", "mcp bridge",
+                "execution mode", "text only", "allow shell commands", "bash",
+                "allow osaurus configuration changes", "claude code permissions", "claude code tools",
             ],
             disambiguation:
                 "Claude Code permission switches on an agent whose runtime is Claude Code. File changes are scoped to the chat folder; shell commands can't be confined."
+        ),
+        .init(
+            id: "agents.claudeCode.osaurusTools", tab: .agents, section: "Claude Code Options",
+            title: "Use Osaurus Tools",
+            keywords: [
+                "osaurus tools", "allow osaurus read tools", "mcp bridge", "claude code osaurus tools",
+                "claude code plugins", "osaurus_inspect",
+            ],
+            disambiguation:
+                "Shown only when the agent's runtime is Claude Code. Hands Claude the tools this agent already has in Osaurus (its own tool settings decide which) over an MCP bridge, run with Osaurus's approvals. Off by default. Declarative key: `claude_code.osaurus_tools`."
         ),
         .init(
             id: "agentRuntimes.overview", tab: .agentRuntimes, title: "Agent Runtimes",

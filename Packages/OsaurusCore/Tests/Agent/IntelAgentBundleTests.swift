@@ -183,7 +183,7 @@ struct IntelAgentBundleTests {
         agent.settings.webSearchEnabled = true
         agent.claudeCode = ClaudeCodeAgentConfig(
             mode: .textOnly, allowWrites: true, allowShell: true,
-            allowOsaurusTools: false, allowOsaurusConfigWrites: false)
+            osaurusTools: false, allowOsaurusConfigWrites: false)
         let notes = AgentBundleService.capabilityNotes(for: agent)
         #expect(notes.contains("Claude Code may run shell commands"))
         #expect(notes.contains("Claude Code may write files"))

@@ -25,6 +25,7 @@ struct ClaudeCodeHarnessAdapterTests {
         runtime: HarnessRuntime? = nil,
         token: String? = "osh_token",
         agentId: UUID = UUID(),
+        osaurusToolNames: Set<String> = [],
         in directory: URL
     ) throws -> (HarnessLaunchPlan, HarnessLaunchContext) {
         let runtime = runtime ?? self.runtime
@@ -37,7 +38,8 @@ struct ClaudeCodeHarnessAdapterTests {
             osaurusCLIPath: cliPath,
             apiBase: "http://127.0.0.1:1337/v1",
             serverReachable: serverReachable,
-            sessionMode: sessionMode
+            sessionMode: sessionMode,
+            osaurusToolNames: osaurusToolNames
         )
         return (try ClaudeCodeHarnessAdapter(runtime: runtime).launchPlan(context: context, token: token), context)
     }
@@ -178,7 +180,7 @@ struct ClaudeCodeHarnessAdapterTests {
     @Test func textOnlyModeDisablesEveryTool() throws {
         let directory = try HarnessFixtures.temporaryDirectory("claude-text")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let config = ClaudeCodeAgentConfig(mode: .textOnly, allowWrites: true, allowShell: true, allowOsaurusTools: true)
+        let config = ClaudeCodeAgentConfig(mode: .textOnly, allowWrites: true, allowShell: true, osaurusTools: true)
         let (plan, context) = try plan(config, cliPath: "/tmp/osaurus", serverReachable: true, in: directory)
         defer { cleanup(plan) }
         let args = plan.spec.arguments
@@ -215,7 +217,7 @@ struct ClaudeCodeHarnessAdapterTests {
         #expect(!args.contains("--append-system-prompt"))
         #expect(!args.contains("--system-prompt"))
         let path = try #require(value(after: "--append-system-prompt-file", in: args))
-        #expect(try String(contentsOfFile: path, encoding: .utf8) == secret)
+        #expect(try String(contentsOfFile: path, encoding: .utf8).hasPrefix(secret + "\n\n"))
         let attributes = try FileManager.default.attributesOfItem(atPath: path)
         #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
         #expect(plan.temporaryFiles.map(\.path).contains(path))
@@ -225,7 +227,7 @@ struct ClaudeCodeHarnessAdapterTests {
     @Test func blankInstructionsWriteNoFile() throws {
         let directory = try HarnessFixtures.temporaryDirectory("claude-blank")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let (plan, _) = try plan(systemPrompt: "   \n", in: directory)
+        let (plan, _) = try plan(ClaudeCodeAgentConfig(mode: .textOnly), systemPrompt: "   \n", in: directory)
         #expect(!plan.spec.arguments.contains("--append-system-prompt-file"))
         #expect(plan.temporaryFiles.isEmpty)
     }
@@ -267,11 +269,44 @@ struct ClaudeCodeHarnessAdapterTests {
         #expect(legacy.resolvedEffort == nil)
     }
 
+    /// The agent's own tools (#3478), not just inspect/help.
+    private static let surface: Set<String> = ["osaurus_inspect", "osaurus_help", "calendar_events", "plugin_tool"]
+
+    @Test func osaurusToolsAreOffByDefaultOnIntel() throws {
+        #expect(ClaudeCodeAgentConfig.default.osaurusTools == false)
+        let decoded = try JSONDecoder().decode(ClaudeCodeAgentConfig.self, from: Data(#"{"model":"opus"}"#.utf8))
+        #expect(decoded.osaurusTools == false)
+        // The pre-#3478 key meant inspect/help only; it never turns the new switch on.
+        let legacy = try JSONDecoder().decode(
+            ClaudeCodeAgentConfig.self, from: Data(#"{"allowOsaurusTools":true}"#.utf8))
+        #expect(legacy.osaurusTools == false)
+        let roundTrip = try JSONDecoder().decode(
+            ClaudeCodeAgentConfig.self, from: JSONEncoder().encode(ClaudeCodeAgentConfig(osaurusTools: true)))
+        #expect(roundTrip.osaurusTools == true)
+    }
+
+    @Test func switchedOffAttachesNothingEvenWithASurface() throws {
+        let directory = try HarnessFixtures.temporaryDirectory("claude-mcp-off")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (plan, context) = try plan(
+            ClaudeCodeAgentConfig(), cliPath: "/Apps/osaurus", serverReachable: true,
+            osaurusToolNames: Self.surface, in: directory)
+        defer { cleanup(plan) }
+        #expect(!plan.spec.arguments.contains("--mcp-config"))
+        let allowed = try #require(value(after: "--allowedTools", in: plan.spec.arguments))
+        #expect(!allowed.contains("mcp__osaurus__"))
+        #expect(ClaudeCodeHarnessAdapter(runtime: runtime).tokenToolScope(context: context) == [])
+        let promptPath = try #require(value(after: "--append-system-prompt-file", in: plan.spec.arguments))
+        let note = try String(contentsOfFile: promptPath, encoding: .utf8)
+        #expect(note.contains("Use Osaurus Tools"))
+    }
+
     @Test func osaurusToolsAttachThroughATokenInAPrivateMCPConfig() throws {
         let directory = try HarnessFixtures.temporaryDirectory("claude-mcp")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let config = ClaudeCodeAgentConfig(allowOsaurusTools: true)
-        let (plan, context) = try plan(config, cliPath: "/Apps/osaurus", serverReachable: true, in: directory)
+        let config = ClaudeCodeAgentConfig(osaurusTools: true)
+        let (plan, context) = try plan(
+            config, cliPath: "/Apps/osaurus", serverReachable: true, osaurusToolNames: Self.surface, in: directory)
         defer { cleanup(plan) }
         let args = plan.spec.arguments
 
@@ -279,33 +314,40 @@ struct ClaudeCodeHarnessAdapterTests {
         let root = HarnessFixtures.json(try Data(contentsOf: URL(fileURLWithPath: mcpPath)))
         let server = try #require((root["mcpServers"] as? [String: Any])?["osaurus"] as? [String: Any])
         #expect(server["command"] as? String == "/Apps/osaurus")
-        #expect((server["env"] as? [String: String])?[HarnessGrantStore.environmentKey] == "osh_token")
+        let env = try #require(server["env"] as? [String: String])
+        #expect(env[HarnessGrantStore.environmentKey] == "osh_token")
+        #expect(env["OSU_PORT"] == "1337", "the launch's own server port, not the saved one")
         #expect(!args.contains { $0.contains("osh_token") })
+        let serverArgs = try #require(server["args"] as? [String])
+        #expect(Set((serverArgs.last ?? "").split(separator: ",").map(String.init)) == Self.surface)
 
         let allowed = try #require(value(after: "--allowedTools", in: args)).split(separator: ",").map(String.init)
         #expect(allowed.contains("mcp__osaurus__osaurus_inspect"))
-        #expect(allowed.contains("mcp__osaurus__osaurus_help"))
+        #expect(allowed.contains("mcp__osaurus__calendar_events"))
         #expect(!allowed.contains("mcp__osaurus__osaurus_config"))
 
         let adapter = ClaudeCodeHarnessAdapter(runtime: runtime)
-        #expect(adapter.tokenToolScope(context: context) == ["osaurus_inspect", "osaurus_help"])
+        #expect(adapter.tokenToolScope(context: context) == Self.surface)
         #expect(!adapter.tokenAllowsConfigWrites(context: context))
 
         let promptPath = try #require(value(after: "--append-system-prompt-file", in: args))
         let note = try String(contentsOfFile: promptPath, encoding: .utf8)
-        #expect(note.contains("osaurus_inspect"))
+        #expect(note.contains("mcp__osaurus__"))
         #expect(!note.contains("do NOT"))
+        #expect(note.contains("cannot change Osaurus's configuration"))
     }
 
     @Test func configWritesNeedTheirOwnOptIn() throws {
         let directory = try HarnessFixtures.temporaryDirectory("claude-config-writes")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let config = ClaudeCodeAgentConfig(allowOsaurusTools: true, allowOsaurusConfigWrites: true)
+        let config = ClaudeCodeAgentConfig(osaurusTools: true, allowOsaurusConfigWrites: true)
+        let tools = Self.surface.union(["osaurus_config"])
         let (plan, context) = try plan(
             config,
             cliPath: "/Apps/osaurus",
             serverReachable: true,
             agentId: Agent.defaultId,
+            osaurusToolNames: tools,
             in: directory
         )
         defer { cleanup(plan) }
@@ -315,32 +357,31 @@ struct ClaudeCodeHarnessAdapterTests {
         let adapter = ClaudeCodeHarnessAdapter(runtime: runtime)
         #expect(adapter.tokenAllowsConfigWrites(context: context))
         #expect(adapter.tokenToolScope(context: context)?.contains("osaurus_config") == true)
+        #expect(
+            ClaudeCodeHarnessAdapter.allowsConfigWrites(agentId: Agent.defaultId, config),
+            "the Default agent with the switch on")
+        // Without osaurus_config in the surface, the token carries no write right.
+        let (_, readOnly) = try self.plan(
+            config, cliPath: "/Apps/osaurus", serverReachable: true, agentId: Agent.defaultId,
+            osaurusToolNames: Self.surface, in: directory)
+        #expect(!adapter.tokenAllowsConfigWrites(context: readOnly))
     }
 
     /// `osaurus_config` only runs for the Default agent, so a custom agent's
     /// opt-in must not attach a tool that would always refuse.
     @Test func configWritesAreIgnoredForCustomAgents() throws {
-        let directory = try HarnessFixtures.temporaryDirectory("claude-config-writes-custom")
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let config = ClaudeCodeAgentConfig(allowOsaurusTools: true, allowOsaurusConfigWrites: true)
-        let (plan, context) = try plan(config, cliPath: "/Apps/osaurus", serverReachable: true, in: directory)
-        defer { cleanup(plan) }
-
-        let allowed = try #require(value(after: "--allowedTools", in: plan.spec.arguments))
-        #expect(allowed.contains("mcp__osaurus__osaurus_help"))
-        #expect(!allowed.contains("mcp__osaurus__osaurus_config"))
-        let mcpPath = try #require(value(after: "--mcp-config", in: plan.spec.arguments))
-        #expect(!(try String(contentsOfFile: mcpPath, encoding: .utf8)).contains("osaurus_config"))
-        let adapter = ClaudeCodeHarnessAdapter(runtime: runtime)
-        #expect(!adapter.tokenAllowsConfigWrites(context: context))
-        #expect(adapter.tokenToolScope(context: context) == ["osaurus_inspect", "osaurus_help"])
+        let config = ClaudeCodeAgentConfig(osaurusTools: true, allowOsaurusConfigWrites: true)
+        #expect(!ClaudeCodeHarnessAdapter.allowsConfigWrites(agentId: UUID(), config))
+        #expect(ClaudeCodeHarnessAdapter.allowsConfigWrites(agentId: Agent.defaultId, config))
+        #expect(!ClaudeCodeHarnessAdapter.allowsConfigWrites(agentId: Agent.defaultId, ClaudeCodeAgentConfig()))
     }
 
     @Test func aStoppedServerSaysSoInsteadOfAttaching() throws {
         let directory = try HarnessFixtures.temporaryDirectory("claude-server-down")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let config = ClaudeCodeAgentConfig(allowOsaurusTools: true)
-        let (plan, _) = try plan(config, cliPath: "/Apps/osaurus", serverReachable: false, in: directory)
+        let config = ClaudeCodeAgentConfig(osaurusTools: true)
+        let (plan, _) = try plan(
+            config, cliPath: "/Apps/osaurus", serverReachable: false, osaurusToolNames: Self.surface, in: directory)
         defer { cleanup(plan) }
 
         #expect(!plan.spec.arguments.contains("--mcp-config"))
@@ -348,6 +389,30 @@ struct ClaudeCodeHarnessAdapterTests {
         let note = try String(contentsOfFile: promptPath, encoding: .utf8)
         #expect(note.contains("NOT"))
         #expect(note.lowercased().contains("server"))
+    }
+
+    @Test func unavailableReasonNamesTheRealCause() throws {
+        let directory = try HarnessFixtures.temporaryDirectory("claude-reason")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func reason(
+            _ config: ClaudeCodeAgentConfig, tools: Set<String>, cli: String?, attached: Bool = false
+        ) -> ClaudeCodeConfiguration.OsaurusToolsUnavailableReason? {
+            let context = HarnessFixtures.context(
+                runtime: runtime, workingDirectory: directory, claudeCode: config, osaurusCLIPath: cli,
+                serverReachable: true, osaurusToolNames: tools)
+            return ClaudeCodeHarnessAdapter.toolsUnavailableReason(context, attached: attached)
+        }
+        #expect(reason(.init(), tools: Self.surface, cli: "/x") == .notEnabled)
+        #expect(reason(.init(osaurusTools: true), tools: [], cli: "/x") == .agentToolsOff)
+        #expect(reason(.init(osaurusTools: true), tools: Self.surface, cli: nil) == .bridgeMissing)
+        #expect(reason(.init(osaurusTools: true), tools: Self.surface, cli: "/x") == .serverNotRunning)
+        #expect(reason(.init(osaurusTools: true), tools: Self.surface, cli: "/x", attached: true) == nil)
+        // A server reachable but no CLI: nothing attaches.
+        let (plan, _) = try self.plan(
+            .init(osaurusTools: true), cliPath: nil, serverReachable: true, osaurusToolNames: Self.surface,
+            in: directory)
+        defer { cleanup(plan) }
+        #expect(!plan.spec.arguments.contains("--mcp-config"))
     }
 
     @Test func environmentKeepsTheSubscriptionAndTheContract() throws {

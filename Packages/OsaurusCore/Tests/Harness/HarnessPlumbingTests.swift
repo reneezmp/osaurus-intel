@@ -267,18 +267,21 @@ struct HarnessGrantStoreTests {
         let json = try #require(
             ClaudeCodeConfiguration.mcpConfigJSON(
                 cliPath: "/usr/local/bin/osaurus",
-                allowConfigWrites: false,
-                bridgeGrant: "osh_abc123"
+                patterns: ["osaurus_inspect"],
+                bridgeGrant: "osh_abc123",
+                port: 1999
             )
         )
         let root = HarnessFixtures.json(Data(json.utf8))
         let server = try #require((root["mcpServers"] as? [String: Any])?["osaurus"] as? [String: Any])
         #expect((server["env"] as? [String: String])?[HarnessGrantStore.environmentKey] == "osh_abc123")
+        #expect((server["env"] as? [String: String])?["OSU_PORT"] == "1999")
         let args = try #require(server["args"] as? [String])
         #expect(!args.contains { $0.contains("osh_abc123") })
 
         let withoutToken = try #require(
-            ClaudeCodeConfiguration.mcpConfigJSON(cliPath: "/usr/local/bin/osaurus", allowConfigWrites: false, bridgeGrant: nil)
+            ClaudeCodeConfiguration.mcpConfigJSON(
+                cliPath: "/usr/local/bin/osaurus", patterns: ["osaurus_inspect"], bridgeGrant: nil)
         )
         let bare = HarnessFixtures.json(Data(withoutToken.utf8))
         #expect(((bare["mcpServers"] as? [String: Any])?["osaurus"] as? [String: Any])?["env"] == nil)

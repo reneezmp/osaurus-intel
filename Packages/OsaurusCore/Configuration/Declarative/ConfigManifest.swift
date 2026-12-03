@@ -742,8 +742,8 @@ public enum ConfigManifest {
                 "allow_shell", .scalar(.boolean, example: "false"),
                 comment: "HIGH RISK: unconfined shell on this Mac"),
             ConfigKeySpec(
-                "allow_osaurus_tools", .scalar(.boolean, example: "false"),
-                comment: "osaurus_help / osaurus_inspect over MCP"),
+                "osaurus_tools", .scalar(.boolean, example: "false"),
+                comment: "this agent's Osaurus tools over MCP (off by default on Intel)"),
         ]
         if includeConfigWrites {
             keys.append(
@@ -787,6 +787,10 @@ public enum ConfigManifest {
         ]
         for section in sections {
             collectKnownKeys(path: section.id.rawValue, value: section.value, into: &out)
+        }
+        // #3478: `claude_code.allow_osaurus_tools` is still read on import.
+        for path in out.keys where path.hasSuffix(".claude_code") {
+            out[path]?.formUnion(AgentClaudeCodeEntry.importAliases.keys)
         }
         return out
     }()

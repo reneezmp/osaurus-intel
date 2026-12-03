@@ -45,6 +45,7 @@ enum ConfigSchemaReference {
           cloud provider opens the native credential sheet during apply, and
           keyed MCP/search providers are registered for the user to finish
           auth in Settings.
+        - `claude_code.allow_osaurus_tools:` is read as `osaurus_tools`.
         - harness_runtimes apply before agents, so `runtime:` may name a
           runtime the same document adds. An unknown runtime name is an error,
           never a fallback to `builtin`.

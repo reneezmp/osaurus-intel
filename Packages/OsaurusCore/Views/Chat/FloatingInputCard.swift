@@ -89,6 +89,10 @@ struct FloatingInputCard: View {
     /// without context only when there is context to lose (upstream #3175).
     var isEmptyChat: Bool = false
     @ObservedObject private var harnessRuntimeStore = HarnessRuntimeStore.shared
+    @ObservedObject private var harnessAvailability = HarnessRuntimeAvailability.shared
+    /// A Claude Code row picked while signed out; applied only once the
+    /// sign-in sheet completes (upstream #3478).
+    @State private var pendingHarnessSignIn: PendingHarnessSignIn?
     @State private var showHarnessFolderWarning = false
     @State private var pendingHarnessFolderChange: (() -> Void)?
     /// The Default agent's runtime and Claude Code options live in a config
@@ -2038,7 +2042,7 @@ extension FloatingInputCard {
             // A registered harness runtime is a picker column even with no
             // model available, so the chip shows then too. It reads "Select
             // Model" until the user picks something: nothing is chosen here.
-            if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessRuntimes.isEmpty
+            if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessProviders.isEmpty
                 || lockedAgentModel != nil
             {
                 modelSelectorChip
@@ -2368,6 +2372,24 @@ extension FloatingInputCard {
             )
             .environment(\.theme, theme)
         }
+        .sheet(item: $pendingHarnessSignIn) { pending in
+            ClaudeCodeSetupStep(
+                onBack: { pendingHarnessSignIn = nil },
+                onDone: {
+                    pendingHarnessSignIn = nil
+                    applyHarness(pending.option, for: pending.agentId)
+                    harnessAvailability.refresh([pending.runtime], force: true)
+                },
+                completionTitle: "Use Claude Code",
+                requiresUsableCLI: true,
+                runtime: pending.runtime
+            )
+            .frame(width: 520, height: 560)
+            // The step draws theme text colours but no surface of its own.
+            .background(theme.primaryBackground)
+            .environment(\.theme, theme)
+            .intelControlRendering(theme: theme)
+        }
         .sheet(isPresented: $showCloudModelBrowser) {
             CloudModelBrowserDialog(
                 options: cloudPickerItems,
@@ -2385,6 +2407,11 @@ extension FloatingInputCard {
             if isShowing {
                 // Snapshot options when the card opens to prevent refresh during streaming
                 cachedPickerItems = pickerItems
+                // Opening the picker is the user's own action: it checks each
+                // Claude Code CLI (`--version`, `auth status`; no chat, no
+                // model call), at most every 30 s per runtime (#3478). Nothing
+                // checks before then.
+                harnessAvailability.refresh(pickerHarnessRuntimes)
                 Task {
                     await RemoteProviderManager.shared.connectOsaurusRouterIfPossible()
                     await ModelPickerItemCache.shared.buildModelPickerItems()
@@ -2535,6 +2562,21 @@ extension FloatingInputCard {
     /// chat and later ones. Nil moves it back to the built-in loop.
     private func selectHarness(_ option: ChatHarnessPickerOption?) {
         let agentId = effectiveAgentId
+        // #3478: a Claude Code row on a runtime that isn't signed in (or whose
+        // CLI went missing) goes through sign-in first. An unchecked runtime
+        // applies at once; the chat reports a sign-in problem itself.
+        if let option, let runtime = harnessRuntimeStore.runtime(id: option.runtimeId),
+            ChatHarnessPickerOption.needsSetup(runtime, state: harnessAvailability.state(of: runtime.id))
+        {
+            dismissModelPicker()
+            let pending = PendingHarnessSignIn(option: option, runtime: runtime, agentId: agentId)
+            DispatchQueue.main.async { pendingHarnessSignIn = pending }
+            return
+        }
+        applyHarness(option, for: agentId)
+    }
+
+    private func applyHarness(_ option: ChatHarnessPickerOption?, for agentId: UUID) {
         guard let option else {
             agentManager.updateRuntime(.builtIn, for: agentId)
             harnessConfigRevision &+= 1
@@ -2598,13 +2640,23 @@ extension FloatingInputCard {
         let shortlist = Set(cachedPickerItems.filter {
             chatModelFavorites.isFavorite($0.favoriteKey) || $0.id == selectedModel
         }.map(\.id))
-        let current = harnessRuntime.map {
-            (runtimeId: $0.id, claudeModel: agentManager.effectiveClaudeCodeConfig(for: effectiveAgentId).resolvedModel)
-        }
         return ChatModelPickerProvider.groups(
             from: cachedPickerItems,
             cloudModelIDs: shortlist,
-            harnesses: ChatModelPickerProvider.harnessProviders(runtimes: pickerHarnessRuntimes, current: current)
+            harnesses: pickerHarnessProviders
+        )
+    }
+
+    /// Harness columns, without Claude Code runtimes whose CLI isn't
+    /// installed (the agent's current runtime always keeps its column).
+    private var pickerHarnessProviders: [ChatModelPickerProvider] {
+        let current = harnessRuntime.map {
+            (runtimeId: $0.id, claudeModel: agentManager.effectiveClaudeCodeConfig(for: effectiveAgentId).resolvedModel)
+        }
+        return ChatModelPickerProvider.harnessProviders(
+            runtimes: pickerHarnessRuntimes,
+            current: current,
+            availability: harnessAvailability.states
         )
     }
 
@@ -5868,4 +5920,14 @@ extension View {
             self
         }
     }
+}
+
+/// A Claude Code row picked while its CLI isn't signed in. The agent is
+/// captured at pick time, so a chat that switches agents mid-sign-in still
+/// moves the agent that was picked for (upstream #3478).
+private struct PendingHarnessSignIn: Identifiable {
+    let option: ChatHarnessPickerOption
+    let runtime: HarnessRuntime
+    let agentId: UUID
+    var id: String { option.id }
 }

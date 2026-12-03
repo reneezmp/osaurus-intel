@@ -165,6 +165,9 @@ enum ConfigRisk {
     static func claudeCodeShell(_ agent: String) -> String {
         "Lets Claude Code run shell commands for agent `\(agent)`, unconfined on this Mac."
     }
+    static func claudeCodeOsaurusTools(_ agent: String) -> String {
+        "Lets Claude Code call the Osaurus tools agent `\(agent)` has (plugins, apps, MCP servers). Calls that need approval are refused until set to Auto."
+    }
     static func claudeCodeConfigWrites(_ agent: String) -> String {
         "Lets Claude Code change Osaurus configuration for agent `\(agent)`."
     }

@@ -290,49 +290,42 @@ public enum ClaudeCodeConfiguration {
     /// spelling.
     public static let mcpServerName = "osaurus"
 
-    /// Osaurus config tools that only read. Safe to grant whenever the user
-    /// turns Osaurus tools on.
+    /// Osaurus config tools that only read, added to every agent's harness
+    /// surface whatever its own tool list says (#3478).
     public static let osaurusReadOnlyTools = ["osaurus_inspect", "osaurus_help"]
 
-    /// The Osaurus tool that mutates app state — agents, providers, models,
-    /// plugins, and schedules. Behind its own opt-in.
-    public static let osaurusConfigWriteTools = [HarnessGrantStore.configWriteToolName]
-
-    /// The `--tools` value handed to `osaurus mcp`, so the proxy hides
-    /// everything else at the source rather than trusting the client to skip it.
-    public static func osaurusToolPatterns(allowConfigWrites: Bool) -> [String] {
-        allowConfigWrites ? osaurusReadOnlyTools + osaurusConfigWriteTools : osaurusReadOnlyTools
-    }
-
-    /// Claude Code's namespaced spelling of the same set, for `--allowedTools`.
-    public static func osaurusAllowedToolNames(allowConfigWrites: Bool) -> [String] {
-        osaurusToolPatterns(allowConfigWrites: allowConfigWrites)
-            .map { "mcp__\(mcpServerName)__\($0)" }
+    /// Claude Code's namespaced spelling of a tool set, for `--allowedTools`.
+    public static func namespaced(_ names: [String]) -> [String] {
+        names.map { "mcp__\(mcpServerName)__\($0)" }
     }
 
     /// Why Osaurus's own tools aren't reachable on this run.
     public enum OsaurusToolsUnavailableReason: Sendable, Equatable {
-        /// The agent hasn't opted in.
+        /// Use Osaurus Tools is off for this agent.
         case notEnabled
-        /// Opted in, but the local HTTP server the bridge proxies to is down.
+        /// The agent's own tools are off, so there is nothing to attach.
+        case agentToolsOff
+        /// This copy of Osaurus has no embedded `osaurus` CLI to proxy through.
+        case bridgeMissing
+        /// The local HTTP server the bridge proxies to is down.
         case serverNotRunning
         /// Text-only mode disables every tool.
         case textOnlyMode
     }
 
     /// A note appended to the system prompt describing which Osaurus tools this
-    /// run actually has.
+    /// run actually has (#3478).
     ///
-    /// An agent's own instructions may tell it to "check `osaurus_inspect`".
-    /// The tools only arrive when the MCP bridge is attached, so without this
-    /// note the model is told to use tools it cannot see and spends the turn
-    /// guessing at permission errors instead of answering.
+    /// An agent's own instructions may name Osaurus tools. They only arrive
+    /// when the MCP bridge is attached, so without this note the model is told
+    /// to use tools it cannot see and spends the turn guessing at permission
+    /// errors instead of answering.
+    /// - Parameter tools: The attached tools; empty when the bridge isn't.
     public static func osaurusToolsSystemNote(
-        available: Bool,
-        allowConfigWrites: Bool = false,
+        tools: Set<String>,
         reason: OsaurusToolsUnavailableReason? = nil
     ) -> String {
-        guard available else {
+        guard !tools.isEmpty else {
             let cause: String
             switch reason {
             case .serverNotRunning:
@@ -341,32 +334,30 @@ public enum ClaudeCodeConfiguration {
                 )
             case .textOnlyMode:
                 cause = L("this agent runs Claude Code in text-only mode, which disables all tools")
+            case .agentToolsOff:
+                cause = L("this agent's tools are turned off in its settings")
+            case .bridgeMissing:
+                cause = L("this copy of Osaurus is missing the bundled part that connects them")
             case .notEnabled, nil:
                 cause = L(
-                    "they are switched off for this agent — tell the user to turn on \"Allow Osaurus read tools\" in this agent's Claude Code Options"
+                    "they are switched off for this agent — tell the user to turn on \"Use Osaurus Tools\" in this agent's Claude Code Options"
                 )
             }
             return String(
                 format: L(
-                    "You do NOT have Osaurus's configuration tools (osaurus_inspect, osaurus_help, osaurus_config) on this run, because %@. Do not try to call them and do not speculate about permission errors. If the user asks about Osaurus's configuration, say plainly that you can't read it right now, explain why, and offer what they can check themselves."
+                    "You do NOT have any Osaurus tools (`mcp__osaurus__*`) on this run, because %@. Do not try to call them and do not speculate about permission errors. If the user asks for something only Osaurus can do, say plainly that you can't right now, explain why, and offer what they can do themselves."
                 ),
                 cause
             )
         }
 
-        let names = osaurusToolPatterns(allowConfigWrites: allowConfigWrites)
-            .map { "`\($0)`" }
-            .joined(separator: ", ")
-        var note = String(
-            format: L(
-                "You can inspect this Osaurus install through these tools: %@. They are the only Osaurus tools available — others named in your instructions are not present on this run."
-            ),
-            names
+        var note = L(
+            "The `mcp__osaurus__*` tools are this agent's Osaurus tools: its plugins, apps, and settings, run by Osaurus with its permission checks. Use them for anything they cover instead of working around them. Tools named in your instructions that aren't among them are not present on this run."
         )
-        if !allowConfigWrites {
+        if !tools.contains(HarnessGrantStore.configWriteToolName) {
             note += " "
             note += L(
-                "They are read-only. You cannot change Osaurus's configuration; describe the change the user should make instead."
+                "You cannot change Osaurus's configuration; describe the change the user should make instead."
             )
         }
         return note
@@ -398,25 +389,34 @@ public enum ClaudeCodeConfiguration {
     ///   than `args`, so it never appears in `ps` output for other processes on
     ///   the machine. Nil omits it, which leaves the child unattributed — fine
     ///   for a custom agent, but the Default agent's tools will refuse.
-    public static func mcpConfigJSON(
+    /// - Parameter patterns: The `--tools` value handed to `osaurus mcp`, so
+    ///   the proxy hides everything else at the source rather than trusting the
+    ///   client to skip it. Empty returns nil.
+    /// - Parameter port: the server the launch resolved; `osaurus mcp`
+    ///   otherwise reads the saved server port (#3478).
+    static func mcpConfigJSON(
         cliPath: String,
-        allowConfigWrites: Bool,
-        bridgeGrant: String? = nil
+        patterns: [String],
+        bridgeGrant: String? = nil,
+        port: Int? = nil
     ) -> String? {
-        let patterns = osaurusToolPatterns(allowConfigWrites: allowConfigWrites)
         guard !patterns.isEmpty else { return nil }
         var server: [String: Any] = [
             "command": cliPath,
             "args": ["mcp", "--tools", patterns.joined(separator: ",")],
         ]
-        if let bridgeGrant, !bridgeGrant.isEmpty {
-            server["env"] = [HarnessGrantStore.environmentKey: bridgeGrant]
-        }
+        var env: [String: String] = [:]
+        if let bridgeGrant, !bridgeGrant.isEmpty { env[HarnessGrantStore.environmentKey] = bridgeGrant }
+        if let port { env[osaurusCLIPortKey] = String(port) }
+        if !env.isEmpty { server["env"] = env }
         let payload: [String: Any] = ["mcpServers": [mcpServerName: server]]
         guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
         else { return nil }
         return String(decoding: data, as: UTF8.self)
     }
+
+    /// The `osaurus` CLI's server-port override.
+    static let osaurusCLIPortKey = "OSU_PORT"
 
     // MARK: - Binary resolution
 
@@ -544,20 +544,13 @@ public enum ClaudeCodeConfiguration {
 
     /// Tools to auto-approve given an agent's opt-ins.
     ///
-    /// `allowOsaurusTools` adds the namespaced MCP names; without them the
-    /// server would be attached but every call denied by `dontAsk`.
     public static func allowedTools(
         allowWrites: Bool,
-        allowShell: Bool,
-        allowOsaurusTools: Bool = false,
-        allowOsaurusConfigWrites: Bool = false
+        allowShell: Bool
     ) -> [String] {
         var tools = defaultAllowedTools
         if allowWrites { tools += writeTools }
         if allowShell { tools += shellTools }
-        if allowOsaurusTools {
-            tools += osaurusAllowedToolNames(allowConfigWrites: allowOsaurusConfigWrites)
-        }
         return tools
     }
 

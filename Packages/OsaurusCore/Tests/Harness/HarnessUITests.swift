@@ -294,6 +294,10 @@ struct HarnessNeverByDefaultTests {
             "Services/Harness/HarnessRuntimeProbe.swift",
             "Services/Harness/HarnessSession.swift",
             "Services/Harness/HarnessRuntimeForm.swift",
+            // #3478: the picker's installed / signed-in check (`claude
+            // --version`, `auth status`). Run only when the user opens the
+            // model picker or edits a runtime, never at launch or new chat.
+            "Services/Harness/HarnessRuntimeAvailability.swift",
         ]
         let patterns = [
             "HarnessSessionManager.shared.session(", "HarnessProcess.launch(", "HarnessRuntimeProbe.run(",
@@ -331,8 +335,13 @@ struct HarnessNeverByDefaultTests {
             else { continue }
             sheetUsers.insert(relative)
         }
+        // #3478: and the composer's picker, when the user picks a Claude Code
+        // row that isn't signed in.
         #expect(
-            sheetUsers == ["Views/Settings/AgentRuntimesView.swift", "Views/Onboarding/OnboardingConfigureAIView.swift"])
+            sheetUsers == [
+                "Views/Settings/AgentRuntimesView.swift", "Views/Onboarding/OnboardingConfigureAIView.swift",
+                "Views/Chat/FloatingInputCard.swift",
+            ])
     }
 
     @Test func newAgentsAndTemplatesCarryNoRuntime() {

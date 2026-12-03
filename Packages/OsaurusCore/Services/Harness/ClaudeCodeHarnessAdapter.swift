@@ -20,19 +20,33 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
 
     func tokenToolScope(context: HarnessLaunchContext) -> Set<String>? {
         let config = context.claudeCode
-        guard config.mode == .agent, config.allowOsaurusTools else { return [] }
-        return Set(ClaudeCodeConfiguration.osaurusToolPatterns(allowConfigWrites: Self.allowsConfigWrites(context)))
+        guard config.mode == .agent, config.osaurusTools else { return [] }
+        return context.osaurusToolNames
     }
 
     func tokenAllowsConfigWrites(context: HarnessLaunchContext) -> Bool {
         let config = context.claudeCode
-        return config.mode == .agent && config.allowOsaurusTools && Self.allowsConfigWrites(context)
+        return config.mode == .agent && config.osaurusTools
+            && context.osaurusToolNames.contains(HarnessGrantStore.configWriteToolName)
     }
 
     /// `osaurus_config` only ever runs for the Default agent, so a custom
     /// agent's opt-in is ignored rather than handed a tool that always refuses.
-    static func allowsConfigWrites(_ context: HarnessLaunchContext) -> Bool {
-        context.claudeCode.allowOsaurusConfigWrites && context.agentId == Agent.defaultId
+    static func allowsConfigWrites(agentId: UUID, _ config: ClaudeCodeAgentConfig) -> Bool {
+        config.allowOsaurusConfigWrites && agentId == Agent.defaultId
+    }
+
+    /// Why an agent-mode run has no Osaurus tools; nil once they attach
+    /// (#3478).
+    static func toolsUnavailableReason(
+        _ context: HarnessLaunchContext,
+        attached: Bool
+    ) -> ClaudeCodeConfiguration.OsaurusToolsUnavailableReason? {
+        if attached { return nil }
+        if !context.claudeCode.osaurusTools { return .notEnabled }
+        if context.osaurusToolNames.isEmpty { return .agentToolsOff }
+        if context.osaurusCLIPath == nil { return .bridgeMissing }
+        return .serverNotRunning
     }
 
     func launchPlan(context: HarnessLaunchContext, token: String?) throws -> HarnessLaunchPlan {
@@ -96,11 +110,13 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
                 allowed.append(ClaudeCodeConfiguration.scopedWriteRule(root: context.workingDirectory))
             }
             if config.allowShell { allowed += ClaudeCodeConfiguration.shellTools }
-            if config.allowOsaurusTools, context.serverReachable, let cliPath = context.osaurusCLIPath,
+            let osaurusTools = context.osaurusToolNames.sorted()
+            if config.osaurusTools, context.serverReachable, let cliPath = context.osaurusCLIPath,
                 let json = ClaudeCodeConfiguration.mcpConfigJSON(
                     cliPath: cliPath,
-                    allowConfigWrites: Self.allowsConfigWrites(context),
-                    bridgeGrant: token
+                    patterns: osaurusTools,
+                    bridgeGrant: token,
+                    port: context.apiBase.flatMap { URL(string: $0)?.port }
                 )
             {
                 let url = try HarnessScratch.writePrivateFile(
@@ -110,9 +126,7 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
                 )
                 temporaryFiles.append(url)
                 arguments += ["--mcp-config", url.path]
-                allowed += ClaudeCodeConfiguration.osaurusAllowedToolNames(
-                    allowConfigWrites: Self.allowsConfigWrites(context)
-                )
+                allowed += ClaudeCodeConfiguration.namespaced(osaurusTools)
                 bridgeAttached = true
             }
             arguments += ["--allowedTools", allowed.joined(separator: ",")]
@@ -135,12 +149,11 @@ struct ClaudeCodeHarnessAdapter: HarnessAdapter {
         {
             promptParts.append(systemPrompt)
         }
-        if config.mode == .agent, config.allowOsaurusTools {
+        if config.mode == .agent {
             promptParts.append(
                 ClaudeCodeConfiguration.osaurusToolsSystemNote(
-                    available: bridgeAttached,
-                    allowConfigWrites: Self.allowsConfigWrites(context),
-                    reason: bridgeAttached ? nil : (context.osaurusCLIPath == nil ? .notEnabled : .serverNotRunning)
+                    tools: bridgeAttached ? context.osaurusToolNames : [],
+                    reason: Self.toolsUnavailableReason(context, attached: bridgeAttached)
                 )
             )
         }

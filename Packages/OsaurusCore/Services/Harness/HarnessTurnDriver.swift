@@ -41,8 +41,9 @@ enum HarnessTurnDriver {
         let port = ServerConfigurationStore.load()?.port ?? 1337
         let probe = Self.serverProbe
         let reachable = await Task.detached { probe(port) }.value
+        let claudeCode = manager.effectiveClaudeCodeConfig(for: agentId)
 
-        return HarnessLaunchContext(
+        var context = HarnessLaunchContext(
             runtime: runtime,
             chatId: chatId,
             agentId: agentId,
@@ -50,7 +51,7 @@ enum HarnessTurnDriver {
             workingDirectory: workingDirectory,
             isUserFolder: folderRoot != nil,
             systemPrompt: systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : systemPrompt,
-            claudeCode: manager.effectiveClaudeCodeConfig(for: agentId),
+            claudeCode: claudeCode,
             osaurusCLIPath: ClaudeCodeConfiguration.embeddedCLIPath(),
             apiBase: "http://127.0.0.1:\(port)",
             serverReachable: reachable,
@@ -60,6 +61,15 @@ enum HarnessTurnDriver {
                 inherited: ChatExecutionContext.inheritedFolderRestriction
             )
         )
+        // #3478: the agent's Osaurus tools over the MCP bridge, only when the
+        // agent turned Use Osaurus Tools on (Intel default: off).
+        if runtime.kind == .claudeCode, claudeCode.mode == .agent, claudeCode.osaurusTools {
+            context.osaurusToolNames = HarnessToolSurface.names(
+                agentId: agentId,
+                allowsConfigWrites: ClaudeCodeHarnessAdapter.allowsConfigWrites(agentId: agentId, claudeCode)
+            )
+        }
+        return context
     }
 
     /// The newest user message: its text with documents inlined, and its

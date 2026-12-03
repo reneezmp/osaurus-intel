@@ -179,8 +179,12 @@ extension HTTPHandler {
                         isError: true)
                     return
                 }
-                let result = try await ExternalMCPToolPolicy.executeToolAsExternalMCP(
-                    name: toolName, argumentsJSON: argsJSON, harnessAgentId: harnessGrant?.agentId)
+                // Tracked per chat (#3478): ending the chat's turn cancels it.
+                let agentId = harnessGrant?.agentId
+                let result = try await HarnessBridgeCalls.shared.run(chatId: harnessGrant?.chatId) {
+                    try await ExternalMCPToolPolicy.executeToolAsExternalMCP(
+                        name: toolName, argumentsJSON: argsJSON, harnessAgentId: agentId)
+                }
                 finish(result, isError: ToolEnvelope.isError(result))
             } catch {
                 finish(error.localizedDescription, isError: true)

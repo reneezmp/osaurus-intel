@@ -34,7 +34,9 @@ struct AgentCodableMigrationTests {
             mode: .textOnly,
             allowWrites: true,
             allowShell: true,
-            allowOsaurusTools: true,
+            // The older `allowOsaurusTools` key is not read (#3478): it meant
+            // inspect/help only, so `true` must not widen to the full surface.
+            osaurusTools: false,
             allowOsaurusConfigWrites: true
         ))
 

@@ -105,6 +105,9 @@ struct HarnessLaunchContext: Sendable {
     /// refuse to start it.
     var folderReadOnly: Bool = false
     var sessionMode: SessionMode = .automatic
+    /// The agent's Osaurus tools for this launch (`HarnessToolSurface`, #3478).
+    /// Empty unless Use Osaurus Tools is on in Agent mode.
+    var osaurusToolNames: Set<String> = []
 
     struct Fingerprint: Hashable {
         let runtime: HarnessRuntime
@@ -114,6 +117,7 @@ struct HarnessLaunchContext: Sendable {
         let claudeCode: ClaudeCodeAgentConfig
         let serverReachable: Bool
         let folderReadOnly: Bool
+        let osaurusToolNames: Set<String>
     }
 
     var fingerprint: Fingerprint {
@@ -124,7 +128,8 @@ struct HarnessLaunchContext: Sendable {
             systemPrompt: systemPrompt,
             claudeCode: claudeCode,
             serverReachable: serverReachable,
-            folderReadOnly: folderReadOnly
+            folderReadOnly: folderReadOnly,
+            osaurusToolNames: osaurusToolNames
         )
     }
 }

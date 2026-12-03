@@ -3425,13 +3425,18 @@ struct AgentDetailView: View {
                         )
                     )
                     claudePermissionToggle(
-                        title: "Allow Osaurus read tools",
-                        description: "Attach osaurus_inspect and osaurus_help over an MCP bridge scoped to this agent. Needs the Osaurus server running.",
+                        title: "Use Osaurus Tools",
+                        description: "Give Claude the tools this agent has in Osaurus (its plugins, apps, and MCP servers, plus osaurus_inspect and osaurus_help), with this agent's approvals. Needs the Osaurus server running.",
                         isOn: Binding(
-                            get: { claudeCodeConfig.allowOsaurusTools },
-                            set: { claudeCodeConfig.allowOsaurusTools = $0; debouncedSave() }
+                            get: { claudeCodeConfig.osaurusTools },
+                            set: {
+                                claudeCodeConfig.osaurusTools = $0
+                                if !$0 { claudeCodeConfig.allowOsaurusConfigWrites = false }
+                                debouncedSave()
+                            }
                         )
                     )
+                    .settingsLandingAnchor("agents.claudeCode.osaurusTools")
                     claudePermissionToggle(
                         title: "Allow Osaurus configuration changes",
                         description: agent.id == Agent.defaultId
@@ -3442,7 +3447,7 @@ struct AgentDetailView: View {
                             set: { claudeCodeConfig.allowOsaurusConfigWrites = $0; debouncedSave() }
                         )
                     )
-                    .disabled(!claudeCodeConfig.allowOsaurusTools || agent.id != Agent.defaultId)
+                    .disabled(!claudeCodeConfig.osaurusTools || agent.id != Agent.defaultId)
                 }
             }
             .settingsLandingAnchor("agents.claudeCode")

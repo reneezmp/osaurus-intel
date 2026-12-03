@@ -265,6 +265,7 @@ public actor AgentBundleService {
         if let claude = agent.claudeCode {
             if claude.allowShell { notes.append(L("Claude Code may run shell commands")) }
             if claude.allowWrites { notes.append(L("Claude Code may write files")) }
+            if claude.osaurusTools { notes.append(L("Claude Code may use this agent's Osaurus tools")) }
             if claude.allowOsaurusConfigWrites { notes.append(L("May change Osaurus settings")) }
         }
         if agent.settings.webSearchEnabled { notes.append(L("Web Search is on")) }

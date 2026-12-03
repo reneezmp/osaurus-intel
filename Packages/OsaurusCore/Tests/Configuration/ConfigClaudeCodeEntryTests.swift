@@ -45,6 +45,31 @@ struct ConfigClaudeCodeEntryTests {
         if let id { _ = await AgentManager.shared.delete(id: id) }
     }
 
+    /// #3478: `osaurus_tools` is the key; the pre-rename `allow_osaurus_tools`
+    /// is still read on import, and exports write only the new one.
+    @Test func osaurusToolsKeyAndItsImportAlias() throws {
+        let current = try document("      osaurus_tools: true", agent: "Anyone")
+        #expect(current.agents?.first?.claudeCode?.osaurusTools == true)
+        let legacy = try document("      allow_osaurus_tools: true", agent: "Anyone")
+        #expect(legacy.agents?.first?.claudeCode?.osaurusTools == true)
+        let both = try document("      osaurus_tools: false\n      allow_osaurus_tools: true", agent: "Anyone")
+        #expect(both.agents?.first?.claudeCode?.osaurusTools == false, "the current key wins")
+
+        var entry = AgentClaudeCodeEntry()
+        entry.osaurusTools = true
+        let encoded = String(decoding: try JSONEncoder().encode(entry), as: UTF8.self)
+        #expect(encoded.contains("\"osaurus_tools\""))
+        #expect(!encoded.contains("allow_osaurus_tools"))
+    }
+
+    @Test func turningOsaurusToolsOnIsAPlannedRisk() throws {
+        var entry = AgentClaudeCodeEntry()
+        entry.osaurusTools = true
+        let risks = ConfigHarness.risks(entry, current: ClaudeCodeAgentConfig(), agent: "Coder")
+        #expect(risks == [ConfigRisk.claudeCodeOsaurusTools("Coder")])
+        #expect(ConfigHarness.risks(entry, current: ClaudeCodeAgentConfig(osaurusTools: true), agent: "Coder").isEmpty)
+    }
+
     @Test func unknownEffortAndModeAreRefusedAndNothingIsPlanned() throws {
         let bad = try document("      effort: turbo\n      mode: wild", agent: "Anyone")
         do {

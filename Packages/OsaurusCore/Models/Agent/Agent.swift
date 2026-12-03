@@ -462,9 +462,12 @@ public struct ClaudeCodeAgentConfig: Codable, Sendable, Equatable, Hashable {
     public var allowWrites: Bool
     /// Auto-approve Claude Code's `Bash` tool.
     public var allowShell: Bool
-    /// Opt in to Osaurus tools when that bridge is available.
-    public var allowOsaurusTools: Bool
-    /// Nested under `allowOsaurusTools`: permit configuration-changing tools.
+    /// Agent mode: attach the Osaurus tools this agent's own settings allow
+    /// (`HarnessToolSurface`) over MCP (#3478). Intel default `false`, unlike
+    /// upstream's `true`: the bridge now offers the whole tool surface, so it
+    /// stays an explicit opt-in. They only work while the Osaurus server is up.
+    public var osaurusTools: Bool
+    /// Nested under `osaurusTools`: permit configuration-changing tools.
     public var allowOsaurusConfigWrites: Bool
     /// `--model` value for the Claude Code runtime: an alias (`sonnet`, `opus`,
     /// `fable`, `haiku`) or a full model id. Nil = `sonnet` (#3175). The old
@@ -477,7 +480,7 @@ public struct ClaudeCodeAgentConfig: Codable, Sendable, Equatable, Hashable {
         mode: ClaudeCodeMode = .agent,
         allowWrites: Bool = false,
         allowShell: Bool = false,
-        allowOsaurusTools: Bool = false,
+        osaurusTools: Bool = false,
         allowOsaurusConfigWrites: Bool = false,
         model: String? = nil,
         effort: String? = nil
@@ -485,7 +488,7 @@ public struct ClaudeCodeAgentConfig: Codable, Sendable, Equatable, Hashable {
         self.mode = mode
         self.allowWrites = allowWrites
         self.allowShell = allowShell
-        self.allowOsaurusTools = allowOsaurusTools
+        self.osaurusTools = osaurusTools
         self.allowOsaurusConfigWrites = allowOsaurusConfigWrites
         self.model = model
         self.effort = effort
@@ -505,7 +508,7 @@ public struct ClaudeCodeAgentConfig: Codable, Sendable, Equatable, Hashable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case mode, allowWrites, allowShell, allowOsaurusTools, allowOsaurusConfigWrites, model, effort
+        case mode, allowWrites, allowShell, osaurusTools, allowOsaurusConfigWrites, model, effort
     }
 
     /// Older JSON and future unknown mode values must not make its entire
@@ -515,7 +518,10 @@ public struct ClaudeCodeAgentConfig: Codable, Sendable, Equatable, Hashable {
         mode = (try? c.decode(ClaudeCodeMode.self, forKey: .mode)) ?? .agent
         allowWrites = try c.decodeIfPresent(Bool.self, forKey: .allowWrites) ?? false
         allowShell = try c.decodeIfPresent(Bool.self, forKey: .allowShell) ?? false
-        allowOsaurusTools = try c.decodeIfPresent(Bool.self, forKey: .allowOsaurusTools) ?? false
+        // The older `allowOsaurusTools` key is not read (#3478): it meant
+        // "inspect/help only", and reading `true` as the new switch would
+        // silently widen that grant to every tool the agent has.
+        osaurusTools = try c.decodeIfPresent(Bool.self, forKey: .osaurusTools) ?? false
         allowOsaurusConfigWrites =
             try c.decodeIfPresent(Bool.self, forKey: .allowOsaurusConfigWrites) ?? false
         model = try c.decodeIfPresent(String.self, forKey: .model)
