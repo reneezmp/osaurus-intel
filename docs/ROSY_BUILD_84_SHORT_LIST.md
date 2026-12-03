@@ -21,3 +21,14 @@ Adds to `ROSY_BUILD_83_SHORT_LIST.md` (and 79-81). Build 83 is the one being tes
 - **L.** Popover resizes as items come and go, scrolls past ~380 pt, never covers the Ask AI / Settings bar; answer from Approvals while it is closed, reopen: no crash.
 - **M.** Typing in the popover reply field works; Chinese/Korean IME not cut off.
 - **N.** Server dot, URL copy, task row, CPU/RAM, Ask AI / Settings / Docs / Quit still work; popover opens over a full-screen app.
+
+## CLI overhaul (#3517), in Terminal with the app running and Expose to Network off
+
+- **O.** `osaurus status` and `osaurus list` work without opening a second Osaurus; `osaurus doctor` reports one instance.
+- **P.** Require Access Key for Local Admin Routes on: `osaurus agent list` shows the Allow prompt. Don't Allow: command fails, a retry soon after says to wait. Retry, Allow: works. Settings > Server > Overview shows "Allowed <date>"; Revoke makes the next command ask again.
+- **Q.** Leave the prompt unanswered (or Ctrl-C): the alert closes by itself.
+- **R.** `osaurus agent run default -p "hi"` streams a reply.
+- **S.** `osaurus mcp install --client cursor --print` prints config and writes nothing.
+- **T.** Expose to Network still off afterwards.
+- **U.** Quit the app: `osaurus status` says not running; `osaurus serve` starts it.
+- **V.** App-target change (`osaurusApp.swift`, single-instance guard): `open -n /Applications/osaurus.app` while it runs focuses the first copy and the second exits. This build is the first to compile it.
