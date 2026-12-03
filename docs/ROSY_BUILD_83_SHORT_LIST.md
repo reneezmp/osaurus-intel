@@ -1,6 +1,10 @@
-# Rosy build 82 short list (not cut yet)
+# Rosy build 83 short list (cut 2026-12-03)
 
-Adds to `ROSY_BUILD_81_SHORT_LIST.md` (and 79/80). Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-82`. Use a throwaway Test Space or profile first for the Keys rounds, then the real one.
+Archive: `Osaurus-Intel-RC-1.0.62-83-2026-12-03.zip` (Desktop of the build Mac), SHA-256 `9e41bbef5270b2e6b3b6ea66b30801f3c3cf0a4015dded3370ee1d4e58ae1129`, from `bab768e6f`. All build checks passed (x86_64, minos 13.0, Sparkle key match, codesign before/after unzip, CLI 1.0.62 (83)).
+
+Build 82 was skipped (never cut). Build 83 contains everything in builds 79, 80 and 81, so test 83 only.
+
+Order: `ROSY_BUILD_79_SHORT_LIST.md`, `ROSY_BUILD_80_SHORT_LIST.md`, `ROSY_BUILD_81_SHORT_LIST.md` (rounds A–AB, incl. Keys slice 1 and chat import Round I: export one throwaway 1.x plaintext backup chat first), then this list. Keys rounds A–F here: do them in a throwaway Test Space first. Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-83`. Use a throwaway Test Space or profile first for the Keys rounds, then the real one.
 
 ## Keys slice 2
 
