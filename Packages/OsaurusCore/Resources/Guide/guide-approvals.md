@@ -8,6 +8,8 @@ order: 46
 
 Whenever a run needs a person, Osaurus raises an item. The same item appears on its own card in the chat (or the tool permission window) and in Settings… (⌘,) → **Approvals**, the first page under General. Whichever place you answer first settles it; the others disappear. The sidebar badge counts what is blocked on you.
 
+The **menu bar** icon shows the same count, and its popover is a small inbox: **Needs You** cards (Allow, Deny, Allow for This Task where the card offers it; a question's reply chips or a text field; **Open** for secrets, forms and configuration plans, which are never answered there) and **Updates** (agent notices: click to open, × to dismiss, Clear for all). Answers from the popover go through the same checks as this page. Questions can also be answered with a typed reply here.
+
 ## What lands here
 
 - **Tool approvals**: a tool that asks before it runs.

@@ -9,3 +9,15 @@ Adds to `ROSY_BUILD_83_SHORT_LIST.md` (and 79-81). Build 83 is the one being tes
 - **C.** Markdown, PDF and Zip with both on: reasoning above the answer, "Result for" and call ids, the Diagnostics line. Both off: same output as before.
 - **D.** Relaunch after using the old export options: previous timing choices kept.
 - **E.** Light and dark, German labels.
+
+## Menu bar inbox (#3583)
+
+- **F.** Nothing waiting: icon as before. Raise a tool approval in a chat: "1" beside the icon, tooltip "1 waiting on you"; answer on the card: count gone.
+- **G.** Two tool approvals: popover shows two cards oldest first; Allow / Deny work and the chat card disappears; icon count = Approvals sidebar badge (the badge is new on Intel: it never showed before).
+- **H.** A tool approval with arguments over 4000 characters: no Allow in the popover, only Deny / Open.
+- **I.** A clarify question with options: tap a chip in the popover, the chat gets the answer and its card goes. Multi-select joins with ", ". Typed answer + Return works. Same from the Approvals tab.
+- **J.** A secret prompt shows only Open (no field) in the popover and in Approvals. A config plan: Deny / Open. A Computer Use step: details + Allow / Deny.
+- **K.** Agent `notify`: under Updates; × dismisses; click opens and clears; Clear clears all; "Show N More" past 5.
+- **L.** Popover resizes as items come and go, scrolls past ~380 pt, never covers the Ask AI / Settings bar; answer from Approvals while it is closed, reopen: no crash.
+- **M.** Typing in the popover reply field works; Chinese/Korean IME not cut off.
+- **N.** Server dot, URL copy, task row, CPU/RAM, Ask AI / Settings / Docs / Quit still work; popover opens over a full-screen app.
