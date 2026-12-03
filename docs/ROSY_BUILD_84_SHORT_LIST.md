@@ -32,3 +32,14 @@ Adds to `ROSY_BUILD_83_SHORT_LIST.md` (and 79-81). Build 83 is the one being tes
 - **T.** Expose to Network still off afterwards.
 - **U.** Quit the app: `osaurus status` says not running; `osaurus serve` starts it.
 - **V.** App-target change (`osaurusApp.swift`, single-instance guard): `open -n /Applications/osaurus.app` while it runs focuses the first copy and the second exits. This build is the first to compile it.
+
+## Keyboard shortcuts, Chat menu (#3597)
+
+Moved: Toggle Sidebar ⌘B -> ⌃⌘S (⌘B still works in chat windows); Next Agent ⇧⌘. -> ⌥⌘↓ (Previous Agent ⌥⌘↑ new); Voice Detection ⇧⌘V -> ⌃⌘V (now in the Chat menu; ⇧⌘V is Paste and Match Style).
+
+- **W.** ⌘N, ⇧⌘N, ⌘T, ⇧⌘T in a chat window, and ⌘N on a project page. With the Chat setting off, ⌘N is New Window and File shows no New Chat.
+- **X.** ⌃⇥ / ⌃⇧⇥, ⇧⌘] / ⇧⌘[, ⌘1–⌘9 (⌘9 = last tab).
+- **Y.** ⌘F, ⌘G, ⇧⌘G; ⌘L focuses the message field; ⌘. stops a streaming reply; ⌥⌘F opens History with search focused; ⌃⌘I toggles the inspector.
+- **Z.** ⌃⌘S and ⌘B; ⌥⌘↓ / ⌥⌘↑ cycle agents; ⌃⌘V; menu items grey out sensibly.
+- **AA.** Help > Keyboard Shortcuts (⌘/) and `/help` open the window: search works, not blank, theme right.
+- **AB.** The Chat menu sits between View and Window; your Global Hotkey (if set) still works and clashes with nothing.
