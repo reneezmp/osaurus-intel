@@ -12,19 +12,40 @@ public struct ChatExportOptions: Codable, Equatable, Sendable {
     public var includeTimestamps: Bool
     public var includeDeltas: Bool
     public var includeTokenUsage: Bool
+    /// Each assistant turn's saved reasoning text, quoted above its answer.
+    public var includeThinking: Bool
+    /// Stop reason, latency, context exclusion and the tool call ids that pair
+    /// each tool result with its call. Intel stores no prompt token counts or
+    /// model load time, so those upstream items are absent (#3601).
+    public var includeDiagnostics: Bool
 
     public init(
         includeTimestamps: Bool = false,
         includeDeltas: Bool = false,
-        includeTokenUsage: Bool = false
+        includeTokenUsage: Bool = false,
+        includeThinking: Bool = false,
+        includeDiagnostics: Bool = false
     ) {
         self.includeTimestamps = includeTimestamps
         self.includeDeltas = includeDeltas
         self.includeTokenUsage = includeTokenUsage
+        self.includeThinking = includeThinking
+        self.includeDiagnostics = includeDiagnostics
     }
 
-    /// True if anything timing-related should appear in the export header.
-    public var hasAnyFlag: Bool {
+    /// Selections saved before a flag existed decode with that flag off
+    /// rather than discarding the whole remembered choice.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        includeTimestamps = try container.decodeIfPresent(Bool.self, forKey: .includeTimestamps) ?? false
+        includeDeltas = try container.decodeIfPresent(Bool.self, forKey: .includeDeltas) ?? false
+        includeTokenUsage = try container.decodeIfPresent(Bool.self, forKey: .includeTokenUsage) ?? false
+        includeThinking = try container.decodeIfPresent(Bool.self, forKey: .includeThinking) ?? false
+        includeDiagnostics = try container.decodeIfPresent(Bool.self, forKey: .includeDiagnostics) ?? false
+    }
+
+    /// True if anything timing-related should appear in the turn headers.
+    public var hasAnyTimingFlag: Bool {
         includeTimestamps || includeDeltas || includeTokenUsage
     }
 
@@ -50,5 +71,12 @@ extension ChatSessionData {
     /// timestamps to export (upstream's legacy turns could lack them).
     public var hasAnyTimingData: Bool {
         !turns.isEmpty
+    }
+}
+
+extension ChatSessionData {
+    /// True if at least one turn kept reasoning text to export.
+    public var hasAnyThinking: Bool {
+        turns.contains { !$0.thinking.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }

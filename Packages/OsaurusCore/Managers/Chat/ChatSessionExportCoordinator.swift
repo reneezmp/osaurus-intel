@@ -12,17 +12,32 @@ import UniformTypeIdentifiers
 
 @MainActor
 enum ChatSessionExportCoordinator {
+    /// Which optional export content the session can actually fill (#3601).
+    struct ExportAvailability: Equatable, Sendable {
+        var timing: Bool
+        var thinking: Bool
+    }
+
     /// History lists and restored tabs hold metadata with empty turns. Resolve
-    /// availability before the chooser treats those rows as having no metrics.
-    static func hasTimingData(
+    /// availability before the chooser treats those rows as having no metrics
+    /// or reasoning.
+    static func exportAvailability(
         metadataSession: ChatSessionData,
         // Intel: the chat store keeps full sessions in `ChatSessionsManager`.
         load: @MainActor (UUID) async -> ChatSessionData? = { id in
             ChatSessionsManager.shared.session(for: id)
         }
-    ) async -> Bool {
-        if metadataSession.hasAnyTimingData { return true }
-        return await load(metadataSession.id)?.hasAnyTimingData ?? false
+    ) async -> ExportAvailability {
+        let local = ExportAvailability(
+            timing: metadataSession.hasAnyTimingData,
+            thinking: metadataSession.hasAnyThinking
+        )
+        if (local.timing && local.thinking) || !metadataSession.turns.isEmpty { return local }
+        guard let full = await load(metadataSession.id) else { return local }
+        return ExportAvailability(
+            timing: local.timing || full.hasAnyTimingData,
+            thinking: local.thinking || full.hasAnyThinking
+        )
     }
 
     static func run(
