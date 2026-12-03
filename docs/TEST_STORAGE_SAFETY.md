@@ -733,3 +733,8 @@ and a passing gate says nothing about x86_64 behaviour.
 ## Vision OCR tests fail on the build Mac, 2026-12-02
 
 From ~15:30 the OCR tests (`ComputerUseEvidencePackTests` cloud-vision cases, `FileReadImageAndFormatContractTests.imageBecomesOCRTextForTextOnlyModels`, `IntelRichFolderFormatsTests` OCR case, `PerceptionTests` OCR cases) failed with `TextRecognition.CRImageReaderError code 1`, alone and in full runs, on every branch including `42cec9bb9` whose code had passed earlier that day. Vision OCR in a plain `swift` script worked. **Cause: the test helper's compiled-model cache `~/Library/Caches/swiftpm-testing-helper/com.apple.e5rt.e5bundlecache/<OS build>/` held empty (0 B) model folders.** Fix: move that folder aside (it is the test runner's cache, not Osaurus data) and re-run; it rebuilds (~136 KB) and the 29 OCR tests pass. Disk space was not the cause (17 GB free). If those OCR tests are the only new failures, check this cache first.
+
+
+## LocalAuthentication and the pasteboard in tests, 2026-12-03
+
+`CredentialReveal` (Keys Show / Copy) goes through two seams: `CredentialPasteboard` (tests pass a fake) and `CredentialReveal.makeContext` (tests pass a stub `LAContext`). With no stub installed and `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1`, `authenticate` / `confirmOwner` return false instead of opening a system prompt. The unified credential store is OFF in test processes unless a test binds `UnifiedCredentials.withEnabledForTesting` with `CredentialStore._withIsolatedStoreForTesting`. Agents sharing the session scratchpad must use unique output file names (two agents both wrote `gate2.out`); the gate log `/tmp/osaurus-gate/test-<label>.log` is the source of truth.

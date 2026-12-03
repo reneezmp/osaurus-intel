@@ -62,4 +62,6 @@ Config JSON lives under `~/.osaurus/config/`. Secrets live in the macOS Keychain
 
 ## Keys
 
-Settings, General, Keys shows every key Osaurus keeps: what it is, where it is used, and whether it is set. Replace saves a new value where the key already lives; Remove asks first. Values are never shown or copied. Sign-ins can be removed here; sign in again on the provider's page.
+Settings, General, Keys shows every key Osaurus keeps: what it is, where it is used, and whether it is set. **Show** and **Copy** ask for your login password or Touch ID first; a shown key hides again after 10 seconds, and a copied key is cleared from the clipboard after 60 seconds unless you copied something else. Replace and Remove also ask first. Sign-ins can be removed here; sign in again on the provider's page. The assistant can never show or copy a key.
+
+MCP, plugin and agent secrets are kept in one store (**Keep MCP, plugin and agent keys in one store**, on by default, at the top of the page). Turning it on copies the old items once and never deletes them; turning it off goes back to the old items, and changes made while it was on are not seen there.
