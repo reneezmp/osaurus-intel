@@ -208,6 +208,10 @@ public enum ConfigManifest {
                         "model", .scalar(.string, example: "null", nullable: true),
                         comment: "same format as default_agent.model; omitted = the Orchestrator's model"),
                     ConfigKeySpec(
+                        "model_locked", .scalar(.boolean, example: "false"),
+                        comment: "true: chats always run on model, the chat picker is fixed,",
+                        moreComments: ["and a missing model fails instead of falling back"]),
+                    ConfigKeySpec(
                         "temperature", .scalar(.number, example: "null", nullable: true),
                         comment: "0..2"),
                     ConfigKeySpec(
@@ -763,6 +767,14 @@ public enum ConfigManifest {
         ConfigKeySpec("reasoning_effort", .scalar(.string, example: "null", nullable: true)),
         ConfigKeySpec("template_kwargs", .jsonObject(nullable: true)),
         ConfigKeySpec("speculative_decoding", .scalar(.boolean, example: "null", nullable: true)),
+        // Upstream #3550.
+        ConfigKeySpec(
+            "context_length_cap", .scalar(.integer, example: "null", nullable: true),
+            comment: "per-agent context window cap in tokens; null inherits",
+            moreComments: [
+                "2048...4194304",
+                "effective window is min(this, the global Context Window Cap, the model window)",
+            ]),
     ]
 
     // MARK: - Derived: strict validation tables

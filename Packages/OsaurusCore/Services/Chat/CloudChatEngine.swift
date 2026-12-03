@@ -1751,7 +1751,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                     let resolvedTrimWindow: Int? =
                         (interactiveChatRun || (agentRunRecovery && (request.maxToolRounds ?? 12) > 1))
                         ? await MainActor.run {
-                            IntelContextBudget.resolveWindow(modelId: resolvedModel)?.tokens
+                            IntelContextBudget.resolveWindow(
+                                modelId: resolvedModel,
+                                agentContextLengthCap: IntelContextBudget.storedAgentContextLengthCap(
+                                    for: ChatExecutionContext.currentAgentId))?.tokens
                         } ?? IntelWireHistoryTrim.fallbackContextWindow
                         : nil
                     // A delegated child's enforced position ceiling

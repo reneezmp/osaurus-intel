@@ -273,6 +273,37 @@ struct ChatContentView: View {
         }
     }
 
+    /// The agent is locked to a model that is not available: nothing sends
+    /// until the model is repaired or the agent's model is changed (upstream
+    /// #3423).
+    private func lockedModelUnavailableNotice(_ model: String) -> some View {
+        runProgressNoticeRow(tint: theme.warningColor) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(theme.font(size: 12, weight: .semibold))
+                .foregroundColor(theme.warningColor)
+            Text(
+                String(
+                    format: L(
+                        "This agent's model (%@) isn't available. Repair it in the app that installed it, or change the model in the agent's settings."
+                    ), model)
+            )
+            .font(theme.font(size: 12, weight: .medium))
+            .foregroundColor(theme.primaryText)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                AppDelegate.shared?.showManagementWindow(
+                    initialTab: .agents, deeplinkAgentId: observedSession.agentId)
+            } label: {
+                Text("Open Agent Settings", bundle: .module)
+                    .font(theme.font(size: 12, weight: .medium))
+                    .foregroundColor(theme.accentColor)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     /// Upstream `remoteAgentNoticeRow`.
     private func runProgressNoticeRow<Content: View>(
         tint: Color,
@@ -435,6 +466,9 @@ struct ChatContentView: View {
                                             // Upstream's unsaved-history notice (#2736).
                                             ChatPersistenceNotice(sessionId: observedSession.sessionId)
                                             runProgressNotice
+                                            if let locked = observedSession.lockedModelUnavailable {
+                                                lockedModelUnavailableNotice(locked)
+                                            }
                                         }
                                             .frame(maxWidth: 1100)
                                             .padding(.horizontal, 16)
@@ -461,6 +495,10 @@ struct ChatContentView: View {
                             showVoiceOverlay: $observedSession.showVoiceOverlay,
                             pickerItems: filteredPickerItems,
                             activeModelOptions: $observedSession.activeModelOptions,
+                            modelControls: Binding(
+                                get: { observedSession.modelControls },
+                                set: { observedSession.updateModelControls($0) }
+                            ),
                             imageComposerSettings: $observedSession.imageComposerSettings,
                             isStreaming: observedSession.isStreaming,
                             supportsImages: observedSession.selectedModelSupportsImages,

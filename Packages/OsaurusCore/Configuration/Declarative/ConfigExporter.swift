@@ -128,6 +128,7 @@ enum ConfigExporter {
         entry.description = agent.description
         entry.systemPrompt = agent.systemPrompt
         entry.model = agent.defaultModel.map { .value($0) } ?? .null
+        entry.modelLocked = agent.modelLocked == true ? true : nil
         entry.temperature = agent.temperature.map { .value(Double($0)) } ?? .null
         entry.maxTokens = agent.maxTokens.map { .value($0) } ?? .null
         entry.generationSettings = agent.generationSettings.map { .value($0) } ?? .null

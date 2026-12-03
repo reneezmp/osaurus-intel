@@ -3330,6 +3330,26 @@ struct AgentDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .help(Text("Use the global default model for new chats", bundle: .module))
+
+                // Lock Model (upstream #3423): custom agents only; a lock needs
+                // a model to lock to.
+                if !currentAgent.isBuiltIn {
+                    let isLocked = currentAgent.modelLocked == true
+                    let hasModel = selectedModel?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                    claudePermissionToggle(
+                        title: "Lock Model",
+                        description: "Chats with this agent always use this model and hide the model picker.",
+                        isOn: Binding(
+                            get: { isLocked },
+                            set: { locked in
+                                agentManager.updateModelLocked(for: agent.id, locked: locked)
+                                showSaveIndicator()
+                            }
+                        )
+                    )
+                    .disabled(!isLocked && !hasModel)
+                    .settingsLandingAnchor("agents.model.locked")
+                }
             }
         }
     }
@@ -6037,6 +6057,8 @@ struct AgentDetailView: View {
             // The model picker saves straight to the manager; never write a
             // stale local copy back over it (#3291).
             defaultModel: current.defaultModel,
+            // Lock Model saves straight to the manager too (#3423).
+            modelLocked: current.modelLocked,
             temperature: Float(temperature),
             maxTokens: Int(maxTokens),
             generationSettings: generationSettings,

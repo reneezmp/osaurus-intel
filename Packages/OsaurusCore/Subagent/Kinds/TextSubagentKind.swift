@@ -185,7 +185,14 @@ final class TextSubagentKind: SubagentKind, @unchecked Sendable {
     /// own tool-schema reservation. Fails closed: with no contract the child
     /// would run unclamped, so the run is refused.
     private func deriveContract(model: String) async throws {
-        let window = await AgentLoopBudget.resolveContextWindow(modelId: model)
+        // Upstream #3550: the tightest of the model window, the global cap and
+        // the target agent's own cap.
+        let targetAgentID = agentID
+        let agentCap = await MainActor.run {
+            AgentManager.shared.effectiveGenerationSettings(for: targetAgentID)?.contextLengthCap
+        }
+        let window = await AgentLoopBudget.resolveContextWindow(
+            modelId: model, agentContextLengthCap: agentCap)
         let dispatchedPrompt = AgentDelegationDispatcher.delegatedPrompt(
             input: input, resuming: continueSessionId != nil)
         let composed = await ChatExecutionContext.$currentSessionSource.withValue(.delegation) {

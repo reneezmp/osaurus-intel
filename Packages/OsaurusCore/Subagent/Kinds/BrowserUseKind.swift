@@ -239,6 +239,9 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
             sessionId: sessionId,
             enableThinking: scope.enableThinking(forDelegatedModel: resolved.name),
             reasoningEffort: scope.reasoningEffort(forDelegatedModel: resolved.name),
+            agentContextLengthCap: await MainActor.run {
+                AgentManager.shared.effectiveGenerationSettings(for: agentId)?.contextLengthCap
+            },
             isInterrupted: { interrupt.isInterrupted },
             toolset: toolset,
             onProgress: { [feed] tokens, tokensPerSecond in

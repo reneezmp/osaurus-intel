@@ -109,6 +109,7 @@ enum AgentSubagentRunner {
         temperature: Float? = nil,
         enableThinking: Bool? = nil,
         reasoningEffort: String? = nil,
+        agentContextLengthCap: Int? = nil,
         isAgentRequest: Bool = true,
         stopOnToolRejection: Bool = false,
         treatEmptyChoicesAsFinal: Bool = false,
@@ -126,7 +127,9 @@ enum AgentSubagentRunner {
         var lastRoundSignature: String?
         var identicalRounds = 0
 
-        let contextWindow = await AgentLoopBudget.resolveContextWindow(modelId: modelName)
+        // Upstream #3550: the target agent's own cap, when it set one.
+        let contextWindow = await AgentLoopBudget.resolveContextWindow(
+            modelId: modelName, agentContextLengthCap: agentContextLengthCap)
         let systemChars = seedMessages.first(where: { $0.role == "system" })?.content?.count ?? 0
         let toolTokens = toolset.map { _ in 400 * max(1, toolset?.specs.count ?? 1) } ?? 0
         let manager = AgentLoopBudget.makeBudgetManager(

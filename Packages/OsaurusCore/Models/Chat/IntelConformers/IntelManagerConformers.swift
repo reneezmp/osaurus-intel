@@ -733,6 +733,7 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             systemPrompt: agent.systemPrompt,
             themeId: agent.themeId,
             defaultModel: agent.defaultModel,
+            modelLocked: agent.modelLocked,
             temperature: agent.temperature,
             maxTokens: agent.maxTokens,
             generationSettings: agent.generationSettings,
@@ -1171,6 +1172,29 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             agent.id != Agent.defaultId
         else { return nil }
         return agent
+    }
+
+    /// The model every chat with this agent must run on, or nil when the
+    /// agent is not locked (upstream #3423). Only a custom agent on the
+    /// built-in loop with its own `defaultModel` can be locked; a lock with
+    /// nothing to lock to is no lock.
+    func lockedModel(for agentId: UUID?) -> String? {
+        guard let agentId, let agent = agent(for: agentId) else { return nil }
+        return Self.lockedModel(of: agent)
+    }
+
+    static func lockedModel(of agent: Agent) -> String? {
+        guard agent.modelLocked == true, !agent.isBuiltIn, (agent.runtime ?? .builtIn) == .builtIn,
+            let model = agent.defaultModel?.trimmingCharacters(in: .whitespacesAndNewlines), !model.isEmpty
+        else { return nil }
+        return model
+    }
+
+    /// Turn Lock Model on or off for a custom agent.
+    func updateModelLocked(for agentId: UUID, locked: Bool) {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn, (agent.modelLocked == true) != locked else { return }
+        agent.modelLocked = locked ? true : nil
+        update(agent)
     }
 
     func effectiveModel(for agentId: UUID) -> String? {
@@ -1817,6 +1841,10 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
     /// Read Only switches that came with a folder handed to a delegated
     /// worker (`ReadOnlyWorkingFolder`); nil for every other chat.
     var inheritedFolderRestriction: InheritedFolderRestriction? = nil
+    /// Model-picker choices (Thinking, reasoning effort) owned by this
+    /// conversation, keyed by lowercased model id (upstream #3355). nil on
+    /// every chat saved before this field existed.
+    var modelControls: [String: ChatModelControls]? = nil
 
     /// A row an earlier version wrote for a raw inference call (HTTP
     /// `/chat/completions`, plugin `complete` / `complete_stream`; upstream
@@ -1850,9 +1878,11 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         folderPath: String? = nil,
         projectId: UUID? = nil,
         conversationSummary: ConversationSummary? = nil,
-        inheritedFolderRestriction: InheritedFolderRestriction? = nil
+        inheritedFolderRestriction: InheritedFolderRestriction? = nil,
+        modelControls: [String: ChatModelControls]? = nil
     ) {
         self.inheritedFolderRestriction = inheritedFolderRestriction
+        self.modelControls = modelControls
         self.id = id
         self.title = title
         self.createdAt = createdAt
@@ -1907,6 +1937,8 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         projectId = try c.decodeIfPresent(UUID.self, forKey: .projectId)
         inheritedFolderRestriction = try c.decodeIfPresent(
             InheritedFolderRestriction.self, forKey: .inheritedFolderRestriction)
+        // A malformed block must not make the whole chat unloadable.
+        modelControls = (try? c.decodeIfPresent([String: ChatModelControls].self, forKey: .modelControls)) ?? nil
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -1914,6 +1946,7 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         case externalSessionKey, dispatchTaskId, archived, pinned, selectedModel
         case turns, capabilities, folderBookmark, folderPath, projectId
         case conversationSummary, inheritedFolderRestriction
+        case modelControls
     }
 
     /// Derive a chat title from the first user message — mirrors the upstream
@@ -2385,6 +2418,10 @@ final class ChatConfiguration: @unchecked Sendable {
     var temperature: Float? = nil
     var maxTokens: Int? = nil
     var contextLength: Int? = 128000
+    /// Global Context Window Cap (upstream #3550): only ever lowers a model's
+    /// window; nil follows each model. A custom agent can set a lower cap of
+    /// its own (`generation_settings.context_length_cap`).
+    var contextLengthCap: Int? = nil
     var defaultModel: String? = nil
     var enableClipboardMonitoring: Bool = true
     // Upstream 5bb946f7: background Core-Model title generation after
@@ -2520,6 +2557,7 @@ final class ChatConfiguration: @unchecked Sendable {
         self.temperature = other.temperature
         self.maxTokens = other.maxTokens
         self.contextLength = other.contextLength
+        self.contextLengthCap = other.contextLengthCap
         self.topPOverride = other.topPOverride
         self.maxToolAttempts = other.maxToolAttempts
         self.defaultModel = other.defaultModel
@@ -2567,6 +2605,7 @@ final class ChatConfiguration: @unchecked Sendable {
         var temperature: Float? = nil
         var maxTokens: Int? = nil
         var contextLength: Int? = nil
+        var contextLengthCap: Int? = nil
         var defaultModel: String? = nil
         var enableClipboardMonitoring: Bool? = nil
         var autoGenerateChatTitles: Bool? = nil
@@ -2604,6 +2643,7 @@ final class ChatConfiguration: @unchecked Sendable {
         if let v = s.temperature { temperature = v }
         if let v = s.maxTokens { maxTokens = v }
         if let v = s.contextLength { contextLength = v }
+        contextLengthCap = s.contextLengthCap
         if let v = s.defaultModel { defaultModel = v }
         if let v = s.enableClipboardMonitoring { enableClipboardMonitoring = v }
         if let v = s.autoGenerateChatTitles { autoGenerateChatTitles = v }
@@ -2633,6 +2673,7 @@ final class ChatConfiguration: @unchecked Sendable {
         s.temperature = temperature
         s.maxTokens = maxTokens
         s.contextLength = contextLength
+        s.contextLengthCap = contextLengthCap
         s.defaultModel = defaultModel
         s.enableClipboardMonitoring = enableClipboardMonitoring
         s.autoGenerateChatTitles = autoGenerateChatTitles

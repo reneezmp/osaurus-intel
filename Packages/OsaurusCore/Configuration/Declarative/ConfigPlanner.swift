@@ -306,6 +306,13 @@ enum ConfigPlanner {
                 checkRange(entry.maxTokens, 1...10_000_000, "agents[\(entry.name)].max_tokens", &issues)
                 do { try entry.generationSettings.valueOrNil?.validate() }
                 catch { issues.append("agents[\(entry.name)].generation_settings: \(error.localizedDescription)") }
+                if let cap = entry.generationSettings.valueOrNil?.contextLengthCap,
+                    !(2_048...4_194_304).contains(cap)
+                {
+                    issues.append(
+                        "agents[\(entry.name)].generation_settings.context_length_cap: "
+                            + "must be in 2048...4194304.")
+                }
                 checkRuntimeReference(
                     entry.runtime, claudeCode: entry.claudeCode, label: "agents[\(entry.name)]",
                     document: document, prune: prune, into: &issues)
@@ -1233,6 +1240,7 @@ enum ConfigPlanner {
     /// what the new agent will be able to reach.
     private static func summarizePortableSettings(_ entry: AgentEntry, into changes: inout [String]) {
         if entry.generationSettings.valueOrNil != nil { changes.append("generation_settings: configured") }
+        if entry.modelLocked == true { changes.append("model_locked: true") }
         if let tools = entry.tools {
             if let mode = tools.mode { changes.append("tools.mode: \(mode)") }
             if let enabled = tools.enabled, !enabled.isEmpty {
@@ -1295,6 +1303,9 @@ enum ConfigPlanner {
                 diff(
                     "model", desired: entry.model,
                     current: agent.defaultModel.map { ConfigField.value($0) } ?? .null, into: &changes)
+                if let locked = entry.modelLocked, locked != (agent.modelLocked == true) {
+                    changes.append("model_locked: \(agent.modelLocked == true) -> \(locked)")
+                }
                 diff(
                     "temperature", desired: entry.temperature,
                     current: agent.temperature.map { ConfigField.value(Double($0)) } ?? .null,

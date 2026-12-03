@@ -510,6 +510,7 @@ enum ConfigApplier {
         if let v = entry.description { agent.description = v }
         if let v = entry.systemPrompt { agent.systemPrompt = v }
         if entry.model.isSpecified { agent.defaultModel = entry.model.valueOrNil }
+        if let locked = entry.modelLocked { agent.modelLocked = locked ? true : nil }
         if entry.temperature.isSpecified {
             agent.temperature = entry.temperature.valueOrNil.map(Float.init)
         }

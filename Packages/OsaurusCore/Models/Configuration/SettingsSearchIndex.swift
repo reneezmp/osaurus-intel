@@ -685,6 +685,12 @@ public enum SettingsSearchIndex {
             id: "settings.chat.contextLength", tab: .chat, section: "Advanced",
             title: "Context Length", keywords: ["context window", "history", "tokens"]),
         .init(
+            id: "settings.chat.contextLengthCap", tab: .chat, section: "Advanced",
+            title: "Context Window Cap",
+            keywords: ["context window", "limit", "lower", "tokens", "cap"],
+            disambiguation:
+                "Lowers every model's chat window. A custom agent can set a lower cap of its own (agents[].generation_settings.context_length_cap); the tighter of the two applies. Not Context Length, which is only the window assumed for models that report none."),
+        .init(
             id: "settings.chat.topP", tab: .chat, section: "Advanced",
             title: "Top P Override", keywords: ["top p", "nucleus", "sampling"]),
         .init(
@@ -945,6 +951,15 @@ public enum SettingsSearchIndex {
             ],
             disambiguation:
                 "Per-agent choice between Osaurus's own loop and a registered harness (Configure tab → Runtime). The chat model picker lists the same runtimes as columns; picking one there changes this setting. Register or test harnesses under Agents → Runtimes. A runtime only runs when you choose it here or in the picker."
+        ),
+        .init(
+            id: "agents.model.locked", tab: .agents, section: "Model", title: "Lock Model",
+            keywords: [
+                "lock model", "required model", "pin model", "hide model picker", "fixed model",
+                "model_locked", "strictness always",
+            ],
+            disambiguation:
+                "Custom agent, Configure, Model. On: chats with this agent always use its model, the chat model picker becomes a fixed lock chip, and a missing model or provider fails the turn instead of falling back. Templates whose main model is `strictness: always` turn it on at install. Declarative key: `model_locked` on agents[]."
         ),
         .init(
             id: "agents.claudeCode.model", tab: .agents, section: "Claude Code Options", title: "Claude model",

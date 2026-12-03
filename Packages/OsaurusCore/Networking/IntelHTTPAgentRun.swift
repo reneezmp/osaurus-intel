@@ -451,7 +451,21 @@ extension HTTPHandler {
             // An omitted or "default" model is the agent's own (upstream).
             let requested = req.model ?? ""
             let model: String
-            if requested.isEmpty || requested == "default" {
+            // Lock Model (upstream #3423): a locked agent runs on its own
+            // model; a different `model` override is refused, not ignored.
+            if let lockedModel = await MainActor.run(body: { AgentManager.shared.lockedModel(for: agentId) }) {
+                if !requested.isEmpty, requested != "default", requested != lockedModel {
+                    let message =
+                        "This agent is locked to model '\(lockedModel)'; remove the `model` override and retry."
+                    onLoop { ctx in
+                        writer.writeError(message, context: ctx)
+                        writer.writeEnd(ctx)
+                    }
+                    log(model: nil, response: "", toolCalls: [], error: message)
+                    return
+                }
+                model = lockedModel
+            } else if requested.isEmpty || requested == "default" {
                 model = await MainActor.run { AgentManager.shared.effectiveModel(for: agentId) } ?? ""
             } else {
                 model = requested

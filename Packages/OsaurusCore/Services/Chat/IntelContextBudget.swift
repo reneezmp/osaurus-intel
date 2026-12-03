@@ -36,6 +36,13 @@ enum IntelContextBudget {
         /// doesn't know this model (most cloud models). Upstream labels its
         /// user cap the same way: "Your context limit".
         case userSetting
+        /// The global Context Window Cap was lower than the model's window
+        /// (upstream `.userCap`, #3550). Intel's cap lives in Settings ›
+        /// Conversation › Advanced.
+        case userCap
+        /// This agent's own `generation_settings.context_length_cap` was the
+        /// tightest limit (upstream `.agentCap`, #3550).
+        case agentCap
     }
 
     struct WindowResolution: Equatable, Sendable {
@@ -63,9 +70,46 @@ enum IntelContextBudget {
     /// Response reservation when the agent sets no max tokens (upstream).
     static let defaultResponseReservation = 4096
 
-    /// The model catalog's window, else the Context Length setting.
+    /// The model catalog's window, else the Context Length setting, lowered by
+    /// the tighter of the global Context Window Cap and the agent's own cap
+    /// (upstream #3550: `min(agent cap, global cap, model window)`).
     @MainActor
-    static func resolveWindow(modelId: String?) -> WindowResolution? {
+    static func resolveWindow(modelId: String?, agentContextLengthCap: Int? = nil) -> WindowResolution? {
+        resolveUncappedWindow(modelId: modelId).map {
+            applyingContextCaps(
+                $0, globalCap: ChatConfiguration.shared.contextLengthCap,
+                agentCap: agentContextLengthCap)
+        }
+    }
+
+    /// Upstream `AgentLoopBudget.applyingContextCaps`. Only ever lowers: a cap
+    /// above the window is ignored, a nil or non-positive cap inherits, and
+    /// when both caps lower the window by the same amount the agent is the
+    /// source the chip names.
+    nonisolated static func applyingContextCaps(
+        _ resolution: WindowResolution, globalCap: Int?, agentCap: Int?
+    ) -> WindowResolution {
+        var tightest: (tokens: Int, source: WindowSource)?
+        let candidates: [(Int?, WindowSource)] = [(agentCap, .agentCap), (globalCap, .userCap)]
+        for (rawCap, source) in candidates {
+            guard let cap = rawCap, cap > 0, cap < resolution.tokens else { continue }
+            if let current = tightest, cap >= current.tokens { continue }
+            tightest = (cap, source)
+        }
+        guard let tightest else { return resolution }
+        return WindowResolution(tokens: tightest.tokens, source: tightest.source)
+    }
+
+    /// The agent's stored cap, or nil when that agent inherits (the built-in
+    /// agent has no generation settings).
+    @MainActor
+    static func storedAgentContextLengthCap(for agentId: UUID?) -> Int? {
+        guard let agentId else { return nil }
+        return AgentManager.shared.effectiveGenerationSettings(for: agentId)?.contextLengthCap
+    }
+
+    @MainActor
+    private static func resolveUncappedWindow(modelId: String?) -> WindowResolution? {
         if let modelId, let ctx = ModelInfo.load(modelId: modelId)?.model.contextLength, ctx > 0 {
             return WindowResolution(tokens: ctx, source: .modelCatalog)
         }

@@ -68,6 +68,9 @@ struct AgentGenerationDraft: Equatable {
     var pendingStopSequence = ""
     var thinking = "inherit"
     var reasoningEffort = ""
+    /// Preserved across editor saves (upstream #3550). The editor has no
+    /// control for it; dropping it would wipe a cap set by `osaurus config apply`.
+    var contextLengthCap: Int?
 
     init(temperature: Float? = nil, maxTokens: Int? = nil, settings: AgentGenerationSettings? = nil) {
         self.temperature = .init(temperature.map { String($0) })
@@ -81,6 +84,7 @@ struct AgentGenerationDraft: Equatable {
         seed = .init(settings?.seed.map { String($0) })
         thinking = settings?.enableThinking.map { $0 ? "on" : "off" } ?? "inherit"
         reasoningEffort = settings?.reasoningEffort ?? ""
+        contextLengthCap = settings?.contextLengthCap
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         stop = .init(settings?.stop.flatMap { try? encoder.encode($0) }.map { String(decoding: $0, as: UTF8.self) })
@@ -99,6 +103,9 @@ struct AgentGenerationDraft: Equatable {
         if thinking == previous.thinking, reasoningEffort == previous.reasoningEffort {
             thinking = latest.thinking
             reasoningEffort = latest.reasoningEffort
+        }
+        if contextLengthCap == previous.contextLengthCap {
+            contextLengthCap = latest.contextLengthCap
         }
     }
 
@@ -156,7 +163,8 @@ struct AgentGenerationDraft: Equatable {
             seed: try seed.integer(named: "Seed"),
             stop: stops,
             enableThinking: thinking == "inherit" ? nil : thinking == "on",
-            reasoningEffort: reasoningEffort.isEmpty ? nil : reasoningEffort
+            reasoningEffort: reasoningEffort.isEmpty ? nil : reasoningEffort,
+            contextLengthCap: contextLengthCap
         )
         try settings.validate()
         return Values(temperature: temperature, maxTokens: maxTokens, settings: settings.isEmpty ? nil : settings)

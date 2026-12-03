@@ -90,7 +90,9 @@ enum PhoneContextUsage {
             fallbackMemoryTokens: await memoryTokens(for: agentId)
         )
 
-        let resolution = IntelContextBudget.resolveWindow(modelId: model)
+        let resolution = IntelContextBudget.resolveWindow(
+            modelId: model,
+            agentContextLengthCap: IntelContextBudget.storedAgentContextLengthCap(for: agentId))
         let window = resolution?.tokens
         let assessment =
             window.map {
@@ -119,6 +121,8 @@ enum PhoneContextUsage {
         case .modelCatalog: return "model_catalog"
         case .providerMetadata: return "provider_metadata"
         case .userSetting: return "user_setting"
+        case .userCap: return "user_cap"
+        case .agentCap: return "agent_cap"
         }
     }
 

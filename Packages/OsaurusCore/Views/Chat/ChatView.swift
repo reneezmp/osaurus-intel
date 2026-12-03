@@ -264,6 +264,28 @@ final class ChatSession: ObservableObject {
     @Published var pickerItems: [ModelPickerItem] = []
     @Published var activeModelOptions: [String: ModelOptionValue] = [:]
     @Published var hasAnyModel: Bool = false
+    /// Thinking / reasoning-effort choices owned by this conversation, keyed by
+    /// `ChatModelControls.key(for:)` (upstream #3355). Saved with the chat;
+    /// never written to the per-model option store or the agent.
+    @Published var modelControls: [String: ChatModelControls] = [:]
+
+    /// Persist only this conversation's choices. A fresh empty chat stays
+    /// unsaved until its first turn (`save()` skips a chat with no turns).
+    func updateModelControls(_ values: [String: ChatModelControls]) {
+        guard modelControls != values else { return }
+        modelControls = values
+        isDirty = true
+        save()
+    }
+
+    /// The saved agent settings with this conversation's choices for the
+    /// selected model applied on top (upstream #3355).
+    func effectiveGenerationSettings(for agentId: UUID, model: String?) -> AgentGenerationSettings? {
+        let saved = AgentManager.shared.effectiveGenerationSettings(for: agentId)
+        let chat = model.flatMap { modelControls[ChatModelControls.key(for: $0)] }
+        return chat?.applying(to: saved) ?? saved
+    }
+
     @Published var isDiscoveringModels: Bool = true
     /// When true, voice input auto-restarts after AI responds (continuous conversation mode)
     @Published var isContinuousVoiceMode: Bool = false
@@ -484,6 +506,8 @@ final class ChatSession: ObservableObject {
     }
     // nonisolated(unsafe) allows deinit to access these for cleanup
     nonisolated(unsafe) private var remoteModelsObserver: NSObjectProtocol?
+    /// Lock Model can change while the chat is open (upstream #3423).
+    nonisolated(unsafe) private var modelLockObserver: NSObjectProtocol?
     /// Osaurus Cloud media catalog loads (or empties) after launch;
     /// re-list the picker when it does (`W-media-generation`).
     nonisolated(unsafe) private var cloudMediaObserver: NSObjectProtocol?
@@ -578,6 +602,14 @@ final class ChatSession: ObservableObject {
             guard let self, !self.turns.isEmpty else { return }
             self.isDirty = true
             self.save()
+        }
+
+        modelLockObserver = NotificationCenter.default.addObserver(
+            forName: .agentUpdated,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.applyModelLockChange() }
         }
 
         remoteModelsObserver = NotificationCenter.default.addObserver(
@@ -713,6 +745,14 @@ final class ChatSession: ObservableObject {
             .removeDuplicates()
             .sink { [weak self] newModel in
                 guard let self = self, !self.isLoadingModel, let model = newModel else { return }
+                // Lock Model (upstream #3423): the locked agent's model changes
+                // only in its settings; snap back from any other pick.
+                if let locked = Self.lockedModelSelection(for: self.agentId, in: self.pickerItems),
+                    self.admittedDelegationModel == nil, model != locked
+                {
+                    self.applyAgentDefaultModelForDispatch()
+                    return
+                }
                 self.lastManualModelSelection = model
                 self.restoredWindowModelSelection = nil
                 self.loadActiveModelOptions(for: model)
@@ -757,6 +797,9 @@ final class ChatSession: ObservableObject {
         print("[ChatSession] deinit")
         currentTask?.cancel()
         if let observer = remoteModelsObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = modelLockObserver {
             NotificationCenter.default.removeObserver(observer)
         }
         if let observer = cloudMediaObserver {
@@ -911,7 +954,10 @@ final class ChatSession: ObservableObject {
     private func applyEffectiveModel(for agentId: UUID?) {
         isLoadingModel = true
         let effectiveModel = AgentManager.shared.effectiveModel(for: agentId ?? Agent.defaultId)
-        if let model = effectiveModel, let resolved = Self.resolvePickerModel(model, among: pickerItems) {
+        if let locked = Self.lockedModelSelection(for: agentId, in: pickerItems) {
+            // Lock Model (upstream #3423): never a fallback pick.
+            selectedModel = locked
+        } else if let model = effectiveModel, let resolved = Self.resolvePickerModel(model, among: pickerItems) {
             selectedModel = resolved
         } else {
             selectedModel = pickerItems.firstChatCapable?.id
@@ -933,6 +979,17 @@ final class ChatSession: ObservableObject {
     /// Upstream #2232; a delegation's admitted model wins (`W-subagents`
     /// stage 2), and Intel's `resolvePickerModel` stands in for `resolvePickerModelId`.
     func applyAgentDefaultModelForDispatch() {
+        // Lock Model (upstream #3423): a locked agent's chats, window chats
+        // included, always run on its model.
+        if admittedDelegationModel == nil, let locked = Self.lockedModelSelection(for: agentId, in: pickerItems) {
+            guard selectedModel != locked else { return }
+            isLoadingModel = true
+            selectedModel = locked
+            loadActiveModelOptions(for: locked)
+            applyImageModelDefaults(for: locked)
+            isLoadingModel = false
+            return
+        }
         guard source != .chat else { return }
         if let admitted = admittedDelegationModel {
             // A delegation runs on exactly the model admission approved (on
@@ -958,6 +1015,35 @@ final class ChatSession: ObservableObject {
         isLoadingModel = false
     }
 
+    /// What a locked agent's session selects: the picker's id for the locked
+    /// model, or the locked id itself when the picker lacks it, so the turn
+    /// fails instead of running on another model. Nil when not locked
+    /// (upstream #3423).
+    static func lockedModelSelection(for agentId: UUID?, in items: [ModelPickerItem]) -> String? {
+        guard let locked = AgentManager.shared.lockedModel(for: agentId) else { return nil }
+        return resolvePickerModel(locked, among: items) ?? locked
+    }
+
+    /// The locked model when this session's agent is locked to a model that
+    /// is not available now. Nil while models are still being discovered, when
+    /// it cannot be told yet.
+    var lockedModelUnavailable: String? {
+        guard admittedDelegationModel == nil, let locked = AgentManager.shared.lockedModel(for: agentId),
+            Self.resolvePickerModel(locked, among: pickerItems) == nil,
+            !isDiscoveringModels, ModelPickerItemCache.shared.isLoaded
+        else { return nil }
+        return locked
+    }
+
+    /// Follow Lock Model changes made while the chat is open: the session
+    /// moves onto the locked model, and the composer re-renders.
+    func applyModelLockChange() {
+        if AgentManager.shared.lockedModel(for: agentId) != nil, !isStreaming {
+            applyAgentDefaultModelForDispatch()
+        }
+        objectWillChange.send()
+    }
+
     func refreshPickerItems() async {
         let newOptions = await ModelPickerItemCache.shared.buildModelPickerItems()
         let newOptionIds = newOptions.map { $0.id }
@@ -974,6 +1060,8 @@ final class ChatSession: ObservableObject {
         if let admitted = admittedDelegationModel {
             // Admitted delegation model wins over every other selection.
             newSelected = Self.resolvePickerModel(admitted, among: newOptions) ?? admitted
+        } else if let locked = Self.lockedModelSelection(for: agentId, in: newOptions) {
+            newSelected = locked
         } else {
             newSelected = Self.modelAfterDiscovery(
                 manual: lastManualModelSelection,
@@ -1987,6 +2075,7 @@ final class ChatSession: ObservableObject {
     func reset() {
         stashDraft()
         stop()
+        modelControls = [:]
         lastManualModelSelection = nil
         restoredWindowModelSelection = nil
         turns.removeAll()
@@ -2352,10 +2441,19 @@ final class ChatSession: ObservableObject {
     /// Context window used for the compaction suggestion: the model
     /// catalog's value, else Settings › General › Chat › Context Length.
     var compactionContextWindow: Int? {
-        if let model = selectedModel, let ctx = ModelInfo.load(modelId: model)?.model.contextLength {
-            return ctx
+        // Upstream #3550: lowered by the tighter of the global Context Window
+        // Cap and this agent's own cap.
+        let agentCap = IntelContextBudget.storedAgentContextLengthCap(for: agentId ?? Agent.defaultId)
+        let caps = { (tokens: Int) -> Int in
+            IntelContextBudget.applyingContextCaps(
+                .init(tokens: tokens, source: .modelCatalog),
+                globalCap: ChatConfiguration.shared.contextLengthCap, agentCap: agentCap
+            ).tokens
         }
-        return ChatConfiguration.shared.contextLength
+        if let model = selectedModel, let ctx = ModelInfo.load(modelId: model)?.model.contextLength {
+            return caps(ctx)
+        }
+        return ChatConfiguration.shared.contextLength.map(caps)
     }
 
     /// An older span of the chat can be summarized: the context popover's
@@ -2460,7 +2558,8 @@ final class ChatSession: ObservableObject {
             folderPath: folderState.persistedPath,
             projectId: projectId,
             conversationSummary: conversationSummary,
-            inheritedFolderRestriction: inheritedFolderRestriction
+            inheritedFolderRestriction: inheritedFolderRestriction,
+            modelControls: modelControls.isEmpty ? nil : modelControls
         )
     }
 
@@ -2521,6 +2620,7 @@ final class ChatSession: ObservableObject {
         screenContextFreeze.reset()
         folderState.restore(bookmark: data.folderBookmark, path: data.folderPath)
         inheritedFolderRestriction = data.inheritedFolderRestriction
+        modelControls = data.modelControls ?? [:]
 
         // Restore the persisted model when it's still valid; otherwise
         // fall back to the agent's preferred model. `isLoadingModel`
@@ -2529,6 +2629,7 @@ final class ChatSession: ObservableObject {
         lastManualModelSelection = nil
         restoredWindowModelSelection = source == .chat ? data.selectedModel : nil
         if let savedModel = data.selectedModel,
+            AgentManager.shared.lockedModel(for: data.agentId) == nil,
             pickerItems.contains(where: { $0.id == savedModel })
         {
             isLoadingModel = true
@@ -3649,6 +3750,17 @@ final class ChatSession: ObservableObject {
         let hasContent = !trimmed.isEmpty || !attachments.isEmpty
         let isRegeneration = !hasContent && !turns.isEmpty
         guard hasContent || isRegeneration else { return }
+        // Lock Model (upstream #3423): a locked model that is not available
+        // fails the turn clearly instead of running the agent on another one.
+        if let unavailable = lockedModelUnavailable {
+            ToastManager.shared.error(
+                L("This agent's model isn't available"),
+                message: String(
+                    format: L(
+                        "This agent is locked to '%@', which isn't available. Repair the model or its provider, or change the model in the agent's settings."
+                    ), unavailable))
+            return
+        }
         guard activeRunId == nil, !isStreaming else {
             #if OSAURUS_INTEL
             print(
@@ -3761,7 +3873,7 @@ final class ChatSession: ObservableObject {
         let generationAgentId = agentId ?? Agent.defaultId
         let turnGenerationControls = ChatTurnGenerationControls.capture(
             activeModelOptions: activeModelOptions,
-            agentSettings: AgentManager.shared.effectiveGenerationSettings(for: generationAgentId),
+            agentSettings: effectiveGenerationSettings(for: generationAgentId, model: selectedModel),
             temperature: AgentManager.shared.effectiveTemperature(for: generationAgentId).map { Float($0) },
             topP: ChatConfigurationStore.load().topPOverride.map { Float($0) }
         )

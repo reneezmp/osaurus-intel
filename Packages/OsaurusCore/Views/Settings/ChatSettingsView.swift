@@ -36,6 +36,7 @@ struct ChatSettingsView: View {
     @State private var tempChatTemperature: String = ""
     @State private var tempChatMaxTokens: String = ""
     @State private var tempChatContextLength: String = ""
+    @State private var tempChatContextLengthCap: String = ""
     @State private var tempChatTopP: String = ""
     @State private var tempChatMaxToolAttempts: String = ""
     @State private var tempEnableClipboardMonitoring: Bool = false
@@ -89,7 +90,7 @@ struct ChatSettingsView: View {
     nonisolated static let advancedAnchorIds: Set<String> = [
         "settings.chat.thinkingDisplay", "settings.chat.compactionModel", "settings.chat.autoCompact",
         "settings.chat.systemPrompt", "settings.chat.temperature", "settings.chat.maxTokens",
-        "settings.chat.contextLength", "settings.chat.topP", "settings.chat.maxToolAttempts",
+        "settings.chat.contextLength", "settings.chat.contextLengthCap", "settings.chat.topP", "settings.chat.maxToolAttempts",
     ]
 
     var body: some View {
@@ -336,6 +337,18 @@ struct ChatSettingsView: View {
                 defaultValue: 128000,
                 anchorId: "settings.chat.contextLength"
             )
+            // Upstream #3550: lowers every model's window; an agent can set a
+            // lower cap of its own. Blank follows each model.
+            SettingsStepperField(
+                label: "Context Window Cap",
+                help:
+                    "Lowers every model's chat window to at most this many tokens. Leave blank to follow each model. A custom agent can set a lower cap of its own.",
+                text: $tempChatContextLengthCap,
+                range: 2048 ... 4_194_304,
+                step: 1024,
+                defaultValue: 32768,
+                anchorId: "settings.chat.contextLengthCap"
+            )
             SettingsSliderField(
                 label: "Top P Override",
                 help: "Sampling diversity (0–1) for chats.",
@@ -472,6 +485,7 @@ struct ChatSettingsView: View {
         var temperature: String
         var maxTokens: String
         var contextLength: String
+        var contextLengthCap: String = ""
         var topP: String
         var maxToolAttempts: String
         var clipboard: Bool
@@ -490,6 +504,7 @@ struct ChatSettingsView: View {
             temperature: tempChatTemperature,
             maxTokens: tempChatMaxTokens,
             contextLength: tempChatContextLength,
+            contextLengthCap: tempChatContextLengthCap,
             topP: tempChatTopP,
             maxToolAttempts: tempChatMaxToolAttempts,
             clipboard: tempEnableClipboardMonitoring,
@@ -509,6 +524,7 @@ struct ChatSettingsView: View {
         tempChatTemperature = chat.temperature.map { String($0) } ?? ""
         tempChatMaxTokens = chat.maxTokens.map(String.init) ?? ""
         tempChatContextLength = chat.contextLength.map(String.init) ?? ""
+        tempChatContextLengthCap = chat.contextLengthCap.map(String.init) ?? ""
         tempChatTopP = chat.topPOverride.map { String($0) } ?? ""
         tempChatMaxToolAttempts = chat.maxToolAttempts.map(String.init) ?? ""
         tempEnableClipboardMonitoring = chat.enableClipboardMonitoring
@@ -562,6 +578,7 @@ struct ChatSettingsView: View {
         chat.temperature = Float(trimmed(form.temperature)).map { max(0, min(2, $0)) }
         chat.maxTokens = Int(trimmed(form.maxTokens)).map { max(1, $0) }
         chat.contextLength = Int(trimmed(form.contextLength)).map { max(2048, $0) }
+        chat.contextLengthCap = Int(trimmed(form.contextLengthCap)).map { min(4_194_304, max(2048, $0)) }
         chat.topPOverride = Double(trimmed(form.topP)).map { max(0, min(1, $0)) }
         chat.maxToolAttempts = Int(trimmed(form.maxToolAttempts)).map { max(1, min(50, $0)) }
         chat.enableClipboardMonitoring = form.clipboard

@@ -21,6 +21,9 @@ struct FloatingInputCard: View {
     @Binding var showVoiceOverlay: Bool
     let pickerItems: [ModelPickerItem]
     @Binding var activeModelOptions: [String: ModelOptionValue]
+    /// This conversation's Thinking / reasoning-effort choices (upstream
+    /// #3355); written here, saved by the session.
+    @Binding var modelControls: [String: ChatModelControls]
     /// Options for a selected image/video model (upstream, `W-media-generation`).
     @Binding var imageComposerSettings: ImageComposerSettings
     let isStreaming: Bool
@@ -123,6 +126,7 @@ struct FloatingInputCard: View {
         showVoiceOverlay: Binding<Bool>,
         pickerItems: [ModelPickerItem],
         activeModelOptions: Binding<[String: ModelOptionValue]>,
+        modelControls: Binding<[String: ChatModelControls]> = .constant([:]),
         imageComposerSettings: Binding<ImageComposerSettings> = .constant(ImageComposerSettings()),
         isStreaming: Bool,
         supportsImages: Bool,
@@ -175,6 +179,7 @@ struct FloatingInputCard: View {
         self._showVoiceOverlay = showVoiceOverlay
         self.pickerItems = pickerItems
         self._activeModelOptions = activeModelOptions
+        self._modelControls = modelControls
         self._imageComposerSettings = imageComposerSettings
         self.isStreaming = isStreaming
         self.supportsImages = supportsImages
@@ -465,7 +470,9 @@ struct FloatingInputCard: View {
     }
 
     private var contextBudget: ContextBudgetSnapshot {
-        let resolution = IntelContextBudget.resolveWindow(modelId: selectedModel)
+        let resolution = IntelContextBudget.resolveWindow(
+            modelId: selectedModel,
+            agentContextLengthCap: IntelContextBudget.storedAgentContextLengthCap(for: effectiveAgentId))
         let breakdown = displayContextBreakdown
         let assessment =
             resolution.map {
@@ -1687,7 +1694,16 @@ extension FloatingInputCard {
                 ToastManager.shared.infoLocalized("Clear Chat", message: "Pass an onClearChat handler to enable /clear")
             }
         case "model":
-            openModelPicker()
+            // Lock Model (upstream #3423): a locked agent's model changes only
+            // in its settings.
+            if lockedAgentModel != nil {
+                ToastManager.shared.infoLocalized(
+                    "Model Locked",
+                    message: "This agent is locked to its model. Change it in the agent's settings."
+                )
+            } else {
+                openModelPicker()
+            }
         case "agent":
             NotificationCenter.default.post(
                 name: .chatToolbarOpenAgentPicker,
@@ -2024,7 +2040,9 @@ extension FloatingInputCard {
             // A registered harness runtime is a picker column even with no
             // model available, so the chip shows then too. It reads "Select
             // Model" until the user picks something: nothing is chosen here.
-            if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessRuntimes.isEmpty {
+            if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessRuntimes.isEmpty
+                || lockedAgentModel != nil
+            {
                 modelSelectorChip
             }
 
@@ -2230,20 +2248,93 @@ extension FloatingInputCard {
         guard let model = selectedModel else { return activeModelOptions }
         return ChatTurnGenerationControls.capture(
             activeModelOptions: activeModelOptions,
-            agentSettings: agentManager.effectiveGenerationSettings(for: effectiveAgentId)
+            agentSettings: effectiveGenerationSettings
         ).reasoningOptions(for: model)
     }
 
-    /// The agent saved a Thinking / effort choice this model cannot honor.
+    /// This conversation's choices for the selected model (upstream #3355).
+    private var currentChatModelControls: ChatModelControls {
+        selectedModel.flatMap { modelControls[ChatModelControls.key(for: $0)] } ?? ChatModelControls()
+    }
+
+    /// The saved agent settings with this chat's Thinking / effort on top;
+    /// what dispatch will use.
+    private var effectiveGenerationSettings: AgentGenerationSettings? {
+        currentChatModelControls.applying(
+            to: agentManager.effectiveGenerationSettings(for: effectiveAgentId))
+    }
+
+    /// Record a choice for this chat only: never the agent, never the shared
+    /// per-model option store (upstream #3355).
+    private func updateChatModelControls(_ update: (inout ChatModelControls) -> Void) {
+        guard let model = selectedModel else { return }
+        var controls = currentChatModelControls
+        update(&controls)
+        var values = modelControls
+        values[ChatModelControls.key(for: model)] = controls.isEmpty ? nil : controls
+        modelControls = values
+    }
+
+    /// The chat or the agent saved a Thinking / effort choice this model cannot honor.
     private var reasoningSelectionNeedsChoice: Bool {
         guard let model = selectedModel, agentManager.effectiveHarness(for: effectiveAgentId) == nil,
-            let settings = agentManager.effectiveGenerationSettings(for: effectiveAgentId),
+            let settings = effectiveGenerationSettings,
             settings.hasReasoningOverride
         else { return false }
         return AgentGenerationReasoningChoices.resolve(modelID: model).reasoningIssue(settings: settings) != nil
     }
 
+    /// Lock Model (upstream #3423): the model this agent's chats must run on,
+    /// or nil. Built-in loop only; a harness agent is never locked.
+    private var lockedAgentModel: String? {
+        agentManager.lockedModel(for: effectiveAgentId)
+    }
+
+    /// The locked model is not in the picker, so nothing can run. Not told
+    /// while the catalog is still loading.
+    private var isLockedModelUnavailable: Bool {
+        guard let locked = lockedAgentModel, ModelPickerItemCache.shared.isLoaded else { return false }
+        return ChatSession.resolvePickerModel(locked, among: pickerItems) == nil
+    }
+
+    /// Fixed chip for a locked agent: a lock glyph and the model name, no
+    /// picker (upstream's pinned chip, #3423).
+    private func lockedModelChip(_ locked: String) -> some View {
+        let unavailable = isLockedModelUnavailable
+        let name = selectedPickerItem?.displayName ?? locked
+        return HStack(spacing: 6) {
+            Image(systemName: unavailable ? "exclamationmark.triangle.fill" : "lock.fill")
+                .font(theme.font(size: CGFloat(theme.captionSize) - 2))
+                .foregroundColor(unavailable ? .orange : theme.tertiaryText)
+            Text(verbatim: name)
+                .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
+                .foregroundColor(unavailable ? .orange : theme.secondaryText)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(theme.secondaryBackground.opacity(0.8)))
+        .overlay(Capsule().strokeBorder(theme.primaryBorder.opacity(0.12), lineWidth: 1))
+        .help(
+            unavailable
+                ? L(
+                    "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."
+                )
+                : L("This agent is locked to its model. Change it in the agent's settings.")
+        )
+        .accessibilityLabel(Text(verbatim: name))
+    }
+
+    @ViewBuilder
     private var modelSelectorChip: some View {
+        if let locked = lockedAgentModel, !isHarnessAgent {
+            lockedModelChip(locked)
+        } else {
+            pickerModelSelectorChip
+        }
+    }
+
+    private var pickerModelSelectorChip: some View {
         SelectorChip(isActive: showModelPicker) {
             if showModelPicker { dismissModelPicker() } else { openModelPicker() }
         } content: {
@@ -2559,10 +2650,17 @@ extension FloatingInputCard {
             onChange: { optionId, newValue in
                 DispatchQueue.main.async {
                     guard selectedModel == model else { return }
-                    var updated = activeModelOptions
+                    // Reasoning effort is a conversation choice (upstream
+                    // #3355); the other profile options keep their per-model
+                    // store.
                     if optionId == "reasoningEffort" {
-                        updated.removeValue(forKey: "disableThinking")
+                        updateChatModelControls {
+                            $0.enableThinking = nil
+                            $0.reasoningEffort = newValue?.stringValue
+                        }
+                        return
                     }
+                    var updated = activeModelOptions
                     if let newValue {
                         updated[optionId] = newValue
                     } else {
@@ -2579,16 +2677,14 @@ extension FloatingInputCard {
     /// `disableThinking` never flip their raw boolean directly; nil resets.
     private func persistThinkingOverride(_ enabled: Bool?, for model: String) {
         guard selectedModel == model,
-            let thinkingOpt = ModelProfileRegistry.profile(for: model)?.thinkingOption
+            ModelProfileRegistry.profile(for: model)?.thinkingOption != nil
         else { return }
-        var updated = activeModelOptions
-        if let enabled, let stored = ModelProfileRegistry.thinkingStoredOption(for: model, enabled: enabled) {
-            updated[stored.id] = stored.value
-        } else {
-            updated.removeValue(forKey: thinkingOpt.id)
+        // Upstream #3355: only this chat changes; nil resets to the saved
+        // defaults.
+        updateChatModelControls {
+            $0.enableThinking = enabled
+            $0.reasoningEffort = nil
         }
-        activeModelOptions = updated
-        ModelOptionsStore.shared.saveOptions(updated, for: model)
     }
 
     // MARK: - Auto-Speak Toggle
@@ -4798,11 +4894,15 @@ private struct ContextBreakdownPopover: View {
             return L("Model maximum")
         case .providerMetadata:
             return L("Provider model maximum")
-        case .userSetting:
+        case .userSetting, .userCap:
             // Intel: the catalog doesn't know this model, so the window is
-            // Settings › Conversation › Context Length (upstream's label for a
-            // window the user chose).
+            // Settings › Conversation › Context Length, or the global Context
+            // Window Cap lowered it (upstream's label for a window the user
+            // chose).
             return L("Your context limit")
+        case .agentCap:
+            // Upstream #3550: this agent's own cap is the tightest limit.
+            return L("Agent context limit")
         case nil:
             return L("Model maximum")
         }

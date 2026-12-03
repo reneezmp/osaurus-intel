@@ -30,10 +30,23 @@ enum AgentLoopBudget {
     /// order of `IntelContextBudget.resolveWindow`). Read without hopping to
     /// the main actor: both sources are thread-safe, and a desktop loop must
     /// not wait behind main-actor work (a full test run showed a 272 s stall).
-    static func resolveContextWindow(modelId: String) async -> Int {
-        if let ctx = ModelInfo.load(modelId: modelId)?.model.contextLength, ctx > 0 { return ctx }
-        if let setting = ChatConfiguration.shared.contextLength, setting > 0 { return setting }
-        return fallbackContextWindow
+    /// Lowered by the tighter of the global Context Window Cap and
+    /// `agentContextLengthCap` (upstream #3550).
+    static func resolveContextWindow(modelId: String, agentContextLengthCap: Int? = nil) async -> Int {
+        let base: Int
+        let source: IntelContextBudget.WindowSource
+        if let ctx = ModelInfo.load(modelId: modelId)?.model.contextLength, ctx > 0 {
+            (base, source) = (ctx, .modelCatalog)
+        } else if let setting = ChatConfiguration.shared.contextLength, setting > 0 {
+            (base, source) = (setting, .userSetting)
+        } else {
+            (base, source) = (fallbackContextWindow, .userSetting)
+        }
+        return IntelContextBudget.applyingContextCaps(
+            .init(tokens: base, source: source),
+            globalCap: ChatConfiguration.shared.contextLengthCap,
+            agentCap: agentContextLengthCap
+        ).tokens
     }
 
     static func makeBudgetManager(

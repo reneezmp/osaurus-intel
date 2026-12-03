@@ -62,6 +62,11 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     public var themeId: UUID?
     /// Optional default model for this agent
     public var defaultModel: String?
+    /// Chats always run on `defaultModel`: the chat picker is a fixed chip
+    /// and a missing model fails the turn instead of falling back (upstream
+    /// #3423). Set by templates whose main model slot is `strictness: always`,
+    /// or by the Lock Model switch. Read through `AgentManager.lockedModel(for:)`.
+    public var modelLocked: Bool?
     /// Optional temperature override
     public var temperature: Float?
     /// Optional max tokens override
@@ -171,6 +176,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         systemPrompt: String = "",
         themeId: UUID? = nil,
         defaultModel: String? = nil,
+        modelLocked: Bool? = nil,
         temperature: Float? = nil,
         maxTokens: Int? = nil,
         generationSettings: AgentGenerationSettings? = nil,
@@ -211,6 +217,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         self.systemPrompt = systemPrompt
         self.themeId = themeId
         self.defaultModel = defaultModel
+        self.modelLocked = modelLocked
         self.temperature = temperature
         self.maxTokens = maxTokens
         self.generationSettings = generationSettings
@@ -389,6 +396,7 @@ extension Agent {
         defaultModel = [storedModel, migratedModel]
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .first { !$0.isEmpty }
+        modelLocked = try c.decodeIfPresent(Bool.self, forKey: .modelLocked)
         temperature = try c.decodeIfPresent(Float.self, forKey: .temperature)
         maxTokens = try c.decodeIfPresent(Int.self, forKey: .maxTokens)
         // A malformed block must not make the whole agent unloadable.

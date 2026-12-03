@@ -176,7 +176,9 @@ struct AgentAbilityContextPreview: Equatable {
             breakdown: breakdown,
             staticTokens: breakdown.total,
             memoryUpperTokens: memoryOn ? memoryConfig.memoryBudgetTokens : 0,
-            contextWindow: IntelContextBudget.resolveWindow(modelId: model)?.tokens,
+            contextWindow: IntelContextBudget.resolveWindow(
+                modelId: model,
+                agentContextLengthCap: IntelContextBudget.storedAgentContextLengthCap(for: agentId))?.tokens,
             toolMode: snapshot.toolMode
         )
     }
