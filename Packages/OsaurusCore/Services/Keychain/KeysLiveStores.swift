@@ -62,6 +62,35 @@ struct LiveKeysStatusReader: KeysStatusReader {
     }
 }
 
+// MARK: - Value reader (Show / Copy)
+
+/// Reads one value for Show / Copy, after the owner was confirmed. Blocking
+/// Keychain reads: call off the main actor (`CredentialReveal.read` does).
+public protocol KeysValueReader: Sendable {
+    func value(of ref: KeyRef) -> String?
+}
+
+struct LiveKeysValueReader: KeysValueReader {
+    func value(of ref: KeyRef) -> String? {
+        let raw: String?
+        switch ref {
+        case .remoteAPIKey(let id): raw = RemoteProviderKeychain.getAPIKey(for: id)
+        case .remoteHeader(let id, let name): raw = RemoteProviderKeychain.getHeaderSecret(key: name, for: id)
+        case .mcpToken(let id): raw = MCPProviderKeychain.getToken(for: id)
+        case .mcpHeader(let id, let name): raw = MCPProviderKeychain.getHeaderSecret(key: name, for: id)
+        case .mcpEnv(let id, let name): raw = MCPProviderKeychain.getEnvSecret(key: name, for: id)
+        case .search(let definitionId, let field): raw = SearchProviderKeychain.getSecret(field: field, for: definitionId)
+        case .voiceServer: raw = TTSRemoteAPIKeyStore.loadSync()
+        case .github: raw = GitHubAuth.token
+        case .plugin(let pluginId, let secretId, let agentId):
+            raw = ToolSecretsKeychain.getSecret(id: secretId, for: pluginId, agentId: agentId)
+        case .agent(let agentId, let name): raw = AgentSecretsKeychain.getSecret(id: name, agentId: agentId)
+        case .remoteSignIn, .mcpSignIn: raw = nil
+        }
+        return raw?.isEmpty == false ? raw : nil
+    }
+}
+
 // MARK: - Writer
 
 /// Replace and remove, routed to the owning store. Main-actor because the

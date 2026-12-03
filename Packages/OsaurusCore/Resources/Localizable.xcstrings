@@ -31400,6 +31400,34 @@
         }
       }
     },
+    "Keys stay where they are saved. This page lists them, shows whether each one is set, and lets you show, copy, replace or remove it. Showing or copying a value asks for Touch ID or your password first. A shown value hides again after 10 seconds, and a copied one is cleared from the clipboard after 60 seconds." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel bleiben dort, wo sie gespeichert sind. Diese Seite listet sie auf, zeigt, ob sie gesetzt sind, und lässt dich sie anzeigen, kopieren, ersetzen oder entfernen. Zum Anzeigen oder Kopieren eines Werts fragen wir zuerst nach Touch ID oder deinem Passwort. Ein angezeigter Wert wird nach 10 Sekunden wieder verborgen, ein kopierter nach 60 Sekunden aus der Zwischenablage gelöscht."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密钥仍保存在原来的位置。此页面列出它们，显示是否已设置，并让你显示、复制、替换或移除。显示或复制值之前需要先验证触控 ID 或你的密码。显示的值会在 10 秒后重新隐藏，复制的值会在 60 秒后从剪贴板清除。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키는 저장된 위치에 그대로 남아 있어요. 이 페이지에서는 키를 목록으로 보고, 설정 여부를 확인하고, 표시, 복사, 교체 또는 제거할 수 있어요. 값을 표시하거나 복사하기 전에 Touch ID 또는 암호를 먼저 확인해요. 표시된 값은 10초 뒤에 다시 가려지고, 복사한 값은 60초 뒤에 클립보드에서 지워져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи остаются там, где сохранены. Эта страница показывает их список и состояние, а также позволяет показать, скопировать, заменить или удалить ключ. Перед показом или копированием значения запрашивается Touch ID или пароль. Показанное значение снова скрывается через 10 секунд, а скопированное удаляется из буфера обмена через 60 секунд."
+          }
+        }
+      }
+    },
     "Keys stay where they are saved. This page only lists them, shows whether each one is set, and lets you replace or remove it. It never shows or copies a value." : {
       "localizations" : {
         "de" : {
@@ -42555,6 +42583,90 @@
         }
       }
     },
+    "Osaurus could not confirm it is you, so the key was not changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus konnte nicht bestätigen, dass du es bist. Der Schlüssel wurde nicht geändert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 无法确认是你本人，因此未更改该密钥。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus에서 본인 확인을 하지 못해 키를 변경하지 않았어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus не удалось подтвердить, что это вы, поэтому ключ не изменён."
+          }
+        }
+      }
+    },
+    "Osaurus could not confirm it is you, so the key was not removed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus konnte nicht bestätigen, dass du es bist. Der Schlüssel wurde nicht entfernt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 无法确认是你本人，因此未移除该密钥。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus에서 본인 확인을 하지 못해 키를 제거하지 않았어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus не удалось подтвердить, что это вы, поэтому ключ не удалён."
+          }
+        }
+      }
+    },
+    "Osaurus could not confirm it is you, so the key was not shown." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus konnte nicht bestätigen, dass du es bist. Der Schlüssel wurde nicht angezeigt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 无法确认是你本人，因此未显示该密钥。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus에서 본인 확인을 하지 못해 키를 표시하지 않았어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus не удалось подтвердить, что это вы, поэтому ключ не показан."
+          }
+        }
+      }
+    },
     "Osaurus data" : {
       "localizations" : {
         "de" : {
@@ -49259,6 +49371,34 @@
         }
       }
     },
+    "Remove a saved key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen gespeicherten Schlüssel entfernen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除已保存的密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 키 제거"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить сохранённый ключ"
+          }
+        }
+      }
+    },
     "Remove from Queue" : {
       "localizations" : {
         "de" : {
@@ -50120,6 +50260,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重复惩罚"
+          }
+        }
+      }
+    },
+    "Replace a saved key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen gespeicherten Schlüssel ersetzen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "替换已保存的密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 키 교체"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заменить сохранённый ключ"
           }
         }
       }
@@ -57561,6 +57729,34 @@
         }
       }
     },
+    "Show or copy a saved key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen gespeicherten Schlüssel anzeigen oder kopieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或复制已保存的密钥"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장된 키 표시 또는 복사"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать или скопировать сохранённый ключ"
+          }
+        }
+      }
+    },
     "Show plugin console logs" : {
       "comment" : "A checkbox to show plugin console logs.",
       "isCommentAutoGenerated" : true
@@ -64326,6 +64522,34 @@
       }
     },
     "This is not an Osaurus template. %@" : {},
+    "This key has no value Osaurus can read right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diesen Schlüssel kann Osaurus gerade keinen Wert lesen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus 目前无法读取此密钥的值。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 이 키의 값을 Osaurus에서 읽을 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сейчас Osaurus не может прочитать значение этого ключа."
+          }
+        }
+      }
+    },
     "This looks like an MCP server" : {
       "localizations" : {
         "de" : {

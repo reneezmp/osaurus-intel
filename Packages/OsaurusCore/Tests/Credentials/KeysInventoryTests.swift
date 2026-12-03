@@ -223,7 +223,7 @@ struct KeysInventoryTests {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let files = [
             "Services/Keychain/KeysInventory.swift", "Services/Keychain/KeysLiveStores.swift",
-            "Views/Settings/KeysView.swift",
+            "Views/Settings/KeysView.swift", "Services/Credentials/CredentialReveal.swift",
         ]
         let forbidden = [
             "MasterKey", "MasterMnemonic", "master-key", "Sparkle", "SUPublicEDKey", "APIKeyManager",
@@ -256,7 +256,7 @@ struct KeysInventoryTests {
     func viewModelRoutesToStores() async throws {
         let stores = FakeKeyStores()
         let writer = FakeKeysWriter(stores)
-        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {})
+        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {}, confirmOwner: { _ in true })
         await model.reload()
         let ref = KeyRef.remoteAPIKey(providerId: Fixture.cloud)
         let missing = try #require(model.rows.first { $0.ref == ref })
@@ -282,7 +282,7 @@ struct KeysInventoryTests {
     func viewModelRejectsBlankAndSignIn() async throws {
         let stores = FakeKeyStores()
         let writer = FakeKeysWriter(stores)
-        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {})
+        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {}, confirmOwner: { _ in true })
         await model.reload()
         let apiKey = try #require(model.rows.first { $0.ref == .remoteAPIKey(providerId: Fixture.cloud) })
         let signIn = try #require(model.rows.first { $0.ref == .remoteSignIn(providerId: Fixture.codex) })
@@ -298,7 +298,7 @@ struct KeysInventoryTests {
         let stores = FakeKeyStores()
         let writer = FakeKeysWriter(stores)
         writer.succeed = false
-        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {})
+        let model = KeysViewModel(snapshot: { Fixture.snapshot }, reader: stores, writer: writer, warmUp: {}, confirmOwner: { _ in true })
         await model.reload()
         let row = try #require(model.rows.first { $0.ref == .github })
         #expect(await model.replace(row, with: "ghp_x") == false)

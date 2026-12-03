@@ -64,6 +64,10 @@ public enum KeyRef: Hashable, Sendable {
         }
     }
 
+    /// Sign-ins hold a token bundle, not a pasted value, so there is nothing to
+    /// show or copy; every other kind is a single string Show / Copy can read.
+    public var canReveal: Bool { canReplace }
+
     /// Sign-ins are created by signing in on the owning page, so they can be
     /// removed here (sign out) but not replaced with a pasted value.
     public var canReplace: Bool {

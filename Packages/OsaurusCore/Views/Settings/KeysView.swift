@@ -6,8 +6,10 @@
 //  Keys page over a unified credential store with a migration. This is the
 //  Intel adaptation without the migration: a single list over the stores
 //  that already hold each key. Every row says what it is and where it is
-//  used and whether a value is stored. It never shows or copies a value.
-//  Replace and Remove call the same store the owning settings page uses.
+//  used and whether a value is stored. Show and Copy (slice 2, step 1) read
+//  the value only after Touch ID or the login password (`CredentialReveal`).
+//  Replace and Remove call the same store the owning settings page uses, and
+//  also ask for the owner first.
 //
 
 import SwiftUI
@@ -18,24 +20,95 @@ import SwiftUI
 final class KeysViewModel: ObservableObject {
     @Published private(set) var rows: [KeyRow] = []
     @Published private(set) var isLoading = false
-    /// Set when the last Replace/Remove did not go through.
+    /// Set when the last Replace/Remove/Show/Copy did not go through.
     @Published var lastError: String?
+    /// Values currently shown, by row id. Cleared again after `remaskAfter`
+    /// and whenever the page goes away.
+    @Published private(set) var revealed: [String: String] = [:]
 
     private let snapshot: @MainActor () -> KeysSnapshot
     private let reader: KeysStatusReader
     private let writer: KeysWriter
     private let warmUp: () -> Void
+    private let valueReader: KeysValueReader
+    private let confirmOwner: @MainActor (String) async -> Bool
+    private let authenticate: @MainActor (String) async -> Bool
+    private let pasteboard: CredentialPasteboard?
+    private let remaskAfter: Duration
+    private let clipboardClearAfter: Duration
+    private var remaskTasks: [String: Task<Void, Never>] = [:]
 
     init(
         snapshot: @escaping @MainActor () -> KeysSnapshot = { KeysSnapshot.live() },
         reader: KeysStatusReader = LiveKeysStatusReader(),
         writer: KeysWriter = LiveKeysWriter(),
-        warmUp: @escaping () -> Void = { AgentSecretsKeychain.prewarmAccounts() }
+        warmUp: @escaping () -> Void = { AgentSecretsKeychain.prewarmAccounts() },
+        valueReader: KeysValueReader = LiveKeysValueReader(),
+        confirmOwner: @escaping @MainActor (String) async -> Bool = { await CredentialReveal.confirmOwner(reason: $0) },
+        authenticate: @escaping @MainActor (String) async -> Bool = { await CredentialReveal.authenticate(reason: $0) },
+        pasteboard: CredentialPasteboard? = nil,
+        remaskAfter: Duration = CredentialReveal.remaskAfter,
+        clipboardClearAfter: Duration = CredentialReveal.clipboardClearAfter
     ) {
         self.warmUp = warmUp
         self.snapshot = snapshot
         self.reader = reader
         self.writer = writer
+        self.valueReader = valueReader
+        self.confirmOwner = confirmOwner
+        self.authenticate = authenticate
+        self.pasteboard = pasteboard
+        self.remaskAfter = remaskAfter
+        self.clipboardClearAfter = clipboardClearAfter
+    }
+
+    /// Reads one value after the owner approved. Nil when refused or empty.
+    private func loadValue(_ row: KeyRow) async -> String? {
+        guard row.ref.canReveal else { return nil }
+        guard await authenticate(L("Show or copy a saved key")) else {
+            lastError = L("Osaurus could not confirm it is you, so the key was not shown.")
+            return nil
+        }
+        let valueReader = valueReader
+        let ref = row.ref
+        let value = await Task.detached(priority: .userInitiated) { valueReader.value(of: ref) }.value
+        if value == nil { lastError = L("This key has no value Osaurus can read right now.") }
+        return value
+    }
+
+    /// Show: reveals the value in the row for `remaskAfter`.
+    func show(_ row: KeyRow) async {
+        lastError = nil
+        guard let value = await loadValue(row) else { return }
+        revealed[row.id] = value
+        remaskTasks[row.id]?.cancel()
+        let id = row.id
+        let delay = remaskAfter
+        remaskTasks[id] = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.hide(id: id)
+        }
+    }
+
+    func hide(id: String) {
+        remaskTasks[id]?.cancel()
+        remaskTasks[id] = nil
+        revealed[id] = nil
+    }
+
+    func hideAll() {
+        for task in remaskTasks.values { task.cancel() }
+        remaskTasks = [:]
+        revealed = [:]
+    }
+
+    /// Copy: clipboard for this Mac only, cleared after `clipboardClearAfter`
+    /// if nothing else was copied meanwhile.
+    func copy(_ row: KeyRow) async {
+        lastError = nil
+        guard let value = await loadValue(row) else { return }
+        CredentialReveal.copy(value, to: pasteboard, clearAfter: clipboardClearAfter)
     }
 
     /// First load. Agent secret names come from a memo that starts cold and
@@ -65,7 +138,12 @@ final class KeysViewModel: ObservableObject {
     func replace(_ row: KeyRow, with value: String) async -> Bool {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, row.ref.canReplace else { return false }
+        guard await confirmOwner(L("Replace a saved key")) else {
+            lastError = L("Osaurus could not confirm it is you, so the key was not changed.")
+            return false
+        }
         let ok = writer.replace(row.ref, with: trimmed)
+        if ok { hide(id: row.id) }
         lastError = ok ? nil : L("The key could not be saved. Try again from its settings page.")
         await reload()
         return ok
@@ -73,6 +151,11 @@ final class KeysViewModel: ObservableObject {
 
     @discardableResult
     func remove(_ row: KeyRow) async -> Bool {
+        guard await confirmOwner(L("Remove a saved key")) else {
+            lastError = L("Osaurus could not confirm it is you, so the key was not removed.")
+            return false
+        }
+        hide(id: row.id)
         let ok = writer.remove(row.ref)
         lastError = ok ? nil : L("The key could not be removed. Try again from its settings page.")
         await reload()
@@ -115,7 +198,7 @@ struct KeysView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(
-                        "Keys stay where they are saved. This page only lists them, shows whether each one is set, and lets you replace or remove it. It never shows or copies a value.",
+                        "Keys stay where they are saved. This page lists them, shows whether each one is set, and lets you show, copy, replace or remove it. Showing or copying a value asks for Touch ID or your password first. A shown value hides again after 10 seconds, and a copied one is cleared from the clipboard after 60 seconds.",
                         bundle: .module
                     )
                     .font(.system(size: 12))
@@ -164,6 +247,7 @@ struct KeysView: View {
             withAnimation(.easeOut(duration: 0.25).delay(0.05)) { hasAppeared = true }
             await model.initialLoad()
         }
+        .onDisappear { model.hideAll() }
         .sheet(item: $replacing) { row in
             ReplaceKeySheet(row: row) { value in
                 let ok = await model.replace(row, with: value)
@@ -231,7 +315,38 @@ struct KeysView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
+            if let value = model.revealed[row.id] {
+                Text(value)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(theme.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: 220, alignment: .trailing)
+            }
             statusBadge(row.status)
+            if row.ref.canReveal && row.status == .set {
+                Button {
+                    if model.revealed[row.id] != nil {
+                        model.hide(id: row.id)
+                    } else {
+                        Task { await model.show(row) }
+                    }
+                } label: {
+                    Text(LocalizedStringKey(model.revealed[row.id] != nil ? "Hide" : "Show"), bundle: .module)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(theme.secondaryText)
+                .font(.system(size: 12, weight: .medium))
+                Button {
+                    Task { await model.copy(row) }
+                } label: {
+                    Text("Copy", bundle: .module)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(theme.secondaryText)
+                .font(.system(size: 12, weight: .medium))
+            }
             if row.ref.canReplace {
                 Button {
                     replacing = row
