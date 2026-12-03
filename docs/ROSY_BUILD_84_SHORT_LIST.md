@@ -43,3 +43,14 @@ Moved: Toggle Sidebar ⌘B -> ⌃⌘S (⌘B still works in chat windows); Next A
 - **Z.** ⌃⌘S and ⌘B; ⌥⌘↓ / ⌥⌘↑ cycle agents; ⌃⌘V; menu items grey out sensibly.
 - **AA.** Help > Keyboard Shortcuts (⌘/) and `/help` open the window: search works, not blank, theme right.
 - **AB.** The Chat menu sits between View and Window; your Global Hotkey (if set) still works and clashes with nothing.
+
+## Claude Code uses Osaurus tools (#3478) (needs the real Claude Code CLI, signed in)
+
+- **AC.** Fresh Claude Code agent: Agents > Configure > Claude Code Options shows Use Osaurus Tools OFF, config switch disabled. Ask "what Osaurus tools do you have?": none, and it names the setting.
+- **AD.** Turn it on (server running; one plugin tool Auto, another Ask): Claude calls the Auto tool; the Ask tool returns "needs approval in the Osaurus app ... Set it to Auto". No shell / file-write / Computer Use tool appears.
+- **AE.** Default agent on Claude Code: Settings > Orchestrator shows Claude Code Options; switches behave; a config change still asks in the app.
+- **AF.** Stop during a slow Osaurus tool call: call ends, no late result.
+- **AG.** Model picker: Claude Code hidden if `claude` isn't installed; signed out shows "Not signed in", picking opens sign-in, runtime applies after Done. `claude auth status` appears in Activity Monitor at most every 30 s while opening the picker.
+- **AH.** Settings search "Use Osaurus Tools" lands on the toggle (Agents and Orchestrator).
+- **AI.** An existing Claude Code agent that had "Allow Osaurus read tools" on now shows Use Osaurus Tools OFF (by design): turn it on again if wanted.
+- **AJ.** Terminal, with a Claude Code chat running: `ps aux | grep "osaurus mcp"` shows `--tools a,b,c` (names only, no `osh_` token).

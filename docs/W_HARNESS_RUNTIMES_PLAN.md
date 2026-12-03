@@ -410,3 +410,8 @@ sign-in sheet reach the launch/probe APIs.
 5. Only-harness case (no cloud key): chip says Select Model; nothing selected.
 6. Folder chip: locked mid-reply; sandbox stays on for the agent.
 7. Search "runs on", "claude effort", "add runtime" land on the controls.
+
+
+## 2026-12-03: Use Osaurus Tools (#3478)
+
+Claude Code's Osaurus tool surface is now the agent's whole tool set (was inspect/help only), behind **Use Osaurus Tools** (default OFF, legacy `allowOsaurusTools` ignored). Bridge calls are an external surface: Ask means refused until Auto, external deny list enforced, config behind its own switch. The model picker may run `claude --version` / `claude auth status` (30 s per runtime), owner-approved; `HarnessUITests` allow-lists that file. Details: `UPSTREAM_SYNC.md` "1.x Batch J row 85".
