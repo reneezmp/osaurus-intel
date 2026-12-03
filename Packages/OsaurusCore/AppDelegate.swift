@@ -516,6 +516,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         popover?.performClose(nil)
     }
 
+    /// Runs `action` once the menu-bar popover has closed, so a window it
+    /// brings forward doesn't open underneath the popover. Deferred a runloop
+    /// tick for the same reason as `openChatFromStatusPanel`.
+    @MainActor func performFromMenuBar(_ action: @escaping @MainActor () -> Void) {
+        popover?.performClose(nil)
+        DispatchQueue.main.async {
+            Task { @MainActor in action() }
+        }
+    }
+
     // MARK: - Reopen
 
     // MARK: - Deep links (upstream `application(_:open:)`)
@@ -757,6 +767,37 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             button.action = #selector(togglePopover(_:))
         }
         statusItem = item
+        // Requests waiting on you (#3583): the count beside the icon, the
+        // same number as the Approvals tab's badge.
+        updateStatusItemCount()
+        AttentionCenter.shared.$pending
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateStatusItemCount() }
+            .store(in: &cancellables)
+    }
+
+    /// Tabular digits in the menu bar's own size, so the count doesn't
+    /// jitter as it changes.
+    private static let statusCountFont = NSFont.monospacedDigitSystemFont(
+        ofSize: NSFont.menuBarFont(ofSize: 0).pointSize, weight: .regular)
+
+    /// Shows `AttentionCenter.blockingCount` beside the glyph (nothing at
+    /// zero, "99+" past 99) and says it in the tooltip and to VoiceOver.
+    private func updateStatusItemCount() {
+        guard let button = statusItem?.button else { return }
+        let waiting = MenuBarInboxPresentation.waitingCount(in: .shared)
+        let countText = MenuBarInboxPresentation.countText(waiting)
+        // Without the glyph the title is the app name; leave it alone.
+        if button.image != nil, button.title != (countText ?? "") {
+            button.font = Self.statusCountFont
+            button.title = countText ?? ""
+            button.imagePosition = countText == nil ? .imageOnly : .imageLeading
+        }
+        button.toolTip =
+            waiting > 0
+            ? "Osaurus (Intel) — " + String(format: L("%lld waiting on you"), waiting) : "Osaurus (Intel)"
+        button.setAccessibilityLabel(
+            waiting > 0 ? String(format: L("Osaurus, %lld waiting on you"), waiting) : L("Osaurus"))
     }
 
     @objc private func togglePopover(_ sender: Any?) {
@@ -779,12 +820,21 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             NSApp.activate(ignoringOtherApps: true)
             return
         }
+        // A popover that never made it on screen gets no didClose; retire it
+        // so its panel stops following the inbox (upstream #3583).
+        if let stale = self.popover {
+            stale.close()
+            stale.contentViewController = nil
+        }
         let popover = NSPopover()
         popover.behavior = .transient
         popover.animates = true
         popover.delegate = self
 
-        popover.contentViewController = NSHostingController(rootView: IntelStatusPanelView())
+        // The popover follows the panel's height as requests come and go.
+        let host = NSHostingController(rootView: IntelStatusPanelView())
+        host.sizingOptions = .preferredContentSize
+        popover.contentViewController = host
         self.popover = popover
         popover.show(relativeTo: statusButton.bounds, of: statusButton, preferredEdge: .minY)
         // ensure popover window can join all spaces and appear over full screen apps
@@ -1014,6 +1064,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
     public func popoverDidClose(_ notification: Notification) {
         log.debug("Popover closed")
+        // The panel sizes its popover to fit, so a closed popover must not
+        // keep a live panel: inbox changes would resize a window that is gone
+        // (upstream #3583).
+        if let closed = notification.object as? NSPopover {
+            closed.contentViewController = nil
+            if closed === popover { popover = nil }
+        }
     }
 
     // MARK: - Configuration View Surface
@@ -1109,12 +1166,15 @@ struct IntelStatusPanelView: View {
                 if let entry = taskBanner.entry {
                     taskRow(entry)
                 }
+                // Notifications inbox (#3583): Needs You and Updates, answerable
+                // here. Server status, resources and the quick actions stay.
+                MenuBarInboxSection()
                 resourceCard
                 actionBar
             }
             .padding(16)
         }
-        .frame(width: 320, height: taskBanner.entry == nil ? 184 : 234)
+        .frame(width: 340)
         .environment(\.theme, theme)
         .tint(theme.accentColor)
     }

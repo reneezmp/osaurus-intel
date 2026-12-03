@@ -9,6 +9,7 @@
 
 #if OSAURUS_INTEL
 
+import Combine
 import Foundation
 import LocalAuthentication
 
@@ -2725,6 +2726,33 @@ struct ManagementBadgeSnapshot: Sendable {
 final class ManagementBadgeStore: ObservableObject {
     static let shared = ManagementBadgeStore()
     @Published var snapshot = ManagementBadgeSnapshot()
+
+    private var attentionObserver: AnyCancellable?
+
+    /// The Approvals tab's badge: requests that block a run, the same
+    /// `AttentionCenter.blockingCount` the menu-bar icon shows. (Found while
+    /// porting #3583: this stub published nothing, so the badge that
+    /// `W-attention-center` documents never appeared.) Only that one tab is
+    /// published; every other source stays empty on Intel, as above.
+    init(center: AttentionCenter = .shared) {
+        publish(center)
+        attentionObserver = center.$pending
+            .receive(on: RunLoop.main)
+            .sink { [weak self, weak center] _ in
+                guard let self, let center else { return }
+                self.publish(center)
+            }
+    }
+
+    private func publish(_ center: AttentionCenter) {
+        let waiting = center.blockingCount
+        var next = ManagementBadgeSnapshot()
+        if waiting > 0 {
+            next.counts[.approvals] = waiting
+            next.highlights.insert(.approvals)
+        }
+        snapshot = next
+    }
 }
 
 // MARK: - IncomingPairCoordinator (Intel stub — M11)

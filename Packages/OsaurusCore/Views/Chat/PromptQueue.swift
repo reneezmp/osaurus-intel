@@ -95,8 +95,10 @@ public final class PromptQueue: ObservableObject {
     /// Approvals tab (`W-attention-center`). Set by `ChatSession`.
     var attentionContext: (() -> (sessionId: UUID?, agentId: UUID?))?
 
-    /// Lists the prompt in the Approvals tab. The card stays the only place
-    /// to answer: a secret or a question is never answered from the list.
+    /// Lists the prompt in the Approvals tab and the menu bar. A secret is
+    /// only ever answered on its card. A question can also be answered from
+    /// the list (#3583): the reply goes to `ClarifyPromptState.submit`, the
+    /// card's own entry, and the card is then dropped from this queue.
     private func raiseAttention(for item: PromptItem) {
         let context = attentionContext?()
         let agentName = context?.agentId.flatMap { AgentManager.shared.agent(for: $0)?.name }
@@ -114,10 +116,17 @@ public final class PromptQueue: ObservableObject {
             state.attentionId = AttentionProducers.raisePrompt(
                 kind: .clarification,
                 title: L("An agent has a question"),
-                body: String(state.question.prefix(240)),
+                body: String(state.question.prefix(1_000)),
                 sessionId: context?.sessionId,
                 agentId: context?.agentId,
-                agentName: agentName
+                agentName: agentName,
+                replyOptions: state.options,
+                allowsMultipleReplies: state.allowMultiple,
+                onReply: { [weak self, weak state] text in
+                    guard let self, let state else { return }
+                    state.submit(text)
+                    self.dismiss([ObjectIdentifier(state)])
+                }
             )
         }
     }

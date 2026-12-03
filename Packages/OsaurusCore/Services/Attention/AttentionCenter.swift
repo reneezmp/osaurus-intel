@@ -137,8 +137,8 @@ final class AttentionCenter: ObservableObject {
 
     /// Whether `resolution` is an answer `item` may take from that surface.
     /// Fail closed. The producer's own card and the system (timeout, run
-    /// ended) are unrestricted. The Approvals tab may take what the item
-    /// offers. A notification may only deny, or approve an ordinary tool
+    /// ended) are unrestricted. The Approvals tab and the menu bar (both
+    /// `.center`) may take what the item offers. A notification may only deny, or approve an ordinary tool
     /// call (`notificationCanApprove`); never a lease, never anything else.
     static func accepts(_ resolution: AttentionResolution, for item: AttentionItem) -> Bool {
         switch resolution.surface {
@@ -153,6 +153,11 @@ final class AttentionCenter: ObservableObject {
             return item.actions.contains(.deny)
         case .allowedForConversation:
             return resolution.surface == .center && item.actions.contains(.allowForConversation)
+        case .replied:
+            // A typed answer to a question, from a Mac surface only, never a
+            // notification, and only within the reply limit (#3583).
+            return resolution.surface == .center && item.actions.contains(.reply)
+                && item.kind == .clarification && AttentionLimits.acceptedReply(resolution.replyText) != nil
         case .dismissed:
             return !item.kind.isBlocking
         case .timedOut, .abandoned:

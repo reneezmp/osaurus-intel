@@ -17,6 +17,21 @@
 
 import Foundation
 
+/// Limits shared by every surface that takes a typed answer.
+public enum AttentionLimits {
+    /// The longest reply a surface may send for a question (upstream
+    /// `AttentionLimits.textCharacters`).
+    public static let textCharacters = 16_384
+
+    /// A reply as sent: trimmed, not empty, not over the limit; nil otherwise.
+    public static func acceptedReply(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !trimmed.isEmpty, trimmed.count <= textCharacters
+        else { return nil }
+        return trimmed
+    }
+}
+
 public enum AttentionKind: String, Codable, Sendable, CaseIterable {
     /// A tool approval card (`ToolPermissionPromptService`).
     case toolApproval = "tool_approval"
@@ -82,6 +97,10 @@ public enum AttentionAction: String, Codable, Sendable, CaseIterable {
     case allowForConversation = "allow_for_conversation"
     case open
     case dismiss
+    /// A question's typed or chosen answer (#3583). Only `.clarification`
+    /// items may carry it, and only a Mac surface (the Approvals tab, the menu
+    /// bar) may use it: a notification never replies.
+    case reply
 }
 
 /// Which surface answered an item.
@@ -110,6 +129,9 @@ public struct AttentionResolution: Codable, Equatable, Sendable {
         case approved
         case denied
         case allowedForConversation = "allowed_for_conversation"
+        /// A question was answered from the Approvals tab or the menu bar.
+        /// The text is `AttentionResolution.replyText`.
+        case replied
         case dismissed
         case timedOut = "timed_out"
         /// The run that asked ended or was cancelled before an answer.
@@ -118,10 +140,13 @@ public struct AttentionResolution: Codable, Equatable, Sendable {
 
     public var outcome: Outcome
     public var surface: AttentionSurface
+    /// The answer's text, for `.replied` only.
+    public var replyText: String?
 
-    public init(outcome: Outcome, surface: AttentionSurface) {
+    public init(outcome: Outcome, surface: AttentionSurface, replyText: String? = nil) {
         self.outcome = outcome
         self.surface = surface
+        self.replyText = replyText
     }
 
     public var isGrant: Bool { outcome == .approved || outcome == .allowedForConversation }
@@ -148,6 +173,12 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
     /// What an approval would do, one line each (a Computer Use step's app
     /// and effect, a config plan's actions). Shown in the Approvals tab.
     public var detailLines: [String]
+    /// A question's suggested answers (the agent's `clarify` options), shown
+    /// as one-tap choices on this Mac. Free text is always accepted too.
+    /// Only a `.clarification` keeps them (#3583).
+    public var replyOptions: [String]
+    /// The suggested answers are a pick-several set, sent joined by ", ".
+    public var allowsMultipleReplies: Bool
     public var agentId: UUID?
     public var agentName: String?
     public var sessionId: UUID?
@@ -177,6 +208,8 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
         toolName: String? = nil,
         argumentsPreview: String? = nil,
         detailLines: [String] = [],
+        replyOptions: [String] = [],
+        allowsMultipleReplies: Bool = false,
         agentId: UUID? = nil,
         agentName: String? = nil,
         sessionId: UUID? = nil,
@@ -198,7 +231,13 @@ public struct AttentionItem: Identifiable, Equatable, Sendable {
         self.agentName = agentName
         self.sessionId = sessionId
         self.backgroundId = backgroundId
-        self.actions = actions ?? Self.defaultActions(for: kind)
+        // Fail closed: only a question can be replied to, so a forged item of
+        // another kind cannot gain a typed-answer path.
+        var offered = actions ?? Self.defaultActions(for: kind)
+        if kind != .clarification { offered.removeAll { $0 == .reply } }
+        self.actions = offered
+        self.replyOptions = kind == .clarification ? replyOptions : []
+        self.allowsMultipleReplies = kind == .clarification && !replyOptions.isEmpty && allowsMultipleReplies
         self.createdAt = createdAt
         self.expiresAt = expiresAt
         self.state = .pending

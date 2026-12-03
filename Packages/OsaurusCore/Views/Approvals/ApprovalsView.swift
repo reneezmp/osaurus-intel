@@ -127,6 +127,7 @@ struct ApprovalsView: View {
         switch resolution.outcome {
         case .approved: return L("Approved")
         case .allowedForConversation: return L("Allowed for the task")
+        case .replied: return L("Answered")
         case .denied: return L("Denied")
         case .dismissed: return L("Dismissed")
         case .timedOut: return L("Timed out")
@@ -261,25 +262,28 @@ private struct ApprovalRow: View {
                 .padding(8)
                 .background(RoundedRectangle(cornerRadius: 6).fill(theme.tertiaryBackground))
             }
+            if model.offersReply {
+                replyArea
+            }
             HStack(spacing: 8) {
-                if item.actions.contains(.approve) {
-                    Button(L("Allow")) { answer(.approved) }
+                if model.offersApproval {
+                    Button(L("Allow")) { model.answer(.approved) }
                         .buttonStyle(SettingsButtonStyle(isPrimary: true))
                 }
-                if item.actions.contains(.allowForConversation) {
-                    Button(L("Allow for This Task")) { answer(.allowedForConversation) }
+                if model.offersAllowForTask {
+                    Button(L("Allow for This Task")) { model.answer(.allowedForConversation) }
                         .buttonStyle(SettingsButtonStyle())
                 }
-                if item.actions.contains(.deny) {
-                    Button(L("Deny")) { answer(.denied) }
+                if model.offersDeny {
+                    Button(L("Deny")) { model.answer(.denied) }
                         .buttonStyle(SettingsButtonStyle(isDestructive: true))
                 }
-                if item.actions.contains(.open) {
-                    Button(L("Open")) { AttentionOpener.open(item) }
+                if model.canOpen {
+                    Button(L("Open")) { model.open() }
                         .buttonStyle(SettingsButtonStyle())
                 }
-                if item.actions.contains(.dismiss) {
-                    Button(L("Dismiss")) { AttentionCenter.shared.retract(id: item.id) }
+                if model.offersDismiss {
+                    Button(L("Dismiss")) { model.dismiss() }
                         .buttonStyle(SettingsButtonStyle())
                 }
             }
@@ -292,8 +296,21 @@ private struct ApprovalRow: View {
         )
     }
 
-    private func answer(_ outcome: AttentionResolution.Outcome) {
-        AttentionCenter.shared.resolve(id: item.id, with: AttentionResolution(outcome: outcome, surface: .center))
+    private var model: AttentionAnswerModel { AttentionAnswerModel(item: item) }
+
+    /// A question's suggested answers and a free-text field (#3583), the same
+    /// answers the menu-bar card offers, sent through `AttentionAnswerModel`.
+    @ViewBuilder
+    private var replyArea: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !model.replyOptions.isEmpty {
+                AttentionReplyChoices(model: model)
+            }
+            if !model.allowsMultipleReplies {
+                AttentionReplyField(
+                    model: model, identifiers: (field: "approvals-reply", send: "approvals-reply-send"))
+            }
+        }
     }
 }
 

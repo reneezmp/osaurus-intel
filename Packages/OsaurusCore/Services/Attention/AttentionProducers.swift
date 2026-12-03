@@ -53,26 +53,41 @@ enum AttentionProducers {
     /// The run ended or was cancelled before anyone answered.
     static let abandoned = AttentionResolution(outcome: .abandoned, surface: .system)
 
-    /// Lists a prompt that is answered only on its own card (a secret, a
-    /// question): "Open" is the one action. Returns the item id.
+    /// Lists a prompt that is answered on its own card (a secret, a
+    /// question): "Open" is the action, and a question also offers `reply`
+    /// with its suggested answers (#3583), which the Approvals tab and the
+    /// menu bar send through `onReply`, the same entry as the card's own
+    /// answer. A secret is never replied to here. Returns the item id.
     static func raisePrompt(
         kind: AttentionKind,
         title: String,
         body: String,
         sessionId: UUID?,
         agentId: UUID?,
-        agentName: String?
+        agentName: String?,
+        replyOptions: [String] = [],
+        allowsMultipleReplies: Bool = false,
+        onReply: ((String) -> Void)? = nil,
+        center: AttentionCenter = .shared
     ) -> UUID {
+        let repliable = kind == .clarification && onReply != nil
         let item = AttentionItem(
             kind: kind,
             title: title,
             body: body,
+            replyOptions: repliable ? replyOptions : [],
+            allowsMultipleReplies: repliable && allowsMultipleReplies,
             agentId: agentId,
             agentName: agentName,
             sessionId: sessionId,
-            actions: [.open]
+            actions: repliable ? [.reply, .open] : [.open]
         )
-        return AttentionCenter.shared.raise(item)
+        guard repliable, let onReply else { return center.raise(item) }
+        return center.raise(item) { resolution in
+            guard resolution.outcome == .replied, let text = AttentionLimits.acceptedReply(resolution.replyText)
+            else { return }
+            onReply(text)
+        }
     }
 
     /// The producer answered or dropped its own item.
