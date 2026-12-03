@@ -7881,3 +7881,14 @@ Enforcement map (file:line) and 47 tests: see `ToolApprovalSafety.swift`, `Agent
 ## 1.x Batch C2: chat and tools fixes, 2026-12-02
 
 1.x Batch C2: #3501 (plain-word tool names force a call only when invoked), #3300 (`$..$` math), #3480 (one-shot plugin `complete`/`complete_stream` without `session_id` no longer write chats; session-scoped plugin chats kept, unlike upstream which drops them; legacy http/plugin rows without dispatch task or session key hidden from the list, files kept), #3440 (Open in New Window moves the chat), #3467 (deletes from tab strip/History detach every window; pending-deletes/importer halves N/A) ported. #3322 and #3514 N/A: their files (`OpenAIAPI.swift`, `PromptManifest.swift`, `ToolRegistry.swift`) are excluded on Intel. Full-suite OCR failures were the stale e5rt test-helper cache (`TEST_STORAGE_SAFETY.md`). Rebased gate after Batch B: 191 tests passed.
+
+
+## 1.x Batch F: agent controls, 2026-12-03
+
+**Batch F (1.x, 2026-12-03).** Ported #3550 (per-agent context cap), #3423 (Lock Model), #3355 (reasoning saved per conversation; speculation half N/A).
+
+- #3550: `generation_settings.context_length_cap` per custom agent (ConfigApply plan, range 2048...4194304) and a global **Context Window Cap** in Settings > Conversation > Advanced (`chat.json` `contextLengthCap`). Window = min(agent cap, global cap, model window), never raised. `IntelContextBudget.applyingContextCaps` / `resolveWindow(modelId:agentContextLengthCap:)`, also used by `AgentLoopBudget`, compaction, `CloudChatEngine` trim, subagent/Computer Use/AppleScript loops. Intel deviation: no `chat.context_length_cap` config key (Intel has no `chat` config section since scope reduction 2). Intel's `contextLength` stays the unknown-model fallback, not a cap.
+- #3423: `Agent.modelLocked`, `AgentManager.lockedModel(for:)` (custom agent, built-in loop, non-empty model; in `IntelManagerConformers.swift`), editor switch, fixed lock chip, `/model` toast, older chats forced onto the locked model, `agents[].model_locked` in config/templates (`strictness: always`), `osaurus_inspect`. Duplicate keeps it (not a safety setting). Locked model missing: warning chip + composer notice + Send refused with toast; `IntelHTTPAgentRun` refuses a different `model`. Upstream's `ChatEngine.EngineError.agentModelUnavailable` N/A (ChatEngine not compiled).
+- #3355: Intel's Thinking/effort DID leak across chats (written to `ModelOptionsStore.shared`). Now `ChatSessionData.modelControls` (`Models/Chat/ChatModelControls.swift`, keyed by lowercased model id), frozen into `ChatTurnGenerationControls` at send; tolerant decode. Leftover as upstream: a legacy per-model `disableThinking` stays the baseline.
+
+Tests: `IntelContextWindowCapTests`, `AgentModelLockTests`, `ChatModelControlsTests`; old `agents.json`/`chat.json`/session files decode unchanged. Full suite 7517, only the Vision OCR machine failures. Rosy: `ROSY_BUILD_82_SHORT_LIST.md` G-M.

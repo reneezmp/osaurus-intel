@@ -10,3 +10,13 @@ Adds to `ROSY_BUILD_81_SHORT_LIST.md` (and 79/80). Back up first: `cp -Rp ~/.osa
 - **D.** MCP servers with a token / header / env secret still connect; plugins with secrets still show them configured; agent secrets still listed and used. Edit one on its owner page, the Keys page shows the new value; remove one, still removed after relaunch.
 - **E.** Turn "Keep MCP, plugin and agent keys in one store" off: everything still works from the old items (an edit made while on is not seen, by design); turn it on again: back.
 - **F.** Test Space: add a key there, delete the Space; in Keychain Access `ai.osaurus.credentials.intel.space.<id>` is gone and Default's items are untouched.
+
+## 1.x Batch F: agent controls
+
+- **G.** Settings > Conversation > Advanced, Context Window Cap 8192; a chat on a bigger model: the context popover names "Your context limit" and the total follows 8192. Clear it: back to the model maximum.
+- **H.** Ask the Orchestrator to give one custom agent `context_length_cap: 4096` (plan review shows it): its chats say "Agent context limit", other agents unchanged; the tighter cap wins; saving the agent in the editor keeps it.
+- **I.** Agents > custom agent with a model > Lock Model on. New chat: fixed lock chip, `/model` shows "Model Locked", saved model unchanged. An older chat of that agent on another model now runs on the locked one. Off: picker back.
+- **J.** Lock Model on a model whose provider you disconnect: warning chip, notice with "Open Agent Settings", Send shows an error toast and nothing is sent. Reconnect: notice gone.
+- **K.** `POST /agents/<locked id>/run` with `"model":"other"` is refused; without `model` it runs.
+- **L.** Template or bundle with main model `strictness: always`: review shows `model_locked: true`, installed agent is locked. Duplicate a locked agent: copy is locked.
+- **M.** Chat A: Thinking off. New chat B on the same model and an older chat: Thinking at its default. Relaunch, reopen A: still off. Changing effort in A leaves the agent's settings page unchanged.

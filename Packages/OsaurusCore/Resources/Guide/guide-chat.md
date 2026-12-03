@@ -61,7 +61,8 @@ Settings → General → Advanced → Data & Storage → **File History** contro
 - `/skill-name` force-loads a skill for one message.
 - Voice: the mic button dictates with Apple Speech (see the Voice topic); the speaker button reads replies aloud when text-to-speech is enabled.
 - Clipboard monitoring (Settings → Conversation → Behavior) offers recently copied text as context.
-- How much history fits is the model's context window, from the model catalog or, for models the catalog doesn't know, Settings… (⌘,) → Conversation → Advanced → Context Length. The composer Context Budget popover is read-only (it links to that setting).
+- How much history fits is the model's context window, from the model catalog or, for models the catalog doesn't know, Settings… (⌘,) → Conversation → Advanced → Context Length. The composer Context Budget popover is read-only (it links to that setting). To send less, set **Context Window Cap** in Settings → Conversation → Advanced, or a cap on one agent (`generation_settings.context_length_cap`). The tightest of the agent cap, your cap and the model window wins, and the popover names it ("Agent context limit" or "Your context limit").
+- Thinking and effort choices in the model picker apply to this chat only and are saved with it; a new chat starts from the defaults.
 
 ## Tips
 
@@ -76,7 +77,7 @@ Open the model pill to browse Provider and Model columns: Osaurus Cloud, connect
 
 The Cloud shortlist contains favorites plus the current Cloud model. Use the star to add or remove a favorite in either the shortlist or the full browser. More models opens the Cloud model browser.
 
-In the Cloud browser, search by model name or provider and filter by Category or Context. Category tags identify each model’s task; models with available minimum pricing show From credits beneath their name. Selecting a model closes the browser, while starring a model keeps it open. Manage Credits opens your Cloud account controls.
+In the Cloud browser, search by model name or provider and filter by Category or Context. Category tags identify each model’s task; models with available minimum pricing show From credits beneath their name. Selecting a model closes the browser, while starring a model keeps it open. Manage Credits opens your Cloud account controls. An agent with **Lock Model** on always runs on its own model: the picker shows a fixed chip with a lock. If that model isn't available, a notice above the composer says so and Send is refused; Osaurus never switches to another model by itself.
 
 Selecting a model with options reveals an options column beside Provider and Model. When the model exposes a single option the column is named after it (for example Reasoning Effort, whether that's On/Off or Low through Extra High); otherwise it is titled Model options. Every option the model exposes lives there in the same row style: thinking (Default, On, Off), the reasoning level, and any toggles, each with the saved choice or model default checked and a Reset to default link when you have overridden it. Selections keep the card open; click outside or press Escape to close it. There is no separate Model options page.
 
