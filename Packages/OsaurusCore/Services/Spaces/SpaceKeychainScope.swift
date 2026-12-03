@@ -32,6 +32,7 @@ enum SpaceKeychainScope {
         Set(
             OsaurusKeychainServices.all + [
                 OsaurusKeychainServices.remoteProvidersIntel, OsaurusKeychainServices.mcpProvidersIntel,
+                OsaurusKeychainServices.credentialsIntel,
             ]
         )
     ).sorted()

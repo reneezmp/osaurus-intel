@@ -57,17 +57,44 @@ public enum MCPProviderKeychain {
 
     // MARK: - Static token (legacy / explicit bearer)
 
+    // Slice 2 (`W-keys-credentials`): while `UnifiedCredentials.isEnabled`, the
+    // token, header and env accessors below read the unified store first (then
+    // the legacy item until it is imported) and write only the unified store.
+    // `legacy*` are the raw Keychain accessors the importer reads; they never
+    // consult the unified store.
+
     @discardableResult
     public static func saveToken(_ token: String, for providerId: UUID) -> Bool {
-        setData(Data(token.utf8), account: tokenAccount(for: providerId))
+        if UnifiedCredentials.isEnabled {
+            return token.isEmpty
+                ? MCPCredentials.delete(providerId: providerId, field: .token)
+                : MCPCredentials.save(token, providerId: providerId, field: .token)
+        }
+        return legacySaveToken(token, for: providerId)
     }
 
     public static func getToken(for providerId: UUID) -> String? {
-        getData(account: tokenAccount(for: providerId)).flatMap { String(data: $0, encoding: .utf8) }
+        if UnifiedCredentials.isEnabled { return MCPCredentials.value(providerId, .token) }
+        return legacyGetToken(for: providerId)
     }
 
     @discardableResult
     public static func deleteToken(for providerId: UUID) -> Bool {
+        if UnifiedCredentials.isEnabled { return MCPCredentials.delete(providerId: providerId, field: .token) }
+        return legacyDeleteToken(for: providerId)
+    }
+
+    @discardableResult
+    static func legacySaveToken(_ token: String, for providerId: UUID) -> Bool {
+        setData(Data(token.utf8), account: tokenAccount(for: providerId))
+    }
+
+    static func legacyGetToken(for providerId: UUID) -> String? {
+        getData(account: tokenAccount(for: providerId)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    @discardableResult
+    static func legacyDeleteToken(for providerId: UUID) -> Bool {
         deleteItem(account: tokenAccount(for: providerId))
     }
 
@@ -134,16 +161,37 @@ public enum MCPProviderKeychain {
 
     @discardableResult
     public static func saveHeaderSecret(_ value: String, key: String, for providerId: UUID) -> Bool {
-        setData(Data(value.utf8), account: headerAccount(key: key, for: providerId))
+        if UnifiedCredentials.isEnabled {
+            return value.isEmpty
+                ? MCPCredentials.delete(providerId: providerId, field: .header(key))
+                : MCPCredentials.save(value, providerId: providerId, field: .header(key))
+        }
+        return legacySaveHeaderSecret(value, key: key, for: providerId)
     }
 
     public static func getHeaderSecret(key: String, for providerId: UUID) -> String? {
+        if UnifiedCredentials.isEnabled { return MCPCredentials.value(providerId, .header(key)) }
+        return legacyGetHeaderSecret(key: key, for: providerId)
+    }
+
+    @discardableResult
+    public static func deleteHeaderSecret(key: String, for providerId: UUID) -> Bool {
+        if UnifiedCredentials.isEnabled { return MCPCredentials.delete(providerId: providerId, field: .header(key)) }
+        return legacyDeleteHeaderSecret(key: key, for: providerId)
+    }
+
+    @discardableResult
+    static func legacySaveHeaderSecret(_ value: String, key: String, for providerId: UUID) -> Bool {
+        setData(Data(value.utf8), account: headerAccount(key: key, for: providerId))
+    }
+
+    static func legacyGetHeaderSecret(key: String, for providerId: UUID) -> String? {
         getData(account: headerAccount(key: key, for: providerId))
             .flatMap { String(data: $0, encoding: .utf8) }
     }
 
     @discardableResult
-    public static func deleteHeaderSecret(key: String, for providerId: UUID) -> Bool {
+    static func legacyDeleteHeaderSecret(key: String, for providerId: UUID) -> Bool {
         deleteItem(account: headerAccount(key: key, for: providerId))
     }
 
@@ -151,16 +199,37 @@ public enum MCPProviderKeychain {
 
     @discardableResult
     public static func saveEnvSecret(_ value: String, key: String, for providerId: UUID) -> Bool {
-        setData(Data(value.utf8), account: envAccount(key: key, for: providerId))
+        if UnifiedCredentials.isEnabled {
+            return value.isEmpty
+                ? MCPCredentials.delete(providerId: providerId, field: .env(key))
+                : MCPCredentials.save(value, providerId: providerId, field: .env(key))
+        }
+        return legacySaveEnvSecret(value, key: key, for: providerId)
     }
 
     public static func getEnvSecret(key: String, for providerId: UUID) -> String? {
+        if UnifiedCredentials.isEnabled { return MCPCredentials.value(providerId, .env(key)) }
+        return legacyGetEnvSecret(key: key, for: providerId)
+    }
+
+    @discardableResult
+    public static func deleteEnvSecret(key: String, for providerId: UUID) -> Bool {
+        if UnifiedCredentials.isEnabled { return MCPCredentials.delete(providerId: providerId, field: .env(key)) }
+        return legacyDeleteEnvSecret(key: key, for: providerId)
+    }
+
+    @discardableResult
+    static func legacySaveEnvSecret(_ value: String, key: String, for providerId: UUID) -> Bool {
+        setData(Data(value.utf8), account: envAccount(key: key, for: providerId))
+    }
+
+    static func legacyGetEnvSecret(key: String, for providerId: UUID) -> String? {
         getData(account: envAccount(key: key, for: providerId))
             .flatMap { String(data: $0, encoding: .utf8) }
     }
 
     @discardableResult
-    public static func deleteEnvSecret(key: String, for providerId: UUID) -> Bool {
+    static func legacyDeleteEnvSecret(key: String, for providerId: UUID) -> Bool {
         deleteItem(account: envAccount(key: key, for: providerId))
     }
 
@@ -171,8 +240,11 @@ public enum MCPProviderKeychain {
     /// resetting the app.
     public static func deleteAllSecrets(for providerId: UUID) {
         if KeychainQueryHelpers.disablesKeychainForProcess { return }
+        // The provider is gone: drop its unified-store values and bindings
+        // too (each slot owns its key, so nothing shared is touched).
+        if UnifiedCredentials.isEnabled { MCPCredentials.removeAll(providerId: providerId) }
         // Targeted deletes (cheap, idempotent).
-        deleteToken(for: providerId)
+        legacyDeleteToken(for: providerId)
         deleteOAuthTokens(for: providerId)
         deleteOAuthClientSecret(for: providerId)
 

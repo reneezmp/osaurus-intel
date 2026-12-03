@@ -25,6 +25,8 @@ final class KeysViewModel: ObservableObject {
     /// Values currently shown, by row id. Cleared again after `remaskAfter`
     /// and whenever the page goes away.
     @Published private(set) var revealed: [String: String] = [:]
+    /// The kill switch for the unified credentials store (slice 2).
+    @Published private(set) var usesUnifiedStore = UnifiedCredentials.userPreference
 
     private let snapshot: @MainActor () -> KeysSnapshot
     private let reader: KeysStatusReader
@@ -89,6 +91,15 @@ final class KeysViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self?.hide(id: id)
         }
+    }
+
+    /// Turns the unified store on or off. Off only stops reading it; nothing
+    /// is deleted. On starts the copy-only import.
+    func setUsesUnifiedStore(_ on: Bool) {
+        UnifiedCredentials.userPreference = on
+        usesUnifiedStore = on
+        if on { CredentialMigration.scheduleRun() }
+        Task { await reload() }
     }
 
     func hide(id: String) {
@@ -204,6 +215,24 @@ struct KeysView: View {
                     .font(.system(size: 12))
                     .foregroundColor(theme.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(
+                            isOn: Binding(
+                                get: { model.usesUnifiedStore }, set: { model.setUsesUnifiedStore($0) })
+                        ) {
+                            Text("Keep MCP, plugin and agent keys in one store", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(theme.primaryText)
+                        }
+                        Text(
+                            "Copies those keys into a single Keys store the first time, without changing the original items. Turn it off to read only the original items again; values you changed while it was on stay in the store until you turn it back on.",
+                            bundle: .module
+                        )
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.tertiaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if let error = model.lastError {
                         Text(error)

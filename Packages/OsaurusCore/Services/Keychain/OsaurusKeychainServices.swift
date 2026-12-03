@@ -55,8 +55,13 @@ public enum OsaurusKeychainServices {
     /// can name them.
     public static let remoteProvidersIntel = "ai.osaurus.remote.intel"
     public static let mcpProvidersIntel = "ai.osaurus.mcp.intel"
+    /// The unified credentials store (`CredentialStore`, `W-keys-credentials`
+    /// slice 2). Upstream uses `ai.osaurus.credentials`; Intel keeps its own so
+    /// a co-installed official Osaurus never shares it. Wiped with Spaces and
+    /// by factory reset like every other service here.
+    public static let credentialsIntel = "ai.osaurus.credentials.intel"
     #if OSAURUS_INTEL
-    private static let intelOnly: [String] = [remoteProvidersIntel, mcpProvidersIntel]
+    private static let intelOnly: [String] = [remoteProvidersIntel, mcpProvidersIntel, credentialsIntel]
     #else
     private static let intelOnly: [String] = []
     #endif

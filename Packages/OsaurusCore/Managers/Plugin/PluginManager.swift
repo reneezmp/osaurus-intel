@@ -287,6 +287,9 @@ final class PluginManager {
                 plugins.append(loaded)
                 loadedPluginPaths.insert(entry.url.path)
                 loadedNew = true
+                // Declared secrets route through the unified store (slice 2).
+                PluginCredentials.registerDeclaredSecrets(
+                    pluginId: loaded.plugin.id, ids: (loaded.plugin.manifest.secrets ?? []).map(\.id))
 
                 // Register tools
                 for tool in loaded.tools {
@@ -314,6 +317,7 @@ final class PluginManager {
         if loadedNew || removedSomething || !failedPlugins.isEmpty {
             NotificationCenter.default.post(name: .toolsListChanged, object: nil)
         }
+        if loadedNew { CredentialMigration.scheduleRun() }
 
         migrateGlobalConfigToPerAgent()
         observeTunnelStatus()

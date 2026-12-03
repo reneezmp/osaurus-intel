@@ -67,6 +67,11 @@ public enum ToolSecretsKeychain {
     static func saveSecretOutcome(
         _ value: String, id: String, for pluginId: String, agentId: UUID
     ) -> KeychainMutationOutcome {
+        // Slice 2: a declared secret lives in the unified store while the switch is on.
+        if usesUnified(pluginId: pluginId, id: id) {
+            return PluginCredentials.save(value, pluginId: pluginId, specId: id, agentId: agentId)
+                ? .success : .failure(errSecParam)
+        }
         let account = agentAccount(agentId: agentId, pluginId: pluginId, key: id)
         if KeychainQueryHelpers.usesInMemoryKeychainStoreForTests {
             testStoreLock.withLock { testStore[account] = value }
@@ -80,6 +85,18 @@ public enum ToolSecretsKeychain {
     }
 
     public static func getSecret(id: String, for pluginId: String, agentId: UUID) -> String? {
+        if usesUnified(pluginId: pluginId, id: id) {
+            return PluginCredentials.value(pluginId: pluginId, specId: id, agentId: agentId)
+        }
+        return legacyGetSecret(id: id, for: pluginId, agentId: agentId)
+    }
+
+    /// True when `id` is a declared secret of `pluginId` and the unified store is on.
+    private static func usesUnified(pluginId: String, id: String) -> Bool {
+        UnifiedCredentials.isEnabled && PluginCredentials.isDeclaredSecret(pluginId: pluginId, key: id)
+    }
+
+    private static func legacyGetSecret(id: String, for pluginId: String, agentId: UUID) -> String? {
         let account = agentAccount(agentId: agentId, pluginId: pluginId, key: id)
         if KeychainQueryHelpers.usesInMemoryKeychainStoreForTests {
             if let value = testStoreLock.withLock({ testStore[account] }) { return value }
@@ -128,6 +145,11 @@ public enum ToolSecretsKeychain {
     }
 
     public static func hasSecret(id: String, for pluginId: String, agentId: UUID) -> Bool {
+        if usesUnified(pluginId: pluginId, id: id),
+            let present = PluginCredentials.presence(pluginId: pluginId, specId: id, agentId: agentId)
+        {
+            return present
+        }
         let account = agentAccount(agentId: agentId, pluginId: pluginId, key: id)
         if KeychainQueryHelpers.usesInMemoryKeychainStoreForTests
             || KeychainQueryHelpers.disablesKeychainForProcess
@@ -162,6 +184,9 @@ public enum ToolSecretsKeychain {
 
     @discardableResult
     public static func deleteSecret(id: String, for pluginId: String, agentId: UUID) -> Bool {
+        if usesUnified(pluginId: pluginId, id: id) {
+            return PluginCredentials.delete(pluginId: pluginId, specId: id, agentId: agentId)
+        }
         let account = agentAccount(agentId: agentId, pluginId: pluginId, key: id)
         // Deleting from the default-agent namespace also removes any
         // pre-migration `"{pluginId}.{key}"` twin — otherwise the legacy
@@ -191,6 +216,7 @@ public enum ToolSecretsKeychain {
     /// Delete all agent-scoped secrets for a plugin across every agent.
     public static func deleteAllSecretsAllAgents(for pluginId: String) {
         clearPresenceCache()
+        if UnifiedCredentials.isEnabled { PluginCredentials.removeAll(pluginId: pluginId) }
         if KeychainQueryHelpers.disablesKeychainForProcess { return }
         let allItems = fetchAllItems(attributesOnly: true)
         let suffix = ".\(pluginId)."
@@ -208,6 +234,7 @@ public enum ToolSecretsKeychain {
     /// per-agent webhook URLs accumulating in Keychain Access. Sweeps
     /// any account whose prefix is `"{agentId}."`.
     public static func deleteAllSecrets(forAgent agentId: UUID) {
+        if UnifiedCredentials.isEnabled { CredentialStore.current.deleteAll(agentId: agentId) }
         deleteAllMatchingPrefix("\(agentId.uuidString).")
     }
 
@@ -223,6 +250,14 @@ public enum ToolSecretsKeychain {
             let secretId = String(account.dropFirst(accountPrefix.count))
             if let value = getSecret(id: secretId, for: pluginId, agentId: agentId) {
                 secrets[secretId] = value
+            }
+        }
+        // Declared secrets that exist only in the unified store.
+        if UnifiedCredentials.isEnabled {
+            for specId in PluginCredentials.declaredIds(pluginId: pluginId) where secrets[specId] == nil {
+                if let value = PluginCredentials.value(pluginId: pluginId, specId: specId, agentId: agentId) {
+                    secrets[specId] = value
+                }
             }
         }
 
@@ -338,6 +373,47 @@ public enum ToolSecretsKeychain {
         }
         if KeychainQueryHelpers.disablesKeychainForProcess { return [] }
         return Keychain.fetchAll(service: service, returnData: !attributesOnly)
+    }
+
+    // MARK: - Unified-store import support (slice 2)
+
+    /// Stable id of one legacy item, recorded in the unified index once copied.
+    static func legacyId(agentId: UUID, pluginId: String, key: String) -> String {
+        "\(service)/\(agentAccount(agentId: agentId, pluginId: pluginId, key: key))"
+    }
+
+    /// Raw read for the importer: never consults the unified store and, unlike
+    /// `getSecret`, never moves or deletes anything (the pre-agent-scoping
+    /// `"{pluginId}.{key}"` account is read in place for the Default agent).
+    static func readOnlySecret(id: String, for pluginId: String, agentId: UUID) -> String? {
+        let accounts =
+            [agentAccount(agentId: agentId, pluginId: pluginId, key: id)]
+            + (agentId == Agent.defaultId ? ["\(pluginId).\(id)"] : [])
+        for account in accounts {
+            if KeychainQueryHelpers.usesInMemoryKeychainStoreForTests {
+                if let value = testStoreLock.withLock({ testStore[account] }), !value.isEmpty { return value }
+                continue
+            }
+            if KeychainQueryHelpers.disablesKeychainForProcess { return nil }
+            if let data = Keychain.read(service: service, account: account),
+                let value = String(data: data, encoding: .utf8), !value.isEmpty
+            {
+                return value
+            }
+        }
+        return nil
+    }
+
+    /// Every account name in this service, with whether the listing is
+    /// authoritative (a locked Keychain lists nothing and must not read as
+    /// "nothing to import"). Names only, never values.
+    static func legacyAccountListing() -> (names: [String], isDefinitive: Bool) {
+        if KeychainQueryHelpers.usesInMemoryKeychainStoreForTests {
+            return (testStoreLock.withLock { Array(testStore.keys) }, true)
+        }
+        if KeychainQueryHelpers.disablesKeychainForProcess { return ([], true) }
+        let outcome = Keychain.fetchAllItems(service: service, returnData: false)
+        return (outcome.items.compactMap { $0[kSecAttrAccount as String] as? String }, outcome.isDefinitive)
     }
 
     // MARK: - Test seams

@@ -119,6 +119,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             GitHubAuth.preloadInBackground()
         }
 
+        // Unified credentials (`W-keys-credentials` slice 2): copy-only import
+        // of MCP, plugin and agent secrets, once per item. No-op while the
+        // kill switch is off; plugins add their secrets when they load.
+        Task { @MainActor in
+            CredentialMigration.scheduleRun()
+            CredentialMigration.observeUnlock()
+        }
+
         #if OSAURUS_INTEL
             // Headless replacement for the Apple Silicon "Securing your
             // data" overlay (`StorageMigrationOverlay`, entirely

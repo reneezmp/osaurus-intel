@@ -119,8 +119,33 @@ public enum AgentSecretsKeychain {
         activeInMemoryStore?.accounts()
     }
 
+    /// True when the unified store owns `id` (slice 2). Names that are not
+    /// env-var style stay in the legacy item.
+    private static func usesUnified(_ id: String) -> Bool {
+        UnifiedCredentials.isEnabled && AgentCredentials.handles(id)
+    }
+
     @discardableResult
     public static func saveSecret(_ value: String, id: String, agentId: UUID) -> Bool {
+        if usesUnified(id) { return AgentCredentials.save(value, id: id, agentId: agentId) }
+        return legacySaveSecret(value, id: id, agentId: agentId)
+    }
+
+    public static func getSecret(id: String, agentId: UUID) -> String? {
+        if usesUnified(id) { return AgentCredentials.value(id: id, agentId: agentId) }
+        return legacyGetSecret(id: id, agentId: agentId)
+    }
+
+    @discardableResult
+    public static func deleteSecret(id: String, agentId: UUID) -> Bool {
+        if usesUnified(id) { return AgentCredentials.delete(id: id, agentId: agentId) }
+        return legacyDeleteSecret(id: id, agentId: agentId)
+    }
+
+    // MARK: Legacy accessors (the importer reads these; they never consult the unified store)
+
+    @discardableResult
+    static func legacySaveSecret(_ value: String, id: String, agentId: UUID) -> Bool {
         let account = "\(agentId.uuidString).\(id)"
         guard let valueData = value.data(using: .utf8) else { return false }
 
@@ -134,7 +159,7 @@ public enum AgentSecretsKeychain {
         return didWrite
     }
 
-    public static func getSecret(id: String, agentId: UUID) -> String? {
+    static func legacyGetSecret(id: String, agentId: UUID) -> String? {
         let account = "\(agentId.uuidString).\(id)"
 
         let testing = testingGet(account: account)
@@ -147,7 +172,7 @@ public enum AgentSecretsKeychain {
     }
 
     @discardableResult
-    public static func deleteSecret(id: String, agentId: UUID) -> Bool {
+    static func legacyDeleteSecret(id: String, agentId: UUID) -> Bool {
         let account = "\(agentId.uuidString).\(id)"
 
         let testing = testingDelete(account: account)
@@ -171,6 +196,9 @@ public enum AgentSecretsKeychain {
                 secrets[key] = value
             }
         }
+        if UnifiedCredentials.isEnabled {
+            secrets.merge(AgentCredentials.values(agentId: agentId)) { _, new in new }
+        }
         return secrets
     }
 
@@ -191,14 +219,22 @@ public enum AgentSecretsKeychain {
     /// `allAccounts()`.
     public static func secretIDs(agentId: UUID) -> [String] {
         let prefix = "\(agentId.uuidString)."
-        return cachedAccountsOrSeed()
+        var names = cachedAccountsOrSeed()
             .filter { $0.hasPrefix(prefix) }
             .map { String($0.dropFirst(prefix.count)) }
-            .sorted()
+        if UnifiedCredentials.isEnabled {
+            let store = CredentialStore.current
+            // A name the user removed in the unified store stays hidden even
+            // though its legacy item is still there.
+            names.removeAll { AgentCredentials.handles($0) && store.isDeleted($0, scope: .agent(agentId)) }
+            names += AgentCredentials.names(agentId: agentId, store: store)
+        }
+        return Array(Set(names)).sorted()
     }
 
     public static func deleteAllSecrets(agentId: UUID) {
         let prefix = "\(agentId.uuidString)."
+        if UnifiedCredentials.isEnabled { CredentialStore.current.deleteAll(agentId: agentId) }
 
         // In-memory store: purge matching entries directly. Without this,
         // an eval harness running many cases in one process would leak
@@ -213,6 +249,26 @@ public enum AgentSecretsKeychain {
             Keychain.delete(service: service, account: account)
         }
         noteAccountsRemoved { $0.hasPrefix(prefix) }
+    }
+
+    // MARK: - Unified-store import support (slice 2)
+
+    /// Every (agent, key) pair in the legacy service, with whether the listing
+    /// is authoritative. Never uses the memoized account list, whose empty
+    /// answer during a locked Keychain must not read as "nothing to import".
+    static func legacyEntries() -> (entries: [(agentId: UUID, key: String)], isDefinitive: Bool) {
+        func parse(_ accounts: [String]) -> [(agentId: UUID, key: String)] {
+            accounts.compactMap { account in
+                guard account.count > 37, let agentId = UUID(uuidString: String(account.prefix(36))),
+                    account[account.index(account.startIndex, offsetBy: 36)] == "."
+                else { return nil }
+                return (agentId, String(account.dropFirst(37)))
+            }
+        }
+        if let accounts = testingAllAccounts() { return (parse(accounts), true) }
+        if KeychainQueryHelpers.disablesKeychainForProcess { return ([], true) }
+        let outcome = Keychain.fetchAllItems(service: service, returnData: false)
+        return (parse(outcome.items.compactMap { $0[kSecAttrAccount as String] as? String }), outcome.isDefinitive)
     }
 
     // MARK: - Environment Safety
