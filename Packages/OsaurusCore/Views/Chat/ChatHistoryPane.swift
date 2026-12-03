@@ -177,7 +177,8 @@ struct ChatHistoryPaneView: View {
                 capabilityFilter: capabilityFilter,
                 onClearFilters: clearFilters,
                 listMaxHeight: nil,
-                searchAccessory: AnyView(filterButton)
+                searchAccessory: AnyView(filterButton),
+                searchFocusRequest: windowState.historySearchFocusRequestID
             )
             .padding(.horizontal, 12)
             .frame(maxHeight: .infinity, alignment: .top)

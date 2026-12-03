@@ -353,7 +353,10 @@ public enum SettingsSearchIndex {
         // MARK: General (upstream #2950 layout)
         .init(
             id: "settings.general.hotkey", tab: .settings, section: "General",
-            title: "Global Hotkey", keywords: ["shortcut", "keybinding", "hotkey", "summon"]),
+            title: "Global Hotkey",
+            keywords: ["shortcut", "keybinding", "hotkey", "summon", "keyboard shortcuts", "key bindings"],
+            disambiguation:
+                "The system-wide key that opens Osaurus. The shortcuts inside the app are listed in Help ▸ Keyboard Shortcuts (⌘/)."),
         .init(
             id: "settings.general.login", tab: .settings, section: "General",
             title: "Start at Login", keywords: ["launch", "startup", "autostart", "boot"]),
@@ -637,7 +640,12 @@ public enum SettingsSearchIndex {
         .init(
             id: "settings.chat.newChatShortcut", tab: .chat, section: "Behavior",
             title: "⌘+N Starts a New Chat in the Current Window",
-            keywords: ["cmd n", "command n", "new chat", "new window", "shortcut"]),
+            keywords: [
+                "cmd n", "command n", "new chat", "new window", "shortcut", "keyboard shortcuts",
+                "key bindings",
+            ],
+            disambiguation:
+                "With it on, New Window is ⇧⌘N. Every shortcut is listed in Help ▸ Keyboard Shortcuts (⌘/)."),
         .init(
             id: "settings.chat.memory", tab: .chat, section: "Behavior",
             title: "Enable Memory", keywords: ["memory", "remember", "recall", "pinned facts"],

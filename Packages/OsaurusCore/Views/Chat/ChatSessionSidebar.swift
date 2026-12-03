@@ -1946,6 +1946,9 @@ struct ChatHistoryList: View {
     var searchAccessory: AnyView? = nil
     /// Hint under "No chats yet": whose chats the host lists.
     var emptyHint: LocalizedStringKey = "Chats with this agent appear here."
+    /// Each change focuses the search field (Edit ▸ Find ▸ Search Chats,
+    /// upstream #3597).
+    var searchFocusRequest: Int = 0
 
     @Environment(\.theme) private var theme
     @ObservedObject private var agentManager = AgentManager.shared
@@ -2111,6 +2114,9 @@ struct ChatHistoryList: View {
             }
         }
         .animation(theme.animationQuick(), value: selectedIds)
+        .onChange(of: searchFocusRequest) { _ in
+            isSearchFocused = true
+        }
         .onChange(of: searchQuery) { query in
             scheduleContentSearch(query)
         }

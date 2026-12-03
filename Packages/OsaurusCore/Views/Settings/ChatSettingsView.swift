@@ -56,7 +56,7 @@ struct ChatSettingsView: View {
     // `UserDefaults`-backed switches, applied immediately.
     /// Default on, as upstream since #2517 (must match `osaurusApp`).
     @AppStorage(NewChatShortcutSetting.defaultsKey)
-    private var cmdNStartsNewChatInCurrentWindow: Bool = true
+    private var cmdNStartsNewChatInCurrentWindow: Bool = NewChatShortcutSetting.defaultValue
     @AppStorage(ComposerSpellCheckSetting.defaultsKey)
     private var composerSpellCheckEnabled: Bool = ComposerSpellCheckSetting.defaultValue
     /// Turn large pastes into an attachment chip instead of composer text

@@ -80,7 +80,8 @@ struct ProjectDetailView: View {
                     windowState.openSessionInNewTab(data)
                 },
                 listMaxHeight: nil,
-                emptyHint: "Chats started here or added to the project appear here."
+                emptyHint: "Chats started here or added to the project appear here.",
+                searchFocusRequest: windowState.historySearchFocusRequestID
             )
             .padding(.horizontal, 12)
             .frame(maxHeight: .infinity, alignment: .top)

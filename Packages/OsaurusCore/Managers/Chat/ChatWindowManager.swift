@@ -854,12 +854,20 @@ public struct ChatWindowInfo: Identifiable, Sendable {
     }
 }
 
-/// Behavior of the ⌘N shortcut in the File menu. Off (default) keeps ⌘N on
-/// "New Window". On, ⌘N starts a new chat in the frontmost chat window (the
-/// sidebar "New Chat" action) and "New Window" moves to ⇧⌘N. Toggled in
-/// Chat settings, read by the app's File menu commands. Upstream e0eeba12.
+/// Behavior of the ⌘N shortcut in the File menu. On (default), ⌘N opens a
+/// new chat in the frontmost chat window, staying in its project, and
+/// "New Window" moves to ⇧⌘N. Off keeps ⌘N on "New Window". Toggled in
+/// Chat settings, read by the app's File menu commands. Upstream e0eeba12,
+/// #3597 (`defaultValue`, `isEnabled`).
 public enum NewChatShortcutSetting {
     public static let defaultsKey = "chatCmdNStartsNewChatInCurrentWindow"
+    public static let defaultValue = true
+
+    public static var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: defaultsKey) == nil
+            ? defaultValue
+            : UserDefaults.standard.bool(forKey: defaultsKey)
+    }
 }
 
 /// Settings ▸ Chat ▸ "Check Spelling While Typing": run the macOS spell
@@ -1432,14 +1440,110 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         return nil
     }
 
-    /// ⌘B mirrors the toolbar sidebar button for the focused visible window.
+    /// ⌃⌘S (and ⌘B) mirrors the toolbar sidebar button for the focused
+    /// visible window.
     public func toggleSidebarInFocusedWindow() {
         guard let state = shortcutTargetState else { return }
         withAnimation(state.theme.animationQuick()) { state.toggleSidebar() }
     }
 
-    /// ⇧⌘. selects the next local agent, but leaves a project route alone.
-    public func cycleAgentInFocusedWindow() {
+    /// The key chat window only. Find, Focus Message Field and Stop act on
+    /// text and runs the person is looking at, so a sheet or another app
+    /// window in front makes them no-ops (upstream #3597).
+    private var keyChatWindowState: ChatWindowState? {
+        guard let keyId = nsWindows.first(where: { $0.value.isKeyWindow })?.key else { return nil }
+        return windowStates[keyId]
+    }
+
+    /// The last-focused chat window brought forward, else a new window.
+    private func frontmostOrNewWindowState() -> ChatWindowState? {
+        let targetId: UUID? =
+            if let lastId = lastFocusedWindowId, windowStates[lastId] != nil {
+                lastId
+            } else {
+                windowStates.keys.first
+            }
+        if let targetId, let state = windowStates[targetId] {
+            showWindow(id: targetId)
+            return state
+        }
+        _ = createWindow()
+        return nil
+    }
+
+    /// File ▸ New Chat (⌘N): a new tab in the frontmost chat window, staying
+    /// in the current project. On the project page it is the page's own New
+    /// Chat (`startNewChatInCurrentProject`), which Intel's menu used before
+    /// the tab shortcuts moved here. Opens a window when there is none.
+    public func newChatTabInFrontmostWindow() {
+        guard let state = frontmostOrNewWindowState() else { return }
+        if state.isProjectPageVisible {
+            state.startNewChatInCurrentProject()
+        } else {
+            state.newTabInCurrentProject()
+        }
+    }
+
+    /// File ▸ New Tab (⌘T). Tabs are chat chrome: nothing on a project page.
+    public func newTabInFrontmostWindow() {
+        guard let state = frontmostOrNewWindowState(), !state.isProjectPageVisible else { return }
+        state.newTab()
+    }
+
+    /// File ▸ Reopen Closed Tab (⇧⌘T).
+    public func reopenLastClosedTabInFocusedWindow() {
+        guard let state = shortcutTargetState, !state.isProjectPageVisible else { return }
+        state.reopenLastClosedTab()
+    }
+
+    /// Window ▸ Show Next Tab (+1) / Show Previous Tab (-1).
+    public func selectAdjacentTabInFocusedWindow(offset: Int) {
+        guard let state = shortcutTargetState, !state.isProjectPageVisible else { return }
+        state.selectAdjacentTab(offset: offset)
+    }
+
+    /// Edit ▸ Find ▸ Find… (⌘F).
+    public func showFindInFocusedWindow() {
+        keyChatWindowState?.showFindBar()
+    }
+
+    /// Edit ▸ Find ▸ Find Next (+1) / Find Previous (-1).
+    public func stepFindInFocusedWindow(by delta: Int) {
+        keyChatWindowState?.stepFindMatch(by: delta)
+    }
+
+    /// Edit ▸ Find ▸ Search Chats (⌥⌘F): the History pane's search field.
+    public func searchChatsInFocusedWindow() {
+        guard let state = shortcutTargetState else { return }
+        withAnimation(state.theme.animationQuick()) { state.focusHistorySearch() }
+    }
+
+    /// View ▸ Toggle Inspector (⌃⌘I): the toolbar's right rail button (the
+    /// inspector, or Project Settings on a project page).
+    public func toggleContextPanelInFocusedWindow() {
+        guard let state = shortcutTargetState else { return }
+        withAnimation(state.theme.animationQuick()) {
+            if state.isProjectPageVisible {
+                state.toggleProjectInspector()
+            } else {
+                state.toggleInspector()
+            }
+        }
+    }
+
+    /// Chat ▸ Stop Generating (⌘.).
+    public func stopGeneratingInFocusedWindow() {
+        keyChatWindowState?.stopActiveRun()
+    }
+
+    /// Chat ▸ Focus Message Field (⌘L).
+    public func focusMessageFieldInFocusedWindow() {
+        keyChatWindowState?.focusComposer()
+    }
+
+    /// Next Agent (+1) / Previous Agent (-1): the adjacent local agent,
+    /// wrapping at both ends, but leaves a project route alone.
+    public func cycleAgentInFocusedWindow(offset: Int = 1) {
         guard let state = shortcutTargetState,
               !state.isProjectPageVisible,
               state.selectedDiscoveredAgent == nil,
@@ -1447,7 +1551,8 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
               state.agents.count > 1,
               let index = state.agents.firstIndex(where: { $0.id == state.agentId })
         else { return }
-        state.switchAgent(to: state.agents[(index + 1) % state.agents.count].id)
+        let count = state.agents.count
+        state.switchAgent(to: state.agents[((index + offset) % count + count) % count].id)
     }
 
     /// Bring a window (and the app) reliably to the front from anywhere —
@@ -1777,67 +1882,65 @@ final class IntelChatWindow: NSWindow {
         super.performClose(sender)
     }
 
+    /// The keys the menu bar cannot own (every other shortcut is a menu
+    /// item, see `AppShortcut`). AppKit asks the key window before the menu
+    /// bar, so returning true here keeps the menu item from firing.
+    ///
+    /// Before the views: ⌃⇥ / ⌃⇧⇥ cycle tabs (⌃⇧⇥ arrives as a back-tab,
+    /// which the menu's ⇥ item never matches). After the views, so a view's
+    /// own shortcut still wins: ⌘1…⌘9 pick a tab, and the hidden aliases ⌘B
+    /// (sidebar) and ⇧⌘] / ⇧⌘[ (tabs). Upstream #3597 `ChatPanel`.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if let state = chatWindowState,
-            let shortcut = ChatTabShortcut(event: event),
-            shortcut.perform(on: state)
-        {
-            return true
-        }
-        return super.performKeyEquivalent(with: event)
+        guard let state = chatWindowState else { return super.performKeyEquivalent(with: event) }
+        if ChatWindowShortcutHandler.handleBeforeViews(event, state: state) { return true }
+        if super.performKeyEquivalent(with: event) { return true }
+        return ChatWindowShortcutHandler.handleAfterViews(event, state: state)
     }
 }
 
-/// The tab shortcuts a chat window handles itself (upstream `ChatPanel`):
-/// ⌘N new tab in the current project (overrides File ▸ New Window while the
-/// chat surface is showing; on the project page the menu keeps ⌘N), ⌘T new
-/// tab, ⇧⌘T reopen the last closed tab, ⌃Tab / ⌃⇧Tab and ⇧⌘] / ⇧⌘[ cycle
-/// tabs. AppKit asks the key window before the menu bar, so handling them
-/// here is what keeps New Window from firing.
-enum ChatTabShortcut: Equatable {
-    case newTabInCurrentProject
-    case newTab
-    case reopenClosedTab
-    case nextTab
-    case previousTab
-
-    init?(keyCode: UInt16, characters: String, flags: NSEvent.ModifierFlags) {
-        let flags = flags.intersection(.deviceIndependentFlagsMask)
-        // Tab key (keyCode 48) with ⌃: next / previous tab.
-        if keyCode == 48, flags.contains(.control) {
-            self = flags.contains(.shift) ? .previousTab : .nextTab
-            return
-        }
-        switch (flags, characters.lowercased()) {
-        case (.command, "n"): self = .newTabInCurrentProject
-        case (.command, "t"): self = .newTab
-        case ([.command, .shift], "t"): self = .reopenClosedTab
-        case ([.command, .shift], "]"), ([.command, .shift], "}"): self = .nextTab
-        case ([.command, .shift], "["), ([.command, .shift], "{"): self = .previousTab
-        default: return nil
-        }
-    }
-
-    init?(event: NSEvent) {
-        self.init(
-            keyCode: event.keyCode,
-            characters: event.charactersIgnoringModifiers ?? "",
-            flags: event.modifierFlags)
-    }
-
-    /// Returns false when the shortcut does nothing here, so the key
-    /// travels on (tabs are chat chrome; the project page has none).
+/// The chat window's own key handling for the shortcuts the menu bar can't
+/// carry (upstream #3597). Tabs are chat chrome, so the tab keys return
+/// false on the project page and the key travels on.
+enum ChatWindowShortcutHandler {
     @MainActor
-    func perform(on state: ChatWindowState) -> Bool {
+    static func handleBeforeViews(_ event: NSEvent, state: ChatWindowState) -> Bool {
         guard !state.isProjectPageVisible else { return false }
-        switch self {
-        case .newTabInCurrentProject: state.newTabInCurrentProject()
-        case .newTab: state.newTab()
-        case .reopenClosedTab: state.reopenLastClosedTab()
-        case .nextTab: state.selectAdjacentTab(offset: 1)
-        case .previousTab: state.selectAdjacentTab(offset: -1)
+        switch AppShortcut.matching(event, among: [.showNextTab, .showPreviousTab]) {
+        case .showNextTab? where AppShortcut.showNextTab.keys.matches(event):
+            state.selectAdjacentTab(offset: 1)
+            return true
+        case .showPreviousTab? where AppShortcut.showPreviousTab.keys.matches(event):
+            state.selectAdjacentTab(offset: -1)
+            return true
+        default:
+            return false
         }
-        return true
+    }
+
+    @MainActor
+    static func handleAfterViews(_ event: NSEvent, state: ChatWindowState) -> Bool {
+        // The sidebar alias works on the project page too (⌘B always did).
+        if AppShortcut.matchingAlias(event, among: [.toggleSidebar]) != nil {
+            ChatWindowManager.shared.toggleSidebarInFocusedWindow()
+            return true
+        }
+        guard !state.isProjectPageVisible else { return false }
+        if AppShortcut.matching(event, among: [.selectTabByNumber]) != nil {
+            if let index = AppShortcut.tabIndex(for: event, tabCount: state.scopedTabs.count) {
+                state.selectTab(atScopedIndex: index)
+            }
+            return true
+        }
+        switch AppShortcut.matchingAlias(event, among: [.showNextTab, .showPreviousTab]) {
+        case .showNextTab?:
+            state.selectAdjacentTab(offset: 1)
+            return true
+        case .showPreviousTab?:
+            state.selectAdjacentTab(offset: -1)
+            return true
+        default:
+            return false
+        }
     }
 }
 

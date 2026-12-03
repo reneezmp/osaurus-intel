@@ -523,28 +523,74 @@ struct IntelChatTabsTests {
 
     // MARK: Shortcuts
 
-    @Test func tabShortcutsParse() {
-        #expect(ChatTabShortcut(keyCode: 17, characters: "t", flags: .command) == .newTab)
-        #expect(ChatTabShortcut(keyCode: 17, characters: "T", flags: [.command, .shift]) == .reopenClosedTab)
-        #expect(ChatTabShortcut(keyCode: 48, characters: "\t", flags: .control) == .nextTab)
-        #expect(ChatTabShortcut(keyCode: 48, characters: "\t", flags: [.control, .shift]) == .previousTab)
-        #expect(ChatTabShortcut(keyCode: 30, characters: "}", flags: [.command, .shift]) == .nextTab)
-        #expect(ChatTabShortcut(keyCode: 33, characters: "{", flags: [.command, .shift]) == .previousTab)
-        // ⌘N: a new tab in the current project, as upstream.
-        #expect(ChatTabShortcut(keyCode: 45, characters: "n", flags: .command) == .newTabInCurrentProject)
-        #expect(ChatTabShortcut(keyCode: 17, characters: "t", flags: []) == nil)
+    private func keyEvent(
+        _ characters: String, keyCode: Int, _ flags: NSEvent.ModifierFlags
+    ) throws -> NSEvent {
+        try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                windowNumber: 0, context: nil, characters: characters,
+                charactersIgnoringModifiers: characters, isARepeat: false,
+                keyCode: UInt16(keyCode)))
     }
 
-    @Test func shortcutsStandDownOnTheProjectPage() async throws {
+    /// Upstream #3597: ⌘N, ⌘T and ⇧⌘T are menu items now; the window itself
+    /// only keeps the keys the menu bar cannot carry.
+    @Test func windowHandlesOnlyTheKeysTheMenuCannotCarry() async throws {
+        try await withStorage {
+            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
+            defer { window.cleanup() }
+            addTurn(window.session, "first")
+            window.newTab()
+            addTurn(window.session, "second")
+            let ids = window.scopedTabs.map(\.id)
+            #expect(ids.count == 2)
+
+            let cmdN = try keyEvent("n", keyCode: 45, .command)
+            let cmdT = try keyEvent("t", keyCode: 17, .command)
+            let shiftCmdT = try keyEvent("t", keyCode: 17, [.command, .shift])
+            for event in [cmdN, cmdT, shiftCmdT] {
+                #expect(!ChatWindowShortcutHandler.handleBeforeViews(event, state: window))
+                #expect(!ChatWindowShortcutHandler.handleAfterViews(event, state: window))
+            }
+            #expect(window.scopedTabs.count == 2)
+
+            // ⌃⇥ / ⌃⇧⇥ cycle tabs, before the views.
+            let next = try keyEvent("\t", keyCode: 48, .control)
+            let previous = try keyEvent("\u{19}", keyCode: 48, [.control, .shift])
+            #expect(ChatWindowShortcutHandler.handleBeforeViews(next, state: window))
+            #expect(window.activeTabId == ids[0])
+            #expect(ChatWindowShortcutHandler.handleBeforeViews(previous, state: window))
+            #expect(window.activeTabId == ids[1])
+
+            // ⇧⌘] / ⇧⌘[ and ⌘1…⌘9 come after the views.
+            let shiftCmdRight = try keyEvent("}", keyCode: 30, [.command, .shift])
+            let shiftCmdLeft = try keyEvent("{", keyCode: 33, [.command, .shift])
+            #expect(ChatWindowShortcutHandler.handleAfterViews(shiftCmdRight, state: window))
+            #expect(window.activeTabId == ids[0])
+            #expect(ChatWindowShortcutHandler.handleAfterViews(shiftCmdLeft, state: window))
+            #expect(window.activeTabId == ids[1])
+            let cmd1 = try keyEvent("1", keyCode: 18, .command)
+            #expect(ChatWindowShortcutHandler.handleAfterViews(cmd1, state: window))
+            #expect(window.activeTabId == ids[0])
+            let cmd9 = try keyEvent("9", keyCode: 25, .command)
+            #expect(ChatWindowShortcutHandler.handleAfterViews(cmd9, state: window))
+            #expect(window.activeTabId == ids[1])
+        }
+    }
+
+    @Test func tabKeysStandDownOnTheProjectPage_butTheSidebarAliasDoesNot() async throws {
         try await withStorage {
             let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
             defer { window.cleanup() }
             window.openProjectId = UUID()
-            #expect(!ChatTabShortcut.newTab.perform(on: window))
-            #expect(window.tabs.count == 1)
-            window.openProjectId = nil
-            #expect(ChatTabShortcut.newTab.perform(on: window))
-            #expect(window.tabs.count == 2)
+            let next = try keyEvent("\t", keyCode: 48, .control)
+            let cmd1 = try keyEvent("1", keyCode: 18, .command)
+            #expect(!ChatWindowShortcutHandler.handleBeforeViews(next, state: window))
+            #expect(!ChatWindowShortcutHandler.handleAfterViews(cmd1, state: window))
+            // ⌘B (the hidden alias of Toggle Sidebar) still answers.
+            let cmdB = try keyEvent("b", keyCode: 11, .command)
+            #expect(ChatWindowShortcutHandler.handleAfterViews(cmdB, state: window))
         }
     }
 }

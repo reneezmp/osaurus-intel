@@ -673,7 +673,7 @@ final class ChatWindowState: ObservableObject {
     /// strip inset read this, not `showSidebar`.
     var isSidebarVisible: Bool { showSidebar && !isSidebarAutoHidden }
 
-    /// Toolbar button / ⌘B. When the sidebar is stepping aside for the
+    /// Toolbar button / ⌃⌘S (⌘B). When the sidebar is stepping aside for the
     /// inspector, the user asking for it wins: the inspector closes and the
     /// sidebar (still "shown") comes back — a plain flip would hide nothing
     /// visible and leave the button looking broken.
@@ -919,13 +919,90 @@ final class ChatWindowState: ObservableObject {
         )
     }
     @Published var showCloseConfirmation: Bool = false
-    /// Drives the in-conversation find bar (Cmd+F). Set by the window-level
-    /// key monitor (which cannot touch `ChatView`'s `@State`) and cleared by
-    /// the bar's close button or the Esc dismissal chain.
+    /// Drives the in-conversation find bar (Cmd+F). Set by Edit ▸ Find
+    /// (`showFindBar`, which cannot touch `ChatView`'s `@State`) and cleared
+    /// by the bar's close button or the Esc dismissal chain.
     @Published var isFindBarVisible: Bool = false
     /// Bumped by Cmd+F (even while the bar is open) so the find field takes
     /// keyboard focus again (upstream #1969).
     @Published var findBarFocusRequestID: Int = 0
+
+    // MARK: Menu shortcut actions (upstream #3597)
+
+    /// Find Next / Find Previous from the menu: ChatView steps the find
+    /// bar's current match by `delta`. `id` makes repeats distinct.
+    struct FindStepRequest: Equatable {
+        let id: Int
+        let delta: Int
+    }
+    @Published var findStepRequest: FindStepRequest?
+
+    /// Bumped by Focus Message Field; ChatView focuses the composer.
+    @Published var composerFocusRequestID: Int = 0
+    /// Bumped by Search Chats; the History list focuses its search field.
+    @Published var historySearchFocusRequestID: Int = 0
+
+    /// Find (⌘F): the conversation's find bar. The project page has no
+    /// conversation to find in.
+    func showFindBar() {
+        guard !isProjectPageVisible else { return }
+        isFindBarVisible = true
+        // Also when the bar is already open, so Find always returns
+        // keyboard focus to the search field.
+        findBarFocusRequestID &+= 1
+    }
+
+    /// Find Next (+1) / Find Previous (-1). Opens the bar first when it is
+    /// closed, the way Find Next does in a document.
+    func stepFindMatch(by delta: Int) {
+        guard !isProjectPageVisible else { return }
+        guard isFindBarVisible else {
+            showFindBar()
+            return
+        }
+        findStepRequest = FindStepRequest(id: (findStepRequest?.id ?? 0) &+ 1, delta: delta)
+    }
+
+    /// Focus Message Field (⌘L).
+    func focusComposer() {
+        guard !isProjectPageVisible else { return }
+        composerFocusRequestID &+= 1
+    }
+
+    /// Search Chats (⌥⌘F): the History pane (inspector) with its search
+    /// field focused, or the project page's own chat list. A pane that has
+    /// to open first gets the request once it is in the window.
+    func focusHistorySearch() {
+        var revealed = false
+        if !isProjectPageVisible, inspectorPane != .history {
+            showInspector(.history)
+            revealed = true
+        }
+        guard revealed else {
+            historySearchFocusRequestID &+= 1
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.historySearchFocusRequestID &+= 1
+        }
+    }
+
+    /// Stop Generating (⌘.): what the composer's Stop button does, for the
+    /// chat on screen. False when nothing is running.
+    @discardableResult
+    func stopActiveRun() -> Bool {
+        guard !isProjectPageVisible else { return false }
+        guard session.isStreaming || session.activeRunId != nil else { return false }
+        session.stop()
+        return true
+    }
+
+    /// ⌘1…⌘8 select that tab of the strip, ⌘9 the last one.
+    func selectTab(atScopedIndex index: Int) {
+        let scoped = scopedTabs
+        guard scoped.indices.contains(index) else { return }
+        selectTab(id: scoped[index].id)
+    }
     /// Imperative hook set by `ChatView` while the inline message editor
     /// is active (and cleared on save/cancel). The window-level Esc
     /// monitor invokes it so Esc cancels the edit even when the editor's

@@ -89,3 +89,13 @@ Hover over the Credits button to preview your wallet, or click to keep it open. 
 ## Long chats and compaction
 
 Every model has a context window. The context popover shows how full it is, and its Compact button (or the /compact command) summarises the older messages with the Compaction Model, else the chat model. Settings, Conversation, Advanced also has Compact Long Chats Automatically. It is off by default. When on, a chat doing tool work that reaches about 85% of the window is summarised once per run between tool steps; this may send one extra request to the compaction model, which is paid if that is a cloud model. A marker shows where the summary starts and a toast names the model. The full chat stays visible. If compaction fails, the run continues without it.
+
+## Keyboard shortcuts
+
+Every shortcut is in the menu bar, and Help ▸ Keyboard Shortcuts (⌘/, or `/help` in chat) lists them all with a search field.
+
+- Tabs and windows: **New Chat** ⌘N (with **⌘+N Starts a New Chat in the Current Window** off, ⌘N is **New Window** and New Chat has no key), **New Tab** ⌘T, **New Window** ⇧⌘N, **Reopen Closed Tab** ⇧⌘T, **Close Tab** ⌘W, **Show Next Tab** / **Show Previous Tab** ⌃⇥ / ⌃⇧⇥ (⇧⌘] / ⇧⌘[ also work), ⌘1…⌘8 for that tab and ⌘9 for the last one.
+- Edit ▸ Find: **Find…** ⌘F, **Find Next** ⌘G, **Find Previous** ⇧⌘G, **Search Chats** ⌥⌘F (opens the History pane on its search field).
+- View: **Toggle Sidebar** ⌃⌘S (⌘B still works), **Toggle Inspector** ⌃⌘I, **Zoom In** / **Zoom Out** / **Actual Size** ⌘= / ⌘- / ⌘0.
+- Chat menu: **Stop Generating** ⌘., **Focus Message Field** ⌘L, **Next Agent** / **Previous Agent** ⌥⌘↓ / ⌥⌘↑, **Toggle Voice Detection** ⌃⌘V.
+- Message field: Return sends, Shift-Return adds a line, ↑ / ↓ recall sent messages, `/` opens commands and `@` mentions a file. Escape closes the open menu, prompt or panel first, then the window.

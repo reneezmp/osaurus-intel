@@ -5380,6 +5380,15 @@ struct ChatView: View {
             // for `osaurus_config` applies (stage 4 replaced Intel's own
             // `IntelConfigPlanApprovalCard` / `orchestrator_config`).
             .overlay { ConfigApprovalModal(scope: .chat(windowState.windowId)) }
+            // Chat ▸ Focus Message Field (⌘L) and Edit ▸ Find ▸ Find Next /
+            // Previous (upstream #3597).
+            .onChange(of: windowState.composerFocusRequestID) { _ in
+                focusTrigger &+= 1
+            }
+            .onChange(of: windowState.findStepRequest) { request in
+                guard let request else { return }
+                advanceFindMatch(by: request.delta)
+            }
             .onChange(of: observedSession.promptQueue.current?.id) { newValue in
                 // Hand keyboard focus back to the composer once the last
                 // prompt resolves — it was hit-test disabled while the
@@ -6364,21 +6373,6 @@ extension ChatView {
                 event.charactersIgnoringModifiers?.lowercased() == "c",
                 ChatCrossSelection.shared.copyIfActive(window: event.window)
             {
-                return nil
-            }
-
-            // Cmd+F opens the in-conversation find bar.
-            if event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
-                event.charactersIgnoringModifiers?.lowercased() == "f"
-            {
-                guard let ourWindow = ChatWindowManager.shared.getNSWindow(id: capturedWindowId),
-                    event.window === ourWindow,
-                    let windowState
-                else { return event }
-                windowState.isFindBarVisible = true
-                // Also fires when the bar is already open so Cmd+F always
-                // returns keyboard focus to the search field (upstream #1969).
-                windowState.findBarFocusRequestID &+= 1
                 return nil
             }
 

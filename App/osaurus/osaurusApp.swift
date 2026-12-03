@@ -9,6 +9,11 @@
 //  base; Help omits Discord and Report an Issue (upstream's support
 //  channels, not the fork's). See docs/UPSTREAM_AUDIT_2026-10-09.md.
 //
+//  2026-12-03: upstream #3597 (Apple-standard shortcuts). Every binding
+//  comes from `AppShortcut`; File gains New Tab and Reopen Closed Tab, Edit
+//  gains Find, View/Window/Help get the new items and Chat is a new menu.
+//  Intel leaves out Back (no page history) and the workflow commands.
+//
 
 import AppKit
 import Combine
@@ -62,7 +67,7 @@ struct osaurusApp: SwiftUI.App {
     /// Chat settings toggle: ⌘N starts a new chat in the frontmost chat
     /// window instead of opening a new window (see `NewChatShortcutSetting`).
     @AppStorage(NewChatShortcutSetting.defaultsKey)
-    private var cmdNStartsNewChatInCurrentWindow: Bool = true
+    private var cmdNStartsNewChatInCurrentWindow: Bool = NewChatShortcutSetting.defaultValue
 
     var body: some SwiftUI.Scene {
         Settings {
@@ -73,7 +78,9 @@ struct osaurusApp: SwiftUI.App {
             fileMenuExtras
             settingsCommand
             aboutCommand
+            findMenuCommands
             viewMenuCommands
+            chatMenuCommands
             windowMenuCommands
             helpMenuCommands
         }
@@ -91,39 +98,47 @@ private extension osaurusApp {
             // With the Chat setting on, ⌘N starts a new chat in the frontmost
             // window, staying in the current project (open project page or
             // the current chat's project) so a mid-project "out of context"
-            // restart keeps its instructions, knowledge, and folder. "New
-            // Window" moves to ⇧⌘N, matching most chat apps. Default keeps
-            // the historical ⌘N = New Window behavior.
+            // restart keeps its instructions, knowledge, and folder, and New
+            // Window moves to ⇧⌘N. With it off, ⌘N is New Window.
             if cmdNStartsNewChatInCurrentWindow {
                 Button {
-                    Task { @MainActor in
-                        if !ChatWindowManager.shared.startNewChatInLastFocusedWindow() {
-                            _ = ChatWindowManager.shared.createWindow()
-                        }
-                    }
+                    Task { @MainActor in ChatWindowManager.shared.newChatTabInFrontmostWindow() }
                 } label: {
-                    Text(verbatim: LCached("New Chat"))
+                    Text(verbatim: AppShortcut.newChat.title)
                 }
-                .keyboardShortcut("n", modifiers: .command)
+                .keyboardShortcut(shortcut(.newChat))
             }
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.newTabInFrontmostWindow() }
+            } label: {
+                Text(verbatim: AppShortcut.newTab.title)
+            }
+            .keyboardShortcut(shortcut(.newTab))
 
             Button {
                 Task { @MainActor in
                     _ = ChatWindowManager.shared.createWindow()
                 }
             } label: {
-                Text(verbatim: LCached("New Window"))
+                Text(verbatim: AppShortcut.newWindow.title)
             }
-            .keyboardShortcut(
-                "n",
-                modifiers: cmdNStartsNewChatInCurrentWindow ? [.command, .shift] : .command
-            )
+            .keyboardShortcut(shortcut(.newWindow))
 
             Menu {
                 AgentWindowMenuItems()
             } label: {
                 Text(verbatim: LCached("New Window with Agent"))
             }
+
+            Divider()
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.reopenLastClosedTabInFocusedWindow() }
+            } label: {
+                Text(verbatim: AppShortcut.reopenClosedTab.title)
+            }
+            .keyboardShortcut(shortcut(.reopenClosedTab))
         }
     }
 
@@ -131,13 +146,49 @@ private extension osaurusApp {
         CommandGroup(after: .newItem) {
             Divider()
 
-            VADToggleMenuItem()
-
-            Divider()
-
             schedulesMenu
             watchersMenu
             agentsMenu
+        }
+    }
+
+    // MARK: Edit ▸ Find
+
+    var findMenuCommands: some Commands {
+        CommandGroup(after: .textEditing) {
+            Menu {
+                Button {
+                    Task { @MainActor in ChatWindowManager.shared.showFindInFocusedWindow() }
+                } label: {
+                    Text(verbatim: AppShortcut.find.title)
+                }
+                .keyboardShortcut(shortcut(.find))
+
+                Button {
+                    Task { @MainActor in ChatWindowManager.shared.stepFindInFocusedWindow(by: 1) }
+                } label: {
+                    Text(verbatim: AppShortcut.findNext.title)
+                }
+                .keyboardShortcut(shortcut(.findNext))
+
+                Button {
+                    Task { @MainActor in ChatWindowManager.shared.stepFindInFocusedWindow(by: -1) }
+                } label: {
+                    Text(verbatim: AppShortcut.findPrevious.title)
+                }
+                .keyboardShortcut(shortcut(.findPrevious))
+
+                Divider()
+
+                Button {
+                    Task { @MainActor in ChatWindowManager.shared.searchChatsInFocusedWindow() }
+                } label: {
+                    Text(verbatim: AppShortcut.searchChats.title)
+                }
+                .keyboardShortcut(shortcut(.searchChats))
+            } label: {
+                Text(verbatim: LCached("Find"))
+            }
         }
     }
 
@@ -148,9 +199,9 @@ private extension osaurusApp {
             Button {
                 openManagementTab(nil)
             } label: {
-                Text(verbatim: LCached("Settings…"))
+                Text(verbatim: AppShortcut.settings.title)
             }
-            .keyboardShortcut(",", modifiers: .command)
+            .keyboardShortcut(AppShortcut.settings.keys.keyboardShortcut)
         }
     }
 
@@ -184,18 +235,16 @@ private extension osaurusApp {
                     ChatWindowManager.shared.toggleSidebarInFocusedWindow()
                 }
             } label: {
-                Text(verbatim: LCached("Toggle Sidebar"))
+                Text(verbatim: AppShortcut.toggleSidebar.title)
             }
-            .keyboardShortcut("b", modifiers: .command)
+            .keyboardShortcut(shortcut(.toggleSidebar))
 
             Button {
-                Task { @MainActor in
-                    ChatWindowManager.shared.cycleAgentInFocusedWindow()
-                }
+                Task { @MainActor in ChatWindowManager.shared.toggleContextPanelInFocusedWindow() }
             } label: {
-                Text(verbatim: LCached("Next Agent"))
+                Text(verbatim: AppShortcut.toggleContextPanel.title)
             }
-            .keyboardShortcut(".", modifiers: [.command, .shift])
+            .keyboardShortcut(shortcut(.toggleContextPanel))
 
             Divider()
 
@@ -203,10 +252,65 @@ private extension osaurusApp {
         }
     }
 
+    // MARK: Chat Menu
+
+    var chatMenuCommands: some Commands {
+        CommandMenu(Text(verbatim: LCached("Chat"))) {
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.stopGeneratingInFocusedWindow() }
+            } label: {
+                Text(verbatim: AppShortcut.stopGenerating.title)
+            }
+            .keyboardShortcut(shortcut(.stopGenerating))
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.focusMessageFieldInFocusedWindow() }
+            } label: {
+                Text(verbatim: AppShortcut.focusMessageField.title)
+            }
+            .keyboardShortcut(shortcut(.focusMessageField))
+
+            Divider()
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.cycleAgentInFocusedWindow(offset: 1) }
+            } label: {
+                Text(verbatim: AppShortcut.nextAgent.title)
+            }
+            .keyboardShortcut(shortcut(.nextAgent))
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.cycleAgentInFocusedWindow(offset: -1) }
+            } label: {
+                Text(verbatim: AppShortcut.previousAgent.title)
+            }
+            .keyboardShortcut(shortcut(.previousAgent))
+
+            Divider()
+
+            VADToggleMenuItem()
+        }
+    }
+
     // MARK: Window Menu
 
     var windowMenuCommands: some Commands {
         CommandGroup(after: .windowList) {
+            Divider()
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.selectAdjacentTabInFocusedWindow(offset: 1) }
+            } label: {
+                Text(verbatim: AppShortcut.showNextTab.title)
+            }
+            .keyboardShortcut(shortcut(.showNextTab))
+
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.selectAdjacentTabInFocusedWindow(offset: -1) }
+            } label: {
+                Text(verbatim: AppShortcut.showPreviousTab.title)
+            }
+            .keyboardShortcut(shortcut(.showPreviousTab))
+
             Divider()
             Button {
                 openManagementTab(.models)
@@ -233,9 +337,16 @@ private extension osaurusApp {
             Button {
                 openURL("https://docs.osaurus.ai/")
             } label: {
-                Text(verbatim: LCached("Osaurus Help"))
+                Text(verbatim: AppShortcut.help.title)
             }
-            .keyboardShortcut("?", modifiers: .command)
+            .keyboardShortcut(shortcut(.help))
+
+            Button {
+                Task { @MainActor in appDelegate.showKeyboardShortcuts() }
+            } label: {
+                Text(verbatim: AppShortcut.keyboardShortcuts.title)
+            }
+            .keyboardShortcut(shortcut(.keyboardShortcuts))
 
             Divider()
 
@@ -250,12 +361,6 @@ private extension osaurusApp {
             // repository has no issue tracker.
 
             Divider()
-
-            Button {
-                openURL("https://docs.osaurus.ai/keyboard-shortcuts")
-            } label: {
-                Text(verbatim: LCached("Keyboard Shortcuts"))
-            }
 
             Button {
                 Task { @MainActor in ChatLayoutTour.shared.start() }
@@ -378,7 +483,7 @@ private struct AgentWindowMenuItems: View {
 
 // MARK: - VAD Menu Item
 
-/// File-menu Voice Detection toggle.
+/// Chat-menu Voice Detection toggle.
 ///
 /// Owns its own (narrow) state so VAD / speech-model changes only invalidate
 /// this menu item instead of the whole App `Commands` tree. It intentionally
@@ -393,7 +498,7 @@ private struct VADToggleMenuItem: View {
         Button(label) {
             toggleVAD()
         }
-        .keyboardShortcut("v", modifiers: [.command, .shift])
+        .keyboardShortcut(AppShortcut.toggleVoiceDetection.keys.keyboardShortcut)
         .disabled(!hasSelectedModel)
         .onReceive(
             NotificationCenter.default.publisher(for: .voiceConfigurationChanged)
@@ -499,27 +604,25 @@ private struct ThemeMenuItems: View {
         Button {
             themeManager.zoomFontIn()
         } label: {
-            Text(verbatim: LCached("Zoom In"))
+            Text(verbatim: AppShortcut.zoomIn.title)
         }
-        // "=" is the unshifted key under "+", matching how ⌘+ zoom is
-        // reached without holding Shift in browsers.
-        .keyboardShortcut("=", modifiers: .command)
+        .keyboardShortcut(AppShortcut.zoomIn.keys.keyboardShortcut)
         .disabled(!themeManager.canZoomFontIn)
 
         Button {
             themeManager.zoomFontOut()
         } label: {
-            Text(verbatim: LCached("Zoom Out"))
+            Text(verbatim: AppShortcut.zoomOut.title)
         }
-        .keyboardShortcut("-", modifiers: .command)
+        .keyboardShortcut(AppShortcut.zoomOut.keys.keyboardShortcut)
         .disabled(!themeManager.canZoomFontOut)
 
         Button {
             themeManager.resetFontScale()
         } label: {
-            Text(verbatim: LCached("Actual Size"))
+            Text(verbatim: AppShortcut.actualSize.title)
         }
-        .keyboardShortcut("0", modifiers: .command)
+        .keyboardShortcut(AppShortcut.actualSize.keys.keyboardShortcut)
         .disabled(themeManager.isDefaultFontScale)
     }
 
@@ -552,6 +655,11 @@ private struct ThemeMenuItems: View {
 // MARK: - Utilities
 
 private extension osaurusApp {
+
+    /// The menu binding for `command` under the current ⌘N setting.
+    func shortcut(_ command: AppShortcut) -> KeyboardShortcut? {
+        command.keyboardShortcut(cmdNStartsNewChat: cmdNStartsNewChatInCurrentWindow)
+    }
 
     func openManagementTab(_ tab: ManagementTab?) {
         Task { @MainActor in
