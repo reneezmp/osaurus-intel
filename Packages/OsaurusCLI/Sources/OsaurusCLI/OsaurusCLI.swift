@@ -41,6 +41,11 @@ struct OsaurusCLI {
                                       launchd KeepAlive LaunchAgent so the server survives quit.
               osaurus stop            Stop the server
               osaurus mcp             Run MCP stdio server proxying to local HTTP
+              osaurus mcp install --client cursor|claude-code|claude-desktop|codex
+                                      Add `osaurus mcp` to an MCP client (see `osaurus mcp --help`)
+              osaurus agent list      List your agents
+              osaurus agent run <name|id|default> [-p PROMPT] [--session ID] [--json]
+                                      Run an agent headless; pipe text in, answer on stdout
               osaurus version         Show version (also: --version or -v)
               osaurus status          Check if the Osaurus server is running
               osaurus doctor [--port N] [--json] [--redact] [--verify-signatures]

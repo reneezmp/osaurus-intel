@@ -23,6 +23,7 @@ public enum CLICommandName: String, CaseIterable, Sendable {
     case run
     case pull
     case mcp
+    case agent
     case ui
     case tools
     case manifest
@@ -57,6 +58,7 @@ public enum CLIDispatch {
         case "run": return modelCommand(.run, rest)
         case "pull": return modelCommand(.pull, rest)
         case "mcp": return .invoke(.mcp, rest)
+        case "agent": return .invoke(.agent, rest)
         case "ui": return .invoke(.ui, [])
         case "tools": return .invoke(.tools, rest)
         case "manifest": return .invoke(.manifest, rest)
@@ -86,6 +88,7 @@ public enum CLIDispatch {
         .run: { await RunCommand.execute(args: $0) },
         .pull: { await PullCommand.execute(args: $0) },
         .mcp: { await MCPCommand.execute(args: $0) },
+        .agent: { await AgentCommand.execute(args: $0) },
         .ui: { await UICommand.execute(args: $0) },
         .tools: { await ToolsCommand.execute(args: $0) },
         .manifest: { await ManifestCommand.execute(args: $0) },

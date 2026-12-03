@@ -63,6 +63,10 @@ struct CommandLineToolSection: View {
                     .foregroundColor(installSucceeded ? theme.successColor : theme.warningColor)
                 }
             }
+
+            Divider()
+
+            CLIAccessRow()
         }
         // Intel: nothing inside this card stretches, so without this it hugs
         // its text and is narrower than the Overview cards around it.
@@ -73,6 +77,52 @@ struct CommandLineToolSection: View {
                 .fill(theme.secondaryBackground)
         )
         .settingsLandingAnchor("server.cli")
+    }
+}
+
+// MARK: - Command-Line Tool Access
+
+/// Approvals the owner gave the `osaurus` CLI from the Allow prompt
+/// (`CLIAccessStore`, upstream #3517). Revoke makes every command ask again.
+/// Intel: upstream shows this as its own card; here it sits in the Command Line
+/// Tool card it belongs to.
+private struct CLIAccessRow: View {
+    @Environment(\.theme) private var theme
+    @State private var approvals: [CLIAccessStore.Approval] = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Command-Line Tool Access", bundle: .module)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(theme.primaryText)
+            Text(statusDescription)
+                .font(.system(size: 12))
+                .foregroundColor(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            if !approvals.isEmpty {
+                Button(action: { CLIAccessStore.shared.revokeAll() }) {
+                    Text("Revoke", bundle: .module)
+                }
+                .buttonStyle(SettingsButtonStyle())
+                .localizedHelp("Make every osaurus command ask for approval again")
+            }
+        }
+        .onAppear { approvals = CLIAccessStore.shared.list() }
+        .onReceive(NotificationCenter.default.publisher(for: .cliAccessChanged)) { _ in
+            approvals = CLIAccessStore.shared.list()
+        }
+    }
+
+    private var statusDescription: String {
+        guard let latest = approvals.map(\.createdAt).max() else {
+            return L(
+                "Not approved. When Osaurus asks for an access key, the osaurus command asks you to allow it here first. Approving lets it call this server without a key."
+            )
+        }
+        return String(
+            format: L("Allowed %@. Revoke to make the osaurus command ask again."),
+            DateFormatter.localizedString(from: latest, dateStyle: .medium, timeStyle: .short)
+        )
     }
 }
 
@@ -197,16 +247,13 @@ extension CommandLineToolSection {
 
         let linkURL = dir.appendingPathComponent("osaurus")
 
-        // If an entry exists, replace only if it's a symlink
-        if fm.fileExists(atPath: linkURL.path) {
-            do {
-                _ = try fm.destinationOfSymbolicLink(atPath: linkURL.path)
-                // It's a symlink – remove and replace
-                try? fm.removeItem(at: linkURL)
-            } catch {
-                // Not a symlink (likely a real file); do not overwrite
-                return false
-            }
+        // Replace an existing entry only if it is a symlink. `fileExists`
+        // follows links, so a link to a moved or deleted app reads as absent;
+        // `destinationOfSymbolicLink` sees the link itself (upstream #3517).
+        if (try? fm.destinationOfSymbolicLink(atPath: linkURL.path)) != nil {
+            try? fm.removeItem(at: linkURL)
+        } else if fm.fileExists(atPath: linkURL.path) {
+            return false
         }
 
         do {

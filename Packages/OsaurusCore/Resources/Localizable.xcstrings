@@ -4978,6 +4978,34 @@
         }
       }
     },
+    "A Terminal command on this Mac (%@) is asking to use Osaurus. If you allow it, osaurus commands can use this server from this Mac without an access key, even while Expose to Network or Require Access Key for Local Admin Routes is on: your agents, tools and local settings routes. You can revoke this in Settings → Server → Overview → Command-Line Tool Access." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Terminal-Befehl auf diesem Mac (%@) möchte Osaurus verwenden. Wenn du erlaubst, können osaurus-Befehle diesen Server von diesem Mac aus ohne Zugriffsschlüssel nutzen, auch bei aktivem „Im Netzwerk freigeben“ oder „Zugriffsschlüssel für lokale Admin-Routen verlangen“: deine Agenten, Werkzeuge und lokalen Einstellungsrouten. Du kannst das unter Einstellungen → Server → Übersicht → Zugriff für das Befehlszeilenwerkzeug widerrufen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 上的一个终端命令（%@）想要使用 Osaurus。如果你允许，osaurus 命令即可在这台 Mac 上无需访问密钥使用此服务器，即使已开启“对网络开放”或“本地管理路由需要访问密钥”：包括你的智能体、工具和本地设置路由。你可以在 设置 → 服务器 → 概览 → 命令行工具访问 中撤销。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac의 터미널 명령(%@)이 Osaurus를 사용하려고 해요. 허용하면 \"네트워크에 공개\" 또는 \"로컬 관리 경로에 액세스 키 필요\"가 켜져 있어도 osaurus 명령이 이 Mac에서 액세스 키 없이 이 서버를 사용할 수 있어요: 에이전트, 도구, 로컬 설정 경로가 해당돼요. 설정 → 서버 → 개요 → 명령줄 도구 액세스에서 취소할 수 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Команда Terminal на этом Mac (%@) просит использовать Osaurus. Если вы разрешите, команды osaurus смогут использовать этот сервер с этого Mac без ключа доступа, даже при включённых «Открыть для сети» или «Требовать ключ доступа для локальных админ-маршрутов»: ваши агенты, инструменты и локальные маршруты настроек. Отозвать можно в Настройки → Сервер → Обзор → Доступ инструмента командной строки."
+          }
+        }
+      }
+    },
     "A claim is already in progress." : {
       "comment" : "Error when an Osaurus ID claim is already running.",
       "extractionState" : "manual",
@@ -8408,6 +8436,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許 Shell 指令"
+          }
+        }
+      }
+    },
+    "Allow the osaurus command-line tool?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das osaurus-Befehlszeilenwerkzeug erlauben?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 osaurus 命令行工具？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "osaurus 명령줄 도구를 허용할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить инструмент командной строки osaurus?"
+          }
+        }
+      }
+    },
+    "Allowed %@. Revoke to make the osaurus command ask again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubt am %@. Widerrufe, damit der osaurus-Befehl wieder fragt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已于 %@ 允许。撤销后 osaurus 命令会再次询问。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 허용됨. 취소하면 osaurus 명령이 다시 물어봐요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешено: %@. Отзовите, чтобы команда osaurus снова спрашивала."
           }
         }
       }
@@ -21896,6 +21980,34 @@
         }
       }
     },
+    "Don't Allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht erlauben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不允许"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 안 함"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не разрешать"
+          }
+        }
+      }
+    },
     "Don't ask again for similar actions in %@ this run" : {
       "localizations" : {
         "de" : {
@@ -33971,6 +34083,34 @@
         }
       }
     },
+    "Make every osaurus command ask for approval again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder osaurus-Befehl fragt wieder nach Zustimmung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让每个 osaurus 命令重新请求批准"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 osaurus 명령이 다시 승인을 요청해요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждая команда osaurus снова будет запрашивать разрешение"
+          }
+        }
+      }
+    },
     "Malformed cache folder" : {
       "localizations" : {
         "de" : {
@@ -39978,6 +40118,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Недоступно на этом Mac"
+          }
+        }
+      }
+    },
+    "Not approved. When Osaurus asks for an access key, the osaurus command asks you to allow it here first. Approving lets it call this server without a key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht freigegeben. Wenn Osaurus einen Zugriffsschlüssel verlangt, bittet der osaurus-Befehl dich zuerst hier um Erlaubnis. Mit Freigabe kann er diesen Server ohne Schlüssel aufrufen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未批准。当 Osaurus 要求访问密钥时，osaurus 命令会先请你在这里允许。批准后它无需密钥即可调用此服务器。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인되지 않았어요. Osaurus가 액세스 키를 요구하면 osaurus 명령이 먼저 여기서 허용을 물어봐요. 승인하면 키 없이 이 서버를 호출할 수 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не одобрено. Когда Osaurus требует ключ доступа, команда osaurus сначала просит разрешения здесь. После одобрения она сможет обращаться к серверу без ключа."
           }
         }
       }

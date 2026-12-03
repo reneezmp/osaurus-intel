@@ -49,6 +49,8 @@ struct CLIDispatchTests {
             ("doctor", .doctor, ["--port", "1337", "--json", "--redact", "--verify-signatures"]),
             ("mcp", .mcp, ["--help"]),
             ("mcp", .mcp, ["--tools", "a,b", "--access-key", "osk-v1.example"]),
+            ("mcp", .mcp, ["install", "--client", "cursor", "--print"]),
+            ("agent", .agent, ["run", "default", "-p", "hello", "--json"]),
             ("tools", .tools, ["install", "ai.osaurus.example", "--yes"]),
             ("manifest", .manifest, ["validate", "manifest.json"]),
             ("bundle", .bundle, ["load", "thing.mcpb", "--name", "Display Name"]),
@@ -64,7 +66,7 @@ struct CLIDispatchTests {
 
     @Test func commandsThatTakeArgumentsAcceptNone() {
         let pairs: [(String, CLICommandName)] = [
-            ("serve", .serve), ("doctor", .doctor), ("mcp", .mcp), ("tools", .tools),
+            ("serve", .serve), ("doctor", .doctor), ("mcp", .mcp), ("agent", .agent), ("tools", .tools),
             ("manifest", .manifest), ("bundle", .bundle), ("coord", .coord), ("import", .importCmd),
         ]
         for (word, name) in pairs {
@@ -116,7 +118,7 @@ struct CLIDispatchTests {
         let lines: [[String]] = [
             ["serve", "--port", "1", "--yes"], ["doctor", "--json"], ["mcp", "--help"],
             ["mcp", "--tools", "x", "--access-key", "k"], ["tools", "list"], ["manifest", "extract", "a.dylib"],
-            ["bundle", "load", "x.mcpb"], ["coord", "status"], ["import", "list"], ["show", "m"], ["run", "m"],
+            ["bundle", "load", "x.mcpb"], ["agent", "list"], ["coord", "status"], ["import", "list"], ["show", "m"], ["run", "m"],
             ["pull", "m"], ["status"], ["stop"], ["list"], ["ui"], ["version"],
         ]
         for line in lines {
@@ -156,6 +158,7 @@ struct CLIDispatchTests {
             (.status, StatusCommand.name), (.doctor, DoctorCommand.name), (.serve, ServeCommand.name),
             (.stop, StopCommand.name), (.list, ListCommand.name), (.show, ShowCommand.name),
             (.run, RunCommand.name), (.pull, PullCommand.name), (.mcp, MCPCommand.name),
+            (.agent, AgentCommand.name),
             (.ui, UICommand.name), (.tools, ToolsCommand.name), (.manifest, ManifestCommand.name),
             (.bundle, BundleCommand.name), (.coord, CoordCommand.name), (.importCmd, ImportCommand.name),
             (.version, VersionCommand.name),

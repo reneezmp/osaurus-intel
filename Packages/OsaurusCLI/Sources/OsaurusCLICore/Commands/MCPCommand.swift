@@ -12,6 +12,11 @@ public struct MCPCommand: Command {
     public static let name = "mcp"
 
     public static func execute(args: [String]) async {
+        // `osaurus mcp install|uninstall --client NAME` (upstream #3517).
+        if let sub = args.first, sub == "install" || sub == "uninstall" {
+            await MCPInstall.execute(args: Array(args.dropFirst()), uninstall: sub == "uninstall")
+            return
+        }
         if args.contains("--help") || args.contains("-h") {
             printUsage()
             exit(EXIT_SUCCESS)
@@ -23,22 +28,30 @@ public struct MCPCommand: Command {
             fputs("[MCP] Tool allow-list: \(toolFilter.summary)\n", stderr)
         }
         let credential = resolvedAccessKey(args: args)
-        let networkExposed = Configuration.resolveExposeToNetwork()
+
+        // Ensure app server is up; auto-launch only if not already running
+        let port = await ServerControl.ensureServerReadyOrExit()
+        fputs("[MCP] Server ready on port \(port)\n", stderr)
+        let baseURL = "http://127.0.0.1:\(port)"
+        // The MCP host owns stdin/stdout and nobody watches stderr, so this
+        // process never raises the approval prompt itself. A turn Osaurus
+        // started itself (a bridge grant in the environment) is one agent's
+        // identity: it never also presents the user's saved CLI approval.
+        let client = LocalServerClient(
+            port: port, accessKey: credential, commandLabel: "mcp", interactive: false,
+            useSavedToken: !hasBridgeGrant())
         if let credential {
             fputs("[MCP] Using access key from \(credential.source)\n", stderr)
-        } else if networkExposed {
+        } else if client.hasToken {
+            fputs("[MCP] Using this command-line tool's approval from Osaurus\n", stderr)
+        } else if Configuration.resolveExposeToNetwork() {
             fputs(
-                "[MCP] No access key configured; Server > Network exposure is enabled — provide --access-key or OSAURUS_MCP_ACCESS_KEY\n",
+                "[MCP] No access key or approval; Server > Network exposure is enabled — run `osaurus mcp install` in Terminal once and click Allow, or provide --access-key or OSAURUS_MCP_ACCESS_KEY\n",
                 stderr
             )
         } else {
-            fputs("[MCP] No access key configured; relying on local loopback trust\n", stderr)
+            fputs("[MCP] No access key or approval; relying on local loopback trust\n", stderr)
         }
-
-        // Ensure app server is up; auto-launch only if not already running
-        let port = await ServerControl.ensureServerReadyOrExit(pollSeconds: 5.0)
-        fputs("[MCP] Server ready on port \(port)\n", stderr)
-        let baseURL = "http://127.0.0.1:\(port)"
 
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "cli"
         fputs("[MCP] Creating server with version: \(version)\n", stderr)
@@ -62,9 +75,9 @@ public struct MCPCommand: Command {
             fputs("[MCP] Fetching tools from \(url)\n", stderr)
             let request = makeProxyRequest(url: url, method: "GET", timeout: 5.0, credential: credential)
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
-                guard let http = response as? HTTPURLResponse else {
-                    throw MCPError.internalError("Failed to list tools: non-HTTP response")
+                let (data, http) = try await client.data(for: request)
+                if http.statusCode == 401 {
+                    throw MCPError.internalError("Failed to list tools: \(client.unauthorizedHint)")
                 }
                 guard http.statusCode == 200 else {
                     let body = String(bytes: data, encoding: .utf8) ?? ""
@@ -133,15 +146,13 @@ public struct MCPCommand: Command {
                 let body = CallBody(name: params.name, arguments: argValue)
                 request.httpBody = try JSONEncoder().encode(body)
 
-                let (data, response) = try await URLSession.shared.data(for: request)
-                guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+                let (data, http) = try await client.data(for: request)
+                if http.statusCode == 401 {
+                    return .init(content: [.text(client.unauthorizedHint)], isError: true)
+                }
+                guard http.statusCode == 200 else {
                     let message = String(decoding: data, as: UTF8.self)
-                    return .init(
-                        content: [
-                            .text("HTTP \(String(describing: (response as? HTTPURLResponse)?.statusCode)): \(message)")
-                        ],
-                        isError: true
-                    )
+                    return .init(content: [.text("HTTP \(http.statusCode): \(message)")], isError: true)
                 }
                 let decoded = try JSONDecoder().decode(CallResponse.self, from: data)
                 // Aggregate text items into a single text content to match our server's MCP usage
@@ -162,12 +173,12 @@ public struct MCPCommand: Command {
             fputs("[MCP] Starting Stdio transport...\n", stderr)
             let transport = MCP.StdioTransport()
             try await server.start(transport: transport)
-            fputs("[MCP] Server started. If 'start' is non-blocking, we are now in the loop.\n", stderr)
+            fputs("[MCP] Server started.\n", stderr)
 
-            // Keep the process alive
-            while true {
-                try await Task.sleep(nanoseconds: 1_000_000_000)
-            }
+            // MCP hosts stop a stdio server by closing its stdin; a process
+            // that outlives that is left behind as an orphan (upstream #3517).
+            await server.waitUntilCompleted()
+            exit(EXIT_SUCCESS)
         } catch {
             fputs("MCP server error: \(error.localizedDescription)\n", stderr)
             exit(EXIT_FAILURE)
@@ -184,6 +195,12 @@ public struct MCPCommand: Command {
             return seconds
         }
         return 15 * 60
+    }
+
+    /// Whether Osaurus spawned this process for one of its own chat turns.
+    static func hasBridgeGrant(environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        guard let grant = environment[bridgeGrantEnvironmentKey] else { return false }
+        return !grant.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     static func resolvedAccessKey(
@@ -231,12 +248,15 @@ public struct MCPCommand: Command {
         let usage = """
             Usage:
               osaurus mcp [--access-key KEY] [--tools PATTERNS]
+              osaurus mcp install --client NAME [--tools PATTERNS] [--print] [--force]
+              osaurus mcp uninstall --client NAME [--print]
 
             Runs an MCP stdio server that proxies tool discovery and calls to
-            the local Osaurus HTTP server. Local-only servers can rely on
-            loopback trust. If Server > Network exposure or Require Access Key
-            for Local Admin Routes is enabled, provide an access key with
-            --access-key or OSAURUS_MCP_ACCESS_KEY.
+            the local Osaurus HTTP server. When Osaurus asks for a key (Expose
+            to Network, or Require Access Key for Local Admin Routes), approve
+            this command-line tool once: run `osaurus mcp install` or
+            `osaurus list` in Terminal and click Allow in Osaurus. Scripts can
+            pass --access-key or OSAURUS_MCP_ACCESS_KEY instead.
 
             --tools limits which tools are exposed. Comma-separated names, each
             optionally ending in '*' to match by prefix. Omitted, every tool is
@@ -247,6 +267,10 @@ public struct MCPCommand: Command {
               osaurus mcp --tools "osaurus_*"
 
             Excluded tools are hidden from tools/list and refused on call.
+
+            install adds this server to an MCP client's config (cursor,
+            claude-code, claude-desktop, codex) and asks Osaurus to approve it.
+            See `osaurus mcp install --help`.
 
             Accepted environment variables:
               OSAURUS_MCP_ACCESS_KEY, OSAURUS_ACCESS_KEY, OSAURUS_API_KEY,

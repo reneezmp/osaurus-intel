@@ -521,6 +521,10 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
     private let apiKeyValidatorProvider: @Sendable () -> APIKeyValidator
     var apiKeyValidator: APIKeyValidator { apiKeyValidatorProvider() }
     private let trustLoopback: Bool
+    /// Approvals for the `osaurus` command-line tool (`CLIAccessStore`,
+    /// upstream #3517) and the prompt that raises them; injectable for tests.
+    let cliAccessStore: CLIAccessStore
+    let cliAccessPrompter: CLIAccessPrompter
     /// Engine override for tests (upstream injects `chatEngine` the same way).
     private let injectedChatEngine: (any ChatEngineProtocol)?
     private let _isChannelActive = SendableBool(false)
@@ -602,6 +606,13 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         /// upstream #3175). Confines the request to
         /// `HarnessGrantStore.allowedRoutes` and that agent's tools.
         var harnessGrant: HarnessGrant?
+        /// Set by the auth gate when a physical-loopback caller with no
+        /// browser `Origin` presented an approved `osaurus` CLI token
+        /// (`CLIAccessStore`, upstream #3517). Such a caller counts as
+        /// loopback-trusted even while Expose to Network turns loopback trust
+        /// off, and the token stands in for a key on `LocalAPIKeyPolicy`
+        /// routes. Never set from the relay, the Secure Channel or a browser.
+        var cliAccessGranted: Bool = false
     }
 
     /// Paths whose handler logs its own Insights row (see
@@ -650,9 +661,13 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         chatEngine: (any ChatEngineProtocol)? = nil,
         responseEncryptor: SecureChannelResponseEncryptor? = nil,
         peerInferenceSharingProvider: @escaping @Sendable () -> Bool = { false },
-        localKeyRequiredProvider: @escaping @Sendable () -> Bool = { LocalAPIKeyPolicy.isEnabled() }
+        localKeyRequiredProvider: @escaping @Sendable () -> Bool = { LocalAPIKeyPolicy.isEnabled() },
+        cliAccessStore: CLIAccessStore = .shared,
+        cliAccessPrompter: CLIAccessPrompter = .live
     ) {
         self.configuration = configuration
+        self.cliAccessStore = cliAccessStore
+        self.cliAccessPrompter = cliAccessPrompter
         self.apiKeyValidatorProvider = apiKeyValidatorProvider ?? { apiKeyValidator }
         self.trustLoopback = trustLoopback
         self.injectedChatEngine = chatEngine
@@ -723,6 +738,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             stateRef.value.callerAccessKeyIsMaster = false
             stateRef.value.loopbackTrustWithdrawn = false
             stateRef.value.harnessGrant = nil
+            stateRef.value.cliAccessGranted = false
             stateRef.value.isSecureChannel = false
             _isSecureChannel.value = false
             stateRef.value.secureChannelAgentAddress = nil
@@ -921,6 +937,21 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 )
             }
         }
+        // An approved `osaurus` CLI token (upstream #3517): this Mac only,
+        // never a browser page (which could otherwise ride a token it never
+        // saw), never the relay, never the Secure Channel.
+        if !stateRef.value.isSecureChannel,
+            isPhysicalLoopbackConnection(context),
+            outerHead.headers.first(name: "Origin") == nil,
+            head.headers.first(name: "Origin") == nil,
+            // A harness turn is one agent's identity: it never also rides the
+            // user's CLI approval (Intel).
+            head.headers.first(name: HarnessGrantStore.headerName) == nil,
+            let cliToken = head.headers.first(name: CLIAccessStore.headerName),
+            cliAccessStore.isValid(cliToken)
+        {
+            stateRef.value.cliAccessGranted = true
+        }
         if localKeyRequired {
             presentedAppToken =
                 isPhysicalLoopbackConnection(context)
@@ -932,9 +963,11 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         // for one. Plugin routes handle their own auth per route, so they
         // skip the global gate (upstream). Upstream's channel and harness
         // exemptions arrive with those routes.
+        // `/cli/access` is how a CLI without a token asks for one; its
+        // handler admits only physical loopback with no `Origin`.
         let publicPaths: Set<String> = [
             "/", "/health", "/pair", "/pair/hello", "/pair/challenge", "/pair/code", "/pair/confirm", "/pair-invite",
-            "/secure/session",
+            "/secure/session", "/cli/access",
         ]
         let isPluginRoute = path.hasPrefix("/plugins/")
         let isLoopback = isLoopbackConnection(context)
@@ -965,7 +998,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         }
 
         if !publicPaths.contains(path) && !isPluginRoute
-            && (!isLoopback || (localKeyRequired && !presentedAppToken))
+            && (!isLoopback || (localKeyRequired && !presentedAppToken && !stateRef.value.cliAccessGranted))
             && stateRef.value.harnessGrant == nil
         {
             let authHeader = head.headers.first(name: "Authorization") ?? ""
@@ -1115,6 +1148,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             serveMCPListTools(context: context, head: head)
         case (.POST, "/mcp/call"):
             serveMCPCallTool(context: context, head: head)
+        case (.POST, "/cli/access"):
+            serveCLIAccess(context: context, head: head)
         default:
             if routeSecureChannelRequest(context: context, head: head, path: path) { return }
             if routePairingRequest(context: context, head: head, path: path) { return }
@@ -1282,7 +1317,18 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
     /// a local agent-scoped key never count.
     func isLoopbackConnection(_ context: ChannelHandlerContext) -> Bool {
         guard !stateRef.value.isRelayOrigin, !stateRef.value.loopbackTrustWithdrawn else { return false }
-        return trustLoopback && (context.channel.remoteAddress?.isLoopback ?? false)
+        return (trustLoopback || stateRef.value.cliAccessGranted)
+            && (context.channel.remoteAddress?.isLoopback ?? false)
+    }
+
+    /// Whether this request carried an approved `osaurus` CLI token.
+    var hasCLIAccessGrant: Bool { stateRef.value.cliAccessGranted }
+
+    /// Whether the client's connection is still open, readable off the event
+    /// loop (the CLI approval prompt closes itself when Ctrl-C drops it).
+    var clientConnectedProbe: @Sendable () -> Bool {
+        let flag = _isChannelActive
+        return { flag.value }
     }
 
     /// Whether the connection physically arrived over 127.0.0.1 / ::1,

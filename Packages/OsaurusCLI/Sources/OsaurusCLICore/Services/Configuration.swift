@@ -95,7 +95,7 @@ public struct Configuration {
 
     static func resolveModelsDirectoryWithSource(
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        appDefaults: UserDefaults? = UserDefaults(suiteName: "com.dinoki.osaurus"),
+        appDefaults: UserDefaults? = UserDefaults(suiteName: AppIdentity.bundleIdentifier),
         sharedDefaults: UserDefaults? = UserDefaults(suiteName: "group.com.osaurus.shared"),
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> ModelsDirectoryResolution {
