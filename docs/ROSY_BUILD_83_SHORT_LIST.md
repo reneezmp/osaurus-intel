@@ -1,4 +1,4 @@
-# Rosy build 83 short list (cut 2026-12-03)
+# Rosy build 83 short list (cut 2026-12-03; superseded by build 84 before testing: test 84 and use this list as part of it)
 
 Archive: `Osaurus-Intel-RC-1.0.62-83-2026-12-03.zip` (Desktop of the build Mac), SHA-256 `9e41bbef5270b2e6b3b6ea66b30801f3c3cf0a4015dded3370ee1d4e58ae1129`, from `bab768e6f`. All build checks passed (x86_64, minos 13.0, Sparkle key match, codesign before/after unzip, CLI 1.0.62 (83)).
 

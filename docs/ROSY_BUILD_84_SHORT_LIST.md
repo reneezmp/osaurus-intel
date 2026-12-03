@@ -1,6 +1,10 @@
-# Rosy build 84 short list (not cut yet)
+# Rosy build 84 short list (cut 2026-12-03)
 
-Adds to `ROSY_BUILD_83_SHORT_LIST.md` (and 79-81). Build 83 is the one being tested; these rounds wait for the next build.
+Archive: `Osaurus-Intel-RC-1.0.62-84-2026-12-03.zip` (Desktop of the build Mac), SHA-256 `fe7f6d73f8d0c673c4f8f00478ab4c1ad456d4d5fc037bfd9f9a4300599fca80`, from `7d8bd15fa`. All build checks passed (x86_64, minos 13.0, Sparkle key match, codesign before/after unzip, CLI 1.0.62 (84)). First build that compiles the keyboard-shortcut menus and the single-instance guard in the app target.
+
+Build 84 replaces 83 (untested): it contains everything in builds 79, 80, 81 and 83. Test 84 only.
+
+Order: back up first (`cp -Rp ~/.osaurus ~/osaurus-backup-before-84`), then `ROSY_BUILD_79_SHORT_LIST.md`, `ROSY_BUILD_80_SHORT_LIST.md`, `ROSY_BUILD_81_SHORT_LIST.md` (Round I: export one throwaway 1.x plaintext backup chat first), `ROSY_BUILD_83_SHORT_LIST.md` (Keys A-F in a throwaway Test Space first), then this list. Note for 83's rounds and earlier lists: Toggle Sidebar is now ⌃⌘S and Voice Detection ⌃⌘V (see W-AB below).
 
 ## Export Thinking and Diagnostics (#3601)
 
