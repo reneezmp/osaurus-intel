@@ -63,6 +63,7 @@ struct IMEAwareTextField: NSViewRepresentable {
         context.coordinator.parent = self
         // Don't stomp the field editor mid-composition.
         if !textView.hasMarkedText(), textView.string != text {
+            textView.undoManager?.removeAllActions()
             textView.string = text
         }
         if textView.font != font { textView.font = font }
