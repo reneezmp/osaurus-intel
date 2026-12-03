@@ -211,6 +211,12 @@ struct IntelToolScopeGateTests {
         #expect(gate(tool).contains("Abilities → Apple Apps"))
         #expect(gate(tool, agent: Agent.defaultId).contains("The Default agent never uses Apple app tools"))
         #expect(try object(gate(tool))["kind"] as? String == "rejected")
+        // Upstream #3445: the Default agent has no switch to flip, so its refusal
+        // is a correctable steer (the run continues), not a terminal rejection.
+        let defaultEnvelope = gate(tool, agent: Agent.defaultId)
+        #expect(try object(defaultEnvelope)["kind"] as? String == "tool_not_found")
+        #expect(defaultEnvelope.contains("spawn_agent"))
+        #expect(!defaultEnvelope.contains("Abilities"))
     }
 
     @Test("An enabled capability one load away gets the load hint (#2145)")

@@ -148,22 +148,40 @@ enum IntelToolScopeGate {
         return catalog.groups.first { ($0.id == bare || $0.id == slug) && !$0.tools.isEmpty }
     }
 
-    /// Upstream `ToolRegistry.appleAppOffEnvelope`, with Intel's location of
-    /// the switch (Agents › Abilities › Apple Apps).
-    static func appleAppOffEnvelope(tool: String, app: AppleApp, agentId: UUID?) -> String {
-        let message: String
-        if agentId == nil {
-            message =
+    /// Upstream `ToolRegistry.appleAppOffRefusal` (#3445), with Intel's location
+    /// of the switch (Agents › Abilities › Apple Apps). The Default agent has no
+    /// Apple Apps switch of its own, so its refusal is a correctable
+    /// `tool_not_found` steer toward the path it does have (delegate to a custom
+    /// agent, or do the task without it). A custom agent's switch is real and
+    /// only the person can flip it, so that refusal stays terminal.
+    static func appleAppOffRefusal(
+        tool: String, app: AppleApp, agentId: UUID?
+    ) -> (kind: ToolEnvelope.Kind, message: String) {
+        guard let agentId else {
+            return (
+                .rejected,
                 "'\(tool)' belongs to the built-in \(app.displayName) app and only runs inside an Osaurus agent that has \(app.displayName) enabled."
-        } else if agentId == Agent.defaultId {
-            message =
-                "'\(tool)' belongs to the built-in \(app.displayName) app. The Default agent never uses Apple app tools; enable \(app.displayName) on a custom agent and delegate to it."
-        } else {
-            message =
-                "'\(tool)' belongs to the built-in \(app.displayName) app, which is off for this agent. It cannot be loaded with capabilities. Ask the user to turn on \(app.displayName) under this agent's Abilities → Apple Apps, then retry."
+            )
         }
+        if agentId == Agent.defaultId {
+            return (
+                .toolNotFound,
+                "'\(tool)' belongs to the built-in \(app.displayName) app. The Default agent never uses Apple app tools itself. "
+                    + "Delegate the \(app.displayName) part with spawn_agent to a custom agent that has \(app.displayName) enabled, "
+                    + "or do the task without it and say which step needs \(app.displayName)."
+            )
+        }
+        return (
+            .rejected,
+            "'\(tool)' belongs to the built-in \(app.displayName) app, which is off for this agent. It cannot be loaded with capabilities. Ask the user to turn on \(app.displayName) under this agent's Abilities → Apple Apps, then retry."
+        )
+    }
+
+    /// Upstream `ToolRegistry.appleAppOffEnvelope`.
+    static func appleAppOffEnvelope(tool: String, app: AppleApp, agentId: UUID?) -> String {
+        let refusal = appleAppOffRefusal(tool: tool, app: app, agentId: agentId)
         return ToolEnvelope.failure(
-            kind: .rejected, message: message, tool: tool, retryable: false,
+            kind: refusal.kind, message: refusal.message, tool: tool, retryable: false,
             metadata: ["apple_app": app.rawValue]
         )
     }
