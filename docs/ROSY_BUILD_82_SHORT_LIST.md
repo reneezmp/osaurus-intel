@@ -20,3 +20,15 @@ Adds to `ROSY_BUILD_81_SHORT_LIST.md` (and 79/80). Back up first: `cp -Rp ~/.osa
 - **K.** `POST /agents/<locked id>/run` with `"model":"other"` is refused; without `model` it runs.
 - **L.** Template or bundle with main model `strictness: always`: review shows `model_locked: true`, installed agent is locked. Duplicate a locked agent: copy is locked.
 - **M.** Chat A: Thinking off. New chat B on the same model and an older chat: Thinking at its default. Relaunch, reopen A: still off. Changing effort in A leaves the agent's settings page unchanged.
+
+## 1.x Batch G: working folder, Stop, small crash fixes
+
+- **N.** Folder agent, `file_search` for `foo|bar` where only `foo` exists: result starts "No literal match ... showing regular-expression matches" and lists the `foo` lines. `C++` or `$100` still match literally.
+- **O.** Edit the same file three times in one run: the verification reminder appears once for that file.
+- **P.** Stop during a long `shell_run` or `spawn_agent`: the tool card shows the tool's own stopped result (no "CancellationError", no retry).
+- **Q.** Working folder on a slow or unplugged external volume, send: after 30 s the message goes without it and a "Working folder is still loading" toast appears; later messages use the folder once loaded.
+- **R.** Image attached plus a long tool run: the image stays in context, no slowdown per step; edit/resend sends the new text.
+- **S.** File edit in a folder with a few thousand files: `file_undo` and the File Changes panel restore the right bytes.
+- **T.** Dictation with a multi-channel USB mic or aggregate device: no crash, level meter moves.
+- **U.** Type in the composer, send, press Cmd+Z: no crash. Same in the Skill editor.
+- **V.** Default agent, ask for something needing Mail/Calendar with Apple Apps off for it: the run continues and it delegates to a custom agent with the app on, or says which step needs it (before: the run stopped).
