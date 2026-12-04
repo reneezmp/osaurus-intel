@@ -334,6 +334,10 @@ struct SettingsRow<Trailing: View, Description: View>: View {
 
             trailing
         }
+        // Intel (Rosy build 84): Ventura squeezed wrapped rows inside the
+        // Advanced disclosure below their text height, so titles and
+        // descriptions ran over the hairlines. Hold the row at its own height.
+        .fixedSize(horizontal: false, vertical: true)
         .settingsRowChrome()
         .settingsLandingAnchor(anchorId)
     }

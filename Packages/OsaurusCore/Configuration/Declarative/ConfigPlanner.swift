@@ -959,6 +959,61 @@ enum ConfigPlanner {
         }
     }
 
+    /// Intel (Rosy build 84): one line per `generation_settings` key, named
+    /// by its document key. Upstream prints the whole struct through
+    /// `display`, which cut it off at 80 characters before any changed
+    /// field showed. The document value replaces the agent's settings, so a
+    /// key set now but missing from the document shows as cleared.
+    static func diffGenerationSettings(
+        _ desired: ConfigField<AgentGenerationSettings>, current: AgentGenerationSettings?,
+        into changes: inout [String]
+    ) {
+        let newValue: AgentGenerationSettings?
+        switch desired {
+        case .absent: return
+        case .null: newValue = nil
+        case .value(let v): newValue = v
+        }
+        if newValue == current { return }
+        let old = generationFields(current)
+        let new = generationFields(newValue)
+        var lines: [String] = []
+        for key in Set(old.keys).union(new.keys).sorted() where old[key] != new[key] {
+            let to = new[key].map { clipped($0) } ?? "(cleared)"
+            lines.append("generation_settings.\(key): \(old[key].map { clipped($0) } ?? "(unset)") -> \(to)")
+        }
+        if lines.isEmpty {
+            // Only an empty object vs. none: nothing a reader can act on,
+            // but keep one line so the action still reads as a change.
+            lines.append("generation_settings: \(current == nil ? "(unset)" : "set") -> \(newValue == nil ? "(cleared)" : "set")")
+        }
+        changes.append(contentsOf: lines)
+    }
+
+    /// The settings' JSON keys and their values as compact JSON text.
+    private static func generationFields(_ settings: AgentGenerationSettings?) -> [String: String] {
+        guard let settings,
+            let data = try? JSONEncoder().encode(settings),
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [:] }
+        var out: [String: String] = [:]
+        for (key, value) in object where !(value is NSNull) {
+            if let text = value as? String {
+                out[key] = text
+            } else if let nested = try? JSONSerialization.data(
+                withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed]),
+                let text = String(data: nested, encoding: .utf8)
+            {
+                out[key] = text
+            }
+        }
+        return out
+    }
+
+    private static func clipped(_ text: String) -> String {
+        text.count > 80 ? String(text.prefix(77)) + "..." : text
+    }
+
     private static func display<T>(_ value: T?) -> String {
         guard let value else { return "(unset)" }
         let text = String(describing: value)
@@ -1239,7 +1294,9 @@ enum ConfigPlanner {
     /// Create-time summary of the portable keys, so the approval card shows
     /// what the new agent will be able to reach.
     private static func summarizePortableSettings(_ entry: AgentEntry, into changes: inout [String]) {
-        if entry.generationSettings.valueOrNil != nil { changes.append("generation_settings: configured") }
+        if let settings = entry.generationSettings.valueOrNil {
+            diffGenerationSettings(.value(settings), current: nil, into: &changes)
+        }
         if entry.modelLocked == true { changes.append("model_locked: true") }
         if let tools = entry.tools {
             if let mode = tools.mode { changes.append("tools.mode: \(mode)") }
@@ -1313,9 +1370,8 @@ enum ConfigPlanner {
                 diff(
                     "max_tokens", desired: entry.maxTokens,
                     current: agent.maxTokens.map { ConfigField.value($0) } ?? .null, into: &changes)
-                diff(
-                    "generation_settings", desired: entry.generationSettings,
-                    current: agent.generationSettings.map { ConfigField.value($0) } ?? .null, into: &changes)
+                diffGenerationSettings(
+                    entry.generationSettings, current: agent.generationSettings, into: &changes)
                 if let caps = entry.capabilities {
                     diffCapabilities(caps, agent: agent, into: &changes, risks: &risks)
                 }

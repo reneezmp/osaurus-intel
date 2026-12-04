@@ -58,3 +58,10 @@ Moved: Toggle Sidebar ⌘B -> ⌃⌘S (⌘B still works in chat windows); Next A
 - **AH.** Settings search "Use Osaurus Tools" lands on the toggle (Agents and Orchestrator).
 - **AI.** An existing Claude Code agent that had "Allow Osaurus read tools" on now shows Use Osaurus Tools OFF (by design): turn it on again if wanted.
 - **AJ.** Terminal, with a Claude Code chat running: `ps aux | grep "osaurus mcp"` shows `--tools a,b,c` (names only, no `osh_` token).
+
+## Rosy results so far (2026-12-03)
+
+- `ROSY_BUILD_83_SHORT_LIST.md` A-M: all pass, with three display findings, fixed on `intel-fork` after 84 (they ship in the next build, not in 84):
+  - **G:** Settings > Conversation > Advanced rows overlapped on Ventura (titles and descriptions over the hairlines). Fix: `SettingsRow` holds its own height (`fixedSize(vertical:)` in `SettingsKit.swift`). Retest: open Advanced, every row evenly spaced, nothing touches a line; also glance at Privacy rows (same row code).
+  - **H:** the plan review showed `generation_settings: (unset) -> AgentGenerationSettings(topP: nil, ...` cut at 80 characters, so the changed key never showed. Fix (Intel deviation, upstream prints the struct too): one line per key, e.g. `generation_settings.context_length_cap: (unset) -> 4096`; keys the document drops show `(cleared)`. Retest: repeat H, the review names the cap.
+  - **J:** the locked-model Send toast ran past its three lines. Fix: upstream's shorter copy ("This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."); the chat notice still names the model. Retest: repeat J, the whole message shows.

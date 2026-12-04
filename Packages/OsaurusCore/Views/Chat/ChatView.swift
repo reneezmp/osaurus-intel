@@ -3757,13 +3757,15 @@ final class ChatSession: ObservableObject {
         guard hasContent || isRegeneration else { return }
         // Lock Model (upstream #3423): a locked model that is not available
         // fails the turn clearly instead of running the agent on another one.
-        if let unavailable = lockedModelUnavailable {
+        if lockedModelUnavailable != nil {
             ToastManager.shared.error(
                 L("This agent's model isn't available"),
-                message: String(
-                    format: L(
-                        "This agent is locked to '%@', which isn't available. Repair the model or its provider, or change the model in the agent's settings."
-                    ), unavailable))
+                // Upstream's shorter copy: the model name made it run past
+                // the toast's three lines (Rosy build 84). The chat's notice
+                // still names the model.
+                message: L(
+                    "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."
+                ))
             return
         }
         guard activeRunId == nil, !isStreaming else {

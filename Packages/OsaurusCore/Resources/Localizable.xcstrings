@@ -65589,34 +65589,6 @@
         }
       }
     },
-    "This agent is locked to '%@', which isn't available. Repair the model or its provider, or change the model in the agent's settings." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Agent ist an „%@“ gebunden, das nicht verfügbar ist. Repariere das Modell oder seinen Anbieter oder ändere das Modell in den Einstellungen des Agenten."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此智能体已锁定为“%@”，但该模型不可用。请修复模型或其提供方，或在智能体设置中更改模型。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 에이전트는 '%@' 모델로 고정되어 있지만 사용할 수 없어요. 모델이나 제공업체를 복구하거나 에이전트 설정에서 모델을 변경하세요."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Этот агент закреплён за моделью «%@», которая недоступна. Восстановите модель или её провайдера либо смените модель в настройках агента."
-          }
-        }
-      }
-    },
     "This agent is locked to its model. Change it in the agent's settings." : {
       "localizations" : {
         "de" : {
