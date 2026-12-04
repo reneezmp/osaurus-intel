@@ -1,5 +1,7 @@
 # Rosy build 84 short list (cut 2026-12-03)
 
+**Superseded by build 85** (`ROSY_BUILD_85_SHORT_LIST.md`): 84 passed on Rosy; its open items are retested there.
+
 Archive: `Osaurus-Intel-RC-1.0.62-84-2026-12-03.zip` (Desktop of the build Mac), SHA-256 `fe7f6d73f8d0c673c4f8f00478ab4c1ad456d4d5fc037bfd9f9a4300599fca80`, from `7d8bd15fa`. All build checks passed (x86_64, minos 13.0, Sparkle key match, codesign before/after unzip, CLI 1.0.62 (84)). First build that compiles the keyboard-shortcut menus and the single-instance guard in the app target.
 
 Build 84 replaces 83 (untested): it contains everything in builds 79, 80, 81 and 83. Test 84 only.
