@@ -10,6 +10,10 @@ import SwiftUI
 struct OrchestratorSettingsView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
+    @ObservedObject private var harnessRuntimeStore = HarnessRuntimeStore.shared
+    /// Where the Orchestrator runs (Intel addition, like the agent editor's
+    /// Runtime section): saved at once through `updateRuntime`.
+    @State private var orchestratorRuntime: AgentRuntime = .builtIn
     /// The Default agent's Claude Code options (#3478), saved on each change
     /// by `ClaudeCodeOptionsSection`, outside the debounced identity save.
     @State private var claudeCodeConfig = ClaudeCodeAgentConfig.default
@@ -49,6 +53,7 @@ struct OrchestratorSettingsView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     capabilityStrip
                     identitySection
+                    runtimeSection
                     generationSection
                     if runsOnClaudeCode {
                         ClaudeCodeOptionsSection(
@@ -80,6 +85,7 @@ struct OrchestratorSettingsView: View {
         .onAppear(perform: load)
         .onReceive(NotificationCenter.default.publisher(for: .agentUpdated)) { _ in
             claudeCodeConfig = agentManager.effectiveClaudeCodeConfig(for: Agent.defaultId)
+            orchestratorRuntime = agentManager.effectiveRuntime(for: Agent.defaultId)
         }
         .onReceive(ModelPickerItemCache.shared.$items) { pickerItems = $0 }
         .onChange(of: formSnapshot) { _ in scheduleSave() }
@@ -170,6 +176,79 @@ struct OrchestratorSettingsView: View {
             return runtime.kind == .claudeCode
         }
         return false
+    }
+
+    /// Intel: upstream sets the Orchestrator's runtime only from the chat
+    /// model picker; this mirrors the agent editor's Runtime section so it
+    /// can be chosen here too (Renée, 2026-12-04).
+    private var runtimeSection: some View {
+        SettingsSection(title: "Runtime", icon: "terminal") {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Text("Runs on", bundle: .module)
+                        .font(.system(size: 13))
+                        .foregroundColor(theme.primaryText)
+                    ThemedMenuPicker(
+                        selection: Binding(
+                            get: { orchestratorRuntime },
+                            set: { runtime in
+                                orchestratorRuntime = runtime
+                                agentManager.updateRuntime(runtime, for: Agent.defaultId)
+                                claudeCodeConfig = agentManager.effectiveClaudeCodeConfig(for: Agent.defaultId)
+                            }
+                        ),
+                        options: runtimeOptions
+                    )
+                    .accessibilityLabel(Text("Runs on", bundle: .module))
+                }
+                .settingsLandingAnchor("orchestrator.runtime")
+
+                Text(runtimeExplanation)
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    ManagementStateManager.shared.selectedTab = .agentRuntimes
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Manage Runtimes", bundle: .module)
+                            .font(.system(size: 11, weight: .medium))
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                    .foregroundColor(theme.accentColor)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+        .onAppear {
+            harnessRuntimeStore.loadIfNeeded()
+            orchestratorRuntime = agentManager.effectiveRuntime(for: Agent.defaultId)
+        }
+    }
+
+    private var runtimeOptions: [(value: AgentRuntime, title: String)] {
+        var options: [(value: AgentRuntime, title: String)] = [
+            (value: .builtIn, title: L("Osaurus (built-in)"))
+        ]
+        options += harnessRuntimeStore.runtimes.map { (value: .harness($0.id), title: $0.displayName) }
+        if let id = orchestratorRuntime.harnessId,
+            !harnessRuntimeStore.runtimes.contains(where: { $0.id == id })
+        {
+            options.append((value: .harness(id), title: L("Missing runtime")))
+        }
+        return options
+    }
+
+    private var runtimeExplanation: String {
+        guard let id = orchestratorRuntime.harnessId else {
+            return L("Osaurus runs the Orchestrator itself, on its model, with its tools and memory.")
+        }
+        guard harnessRuntimeStore.runtimes.contains(where: { $0.id == id }) else {
+            return L("The runtime the Orchestrator used was deleted, so its chats can't start. Pick another runtime or switch back to built-in.")
+        }
+        return L("The Orchestrator's chats run on this runtime, which picks its own model. Its options are below.")
     }
 
     private var generationSection: some View {

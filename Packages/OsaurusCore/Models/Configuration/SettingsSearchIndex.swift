@@ -928,6 +928,14 @@ public enum SettingsSearchIndex {
             disambiguation:
                 "Shown only while no custom agent is allowed; allows every listed agent (their models still need to be admitted)."),
         .init(
+            id: "orchestrator.runtime", tab: .orchestrator, section: "Runtime", title: "Runs on",
+            keywords: [
+                "orchestrator runtime", "default agent runtime", "run orchestrator on claude code",
+                "claude code", "harness", "built-in",
+            ],
+            disambiguation:
+                "Where the Orchestrator runs: Osaurus itself or a runtime from Settings → Agent Runtimes. Custom agents set theirs in Agents → Configure → Runtime."),
+        .init(
             id: "orchestrator.claudeCode", tab: .orchestrator, section: "Claude Code Options",
             title: "Use Osaurus Tools",
             keywords: [

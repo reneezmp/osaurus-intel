@@ -33886,6 +33886,7 @@
         }
       }
     },
+    "Manage Runtimes" : {},
     "MCP Server" : {
       "localizations" : {
         "de" : {
@@ -43676,6 +43677,7 @@
         }
       }
     },
+    "Osaurus runs the Orchestrator itself, on its model, with its tools and memory." : {},
     "Osaurus runs this agent itself, on its model, with its tools, memory, and sandbox." : {},
     "Osaurus runs your local `claude` command, so Claude Code has to be installed first." : {
       "localizations" : {
@@ -63415,6 +63417,7 @@
         }
       }
     },
+    "The Orchestrator's chats run on this runtime, which picks its own model. Its options are below." : {},
     "The Privacy Filter found %lld item(s) to review before sending." : {
       "localizations" : {
         "de" : {
@@ -64517,6 +64520,7 @@
         }
       }
     },
+    "The runtime the Orchestrator used was deleted, so its chats can't start. Pick another runtime or switch back to built-in." : {},
     "The runtime this agent used was deleted, so its chats can't start. Pick another runtime or switch back to built-in." : {},
     "The screenshot was captured but could not be written." : {
       "localizations" : {
