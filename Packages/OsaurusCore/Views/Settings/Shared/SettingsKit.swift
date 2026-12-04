@@ -334,10 +334,6 @@ struct SettingsRow<Trailing: View, Description: View>: View {
 
             trailing
         }
-        // Intel (Rosy build 84): Ventura squeezed wrapped rows inside the
-        // Advanced disclosure below their text height, so titles and
-        // descriptions ran over the hairlines. Hold the row at its own height.
-        .fixedSize(horizontal: false, vertical: true)
         .settingsRowChrome()
         .settingsLandingAnchor(anchorId)
     }
@@ -365,6 +361,14 @@ private struct SettingsRowChrome: ViewModifier {
         if inGroup {
             content
                 .frame(maxWidth: .infinity, minHeight: SettingsGroupMetrics.rowMinHeight, alignment: .leading)
+                // Intel (Rosy builds 84 and 85): on Ventura the rows inside the
+                // Advanced disclosure were proposed a tiny height and this
+                // min-height frame accepted it, so every switch row came out
+                // 20 pt tall (plus the group inset) whatever its text, and the
+                // text ran over the hairlines. A `fixedSize` inside the frame
+                // did not help (build 85); outside it, the row takes its own
+                // height. No row using this chrome holds a scroll view.
+                .fixedSize(horizontal: false, vertical: true)
         } else {
             content
                 .padding(12)
