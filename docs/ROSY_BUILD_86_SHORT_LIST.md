@@ -6,3 +6,7 @@ Build 86 = build 85 (all passed except A) plus the second Advanced-rows fix. If 
 
 - **A.** Settings > Conversation > Advanced: Expand Thinking While Streaming and Compact Long Chats Automatically are as tall as their text, with even space above and below; no text over a line.
 - **B.** Quick glance: Settings > Privacy rows, and any other page with switches (General, Server), look the same as before (no new gaps).
+
+## Rosy result (2026-12-04)
+
+A passes (screenshot: every Advanced row as tall as its text, even spacing). Lesson recorded in `VENTURA_UI_GUIDELINES.md`. Release 1.0.63 approved by Renée.
