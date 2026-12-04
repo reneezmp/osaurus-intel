@@ -29,7 +29,7 @@ Order: back up first (`cp -Rp ~/.osaurus ~/osaurus-backup-before-84`), then `ROS
 ## CLI overhaul (#3517), in Terminal with the app running and Expose to Network off
 
 - **O.** `osaurus status` and `osaurus list` work without opening a second Osaurus; `osaurus doctor` reports one instance.
-- **P.** Require Access Key for Local Admin Routes on: `osaurus agent list` shows the Allow prompt. Don't Allow: command fails, a retry soon after says to wait. Retry, Allow: works. Settings > Server > Overview shows "Allowed <date>"; Revoke makes the next command ask again.
+- **P.** Settings > Server > Settings > Connection > **Require an access key for local apps** on (the Intel name; this list first said upstream's "Require Access Key for Local Admin Routes"): `osaurus agent list` shows the Allow prompt. Don't Allow: command fails, a retry soon after says to wait. Retry, Allow: works. Settings > Server > Overview shows "Allowed <date>"; Revoke makes the next command ask again.
 - **Q.** Leave the prompt unanswered (or Ctrl-C): the alert closes by itself.
 - **R.** `osaurus agent run default -p "hi"` streams a reply.
 - **S.** `osaurus mcp install --client cursor --print` prints config and writes nothing.
@@ -65,3 +65,10 @@ Moved: Toggle Sidebar ⌘B -> ⌃⌘S (⌘B still works in chat windows); Next A
   - **G:** Settings > Conversation > Advanced rows overlapped on Ventura (titles and descriptions over the hairlines). Fix: `SettingsRow` holds its own height (`fixedSize(vertical:)` in `SettingsKit.swift`). Retest: open Advanced, every row evenly spaced, nothing touches a line; also glance at Privacy rows (same row code).
   - **H:** the plan review showed `generation_settings: (unset) -> AgentGenerationSettings(topP: nil, ...` cut at 80 characters, so the changed key never showed. Fix (Intel deviation, upstream prints the struct too): one line per key, e.g. `generation_settings.context_length_cap: (unset) -> 4096`; keys the document drops show `(cleared)`. Retest: repeat H, the review names the cap.
   - **J:** the locked-model Send toast ran past its three lines. Fix: upstream's shorter copy ("This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."); the chat notice still names the model. Retest: repeat J, the whole message shows.
+
+## Rosy results, this list (2026-12-04)
+
+- A-O, R-V, X-AD, AF-AJ: pass.
+- **P / Q:** no key was asked. Cause found: this list named upstream's switch ("Require Access Key for Local Admin Routes"); on Intel it is **Require an access key for local apps** (Server > Settings > Connection), so the switch the test needs was most likely never on. The gate is right (`localKeyPolicyOn_keylessLoopbackGets401OnProtectedRoutesOnly` covers `/agents`, `/mcp/*`, `/sessions`, `/admin/*`). The upstream name was also in the Allow alert text, `osaurus mcp --help`, `osaurus import --help` and the Server guide; all now say the Intel name (alert translations kept, marked needs_review). Retest P and Q with the right switch on (works on build 84: only text changed).
+- **W:** shortcuts pass. Open finding: Mission Control (three-finger swipe), pick another Osaurus window: focus bounces to a different app at once. Not yet known whether this is Osaurus or macOS; asked Renée whether build 75 (1.0.62) and other apps do the same. No Osaurus code changes the activation policy except Hide Dock Icon (`AppDelegate`).
+- **AE:** no Claude Code Options on Settings > Orchestrator. As upstream, the section shows only while the Orchestrator itself runs on Claude Code (`OrchestratorSettingsView.runsOnClaudeCode`); then Generation also reads "The Orchestrator runs on Claude Code (...)". Asked Renée whether that line showed; if it did, the section is missing and needs a look. To set it: in an Orchestrator chat, pick Claude Code in the model picker, then reopen Settings > Orchestrator.

@@ -4978,29 +4978,29 @@
         }
       }
     },
-    "A Terminal command on this Mac (%@) is asking to use Osaurus. If you allow it, osaurus commands can use this server from this Mac without an access key, even while Expose to Network or Require Access Key for Local Admin Routes is on: your agents, tools and local settings routes. You can revoke this in Settings → Server → Overview → Command-Line Tool Access." : {
+    "A Terminal command on this Mac (%@) is asking to use Osaurus. If you allow it, osaurus commands can use this server from this Mac without an access key, even while Expose to Network or “Require an access key for local apps” is on: your agents, tools and local settings routes. You can revoke this in Settings → Server → Overview → Command-Line Tool Access." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Ein Terminal-Befehl auf diesem Mac (%@) möchte Osaurus verwenden. Wenn du erlaubst, können osaurus-Befehle diesen Server von diesem Mac aus ohne Zugriffsschlüssel nutzen, auch bei aktivem „Im Netzwerk freigeben“ oder „Zugriffsschlüssel für lokale Admin-Routen verlangen“: deine Agenten, Werkzeuge und lokalen Einstellungsrouten. Du kannst das unter Einstellungen → Server → Übersicht → Zugriff für das Befehlszeilenwerkzeug widerrufen."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "这台 Mac 上的一个终端命令（%@）想要使用 Osaurus。如果你允许，osaurus 命令即可在这台 Mac 上无需访问密钥使用此服务器，即使已开启“对网络开放”或“本地管理路由需要访问密钥”：包括你的智能体、工具和本地设置路由。你可以在 设置 → 服务器 → 概览 → 命令行工具访问 中撤销。"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "이 Mac의 터미널 명령(%@)이 Osaurus를 사용하려고 해요. 허용하면 \"네트워크에 공개\" 또는 \"로컬 관리 경로에 액세스 키 필요\"가 켜져 있어도 osaurus 명령이 이 Mac에서 액세스 키 없이 이 서버를 사용할 수 있어요: 에이전트, 도구, 로컬 설정 경로가 해당돼요. 설정 → 서버 → 개요 → 명령줄 도구 액세스에서 취소할 수 있어요."
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "translated",
+            "state" : "needs_review",
             "value" : "Команда Terminal на этом Mac (%@) просит использовать Osaurus. Если вы разрешите, команды osaurus смогут использовать этот сервер с этого Mac без ключа доступа, даже при включённых «Открыть для сети» или «Требовать ключ доступа для локальных админ-маршрутов»: ваши агенты, инструменты и локальные маршруты настроек. Отозвать можно в Настройки → Сервер → Обзор → Доступ инструмента командной строки."
           }
         }

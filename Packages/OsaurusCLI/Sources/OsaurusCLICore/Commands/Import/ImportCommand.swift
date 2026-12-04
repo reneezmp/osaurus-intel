@@ -116,8 +116,8 @@ public struct ImportEnvironment: Sendable {
 
     public static let live = live(accessKey: nil)
 
-    /// `accessKey` is sent as a Bearer token, for when Require Access Key
-    /// for Local Admin Routes is on.
+    /// `accessKey` is sent as a Bearer token, for when "Require an access
+    /// key for local apps" is on.
     public static func live(accessKey: String?) -> ImportEnvironment {
         ImportEnvironment(
             userId: { getuid() },
@@ -654,7 +654,7 @@ public struct ImportCommand: Command {
     // MARK: Helpers
 
     /// The running app turned the call away for want of an accepted access
-    /// key (Require Access Key for Local Admin Routes is on).
+    /// key (Require an access key for local apps is on).
     static func keyRefusal(_ response: (status: Int, body: Data)) -> String? {
         guard response.status == 401 || response.status == 403 else { return nil }
         let object = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any]
@@ -811,8 +811,8 @@ public struct ImportCommand: Command {
                                       Show what bundles installed and what is still queued.
 
             Options:
-              --access-key <key>      Access key for a running Osaurus that has Require Access
-                                      Key for Local Admin Routes on (or set OSAURUS_API_KEY).
+              --access-key <key>      Access key for a running Osaurus that has "Require an
+                                      access key for local apps" on (or set OSAURUS_API_KEY).
                                       Without one the import stays queued.
 
             A bundle is a folder with osaurus-bundle.json. Changes are queued in

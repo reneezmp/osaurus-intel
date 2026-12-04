@@ -253,7 +253,7 @@ public struct MCPCommand: Command {
 
             Runs an MCP stdio server that proxies tool discovery and calls to
             the local Osaurus HTTP server. When Osaurus asks for a key (Expose
-            to Network, or Require Access Key for Local Admin Routes), approve
+            to Network, or Require an access key for local apps), approve
             this command-line tool once: run `osaurus mcp install` or
             `osaurus list` in Terminal and click Allow in Osaurus. Scripts can
             pass --access-key or OSAURUS_MCP_ACCESS_KEY instead.

@@ -45,7 +45,7 @@ enum CLIAccessPrompt {
         alert.alertStyle = .warning
         alert.messageText = L("Allow the osaurus command-line tool?")
         alert.informativeText = L(
-            "A Terminal command on this Mac (\(command)) is asking to use Osaurus. If you allow it, osaurus commands can use this server from this Mac without an access key, even while Expose to Network or Require Access Key for Local Admin Routes is on: your agents, tools and local settings routes. You can revoke this in Settings → Server → Overview → Command-Line Tool Access."
+            "A Terminal command on this Mac (\(command)) is asking to use Osaurus. If you allow it, osaurus commands can use this server from this Mac without an access key, even while Expose to Network or “Require an access key for local apps” is on: your agents, tools and local settings routes. You can revoke this in Settings → Server → Overview → Command-Line Tool Access."
         )
         alert.addButton(withTitle: L("Allow"))
         alert.addButton(withTitle: L("Don't Allow"))
