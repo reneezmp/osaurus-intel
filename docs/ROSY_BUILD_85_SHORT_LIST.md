@@ -1,5 +1,7 @@
 # Rosy build 85 short list (cut 2026-12-04)
 
+**Superseded by build 86** (`ROSY_BUILD_86_SHORT_LIST.md`).
+
 Archive: `Osaurus-Intel-RC-1.0.62-85-2026-12-04.zip` (Desktop of the build Mac), SHA-256 `3ea3a21b70ae0101441764010d5ef6a1bcf3cea3a808929ddf54255e11b2ae87`, from `9c2b463f9`. All build checks passed (x86_64, minos 13.0, Sparkle key match, codesign before/after unzip, CLI 1.0.62 (85), `mcp --tools` hits 5).
 
 Build 85 = build 84 (lists 79, 80, 81, 83 and 84 all passed on Rosy, except the items below) plus the fixes from those rounds. Test only these. Back up first: `cp -Rp ~/.osaurus ~/osaurus-backup-before-85`.
