@@ -1676,10 +1676,19 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
     private func bringToFront(_ window: NSWindow) {
         SparkleChatGate.markChatVisible()
         NSApp.activate(ignoringOtherApps: true)
+        // Only for this summon: a window left with `.moveToActiveSpace` made
+        // Mission Control bounce focus to another app when it was picked
+        // there (Rosy build 84, W). Upstream never sets it.
+        let hadMoveToActiveSpace = window.collectionBehavior.contains(.moveToActiveSpace)
         window.collectionBehavior.insert(.moveToActiveSpace)
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+        if !hadMoveToActiveSpace {
+            DispatchQueue.main.async { [weak window] in
+                window?.collectionBehavior.remove(.moveToActiveSpace)
+            }
+        }
     }
 
     public func closeWindow(id: UUID) {
