@@ -7,8 +7,7 @@
 //  uses to decide which slice to fetch.
 //
 //  Heuristic mode is fully synchronous: pronouns referencing prior context,
-//  entity-name hits, temporal markers, and identity-curious phrases. LLM
-//  mode adds a single classifier call when the heuristic is ambiguous.
+//  entity-name hits, temporal markers, and identity-curious phrases.
 //
 
 import Foundation
@@ -27,6 +26,46 @@ public enum MemoryRecallSection: String, Sendable {
 }
 
 public enum MemoryRelevanceGate {
+    /// Every heuristic that fired for a query. The fused planner turns these
+    /// into lane boosts; `decide` reduces them to one section.
+    public struct Signals: Sendable, Equatable {
+        public var identityCurious = false
+        public var literalRecall = false
+        public var temporal = false
+        public var priorContext = false
+        public var entityHit = false
+        public var recallVerb = false
+        public var possessive = false
+
+        public init() {}
+
+        /// Intel: any heuristic fired. Intel's recall uses this to decide
+        /// whether the full identity block (not just the user's overrides)
+        /// is worth surfacing; `decide(...) != .none` is the same test.
+        public var anyFired: Bool { pointsAtPinned || pointsAtEpisodes || pointsAtTranscript || identityCurious }
+
+        public var pointsAtPinned: Bool { entityHit || recallVerb || possessive }
+        public var pointsAtEpisodes: Bool { temporal || priorContext }
+        /// Raw turns are only worth their noise when the user asks about
+        /// earlier words or an earlier time.
+        public var pointsAtTranscript: Bool { literalRecall || temporal || priorContext }
+    }
+
+    public static func signals(query: String, knownEntities: [String]) -> Signals {
+        var s = Signals()
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 3 else { return s }
+        let lower = trimmed.lowercased()
+        s.identityCurious = isIdentityCurious(lower)
+        s.literalRecall = isLiteralRecall(lower)
+        s.temporal = hasTemporalMarker(lower)
+        s.priorContext = hasPriorContextPronoun(lower)
+        s.entityHit = hasEntityHit(lower, entities: knownEntities)
+        s.recallVerb = hasExplicitRecallVerb(lower)
+        s.possessive = isPossessiveReference(lower)
+        return s
+    }
+
     /// Decide which (if any) memory section to surface for this query.
     public static func decide(
         query: String,
@@ -35,43 +74,11 @@ public enum MemoryRelevanceGate {
         mode: MemoryRelevanceGateMode
     ) -> MemoryRecallSection {
         guard mode != .off else { return .episode }
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count >= 3 else { return .none }
-
-        let lower = trimmed.lowercased()
-
-        if isIdentityCurious(lower) {
-            return .identity
-        }
-
-        if isLiteralRecall(lower) {
-            return .transcript
-        }
-
-        if hasTemporalMarker(lower) || hasPriorContextPronoun(lower) {
-            return .episode
-        }
-
-        if hasEntityHit(lower, entities: knownEntities) {
-            return .pinned
-        }
-
-        if hasExplicitRecallVerb(lower) {
-            return .pinned
-        }
-
-        if isPossessiveReference(lower) {
-            return .pinned
-        }
-
-        // Heuristic-only: when no signal fired, skip memory.
-        if mode == .heuristic {
-            return .none
-        }
-
-        // LLM mode would fall back to a tiny classifier call. We keep this
-        // synchronous for now and default to skipping; the classifier hook
-        // can be wired in later without changing call sites.
+        let s = signals(query: query, knownEntities: knownEntities)
+        if s.identityCurious { return .identity }
+        if s.literalRecall { return .transcript }
+        if s.pointsAtEpisodes { return .episode }
+        if s.pointsAtPinned { return .pinned }
         return .none
     }
 
@@ -89,14 +96,24 @@ public enum MemoryRelevanceGate {
         return false
     }
 
-    private static let literalRecallPhrases: Set<String> = [
-        "exact words", "exactly", "verbatim", "word for word", "literally said",
-        "what i typed", "what i wrote",
-    ]
+    /// Output constraints such as `exactly`, `verbatim`, `word for word`, and
+    /// `use the exact words` are not memory-recall signals by themselves.
+    /// Treating them as recall caused ordinary exact-output and tool prompts to
+    /// pull unrelated transcript turns into `[Memory]`, which could then
+    /// override the current task. Require an explicit reference to the user's
+    /// earlier words while preserving natural questions such as "what exactly
+    /// did I say?", "repeat back what I typed", and the established
+    /// search-style shorthand "exact words <terms>".
+    private static let literalRecallPattern = try? NSRegularExpression(
+        pattern:
+            #"^exact\s+words\b|\b(?:what\s+(?:were\s+)?my\s+exact\s+words|what\s+exact\s+words\s+did\s+i\s+(?:say|write|type)|what\s+(?:exactly\s+)?did\s+i\s+(?:say|write|type)(?:\s+(?:exactly|verbatim|word\s+for\s+word))?|what\s+i\s+(?:said|wrote|typed)|(?:quote|repeat)\s+(?:back\s+)?(?:what\s+i\s+(?:said|wrote|typed)|my\s+(?:exact\s+)?words))\b"#,
+        options: [.caseInsensitive]
+    )
 
     private static func isLiteralRecall(_ s: String) -> Bool {
-        for p in literalRecallPhrases where s.contains(p) { return true }
-        return false
+        guard let re = literalRecallPattern else { return false }
+        let range = NSRange(s.startIndex..., in: s)
+        return re.firstMatch(in: s, range: range) != nil
     }
 
     private static let temporalPattern = try? NSRegularExpression(

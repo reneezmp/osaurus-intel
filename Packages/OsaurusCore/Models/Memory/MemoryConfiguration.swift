@@ -33,9 +33,13 @@ public enum MemoryRelevanceGateMode: String, Codable, Sendable {
     /// Cheap rule-based check: pronouns referencing prior context, entity
     /// hits in the graph, temporal markers, and identity-curious phrases.
     case heuristic
-    /// Heuristic first, with a single LLM classifier call when the
-    /// heuristic is ambiguous.
-    case llm
+
+    /// A retired `"llm"` mode (never wired to a classifier) and any unknown
+    /// value decode as `.heuristic`, so an old config keeps loading (#3693).
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = MemoryRelevanceGateMode(rawValue: raw) ?? .heuristic
+    }
 }
 
 public struct MemoryConfiguration: Codable, Equatable, Sendable {

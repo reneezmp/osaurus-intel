@@ -178,9 +178,14 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
             topK: topK
         )
         if facts.isEmpty { return "No pinned facts match '\(query)'." }
+        // Dated like recall's lines (#3693): the day the fact became true
+        // when it has a key, else the day it was stored.
+        let keyInfo = (try? MemoryDatabase.shared.pinnedFactKeyInfo(factIds: facts.map(\.id))) ?? [:]
         var out = "Found \(facts.count) pinned fact(s):\n\n"
         for fact in facts {
-            out += "- \(fact.content) (salience: \(String(format: "%.2f", fact.salience)))\n"
+            let date = keyInfo[fact.id]?.validFrom ?? String(fact.createdAt.prefix(10))
+            let dated = date.isEmpty ? "" : "[\(date)] "
+            out += "- \(dated)\(fact.content) (salience: \(String(format: "%.2f", fact.salience)))\n"
         }
         return out
     }
