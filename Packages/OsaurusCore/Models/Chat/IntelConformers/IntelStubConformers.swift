@@ -1287,6 +1287,8 @@ final class ToolRegistry: ObservableObject {
         "redact_file",
         "write_knowledge", "delete_knowledge", "edit_knowledge",
         "update_skill",
+        // Writes long-term memory that every later chat is primed with (#3693).
+        "remember",
         // Sandbox tools run commands on this Mac: never from an external surface.
         "sandbox_exec", "sandbox_write_file", "sandbox_read_file", "sandbox_search_files",
         "sandbox_secret_check", "sandbox_secret_set", "sandbox_process", "sandbox_plugin_register",
@@ -1483,6 +1485,8 @@ final class ToolRegistry: ObservableObject {
     private func registerOutputTools() {
         let tools: [OsaurusTool] = [
             ShareArtifactTool(), RenderChartTool(), SearchMemoryTool(),
+            // Its write side (#3693): gated with `search_memory` plus Memory.
+            RememberTool(),
             // Cloud media (`W-media-generation`); each agent's own switch is
             // the grant, like `speak`.
             ImageTool(), VideoTool(),
@@ -2331,7 +2335,9 @@ final class ToolRegistry: ObservableObject {
         let switchGranted = Self.switchGrantedBuiltInNames(
             webSearch: agentSettings?.webSearchEnabled ?? false,
             renderChart: agentSettings?.renderChartEnabled ?? false,
-            searchMemory: agentSettings?.searchMemoryEnabled ?? false)
+            searchMemory: agentSettings?.searchMemoryEnabled ?? false,
+            remember: (agentSettings?.searchMemoryEnabled ?? false)
+                && !AgentManager.shared.effectiveMemoryDisabled(for: agentId))
         if !isKnowledgeTool,
             let enabled = AgentManager.shared.effectiveEnabledToolNames(for: agentId),
             !Self.isAdmittedBySeededAllowlist(
@@ -2424,12 +2430,13 @@ final class ToolRegistry: ObservableObject {
     /// name them. Used by the composer and by the dispatch check, which must
     /// agree. Found 2026-11-28: agents with a saved list lost web search.
     nonisolated static func switchGrantedBuiltInNames(
-        webSearch: Bool, renderChart: Bool, searchMemory: Bool
+        webSearch: Bool, renderChart: Bool, searchMemory: Bool, remember: Bool = false
     ) -> Set<String> {
         var names: Set<String> = ["share_artifact"]
         if webSearch { names.formUnion(["web_search", "search_and_extract"]) }
         if renderChart { names.insert("render_chart") }
         if searchMemory { names.insert("search_memory") }
+        if remember { names.insert("remember") }
         return names
     }
 

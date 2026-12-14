@@ -1611,6 +1611,13 @@ public final class MemoryDatabase: @unchecked Sendable {
                 evicted = Int(sqlite3_changes(self.db))
             }
         )
+        if evicted > 0 {
+            // Drop key rows whose fact is gone (#3693). A superseded fact stays
+            // as history; only rows pointing at a deleted fact are removed.
+            _ = try executeUpdate(
+                "DELETE FROM pinned_fact_keys WHERE fact_id NOT IN (SELECT id FROM pinned_facts)"
+            ) { _ in }
+        }
         return evicted
     }
 

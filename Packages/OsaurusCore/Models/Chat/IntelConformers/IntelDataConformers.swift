@@ -2947,6 +2947,7 @@ final class SystemPromptComposer: @unchecked Sendable {
         let computerUseEnabled = s.computerUseEnabled
         let renderChartEnabled = s.renderChartEnabled
         let searchMemoryEnabled = s.searchMemoryEnabled
+        let rememberEnabled = s.rememberEnabled
         let disabledOptionalTools = s.disabledOptionalTools
         let appleAppToolNames = s.appleAppToolNames
         let folderToolNames = s.folderToolNames
@@ -3114,6 +3115,7 @@ final class SystemPromptComposer: @unchecked Sendable {
                 .filter { spec in
                     (renderChartEnabled || spec.function.name != "render_chart")
                         && (searchMemoryEnabled || spec.function.name != "search_memory")
+                        && (rememberEnabled || spec.function.name != "remember")
                 }
             // Per-agent switches: image / video / AppleScript (kept out of the
             // chain above, which is at the type checker's limit).
@@ -3197,7 +3199,7 @@ final class SystemPromptComposer: @unchecked Sendable {
                 allowed.formUnion(
                     ToolRegistry.switchGrantedBuiltInNames(
                         webSearch: webSearchEnabled, renderChart: renderChartEnabled,
-                        searchMemory: searchMemoryEnabled))
+                        searchMemory: searchMemoryEnabled, remember: rememberEnabled))
                 if id == Agent.defaultId {
                     allowed.formUnion(ToolRegistry.orchestratorOnlyToolNames)
                 }
@@ -3767,6 +3769,10 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
     var spawnBudgets: SubagentBudgets = SubagentBudgets()
     var renderChartEnabled: Bool
     var searchMemoryEnabled: Bool
+    /// `remember` (#3693): Memory Recall AND global Memory AND the agent's own
+    /// Memory switch. `searchMemoryEnabled` alone is not enough, because a
+    /// write must not happen where memory is off.
+    var rememberEnabled: Bool = false
     var disabledOptionalTools: Set<String>
     var appleAppToolNames: Set<String>
     var folderToolNames: Set<String>
@@ -3841,6 +3847,8 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
                 scope: SubagentScope(sessionId: "", toolCallId: "", agentId: id)),
             renderChartEnabled: settings?.renderChartEnabled ?? false,
             searchMemoryEnabled: settings?.searchMemoryEnabled ?? false,
+            rememberEnabled: (settings?.searchMemoryEnabled ?? false)
+                && !manager.effectiveMemoryDisabled(for: id),
             disabledOptionalTools: disabledOptional,
             appleAppToolNames: AppleApp.toolNames(for: manager.effectiveAppleApps(for: id)),
             folderToolNames: Set(FolderToolManager.shared.folderToolNames),
@@ -3863,7 +3871,7 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
         let flags: [Bool] = [
             agentToolsDisabled, selfSchedulingEnabled, webSearchEnabled, databaseEnabled, speakEnabled,
             imageEnabled, videoEnabled, appleScriptEnabled, browserUseEnabled, renderChartEnabled,
-            searchMemoryEnabled, sandbox != nil, sandboxUnsupported, workingFolderReadOnly,
+            searchMemoryEnabled, rememberEnabled, sandbox != nil, sandboxUnsupported, workingFolderReadOnly,
             ChatExecutionContext.inheritedFolderRestriction?.ownerAgentIds.contains {
                 ToolRegistry.agentHasReadOnlyWorkingFolder($0)
             } == true,

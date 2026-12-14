@@ -2540,7 +2540,7 @@ struct AgentDetailView: View {
             AgentDetailSection(title: L("Memory & Recall"), icon: "magnifyingglass") {
                 abilityToggleRow(
                     title: "Memory Recall",
-                    description: "Let the agent search its own memory mid-conversation to pull up past details on demand. Separate from Memory above, which only auto-injects and saves.",
+                    description: "Let the agent search its own memory mid-conversation to pull up past details on demand, and save a fact when you ask it to remember something. Separate from Memory above, which only auto-injects and saves.",
                     icon: "magnifyingglass",
                     isOn: Binding(
                         get: { currentAgent.settings.searchMemoryEnabled },
@@ -5882,22 +5882,39 @@ struct AgentDetailView: View {
         // Memory DB deletes run off the main actor (same rationale as
         // `loadMemoryData`). Embeddings are columns of these rows on Intel, so
         // there is no separate vector index to drop (upstream's
-        // `MemorySearchService.deleteAgentIndex`).
-        await Task.detached(priority: .userInitiated) {
-            let db = MemoryDatabase.shared
-            if !db.isOpen { try? db.open() }
-            if wipeFacts { try? db.deletePinnedFacts(forAgent: agentScope) }
-            if wipeEpisodes { try? db.deleteEpisodes(forAgent: agentScope) }
-            if wipeChats { try? db.deleteConversationMemory(forAgent: agentScope) }
+        // `MemorySearchService.deleteAgentIndex`). #3717: a failed delete is
+        // reported instead of shown as success.
+        let outcome = await Task.detached(priority: .userInitiated) {
+            AgentDataWiper.wipeMemory(
+                agentScope: agentScope,
+                wipeFacts: wipeFacts,
+                wipeEpisodes: wipeEpisodes,
+                wipeChats: wipeChats
+            )
         }.value
         guard agentId == agent.id else { return }
         refreshDetailCaches()
         loadMemoryData()
-        showSuccess(L("Selected data deleted"))
+        if outcome.allSucceeded {
+            showSuccess(L("Selected data deleted"))
+        } else {
+            _ = ToastManager.shared.error(
+                L("Failed to delete selected memory data"),
+                message: outcome.failureSummary
+            )
+        }
     }
 
     private func deletePinnedFact(_ factId: String) {
-        try? MemoryDatabase.shared.deletePinnedFact(id: factId)
+        do {
+            try MemoryDatabase.shared.deletePinnedFact(id: factId)
+        } catch {
+            _ = ToastManager.shared.error(
+                L("Failed to delete pinned fact"),
+                message: error.localizedDescription
+            )
+            return
+        }
         loadMemoryData()
         showSuccess("Pinned fact deleted")
     }

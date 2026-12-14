@@ -17,7 +17,7 @@ Memory is what Osaurus learns from your conversations; Knowledge is what you tea
 ## Managing memory
 
 - Settings… (⌘,) → Memory: the Memory console (search, inspect, forget items), your Identity, **Your Overrides** (explicit facts always included), episode retention, consolidation, diagnostics, a bounded context preview, and Clear All Memory (irreversible).
-- Per-agent **Memory Recall** (a `search_memory` tool) is a separate opt-in: agent → Abilities → Overview → Memory Recall.
+- Per-agent **Memory Recall** (the `search_memory` and `remember` tools) is a separate opt-in: agent → Abilities → Overview → Memory Recall. `remember` saves a fact when you ask the agent to remember something, and only while Memory is on for that agent. A newer fact about the same thing replaces the older one.
 
 ## Storage
 

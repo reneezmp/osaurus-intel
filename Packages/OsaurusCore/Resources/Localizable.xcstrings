@@ -25295,6 +25295,62 @@
         }
       }
     },
+    "Failed to delete pinned fact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemerkte Information konnte nicht gelöscht werden"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정된 사실을 삭제하지 못했어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить закреплённый факт"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除固定事实失败"
+          }
+        }
+      }
+    },
+    "Failed to delete selected memory data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählte Speicherdaten konnten nicht gelöscht werden"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 메모리 데이터를 삭제하지 못했어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось удалить выбранные данные памяти"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除所选记忆数据失败"
+          }
+        }
+      }
+    },
     "Failed to load identity" : {
       "localizations" : {
         "de" : {
@@ -32732,6 +32788,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Позволяет агенту передавать задачи другим агентам, которых вы разрешили ниже. Каждый работает как отдельный чат со своим промптом, моделью и инструментами, и перед запуском вас спросят."
+          }
+        }
+      }
+    },
+    "Let the agent search its own memory mid-conversation to pull up past details on demand, and save a fact when you ask it to remember something. Separate from Memory above, which only auto-injects and saves." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass den Agenten während des Gesprächs seinen eigenen Speicher durchsuchen, um bei Bedarf vergangene Details abzurufen, und eine Information sichern, wenn du ihn bittest, sich etwas zu merken. Getrennt von „Speicher“ oben, der nur automatisch einfügt und speichert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让智能体在对话过程中搜索自己的记忆，按需调取过去的细节，并在你让它记住某件事时保存一条信息。这与上方的“记忆”不同，后者仅自动注入和保存。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대화 도중에 에이전트가 자신의 메모리를 검색하여 필요할 때 과거 세부 정보를 가져오고, 무언가를 기억해 달라고 요청하면 해당 내용을 저장할 수 있도록 허용합니다. 자동으로 주입하고 저장하기만 하는 위의 메모리와는 별개입니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позвольте агенту поискать в своей памяти в середине разговора, чтобы по запросу получить информацию о прошлом, и сохранить факт, когда вы просите что-то запомнить. Отдельно от памяти выше, которая только автоматически вставляет и сохраняет."
           }
         }
       }
@@ -54930,6 +55014,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Шаблон «%@» сохранён"
+          }
+        }
+      }
+    },
+    "Saved to memory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Speicher gesichert"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리에 저장됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранено в память"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存到记忆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已儲存到記憶"
+          }
+        }
+      }
+    },
+    "Saving to memory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird im Speicher gesichert"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리에 저장하는 중"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранение в память"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存到记忆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在儲存到記憶"
           }
         }
       }
