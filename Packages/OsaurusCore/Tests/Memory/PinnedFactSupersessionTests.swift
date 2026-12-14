@@ -54,20 +54,27 @@ struct PinnedFactSupersessionTests {
             // Give the old row an embedding so the semantic read has something to skip.
             try MemoryDatabase.shared.setPinnedFactEmbedding(
                 factId: oldId, embedding: [0.1, 0.2, 0.3], provider: "test")
-            #expect(try MemoryDatabase.shared.loadEmbeddedPinnedFacts(agentId: agent).count == 1)
+            let r1 = try MemoryDatabase.shared.loadEmbeddedPinnedFacts(agentId: agent).count == 1
+            #expect(r1)
 
             guard case .superseded(let newId, let replaced) = await store(
                 "The user's gym is Basalt Athletic Club.", agent: agent, key: "user.gym", at: "2026-06-02T09:00:00Z")
             else { Issue.record("second fact should supersede"); return }
             #expect(replaced == [oldId])
 
-            #expect(try active(agent) == ["The user's gym is Basalt Athletic Club."])
+            let r2 = try active(agent) == ["The user's gym is Basalt Athletic Club."]
+            #expect(r2)
             // Every recall read filters on status = 'active'.
-            #expect(try MemoryDatabase.shared.searchPinnedFactsText(query: "Ironwood", agentId: agent).isEmpty)
-            #expect(try MemoryDatabase.shared.searchPinnedFactsText(query: "gym", agentId: agent).map(\.id) == [newId])
-            #expect(try MemoryDatabase.shared.loadEmbeddedPinnedFacts(agentId: agent).isEmpty)
-            #expect(try MemoryDatabase.shared.loadPinnedFactsByIds([oldId]).isEmpty)
-            #expect(try MemoryDatabase.shared.pinnedFactStats(agentId: agent) == 1)
+            let r3 = try MemoryDatabase.shared.searchPinnedFactsText(query: "Ironwood", agentId: agent).isEmpty
+            #expect(r3)
+            let r4 = try MemoryDatabase.shared.searchPinnedFactsText(query: "gym", agentId: agent).map(\.id) == [newId]
+            #expect(r4)
+            let r5 = try MemoryDatabase.shared.loadEmbeddedPinnedFacts(agentId: agent).isEmpty
+            #expect(r5)
+            let r6 = try MemoryDatabase.shared.loadPinnedFactsByIds([oldId]).isEmpty
+            #expect(r6)
+            let r7 = try MemoryDatabase.shared.pinnedFactStats(agentId: agent) == 1
+            #expect(r7)
             // The old row is kept as history, linked to its replacement.
             let info = try #require(try MemoryDatabase.shared.pinnedFactKeyInfo(factIds: [oldId])[oldId])
             #expect(info.supersededBy == newId)
@@ -86,9 +93,12 @@ struct PinnedFactSupersessionTests {
                 Issue.record("older fact should be historical, got \(outcome)"); return
             }
             #expect(by == newId)
-            #expect(try active(agent) == ["The user's gym is Basalt Athletic Club."])
-            #expect(try MemoryDatabase.shared.loadPinnedFactsByIds([oldId]).isEmpty)
-            #expect(try MemoryDatabase.shared.activePinnedFactKeys(agentId: agent, key: "user.gym").map(\.factId) == [newId])
+            let r8 = try active(agent) == ["The user's gym is Basalt Athletic Club."]
+            #expect(r8)
+            let r9 = try MemoryDatabase.shared.loadPinnedFactsByIds([oldId]).isEmpty
+            #expect(r9)
+            let r10 = try MemoryDatabase.shared.activePinnedFactKeys(agentId: agent, key: "user.gym").map(\.factId) == [newId]
+            #expect(r10)
         }
     }
 
@@ -99,7 +109,8 @@ struct PinnedFactSupersessionTests {
             let again = await store(
                 "The user's gym is Basalt Athletic Club.", agent: agent, key: "user.gym", at: "2026-07-02")
             guard case .duplicate = again else { Issue.record("expected duplicate, got \(again)"); return }
-            #expect(try active(agent).count == 1)
+            let r11 = try active(agent).count == 1
+            #expect(r11)
         }
     }
 
@@ -110,8 +121,10 @@ struct PinnedFactSupersessionTests {
             _ = await store("The user's gym is Ironwood Fitness.", agent: a, key: "user.gym", at: "2026-01-02")
             let other = await store("The user's gym is Basalt Athletic Club.", agent: b, key: "user.gym", at: "2026-06-02")
             guard case .stored = other else { Issue.record("other agent's fact is its own, got \(other)"); return }
-            #expect(try active(a) == ["The user's gym is Ironwood Fitness."])
-            #expect(try active(b) == ["The user's gym is Basalt Athletic Club."])
+            let r12 = try active(a) == ["The user's gym is Ironwood Fitness."]
+            #expect(r12)
+            let r13 = try active(b) == ["The user's gym is Basalt Athletic Club."]
+            #expect(r13)
         }
     }
 
@@ -120,7 +133,8 @@ struct PinnedFactSupersessionTests {
             let agent = UUID().uuidString
             let outcome = await store("The user's gym is Basalt Athletic Club.", agent: agent, key: "user.gym", at: nil)
             #expect(outcome == .rejected(reason: "memory_disabled"))
-            #expect(try active(agent).isEmpty)
+            let r14 = try active(agent).isEmpty
+            #expect(r14)
         }
     }
 
@@ -130,13 +144,15 @@ struct PinnedFactSupersessionTests {
             _ = await store("The user lives in Lisbon, Portugal.", agent: agent, key: nil, at: "2026-01-02")
             _ = await store("The user's manager is Dana Whitfield.", agent: agent, key: "...", at: "2026-02-02")
             _ = await store("The user's cat is called Biscuit Marlow.", agent: agent, key: "!!!", at: "2026-03-02")
-            #expect(try active(agent).count == 3)
+            let r15 = try active(agent).count == 3
+            #expect(r15)
             // A key is normalized: case and spaces do not split a subject in two.
             _ = await store("The user's gym is Ironwood Fitness.", agent: agent, key: " User.Gym ", at: "2026-01-02")
             let second = await store(
                 "The user's gym is Basalt Athletic Club.", agent: agent, key: "user.gym", at: "2026-06-02")
             guard case .superseded = second else { Issue.record("expected supersession, got \(second)"); return }
-            #expect(try active(agent).count == 4)
+            let r16 = try active(agent).count == 4
+            #expect(r16)
         }
     }
 
@@ -194,8 +210,10 @@ struct PinnedFactSupersessionTests {
                 gym: "Ironwood Fitness", date: "2026-01-02T09:00:00Z",
                 message: "Back in January I trained at Ironwood Fitness every morning.")
 
-            #expect(try active(agentKey) == ["The user's gym is Basalt Athletic Club."])
-            #expect(try active(projectKey) == ["The user's gym is Basalt Athletic Club."])
+            let r17 = try active(agentKey) == ["The user's gym is Basalt Athletic Club."]
+            #expect(r17)
+            let r18 = try active(projectKey) == ["The user's gym is Basalt Athletic Club."]
+            #expect(r18)
         }
     }
 
@@ -224,7 +242,8 @@ struct PinnedFactSupersessionTests {
             let info = try db.pinnedFactKeyInfo(factIds: [oldId, newId, weak.id])
             #expect(info[weak.id] == nil)
             #expect(info[oldId]?.supersededBy == newId)
-            #expect(try db.loadPinnedFactsByIds([oldId]).isEmpty)
+            let r19 = try db.loadPinnedFactsByIds([oldId]).isEmpty
+            #expect(r19)
         }
     }
 }

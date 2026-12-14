@@ -62,7 +62,9 @@ struct AgentDataWiperTests {
         let outcome = AgentDataWiper.wipeMemory(
             agentScope: "agent-1", wipeFacts: true, wipeEpisodes: true, wipeChats: true, database: db)
         #expect(outcome.allSucceeded)
-        #expect(try db.loadPinnedFacts(agentId: "agent-1").isEmpty)
-        #expect(try db.pinnedFactKeyInfo(factIds: [fact.id]).isEmpty)
+        let r1 = try db.loadPinnedFacts(agentId: "agent-1").isEmpty
+        #expect(r1)
+        let r2 = try db.pinnedFactKeyInfo(factIds: [fact.id]).isEmpty
+        #expect(r2)
     }
 }

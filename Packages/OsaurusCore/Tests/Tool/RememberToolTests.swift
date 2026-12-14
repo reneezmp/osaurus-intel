@@ -66,7 +66,8 @@ struct RememberToolTests {
             let facts = try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.uuidString, limit: 10)
             #expect(facts.map(\.content) == ["The user's sailboat is named Peregrine Dusk."])
             #expect(facts.first?.tags.contains("source:agent") == true)
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: Agent.defaultId.uuidString, limit: 10).isEmpty)
+            let r1 = try MemoryDatabase.shared.loadPinnedFacts(agentId: Agent.defaultId.uuidString, limit: 10).isEmpty
+            #expect(r1)
         }
     }
 
@@ -78,8 +79,10 @@ struct RememberToolTests {
                 mine,
                 #"{"content":"The user's sailboat is named Peregrine Dusk.","agent_id":"\#(victim.uuidString)","agentId":"\#(victim.uuidString)"}"#
             )
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: victim.uuidString, limit: 10).isEmpty)
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: mine.uuidString, limit: 10).count == 1)
+            let r2 = try MemoryDatabase.shared.loadPinnedFacts(agentId: victim.uuidString, limit: 10).isEmpty
+            #expect(r2)
+            let r3 = try MemoryDatabase.shared.loadPinnedFacts(agentId: mine.uuidString, limit: 10).count == 1
+            #expect(r3)
         }
     }
 
@@ -108,7 +111,8 @@ struct RememberToolTests {
             let result = try await Self.run(
                 agent, #"{"content":"The user's sailboat is named Peregrine Dusk.","key":7}"#)
             #expect(!ToolEnvelope.isError(result))
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.uuidString, limit: 10).count == 1)
+            let r4 = try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.uuidString, limit: 10).count == 1
+            #expect(r4)
         }
     }
 
@@ -127,7 +131,8 @@ struct RememberToolTests {
             let agent = UUID()
             let result = try await Self.run(agent, #"{"content":"The user's sailboat is named Peregrine Dusk."}"#)
             #expect(ToolEnvelope.isError(result))
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.uuidString, limit: 10).isEmpty)
+            let r5 = try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.uuidString, limit: 10).isEmpty
+            #expect(r5)
         }
     }
 
@@ -137,13 +142,18 @@ struct RememberToolTests {
             let noRecall = Self.addAgent(recall: false)
             let allOn = Self.addAgent(recall: true)
             let json = #"{"content":"The user's sailboat is named Peregrine Dusk."}"#
-            #expect(ToolEnvelope.isError(try await Self.run(noMemory.id, json)))
-            #expect(ToolEnvelope.isError(try await Self.run(noRecall.id, json)))
-            #expect(!ToolEnvelope.isError(try await Self.run(allOn.id, json)))
+            let r6 = try ToolEnvelope.isError(await Self.run(noMemory.id, json))
+            #expect(r6)
+            let r7 = try ToolEnvelope.isError(await Self.run(noRecall.id, json))
+            #expect(r7)
+            let r8 = try !ToolEnvelope.isError(await Self.run(allOn.id, json))
+            #expect(r8)
             for agent in [noMemory, noRecall] {
-                #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.id.uuidString, limit: 10).isEmpty)
+                let r9 = try MemoryDatabase.shared.loadPinnedFacts(agentId: agent.id.uuidString, limit: 10).isEmpty
+                #expect(r9)
             }
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: allOn.id.uuidString, limit: 10).count == 1)
+            let r10 = try MemoryDatabase.shared.loadPinnedFacts(agentId: allOn.id.uuidString, limit: 10).count == 1
+            #expect(r10)
             for agent in [noMemory, noRecall, allOn] { _ = await AgentManager.shared.delete(id: agent.id) }
         }
     }
@@ -211,7 +221,8 @@ struct RememberToolTests {
                     name: "remember", argumentsJSON: #"{"content":"The user's sailboat is named Peregrine Dusk."}"#)
             }
             #expect(ToolEnvelope.isError(refused))
-            #expect(try MemoryDatabase.shared.loadPinnedFacts(agentId: off.id.uuidString, limit: 10).isEmpty)
+            let r11 = try MemoryDatabase.shared.loadPinnedFacts(agentId: off.id.uuidString, limit: 10).isEmpty
+            #expect(r11)
             for agent in [saved, off] { _ = await AgentManager.shared.delete(id: agent.id) }
         }
     }
