@@ -68,6 +68,25 @@ struct LocalizationCacheTests {
         #expect(LCached(key) == L(String.LocalizationValue(key)))
     }
 
+    /// Hover / VoiceOver details from `FloatingInputCard.modelSelectorDetails`
+    /// and `harnessChipHelp`, evaluated on every model chip render (upstream
+    /// #3595, production hang APPLE-MACOS-2Z9).
+    private static let modelChipLabels = [
+        "thinking.mode.label",
+        "Default",
+        "Thinking on",
+        "Thinking off",
+        "Vision",
+        "Model ready",
+        "This agent's runtime was deleted. Pick another runtime or a model.",
+        "This agent runs on %@, which uses its own tools. Click to switch runtimes or models.",
+    ]
+
+    @Test("LCached matches L for model chip labels", arguments: modelChipLabels)
+    func matchesUncachedLookupForModelChip(key: String) {
+        #expect(LCached(key) == L(String.LocalizationValue(key)))
+    }
+
     @Test("ManagementTab labels are stable across reads")
     func managementTabLabelsAreStable() {
         for tab in ManagementTab.allCases {

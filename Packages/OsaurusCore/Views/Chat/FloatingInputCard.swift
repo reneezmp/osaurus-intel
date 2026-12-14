@@ -2211,6 +2211,9 @@ extension FloatingInputCard {
 
     /// The pill stays visually simple (upstream removed its trailing icons);
     /// thinking and vision details move to the tooltip and VoiceOver value.
+    /// Evaluated on every chip render (per keystroke), so the fixed keys go
+    /// through the memoized `LCached` (upstream #3595, production hang
+    /// APPLE-MACOS-2Z9).
     private var modelSelectorDetails: String {
         guard !isHarnessAgent else { return "" }
         var details: [String] = []
@@ -2219,13 +2222,13 @@ extension FloatingInputCard {
         {
             let explicit = ModelProfileRegistry.thinkingEnabled(for: model, values: effectiveReasoningOptions)
             if let explicit {
-                details.append(explicit ? L("Thinking on") : L("Thinking off"))
+                details.append(explicit ? LCached("Thinking on") : LCached("Thinking off"))
             } else {
-                details.append([L("thinking.mode.label"), L("Default")].joined(separator: ": "))
+                details.append([LCached("thinking.mode.label"), LCached("Default")].joined(separator: ": "))
             }
         }
         if selectedPickerItem?.isVLM == true {
-            details.append(L("Vision"))
+            details.append(LCached("Vision"))
         }
         return details.joined(separator: "\n")
     }
@@ -2337,7 +2340,10 @@ extension FloatingInputCard {
     }
 
     private var pickerModelSelectorChip: some View {
-        SelectorChip(isActive: showModelPicker) {
+        // Read once per render: it feeds both the VoiceOver value and the
+        // hover help below (upstream #3595).
+        let details = modelSelectorDetails
+        return SelectorChip(isActive: showModelPicker) {
             if showModelPicker { dismissModelPicker() } else { openModelPicker() }
         } content: {
             if isHarnessAgent {
@@ -2346,8 +2352,8 @@ extension FloatingInputCard {
                 builtInModelChipLabel
             }
         }
-        .accessibilityValue(Text(verbatim: modelSelectorDetails))
-        .help(harnessChipHelp ?? (modelSelectorDetails.isEmpty ? L("Model ready") : modelSelectorDetails))
+        .accessibilityValue(Text(verbatim: details))
+        .help(harnessChipHelp ?? (details.isEmpty ? LCached("Model ready") : details))
         .anchoredCard(isPresented: $showModelPicker, size: modelPickerCardSize, accessibilityLabel: L("Model picker")) {
             ChatModelPickerCard(
                 // `anchoredCard` builds this content on every body pass, open
@@ -2537,10 +2543,10 @@ extension FloatingInputCard {
     private var harnessChipHelp: String? {
         guard isHarnessAgent else { return nil }
         guard let runtime = harnessRuntime else {
-            return L("This agent's runtime was deleted. Pick another runtime or a model.")
+            return LCached("This agent's runtime was deleted. Pick another runtime or a model.")
         }
         return String(
-            format: L("This agent runs on %@, which uses its own tools. Click to switch runtimes or models."),
+            format: LCached("This agent runs on %@, which uses its own tools. Click to switch runtimes or models."),
             runtime.displayName
         )
     }
