@@ -63,9 +63,13 @@ final class MemorySearchService: @unchecked Sendable {
         case unavailable
     }
 
+    /// Test seam: replaces the embedder call (to count calls or supply a vector).
+    var embedQueryHook: (@Sendable (String, MemoryConfiguration) async -> QueryEmbedding)?
+
     /// Embed `query` for the configured provider. `.unavailable` when
     /// embeddings are off or the embed fails (degrades to lexical recall).
     func embedQuery(_ query: String, config cfg: MemoryConfiguration) async -> QueryEmbedding {
+        if let hook = embedQueryHook { return await hook(query, cfg) }
         guard cfg.embeddingProvider != "none" else { return .unavailable }
         guard let vec = try? await EmbeddingClient.shared.embedOne(query, config: cfg), !vec.isEmpty else {
             return .unavailable
@@ -85,6 +89,44 @@ final class MemorySearchService: @unchecked Sendable {
         }
     }
 
+    /// Cosine top-k, optionally unioned with the FTS5 text hits (same limit).
+    /// `scored` is every comparable row, best cosine first. A row that matches
+    /// the query's words but ranks below the cosine top-k, or has no stored
+    /// vector yet (written while the model was missing), would otherwise
+    /// never be recalled: Intel scores pure cosine, where upstream's hybrid
+    /// score covers it. Text hits that have a vector keep their real cosine;
+    /// the rest have none. No duplicates.
+    private static func unionHits<T: Sendable>(
+        scored: [(item: T, score: Float)], text: [T], topK: Int, key: (T) -> String
+    ) -> [MemoryScoredHit<T>] {
+        var out = scored.prefix(topK).map { MemoryScoredHit(item: $0.item, vectorScore: Double($0.score)) }
+        var seen = Set(out.map { key($0.item) })
+        let cosineByKey = Dictionary(
+            scored.map { (key($0.item), $0.score) }, uniquingKeysWith: { first, _ in first })
+        for item in text where seen.insert(key(item)).inserted {
+            out.append(MemoryScoredHit(item: item, vectorScore: cosineByKey[key(item)].map(Double.init)))
+        }
+        return out
+    }
+
+    /// Order a lane's candidates by max(lexical, cosine), best first, with a
+    /// stable tie-break (input order), so a strong word match is not buried
+    /// behind k weak cosine hits. The simpler of the two options considered;
+    /// it only changes which hit is rank 0, 1, ... for the fusion weights.
+    static func rankedByRelevance<T: Sendable>(
+        _ hits: [MemoryScoredHit<T>], terms: [MemoryLexicalRelevance.Term], text: (T) -> String
+    ) -> [MemoryScoredHit<T>] {
+        var keyed: [(index: Int, hit: MemoryScoredHit<T>, relevance: Double)] = []
+        for (index, hit) in hits.enumerated() {
+            let lexical = MemoryLexicalRelevance.score(queryTerms: terms, text: text(hit.item))
+            keyed.append((index, hit, max(lexical, hit.vectorScore ?? 0)))
+        }
+        keyed.sort { lhs, rhs in
+            lhs.relevance != rhs.relevance ? lhs.relevance > rhs.relevance : lhs.index < rhs.index
+        }
+        return keyed.map { $0.hit }
+    }
+
     /// Semantic recall over stored transcript embeddings (cosine top-k), with an
     /// FTS5 text-search fallback when embeddings are unavailable.
     func searchTranscript(
@@ -96,7 +138,7 @@ final class MemorySearchService: @unchecked Sendable {
     /// `searchTranscript` with each hit's cosine score (nil for text-fallback hits).
     func searchTranscriptScored(
         query: String, agentId: String? = nil, days: Int = 365, topK: Int = 10,
-        embedding: QueryEmbedding = .compute
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<TranscriptTurn>] {
         let cfg = MemoryConfigurationStore.load()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -114,7 +156,14 @@ final class MemorySearchService: @unchecked Sendable {
                 }
                 .sorted { $0.1 > $1.1 }
             if !scored.isEmpty {
-                return scored.prefix(topK).map { MemoryScoredHit(item: $0.0, vectorScore: Double($0.1)) }
+                let text =
+                    unionText
+                    ? ((try? MemoryDatabase.shared.searchTranscriptText(
+                        query: trimmed, agentId: agentId, days: days, limit: topK)) ?? [])
+                    : []
+                return Self.unionHits(
+                    scored: scored.map { ($0.0, $0.1) }, text: text, topK: topK,
+                    key: { "\($0.agentId)|\($0.conversationId)|\($0.chunkIndex)" })
             }
         }
 
@@ -180,7 +229,7 @@ final class MemorySearchService: @unchecked Sendable {
 
     func searchEpisodesScored(
         query: String, agentId: String? = nil, days: Int = 365, topK: Int = 4,
-        embedding: QueryEmbedding = .compute
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<Episode>] {
         let cfg = MemoryConfigurationStore.load()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -198,7 +247,13 @@ final class MemorySearchService: @unchecked Sendable {
                 }
                 .sorted { $0.1 > $1.1 }
             if !scored.isEmpty {
-                return scored.prefix(topK).map { MemoryScoredHit(item: $0.0, vectorScore: Double($0.1)) }
+                let text =
+                    unionText
+                    ? ((try? MemoryDatabase.shared.searchEpisodesText(
+                        query: trimmed, agentId: agentId, limit: topK)) ?? [])
+                    : []
+                return Self.unionHits(
+                    scored: scored.map { ($0.0, $0.1) }, text: text, topK: topK, key: { "\($0.id)" })
             }
         }
 
@@ -217,7 +272,7 @@ final class MemorySearchService: @unchecked Sendable {
 
     func searchPinnedFactsScored(
         query: String, agentId: String? = nil, topK: Int = 6,
-        embedding: QueryEmbedding = .compute
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<PinnedFact>] {
         let cfg = MemoryConfigurationStore.load()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -235,7 +290,13 @@ final class MemorySearchService: @unchecked Sendable {
                 }
                 .sorted { $0.1 > $1.1 }
             if !scored.isEmpty {
-                return scored.prefix(topK).map { MemoryScoredHit(item: $0.0, vectorScore: Double($0.1)) }
+                let text =
+                    unionText
+                    ? ((try? MemoryDatabase.shared.searchPinnedFactsText(
+                        query: trimmed, agentId: agentId, limit: topK)) ?? [])
+                    : []
+                return Self.unionHits(
+                    scored: scored.map { ($0.0, $0.1) }, text: text, topK: topK, key: { $0.id })
             }
         }
 
@@ -310,18 +371,22 @@ final class MemorySearchService: @unchecked Sendable {
         let includeTranscript = MemoryFusedRanker.includesTranscript(signals: signals, mode: mode)
         async let pinnedHits = searchPinnedFactsScored(
             query: query, agentId: namespace,
-            topK: MemoryFusedRanker.topK(for: .pinned, budgetTokens: budgetTokens), embedding: embedding)
+            topK: MemoryFusedRanker.topK(for: .pinned, budgetTokens: budgetTokens), embedding: embedding,
+            unionText: true)
         async let episodeHits = searchEpisodesScored(
             query: query, agentId: namespace, days: days,
-            topK: MemoryFusedRanker.topK(for: .episode, budgetTokens: budgetTokens), embedding: embedding)
+            topK: MemoryFusedRanker.topK(for: .episode, budgetTokens: budgetTokens), embedding: embedding,
+            unionText: true)
         async let transcriptHits: [MemoryScoredHit<TranscriptTurn>] =
             includeTranscript
             ? searchTranscriptScored(
                 query: query, agentId: namespace, days: days,
-                topK: MemoryFusedRanker.topK(for: .transcript, budgetTokens: budgetTokens), embedding: embedding)
+                topK: MemoryFusedRanker.topK(for: .transcript, budgetTokens: budgetTokens), embedding: embedding,
+                unionText: true)
             : []
 
-        let pinned = await pinnedHits
+        let terms = MemoryLexicalRelevance.weightedQueryTerms(query)
+        let pinned = Self.rankedByRelevance(await pinnedHits, terms: terms, text: { $0.content })
         let keyInfo = (try? MemoryDatabase.shared.pinnedFactKeyInfo(factIds: pinned.map(\.item.id))) ?? [:]
         var hits: [MemoryFusedRanker.Hit] = []
         for (rank, hit) in pinned.enumerated() {
@@ -333,7 +398,10 @@ final class MemorySearchService: @unchecked Sendable {
                     line: MemoryFusedRanker.pinnedLine(content: fact.content, date: date),
                     text: fact.content, vectorScore: hit.vectorScore, sourceId: fact.id))
         }
-        for (rank, hit) in (await episodeHits).enumerated() {
+        let episodes = Self.rankedByRelevance(
+            await episodeHits, terms: terms,
+            text: { [$0.summary, $0.topicsCSV, $0.entitiesCSV, $0.decisions].joined(separator: " ") })
+        for (rank, hit) in episodes.enumerated() {
             let ep = hit.item
             hits.append(
                 .init(
@@ -343,7 +411,8 @@ final class MemorySearchService: @unchecked Sendable {
                     text: [ep.summary, ep.topicsCSV, ep.entitiesCSV, ep.decisions].joined(separator: " "),
                     vectorScore: hit.vectorScore, sourceId: nil))
         }
-        for (rank, hit) in (await transcriptHits).enumerated() {
+        let turns = Self.rankedByRelevance(await transcriptHits, terms: terms, text: { $0.content })
+        for (rank, hit) in turns.enumerated() {
             let turn = hit.item
             hits.append(
                 .init(

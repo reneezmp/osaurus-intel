@@ -642,4 +642,138 @@ struct IntelFusedRecallTests {
             #expect(none.isEmpty)
         }
     }
+
+    // MARK: Union of cosine top-k and text hits
+
+    final class CallCounter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var n = 0
+        func bump() { lock.lock(); n += 1; lock.unlock() }
+        var count: Int { lock.lock(); defer { lock.unlock() }; return n }
+    }
+
+    /// Fix the query vector (and count embeds) for the body of `body`.
+    private func withQueryVector(
+        _ vector: [Float], counter: CallCounter, _ body: () async throws -> Void
+    ) async throws {
+        MemorySearchService.shared.embedQueryHook = { _, _ in
+            counter.bump()
+            return .vector(vector)
+        }
+        defer { MemorySearchService.shared.embedQueryHook = nil }
+        try await body()
+    }
+
+    private func embedFact(_ agent: String, _ content: String, _ vector: [Float]?) throws {
+        try fact(agent, content)
+        guard let vector else { return }
+        let stored = try #require(
+            try MemoryDatabase.shared.loadPinnedFacts(agentId: agent).first { $0.content == content })
+        try MemoryDatabase.shared.setPinnedFactEmbedding(factId: stored.id, embedding: vector, provider: "t")
+    }
+
+    @Test func aWordMatchingFactWithoutAVectorIsRecalledAlthoughOthersHaveVectors() async throws {
+        try await withMemory(provider: "staticLocal") { agent in
+            try embedFact(agent, "The user's gym is Basalt Athletic Club.", [1, 0, 0])
+            try embedFact(agent, "The user's sailboat is named Peregrine Dusk.", nil)  // written while the model was missing
+            let counter = CallCounter()
+            try await withQueryVector([1, 0, 0], counter: counter) {
+                let (text, _) = await recall(agent, "What is the name of my sailboat?")
+                #expect(text.contains("Peregrine Dusk"))
+            }
+        }
+    }
+
+    @Test func aWordMatchingFactBelowTheCosineTopKIsRecalled() async throws {
+        try await withMemory(provider: "staticLocal") { agent in
+            // 800 tokens => 13 pinned results. Fill them with perfect-cosine fillers.
+            for i in 0 ..< 14 {
+                try embedFact(agent, "Filler note \(i) about tide tables and ropes.", [1, 0, 0])
+            }
+            try embedFact(agent, "The user's sailboat is named Peregrine Dusk.", [0, 1, 0])
+            let counter = CallCounter()
+            try await withQueryVector([1, 0, 0], counter: counter) {
+                let (text, candidates) = await recall(agent, "What is the name of my sailboat?")
+                #expect(text.contains("Peregrine Dusk"))
+                // The strong word match outranks weak cosine hits? It is rank 0 by max(lexical, cosine)
+                // only when lexical beats the 1.0 cosine, so it just has to be present and unique.
+                #expect(candidates.filter { $0.line.contains("Peregrine Dusk") }.count == 1)
+            }
+        }
+    }
+
+    @Test func unionHasNoDuplicatesAndKeepsTheRealCosine() async throws {
+        try await withMemory { agent in
+            try embedFact(agent, "The user's sailboat is named Peregrine Dusk.", [1, 0, 0])
+            try embedFact(agent, "The user's gym is Basalt Athletic Club.", [0, 1, 0])
+            let hits = await MemorySearchService.shared.searchPinnedFactsScored(
+                query: "sailboat", agentId: agent, topK: 5, embedding: .vector([1, 0, 0]), unionText: true)
+            #expect(hits.count == 2)
+            #expect(Set(hits.map(\.item.id)).count == 2)
+            let boat = try #require(hits.first { $0.item.content.contains("sailboat") })
+            #expect((boat.vectorScore ?? 0) > 0.99)
+            // Without the union the plain search still returns at most topK.
+            let capped = await MemorySearchService.shared.searchPinnedFacts(query: "sailboat", agentId: agent, topK: 1)
+            #expect(capped.count == 1)
+        }
+    }
+
+    @Test func aTextHitWithoutAVectorHasNoCosine() async throws {
+        try await withMemory { agent in
+            try embedFact(agent, "The user's gym is Basalt Athletic Club.", [0, 1, 0])
+            try embedFact(agent, "The user's sailboat is named Peregrine Dusk.", nil)
+            let hits = await MemorySearchService.shared.searchPinnedFactsScored(
+                query: "sailboat", agentId: agent, topK: 5, embedding: .vector([1, 0, 0]), unionText: true)
+            let boat = try #require(hits.first { $0.item.content.contains("sailboat") })
+            #expect(boat.vectorScore == nil)
+        }
+    }
+
+    @Test func aStrongWordMatchIsNotBuriedBehindWeakCosineHits() {
+        let weak = (0 ..< 3).map {
+            MemoryScoredHit(item: "weak \($0)", vectorScore: 0.3)
+        }
+        let strong = MemoryScoredHit(item: "The sailboat Peregrine", vectorScore: nil as Double?)
+        let terms = MemoryLexicalRelevance.weightedQueryTerms("sailboat Peregrine")
+        let ranked = MemorySearchService.rankedByRelevance(weak + [strong], terms: terms, text: { $0 })
+        #expect(ranked.first?.item == "The sailboat Peregrine")
+        // Stable among equals.
+        #expect(ranked.dropFirst().map(\.item) == ["weak 0", "weak 1", "weak 2"])
+    }
+
+    // MARK: Embed once, project budget floor
+
+    @Test func theQueryIsEmbeddedOnceForAllLanesAndBothNamespaces() async throws {
+        try await withMemory(provider: "staticLocal") { agent in
+            let project = UUID()
+            try embedFact(agent, "The user's sailboat is named Peregrine Dusk.", [1, 0, 0])
+            try embedFact(MemoryNamespace.project(project).key, "The project sailboat race starts in May.", [1, 0, 0])
+            let counter = CallCounter()
+            try await withQueryVector([1, 0, 0], counter: counter) {
+                // A literal signal so the transcript lane runs too.
+                _ = await recall(
+                    agent, "What exactly did I say about my sailboat?", projectId: project)
+            }
+            #expect(counter.count == 1)
+        }
+    }
+
+    @Test func projectLaneKeepsItsQuarterBudgetWhenTheAgentLaneIsFull() async throws {
+        try await withMemory { agent in
+            let project = UUID()
+            let filler = String(repeating: "and the whole crew checks the lines before every passage ", count: 5)
+            for i in 0 ..< 5 {
+                try fact(agent, "Sailboat crew note \(i): \(filler)")
+            }
+            try fact(MemoryNamespace.project(project).key, "The sailboat charts live in the blue locker.")
+            // Smallest budget: 800 characters. The agent lane's three long lines leave almost nothing.
+            let (text, candidates) = await recall(
+                agent, "What do I know about my sailboat crew?", projectId: project, budgetTokens: 200)
+            #expect(text.contains("### Project memory"))
+            #expect(text.contains("blue locker"))
+            let agentChars = candidates.filter { $0.outcome == .injected && !$0.line.contains("blue locker") }
+                .reduce(0) { $0 + $1.line.count + 1 }
+            #expect(agentChars > 800 - 200)  // the agent lane really used the budget
+        }
+    }
 }
