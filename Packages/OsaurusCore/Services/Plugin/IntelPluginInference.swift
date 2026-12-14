@@ -110,6 +110,8 @@ extension PluginHostContext {
         /// Intel: whether the agent has tools switched off (upstream reads
         /// `effectiveToolsDisabled` in `prepareInference`).
         let toolsDisabled: Bool
+        /// Upstream #3610: the agent's saved generation settings (cloud keys).
+        var generationSettings: AgentGenerationSettings? = nil
     }
 
     struct InferenceOptions {
@@ -320,7 +322,8 @@ extension PluginHostContext {
                 maxTokens: mgr.effectiveMaxTokens(for: agentId),
                 tools: composed.tools.isEmpty ? nil : composed.tools,
                 executionMode: execMode,
-                toolsDisabled: resolved.toolsDisabled
+                toolsDisabled: resolved.toolsDisabled,
+                generationSettings: mgr.effectiveGenerationSettings(for: agentId)
             )
         }
     }
@@ -387,6 +390,11 @@ extension PluginHostContext {
         // (not the agent default `ctx.temperature`, which stays implicit).
         enriched.callerSampling = request.samplingFromFields
         enriched.response_format = request.response_format
+        // Upstream #3610 (cloud half): the agent's saved defaults under the
+        // plugin's own request values.
+        enriched.modelOptions = request.modelOptions
+        enriched.explicitSampling = request.explicitSampling
+        enriched.applyAgentGenerationDefaults(ctx.generationSettings)
         return EnrichedInference(request: enriched, tools: effectiveTools, recordedUserPrefix: recordedUserPrefix)
     }
 
@@ -433,6 +441,8 @@ extension PluginHostContext {
         )
         copy.samplingParametersAreImplicit = request.samplingParametersAreImplicit
         copy.callerSampling = request.callerSampling
+        copy.explicitSampling = request.explicitSampling
+        copy.modelOptions = request.modelOptions
         copy.response_format = request.response_format
         return copy
     }

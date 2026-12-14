@@ -553,8 +553,12 @@ extension HTTPHandler {
                     }
                 }
             }
-            let (temperature, maxTokens) = await MainActor.run {
-                Self.resolveAgentSampling(request: req, agentId: agentId)
+            let (temperature, maxTokens, agentGenerationSettings) = await MainActor.run {
+                let sampling = Self.resolveAgentSampling(request: req, agentId: agentId)
+                return (
+                    sampling.temperature, sampling.maxTokens,
+                    AgentManager.shared.effectiveGenerationSettings(for: agentId)
+                )
             }
             let maxIterations = await MainActor.run {
                 max(1, min(ChatConfigurationStore.load().maxToolAttempts ?? 30, 120))
@@ -577,6 +581,9 @@ extension HTTPHandler {
                 session_id: continuedSessionId?.uuidString ?? sessionKey
             )
             engineRequest.samplingParametersAreImplicit = req.temperature == nil
+            // Upstream #3610 (cloud half): the agent's saved sampling and
+            // reasoning defaults, with the request body's values winning.
+            engineRequest.applyAgentGenerationDefaults(agentGenerationSettings)
             engineRequest.reportsUsage = true
             engineRequest.reportsToolStarts = true
             engineRequest.maxToolRounds = maxIterations

@@ -136,3 +136,61 @@ struct ChatTurnGenerationControls: Sendable, Equatable {
         request.explicitSampling = explicitSampling
     }
 }
+
+// MARK: - API and plugin runs (upstream #3610, cloud half)
+
+extension ChatCompletionRequest {
+    /// Apply a custom agent's saved generation settings to an agent run
+    /// (`/agents/{id}/run`) or a plugin inference, where the caller did not
+    /// say otherwise (upstream #3610: `applyAgentGenerationDefaults`).
+    ///
+    /// Reuses the chat mapping (`ChatTurnGenerationControls`), so the keys are
+    /// the same cloud ones chat sends; upstream's local-only values
+    /// (`keepCacheInRAM`, speculative decoding, `templateKwargs`) are not
+    /// stored on Intel. Request values win: a sampling value the caller sent
+    /// in the body (`samplingFromFields`, temperature and max_tokens are
+    /// resolved elsewhere) is left to the caller, and a Thinking or effort
+    /// choice already in `modelOptions` keeps the agent's reasoning out.
+    /// `callerSampling` is adopted here so the caller's own values reach the
+    /// provider and win over the agent's in `IntelSamplingWire`.
+    mutating func applyAgentGenerationDefaults(_ settings: AgentGenerationSettings?) {
+        guard let settings, !settings.isEmpty else { return }
+        let controls = ChatTurnGenerationControls.capture(
+            activeModelOptions: [:], agentSettings: settings)
+
+        let caller = samplingFromFields
+        callerSampling = caller
+        if var agent = controls.explicitSampling {
+            if caller?.topP != nil { agent.topP = nil }
+            if caller?.frequencyPenalty != nil { agent.frequencyPenalty = nil }
+            if caller?.presencePenalty != nil { agent.presencePenalty = nil }
+            if caller?.seed != nil { agent.seed = nil }
+            if !(caller?.stop?.isEmpty ?? true) { agent.stop = nil }
+            // Whatever the turn already carries stays on top.
+            if let existing = explicitSampling {
+                agent.temperature = existing.temperature ?? agent.temperature
+                agent.topP = existing.topP ?? agent.topP
+                agent.topK = existing.topK ?? agent.topK
+                agent.minP = existing.minP ?? agent.minP
+                agent.repetitionPenalty = existing.repetitionPenalty ?? agent.repetitionPenalty
+                agent.frequencyPenalty = existing.frequencyPenalty ?? agent.frequencyPenalty
+                agent.presencePenalty = existing.presencePenalty ?? agent.presencePenalty
+                agent.seed = existing.seed ?? agent.seed
+                agent.stop = existing.stop ?? agent.stop
+            }
+            explicitSampling = agent.isEmpty ? nil : agent
+        }
+
+        // Reasoning: a choice already on the request wins as a unit, and a
+        // saved choice the model does not advertise is dropped rather than
+        // failing a background run (chat shows an error; an API caller cannot).
+        guard settings.hasReasoningOverride else { return }
+        let existing = modelOptions ?? [:]
+        guard existing["disableThinking"] == nil, existing["reasoningEffort"] == nil else { return }
+        let modelID = model ?? ""
+        guard AgentGenerationReasoningChoices.resolve(modelID: modelID).reasoningIssue(settings: settings) == nil
+        else { return }
+        let merged = controls.reasoningOptions(for: modelID).merging(existing) { _, request in request }
+        modelOptions = merged.isEmpty ? nil : merged
+    }
+}
