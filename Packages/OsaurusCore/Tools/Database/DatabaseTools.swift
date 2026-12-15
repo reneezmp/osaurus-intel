@@ -95,6 +95,23 @@ enum DatabaseToolHelpers {
         }
     }
 
+    /// Run a synchronous bridge call so task cancellation reaches SQLite:
+    /// cancelling the task flips the token, the database's progress handler
+    /// interrupts the running statement, and this returns only after the
+    /// bridge call has unwound. That is what lets a spawned run own the call
+    /// (`spawnedOperationCancellationSupport == .cooperative`), and what
+    /// stops a query the registry timeout already gave up on.
+    static func cancellable<T>(
+        _ body: (AgentDatabaseCancellation) throws -> T
+    ) async throws -> T {
+        let token = AgentDatabaseCancellation()
+        return try await withTaskCancellationHandler {
+            try body(token)
+        } onCancel: {
+            token.cancel()
+        }
+    }
+
     /// Map a thrown `AgentDatabaseError` (or anything else) into a
     /// structured failure envelope. `forbidden` / `invalidArgument` /
     /// `tableExists` / `tableNotFound` carry their own envelopes so the
@@ -102,6 +119,22 @@ enum DatabaseToolHelpers {
     static func envelope(for error: Error, tool: String) -> String {
         if let dbErr = error as? AgentDatabaseError {
             switch dbErr {
+            case .cancelled(let committed):
+                return ToolEnvelope.failure(
+                    kind: .executionError,
+                    message: dbErr.localizedDescription,
+                    tool: tool,
+                    retryable: false,
+                    metadata: ["cancelled": true, "committed_rows": committed]
+                )
+            case .partiallyCommitted(let committed, _):
+                return ToolEnvelope.failure(
+                    kind: .executionError,
+                    message: dbErr.localizedDescription,
+                    tool: tool,
+                    retryable: false,
+                    metadata: ["committed_rows": committed]
+                )
             case .forbidden(let m):
                 return ToolEnvelope.failure(
                     kind: .rejected,
@@ -209,6 +242,16 @@ final class DBSchemaTool: OsaurusTool, @unchecked Sendable {
         "additionalProperties": .bool(false),
         "properties": .object([:]),
     ])
+
+    /// Cancellation audit: reads the catalog of the agent's own tables and
+    /// views; bounded by schema size and runs no user SQL.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
 
     func execute(argumentsJSON: String) async throws -> String {
         let agentReq = DatabaseToolHelpers.requireAgentId(tool: name)
@@ -318,6 +361,16 @@ final class DBCreateTableTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("name"), .string("purpose"), .string("columns")]),
     ])
 
+    /// Cancellation audit: one transaction through `cancellable`; a cancel
+    /// interrupts SQLite and rolls the transaction back before returning.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -380,13 +433,16 @@ final class DBCreateTableTool: OsaurusTool, @unchecked Sendable {
         }
 
         do {
-            let result = try LocalAgentBridge.shared.createTable(
-                agentId: agentId,
-                name: tableName,
-                purpose: purpose,
-                columns: columns,
-                indexes: indexes
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.createTable(
+                    agentId: agentId,
+                    name: tableName,
+                    purpose: purpose,
+                    columns: columns,
+                    indexes: indexes,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: [
@@ -442,6 +498,15 @@ final class DBAlterTableTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("name"), .string("add_columns")]),
     ])
 
+    /// Cancellation audit: one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -479,11 +544,14 @@ final class DBAlterTableTool: OsaurusTool, @unchecked Sendable {
         }
 
         do {
-            let result = try LocalAgentBridge.shared.alterTableAddColumns(
-                agentId: agentId,
-                name: tableName,
-                additions: additions
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.alterTableAddColumns(
+                    agentId: agentId,
+                    name: tableName,
+                    additions: additions,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: [
@@ -535,6 +603,17 @@ final class DBMigrateTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
         "required": .array([.string("up_sql"), .string("down_sql"), .string("description")]),
     ])
 
+    /// Cancellation audit: `up_sql` runs inside one interruptible
+    /// transaction via `cancellable`, so a cancel rolls the whole migration
+    /// back and no migration file is written.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -549,12 +628,15 @@ final class DBMigrateTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
         guard case .value(let desc) = descReq else { return descReq.failureEnvelope ?? "" }
 
         do {
-            let result = try LocalAgentBridge.shared.runMigration(
-                agentId: agentId,
-                upSQL: upSQL,
-                downSQL: downSQL,
-                description: desc
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.runMigration(
+                    agentId: agentId,
+                    upSQL: upSQL,
+                    downSQL: downSQL,
+                    description: desc,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["success": true, "migration_id": result.migrationIndex]
@@ -607,6 +689,17 @@ final class DBInsertTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("table")]),
     ])
 
+    /// Cancellation audit: single-row and `rows[]` writes both go through
+    /// `cancellable`. A batch commits per chunk, so a cancel after the first
+    /// chunk reports `committed_rows` rather than "nothing written".
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -627,11 +720,14 @@ final class DBInsertTool: OsaurusTool, @unchecked Sendable {
                     )
                 }
                 let mapped = rowsRaw.map { DatabaseToolHelpers.toSQLValues($0) }
-                let result = try LocalAgentBridge.shared.insertMany(
-                    agentId: agentId,
-                    table: table,
-                    rows: mapped
-                )
+                let result = try await DatabaseToolHelpers.cancellable { token in
+                    try LocalAgentBridge.shared.insertMany(
+                        agentId: agentId,
+                        table: table,
+                        rows: mapped,
+                        cancellation: token
+                    )
+                }
                 return ToolEnvelope.success(
                     tool: name,
                     result: [
@@ -649,11 +745,15 @@ final class DBInsertTool: OsaurusTool, @unchecked Sendable {
                     tool: name
                 )
             }
-            let result = try LocalAgentBridge.shared.insert(
-                agentId: agentId,
-                table: table,
-                row: DatabaseToolHelpers.toSQLValues(rowRaw)
-            )
+            let row = DatabaseToolHelpers.toSQLValues(rowRaw)
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.insert(
+                    agentId: agentId,
+                    table: table,
+                    row: row,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["id": NSNumber(value: result.rowID)]
@@ -700,6 +800,16 @@ final class DBUpsertTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("table"), .string("key_columns")]),
     ])
 
+    /// Cancellation audit: same write paths as `db_insert`, through
+    /// `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -728,12 +838,15 @@ final class DBUpsertTool: OsaurusTool, @unchecked Sendable {
                     )
                 }
                 let mapped = rowsRaw.map { DatabaseToolHelpers.toSQLValues($0) }
-                let result = try LocalAgentBridge.shared.upsertMany(
-                    agentId: agentId,
-                    table: table,
-                    keyColumns: keyColumns,
-                    rows: mapped
-                )
+                let result = try await DatabaseToolHelpers.cancellable { token in
+                    try LocalAgentBridge.shared.upsertMany(
+                        agentId: agentId,
+                        table: table,
+                        keyColumns: keyColumns,
+                        rows: mapped,
+                        cancellation: token
+                    )
+                }
                 return ToolEnvelope.success(
                     tool: name,
                     result: ["count": result.rowsAffected]
@@ -748,12 +861,16 @@ final class DBUpsertTool: OsaurusTool, @unchecked Sendable {
                     tool: name
                 )
             }
-            let result = try LocalAgentBridge.shared.upsert(
-                agentId: agentId,
-                table: table,
-                keyColumns: keyColumns,
-                row: DatabaseToolHelpers.toSQLValues(rowRaw)
-            )
+            let row = DatabaseToolHelpers.toSQLValues(rowRaw)
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.upsert(
+                    agentId: agentId,
+                    table: table,
+                    keyColumns: keyColumns,
+                    row: row,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["id": NSNumber(value: result.rowID)]
@@ -796,6 +913,15 @@ final class DBUpdateTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("table"), .string("set"), .string("where")]),
     ])
 
+    /// Cancellation audit: one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -821,14 +947,19 @@ final class DBUpdateTool: OsaurusTool, @unchecked Sendable {
         }
 
         let includeDeleted = (args["include_deleted"] as? Bool) ?? false
+        let setValues = DatabaseToolHelpers.toSQLValues(setRaw)
+        let whereValues = DatabaseToolHelpers.toSQLValues(whereRaw)
         do {
-            let result = try LocalAgentBridge.shared.update(
-                agentId: agentId,
-                table: table,
-                set: DatabaseToolHelpers.toSQLValues(setRaw),
-                whereClause: DatabaseToolHelpers.toSQLValues(whereRaw),
-                includeDeleted: includeDeleted
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.update(
+                    agentId: agentId,
+                    table: table,
+                    set: setValues,
+                    whereClause: whereValues,
+                    includeDeleted: includeDeleted,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["rows_affected": result.rowsAffected]
@@ -843,6 +974,16 @@ final class DBUpdateTool: OsaurusTool, @unchecked Sendable {
 
 final class DBDeleteTool: OsaurusTool, @unchecked Sendable {
     let name = "db_delete"
+
+    /// Cancellation audit: one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     let description =
         "Soft-delete rows matched by `where`. Sets `_deleted_at` to now. "
         + "Recoverable via `db_restore`. Do not hard-delete from agent "
@@ -881,11 +1022,15 @@ final class DBDeleteTool: OsaurusTool, @unchecked Sendable {
         }
 
         do {
-            let result = try LocalAgentBridge.shared.softDelete(
-                agentId: agentId,
-                table: table,
-                whereClause: DatabaseToolHelpers.toSQLValues(whereRaw)
-            )
+            let whereValues = DatabaseToolHelpers.toSQLValues(whereRaw)
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.softDelete(
+                    agentId: agentId,
+                    table: table,
+                    whereClause: whereValues,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["rows_affected": result.rowsAffected]
@@ -900,6 +1045,16 @@ final class DBDeleteTool: OsaurusTool, @unchecked Sendable {
 
 final class DBRestoreTool: OsaurusTool, @unchecked Sendable {
     let name = "db_restore"
+
+    /// Cancellation audit: one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     let description =
         "Un-soft-delete rows matched by `where` (sets `_deleted_at = NULL`)."
 
@@ -933,11 +1088,15 @@ final class DBRestoreTool: OsaurusTool, @unchecked Sendable {
         }
 
         do {
-            let result = try LocalAgentBridge.shared.restore(
-                agentId: agentId,
-                table: table,
-                whereClause: DatabaseToolHelpers.toSQLValues(whereRaw)
-            )
+            let whereValues = DatabaseToolHelpers.toSQLValues(whereRaw)
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.restore(
+                    agentId: agentId,
+                    table: table,
+                    whereClause: whereValues,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["rows_affected": result.rowsAffected]
@@ -988,6 +1147,18 @@ final class DBQueryTool: OsaurusTool, @unchecked Sendable {
         "required": .array([.string("sql")]),
     ])
 
+    /// Cancellation audit: model-written SQL can run unbounded (a recursive
+    /// CTE never yields a row, so the row cap never fires). `cancellable`
+    /// interrupts it at SQLite's next progress poll and the read
+    /// transaction rolls back.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -1007,13 +1178,16 @@ final class DBQueryTool: OsaurusTool, @unchecked Sendable {
         let offset = coerceInt(args["offset"])
 
         do {
-            let result = try LocalAgentBridge.shared.query(
-                agentId: agentId,
-                sql: sql,
-                params: params,
-                limit: limit,
-                offset: offset
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.query(
+                    agentId: agentId,
+                    sql: sql,
+                    params: params,
+                    limit: limit,
+                    offset: offset,
+                    cancellation: token
+                )
+            }
             var rows: [[Any]] = result.rows.map { row in
                 row.map { DatabaseToolHelpers.toJSONAny($0) }
             }
@@ -1087,6 +1261,21 @@ final class DBExecuteTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
         ]),
     ])
 
+    var canExposeToSpawnedOperation: Bool { true }
+
+    /// Inline `sql` runs in one interruptible transaction via `cancellable`.
+    /// `path` is unsupported: the script resolves against the launcher's
+    /// folder context rather than the spawned target's, and the file read
+    /// has no cancellation point.
+    func spawnedOperationCancellationSupport(
+        argumentsJSON: String
+    ) -> SpawnedOperationCancellationSupport {
+        guard let args = parseArguments(argumentsJSON) else { return .unsupported }
+        let path = (args["path"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let sql = (args["sql"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return path.isEmpty && !sql.isEmpty ? .cooperative : .unsupported
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -1128,11 +1317,14 @@ final class DBExecuteTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
         }
 
         do {
-            let result = try LocalAgentBridge.shared.execute(
-                agentId: agentId,
-                sql: sql,
-                params: params
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.execute(
+                    agentId: agentId,
+                    sql: sql,
+                    params: params,
+                    cancellation: token
+                )
+            }
             var resultDict: [String: Any] = ["rows_affected": result.rowsAffected]
             if let warning = result.warning {
                 resultDict["warning"] = warning
@@ -1158,6 +1350,9 @@ final class DBExecuteTool: OsaurusTool, PermissionedTool, @unchecked Sendable {
 /// `file_read`), parses CSV/TSV/JSON/JSONL, optionally infers + creates the
 /// table, and bulk-inserts via `LocalAgentBridge.importRows` — so a large
 /// load costs zero per-row tokens and doesn't burn the tool-call budget.
+///
+/// Not exposed to spawned runs: file parsing has no cancellation point, and
+/// `path` resolves against the launcher's folder rather than the target's.
 final class DBImportTool: OsaurusTool, @unchecked Sendable {
     let name = "db_import"
     let description =
@@ -1392,6 +1587,9 @@ final class DBImportTool: OsaurusTool, @unchecked Sendable {
 
 /// Host-mediated bulk exporter. Runs a read-only SELECT and writes rows
 /// to CSV/JSON/JSONL on disk — the mirror of `db_import`.
+///
+/// Not exposed to spawned runs: `path` resolves against the launcher's
+/// folder rather than the target's, and a cancel can leave a partial file.
 final class DBExportTool: OsaurusTool, @unchecked Sendable {
     let name = "db_export"
     let description =
@@ -1489,14 +1687,17 @@ final class DBExportTool: OsaurusTool, @unchecked Sendable {
             }
 
             do {
-                let outcome = try LocalAgentBridge.shared.exportQueryToFile(
-                    agentId: agentId,
-                    sql: sql,
-                    params: params,
-                    url: resolved.url,
-                    format: format,
-                    maxBytes: DatabaseImport.maxBytes
-                )
+                let outcome = try await DatabaseToolHelpers.cancellable { token in
+                    try LocalAgentBridge.shared.exportQueryToFile(
+                        agentId: agentId,
+                        sql: sql,
+                        params: params,
+                        url: resolved.url,
+                        format: format,
+                        maxBytes: DatabaseImport.maxBytes,
+                        cancellation: token
+                    )
+                }
                 var warnings: [String] = []
                 if outcome.truncated {
                     warnings.append(
@@ -1516,6 +1717,14 @@ final class DBExportTool: OsaurusTool, @unchecked Sendable {
                         "destination_scope": resolved.scope.rawValue,
                     ],
                     warnings: warnings.isEmpty ? nil : warnings
+                )
+            } catch AgentDatabaseError.cancelled {
+                return ToolEnvelope.failure(
+                    kind: .executionError,
+                    message: "Export cancelled. `\(path)` may hold a partial file.",
+                    tool: name,
+                    retryable: false,
+                    metadata: ["cancelled": true]
                 )
             } catch {
                 return DatabaseToolHelpers.envelope(for: error, tool: name)
@@ -1580,6 +1789,16 @@ final class DBDefineViewTool: OsaurusTool, @unchecked Sendable {
         ]),
     ])
 
+    /// Cancellation audit: the view SQL is only prepared (never stepped) to
+    /// validate it, inside one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     func execute(argumentsJSON: String) async throws -> String {
         let argsReq = requireArgumentsDictionary(argumentsJSON, tool: name)
         guard case .value(let args) = argsReq else { return argsReq.failureEnvelope ?? "" }
@@ -1604,14 +1823,17 @@ final class DBDefineViewTool: OsaurusTool, @unchecked Sendable {
         }
 
         do {
-            let view = try LocalAgentBridge.shared.defineView(
-                agentId: agentId,
-                name: viewName,
-                sql: sql,
-                renderHint: hint,
-                refresh: refresh,
-                description: description
-            )
+            let view = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.defineView(
+                    agentId: agentId,
+                    name: viewName,
+                    sql: sql,
+                    renderHint: hint,
+                    refresh: refresh,
+                    description: description,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: [
@@ -1631,6 +1853,17 @@ final class DBDefineViewTool: OsaurusTool, @unchecked Sendable {
 
 final class DBRunViewTool: OsaurusTool, @unchecked Sendable {
     let name = "db_run_view"
+
+    /// Cancellation audit: runs the stored SELECT through the same
+    /// interruptible read path as `db_query`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     let description =
         "Run a previously saved view's stored SELECT directly by name. "
         + "Returns the same shape as `db_query`: `{columns, rows, truncated}`. "
@@ -1657,10 +1890,13 @@ final class DBRunViewTool: OsaurusTool, @unchecked Sendable {
         guard case .value(let viewName) = viewNameReq else { return viewNameReq.failureEnvelope ?? "" }
 
         do {
-            let result = try LocalAgentBridge.shared.runView(
-                agentId: agentId,
-                name: viewName
-            )
+            let result = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.runView(
+                    agentId: agentId,
+                    name: viewName,
+                    cancellation: token
+                )
+            }
             var rows: [[Any]] = result.rows.map { row in
                 row.map { DatabaseToolHelpers.toJSONAny($0) }
             }
@@ -1692,6 +1928,17 @@ final class DBRunViewTool: OsaurusTool, @unchecked Sendable {
 
 final class DBListViewsTool: OsaurusTool, @unchecked Sendable {
     let name = "db_list_views"
+
+    /// Cancellation audit: reads the `_views` metadata table only; bounded
+    /// and runs no user SQL.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     let description =
         "List every saved view by name with its render hint, refresh "
         + "policy, and pinned state. Use this when you need to decide "
@@ -1729,6 +1976,16 @@ final class DBListViewsTool: OsaurusTool, @unchecked Sendable {
 
 final class DBDropViewTool: OsaurusTool, @unchecked Sendable {
     let name = "db_drop_view"
+
+    /// Cancellation audit: one interruptible transaction via `cancellable`.
+    var canExposeToSpawnedOperation: Bool { true }
+
+    func spawnedOperationCancellationSupport(
+        argumentsJSON _: String
+    ) -> SpawnedOperationCancellationSupport {
+        .cooperative
+    }
+
     let description =
         "Permanently delete a saved view. The view's audit entry is "
         + "still kept in `_changelog`. Underlying table data is "
@@ -1753,7 +2010,13 @@ final class DBDropViewTool: OsaurusTool, @unchecked Sendable {
         guard case .value(let viewName) = viewNameReq else { return viewNameReq.failureEnvelope ?? "" }
 
         do {
-            let existed = try LocalAgentBridge.shared.dropView(agentId: agentId, name: viewName)
+            let existed = try await DatabaseToolHelpers.cancellable { token in
+                try LocalAgentBridge.shared.dropView(
+                    agentId: agentId,
+                    name: viewName,
+                    cancellation: token
+                )
+            }
             return ToolEnvelope.success(
                 tool: name,
                 result: ["dropped": existed, "name": viewName]

@@ -42,6 +42,31 @@ struct IntelParallelToolBatchTests {
         #expect(events.firstIndex(of: "start:4")! < events.firstIndex(of: "end:1")!)
     }
 
+    @Test("db_* calls of one batch run in model order; a lookup beside them overlaps (upstream #3660)")
+    func agentDatabaseCallsRunInModelOrder() async {
+        let log = Timeline()
+        let calls = [
+            IntelBatchCall(callId: "define", toolName: "db_define_view", jsonArguments: #"{"name":"v","sql":"SELECT 1"}"#),
+            IntelBatchCall(callId: "query", toolName: "db_query", jsonArguments: #"{"sql":"SELECT * FROM v"}"#),
+            IntelBatchCall(callId: "lookup", toolName: "web_search", jsonArguments: #"{"query":"x"}"#),
+        ]
+        let executions = await AgentToolLoop.runBatchInParallel(calls) { call in
+            await log.note("start:\(call.callId)")
+            if call.callId == "define" { try await Task.sleep(nanoseconds: 100_000_000) }
+            await log.note("end:\(call.callId)")
+            return "ran:\(call.callId)"
+        }
+        #expect(executions.map(\.result) == ["ran:define", "ran:query", "ran:lookup"])
+        let events = await log.events
+        // The query waits for the slow define; the lookup does not.
+        #expect(events.firstIndex(of: "end:define")! < events.firstIndex(of: "start:query")!)
+        #expect(events.firstIndex(of: "start:lookup")! < events.firstIndex(of: "end:define")!)
+        for name in ToolRegistry.databaseToolNames {
+            #expect(AgentToolLoop.serializationKey(toolName: name, jsonArguments: "{}") == "agent-db", "\(name)")
+        }
+        #expect(AgentToolLoop.serializationKey(toolName: "web_search", jsonArguments: "{}") == nil)
+    }
+
     @Test("Results come back in call order even when the first call finishes last")
     func resultsKeepCallOrder() async {
         let calls = (0..<4).map {

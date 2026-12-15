@@ -46,6 +46,18 @@ extension AgentToolLoop {
         return path
     }
 
+    /// Serialization key for a call: non-nil when it shares one target with
+    /// other calls (a file path, the agent's database). Calls sharing a key
+    /// run serially in model order. A batch runs for one agent, so every
+    /// `db_*` call in it hits the same database: a `db_query` beside the
+    /// `db_define_view` or `db_insert` it depends on must not run first
+    /// (upstream #3660). Intel has no workflow-draft tools, so no
+    /// `workflow-draft` key.
+    static func serializationKey(toolName: String, jsonArguments: String) -> String? {
+        if ToolRegistry.databaseToolNames.contains(toolName) { return "agent-db" }
+        return pathSerializationKey(toolName: toolName, jsonArguments: jsonArguments)
+    }
+
     /// Tools whose successful execution ends the run from inside a batch
     /// (upstream `interceptToolNames`). A batch holding one runs serially in
     /// model order instead of in parallel.
@@ -121,7 +133,7 @@ extension AgentToolLoop {
         var groups: [[Int]] = []
         var groupIndexByKey: [String: Int] = [:]
         for (index, call) in calls.enumerated() {
-            if let key = pathSerializationKey(toolName: call.toolName, jsonArguments: call.jsonArguments) {
+            if let key = serializationKey(toolName: call.toolName, jsonArguments: call.jsonArguments) {
                 if let existing = groupIndexByKey[key] {
                     groups[existing].append(index)
                     continue
