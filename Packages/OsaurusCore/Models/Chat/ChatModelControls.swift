@@ -29,6 +29,18 @@ public struct ChatModelControls: Codable, Equatable, Sendable {
     var hasReasoningOverride: Bool { enableThinking != nil || reasoningEffort != nil }
     var isEmpty: Bool { !hasReasoningOverride }
 
+    /// An effort level replaces any Thinking choice; nil inherits again.
+    mutating func chooseReasoningEffort(_ effort: String?) {
+        enableThinking = nil
+        reasoningEffort = effort
+    }
+
+    /// A Thinking choice replaces any effort level; nil inherits again.
+    mutating func chooseThinking(_ enabled: Bool?) {
+        enableThinking = enabled
+        reasoningEffort = nil
+    }
+
     /// Reuse the existing agent/request composition without changing the saved
     /// agent. Switching reasoning controls replaces both reasoning fields.
     func applying(to saved: AgentGenerationSettings?) -> AgentGenerationSettings? {

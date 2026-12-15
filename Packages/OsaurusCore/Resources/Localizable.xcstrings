@@ -66148,6 +66148,34 @@
         }
       }
     },
+    "This agent is locked to its model. Click to adjust the model's options; change the model in the agent's settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Agent ist an sein Modell gebunden. Klicke, um die Optionen des Modells anzupassen; das Modell änderst du in den Einstellungen des Agenten."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此智能体已锁定其模型。点按可调整模型的选项；如需更换模型，请在智能体设置中修改。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트는 모델이 고정되어 있어요. 클릭하면 모델 옵션을 조정할 수 있고, 모델은 에이전트 설정에서 바꿀 수 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот агент закреплён за своей моделью. Нажмите, чтобы изменить параметры модели; саму модель можно сменить в настройках агента."
+          }
+        }
+      }
+    },
     "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings." : {
       "localizations" : {
         "de" : {

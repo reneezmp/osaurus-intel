@@ -337,6 +337,10 @@ struct FloatingInputCard: View {
     @State private var showModelPicker = false
     /// Column picker card size (upstream #2947), reported by the card.
     @State private var modelPickerCardSize: CGSize = .zero
+    /// The agent-locked chip's options-only card (`ChatModelPickerCard.modelOptions`,
+    /// upstream #3753). Separate from `showModelPicker`, which only opens the full picker.
+    @State private var showLockedModelOptions = false
+    @State private var lockedModelOptionsSize: CGSize = .zero
     @State private var showCloudModelBrowser = false
     @ObservedObject private var chatModelFavorites = FavoriteModelsStore.shared
     @State private var isSandboxHovered = false
@@ -2272,12 +2276,24 @@ extension FloatingInputCard {
     /// Record a choice for this chat only: never the agent, never the shared
     /// per-model option store (upstream #3355).
     private func updateChatModelControls(_ update: (inout ChatModelControls) -> Void) {
-        guard let model = selectedModel else { return }
-        var controls = currentChatModelControls
-        update(&controls)
-        var values = modelControls
-        values[ChatModelControls.key(for: model)] = controls.isEmpty ? nil : controls
+        guard let values = Self.updatedModelControls(modelControls, model: selectedModel, update) else { return }
         modelControls = values
+    }
+
+    /// The chat's per-model controls after `update` to `model`'s entry. Nil
+    /// when there is no model.
+    static func updatedModelControls(
+        _ values: [String: ChatModelControls],
+        model: String?,
+        _ update: (inout ChatModelControls) -> Void
+    ) -> [String: ChatModelControls]? {
+        guard let model else { return nil }
+        let key = ChatModelControls.key(for: model)
+        var controls = values[key] ?? ChatModelControls()
+        update(&controls)
+        var values = values
+        values[key] = controls.isEmpty ? nil : controls
+        return values
     }
 
     /// The chat or the agent saved a Thinking / effort choice this model cannot honor.
@@ -2302,9 +2318,73 @@ extension FloatingInputCard {
         return ChatSession.resolvePickerModel(locked, among: pickerItems) == nil
     }
 
-    /// Fixed chip for a locked agent: a lock glyph and the model name, no
-    /// picker (upstream's pinned chip, #3423).
+    /// Chip for a locked agent: a lock glyph and the model name, never a model
+    /// list (upstream's pinned chip, #3423). When the model can run and has
+    /// options, clicking it opens just those options (reasoning effort,
+    /// Thinking, ...) for this chat (upstream #3753).
+    @ViewBuilder
     private func lockedModelChip(_ locked: String) -> some View {
+        let optionsControl = lockedModelOptionsControl
+        if let model = selectedModel, let optionsControl,
+            Self.lockedChipOffersModelOptions(
+                isLockedModelUnavailable: isLockedModelUnavailable, hasOptions: !optionsControl.isEmpty)
+        {
+            Button {
+                if showLockedModelOptions {
+                    showLockedModelOptions = false
+                } else {
+                    lockedModelOptionsSize = ChatModelPickerCard.modelOptionsSize(
+                        model: model, optionsControl: optionsControl)
+                    showLockedModelOptions = true
+                }
+            } label: {
+                lockedModelChipLabel(locked)
+            }
+            .buttonStyle(.plain)
+            .help(
+                L("This agent is locked to its model. Click to adjust the model's options; change the model in the agent's settings.")
+            )
+            .accessibilityLabel(Text(verbatim: selectedPickerItem?.displayName ?? locked))
+            .anchoredCard(
+                isPresented: $showLockedModelOptions, size: lockedModelOptionsSize,
+                accessibilityLabel: L("Model options")
+            ) {
+                ChatModelPickerCard.modelOptions(
+                    model: model,
+                    // Built on every body pass; a closed card shows nothing.
+                    optionsControl: showLockedModelOptions ? optionsControl : nil,
+                    onSizeChange: { lockedModelOptionsSize = $0 }
+                )
+                .environment(\.theme, theme)
+            }
+        } else {
+            lockedModelChipLabel(locked)
+                .help(
+                    isLockedModelUnavailable
+                        ? L(
+                            "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."
+                        )
+                        : L("This agent is locked to its model. Change it in the agent's settings.")
+                )
+                .accessibilityLabel(Text(verbatim: selectedPickerItem?.displayName ?? locked))
+                .onAppear { showLockedModelOptions = false }
+        }
+    }
+
+    /// Whether the locked chip opens the model's options: only when the model
+    /// can run and has something to adjust. The model itself never changes there.
+    static func lockedChipOffersModelOptions(isLockedModelUnavailable: Bool, hasOptions: Bool) -> Bool {
+        !isLockedModelUnavailable && hasOptions
+    }
+
+    /// The same options the full picker shows beside the model. Nil for a
+    /// locked model that cannot run.
+    private var lockedModelOptionsControl: ModelPickerOptionsControl? {
+        guard !isLockedModelUnavailable else { return nil }
+        return modelPickerOptionsControl
+    }
+
+    private func lockedModelChipLabel(_ locked: String) -> some View {
         let unavailable = isLockedModelUnavailable
         let name = selectedPickerItem?.displayName ?? locked
         return HStack(spacing: 6) {
@@ -2315,19 +2395,19 @@ extension FloatingInputCard {
                 .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
                 .foregroundColor(unavailable ? .orange : theme.secondaryText)
                 .lineLimit(1)
+            if !unavailable, let effort = inlineReasoningSuffix {
+                // The model name truncates first; the effort stays readable.
+                Text(verbatim: "· \(effort)")
+                    .font(theme.font(size: CGFloat(theme.captionSize)))
+                    .foregroundColor(theme.tertiaryText)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
         .background(Capsule().fill(theme.secondaryBackground.opacity(0.8)))
         .overlay(Capsule().strokeBorder(theme.primaryBorder.opacity(0.12), lineWidth: 1))
-        .help(
-            unavailable
-                ? L(
-                    "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."
-                )
-                : L("This agent is locked to its model. Change it in the agent's settings.")
-        )
-        .accessibilityLabel(Text(verbatim: name))
     }
 
     @ViewBuilder
@@ -2710,10 +2790,7 @@ extension FloatingInputCard {
                     // #3355); the other profile options keep their per-model
                     // store.
                     if optionId == "reasoningEffort" {
-                        updateChatModelControls {
-                            $0.enableThinking = nil
-                            $0.reasoningEffort = newValue?.stringValue
-                        }
+                        updateChatModelControls { $0.chooseReasoningEffort(newValue?.stringValue) }
                         return
                     }
                     var updated = activeModelOptions
@@ -2737,10 +2814,7 @@ extension FloatingInputCard {
         else { return }
         // Upstream #3355: only this chat changes; nil resets to the saved
         // defaults.
-        updateChatModelControls {
-            $0.enableThinking = enabled
-            $0.reasoningEffort = nil
-        }
+        updateChatModelControls { $0.chooseThinking(enabled) }
     }
 
     // MARK: - Auto-Speak Toggle
