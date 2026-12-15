@@ -392,6 +392,16 @@ public enum SettingsSearchIndex {
             id: "storage.encryption", tab: .settings, section: "Advanced", title: "About encrypted storage",
             keywords: ["encryption", "sqlcipher", "keychain", "at rest", "storage", "data & storage"]),
         .init(
+            id: "storage.fileHistory.enabled", tab: .settings, section: "Advanced",
+            title: "Save File History",
+            keywords: [
+                "file history", "disable file history", "folder shadows", "undo history", "file snapshots",
+                "file changes", "disk space", "clear file history",
+            ],
+            disambiguation:
+                "Controls whether agent file changes are snapshotted for revert and whether folder shadows are kept."
+        ),
+        .init(
             id: "storage.fileHistory.retention", tab: .settings, section: "Advanced",
             title: "Keep File History",
             keywords: [

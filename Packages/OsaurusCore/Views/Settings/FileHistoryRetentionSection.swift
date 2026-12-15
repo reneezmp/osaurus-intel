@@ -14,6 +14,7 @@ struct FileHistoryRetentionSection: View {
 
     @State private var retention: FileHistoryRetention = ChatConfigurationStore.load().fileHistoryRetention
     @State private var storedBytes: Int64?
+    @State private var isClearing = false
 
     static let ageChoices: [Int?] = [nil, 90, 30]
     /// Decimal gigabytes so the menu reads "20 GB", matching how the size
@@ -32,28 +33,64 @@ struct FileHistoryRetentionSection: View {
                 .foregroundColor(theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-                SettingsField(
-                    label: "Keep File History",
-                    hint: "Deleting a chat always deletes its file history.",
-                    anchorId: "storage.fileHistory.retention"
-                ) {
-                    ThemedMenuPicker(
-                        selection: ageBinding,
-                        options: Self.ageChoices.map { (value: $0, title: Self.ageLabel($0)) }
-                    )
-                    .frame(maxWidth: 260, alignment: .leading)
+                Text(
+                    "Host folders over 256 MB are never mirrored whole; only the files an agent touches are snapshotted.",
+                    bundle: .module
+                )
+                .font(.system(size: 12))
+                .foregroundColor(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+                // Themed switch inside `SettingsToggle` (native switches fade on
+                // Ventura when the window is inactive).
+                SettingsToggle(
+                    title: "Save File History",
+                    description:
+                        "Turn off to stop snapshotting agent file changes and remove cached folder shadows.",
+                    anchorId: "storage.fileHistory.enabled",
+                    isOn: enabledBinding
+                )
+
+                if retention.enabled {
+                    SettingsField(
+                        label: "Keep File History",
+                        hint: "Deleting a chat always deletes its file history.",
+                        anchorId: "storage.fileHistory.retention"
+                    ) {
+                        ThemedMenuPicker(
+                            selection: ageBinding,
+                            options: Self.ageChoices.map { (value: $0, title: Self.ageLabel($0)) }
+                        )
+                        .frame(maxWidth: 260, alignment: .leading)
+                    }
+
+                    SettingsField(
+                        label: "File History Size Limit",
+                        hint: usageHint,
+                        anchorId: "storage.fileHistory.sizeLimit"
+                    ) {
+                        ThemedMenuPicker(
+                            selection: sizeBinding,
+                            options: Self.sizeChoices.map { (value: $0, title: Self.sizeLabel($0)) }
+                        )
+                        .frame(maxWidth: 260, alignment: .leading)
+                    }
                 }
 
-                SettingsField(
-                    label: "File History Size Limit",
-                    hint: usageHint,
-                    anchorId: "storage.fileHistory.sizeLimit"
-                ) {
-                    ThemedMenuPicker(
-                        selection: sizeBinding,
-                        options: Self.sizeChoices.map { (value: $0, title: Self.sizeLabel($0)) }
-                    )
-                    .frame(maxWidth: 260, alignment: .leading)
+                if let storedBytes, storedBytes > 0 {
+                    HStack {
+                        Button(action: clearHistory) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 11))
+                                Text(isClearing ? "Clearing..." : "Clear History", bundle: .module)
+                                    .font(.system(size: 12, weight: .medium))
+                            }
+                        }
+                        .buttonStyle(SettingsButtonStyle(isDestructive: true))
+                        .disabled(isClearing)
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
@@ -68,6 +105,23 @@ struct FileHistoryRetentionSection: View {
         guard let storedBytes else { return base }
         let used = ByteCountFormatter.string(fromByteCount: storedBytes, countStyle: .file)
         return base + " " + L("Currently using \(used).")
+    }
+
+    private var enabledBinding: Binding<Bool> {
+        Binding(
+            get: { retention.enabled },
+            set: { retention.enabled = $0; save() }
+        )
+    }
+
+    private func clearHistory() {
+        guard !isClearing else { return }
+        isClearing = true
+        Task {
+            _ = await FileChangeJournal.shared.clearAllHistory()
+            await refreshUsage()
+            isClearing = false
+        }
     }
 
     private var ageBinding: Binding<Int?> {

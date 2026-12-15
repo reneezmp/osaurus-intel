@@ -15865,6 +15865,34 @@
         }
       }
     },
+    "Clear History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf löschen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除历史"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 지우기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить историю"
+          }
+        }
+      }
+    },
     "Clear Preview Cache" : {
       "comment" : "A button label that clears the preview cache.",
       "extractionState" : "stale",
@@ -16007,6 +16035,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除當前外觀模式的自定義主題並返回內置主題？已安裝的主題將保留在庫中。"
+          }
+        }
+      }
+    },
+    "Clearing..." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gelöscht …"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在清除…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우는 중…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистка…"
           }
         }
       }
@@ -29526,6 +29582,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對特定應用設置比默認更嚴格的策略。規則只能增加謹慎程度，絕不能降低。"
+          }
+        }
+      }
+    },
+    "Host folders over 256 MB are never mirrored whole; only the files an agent touches are snapshotted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host-Ordner über 256 MB werden nie vollständig gespiegelt; nur die Dateien, die ein Agent anfasst, werden gesichert."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 256 MB 的主机文件夹不会被整体镜像；只会为智能体涉及的文件创建快照。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "256MB를 넘는 호스트 폴더는 통째로 복제하지 않고, 에이전트가 건드리는 파일만 스냅샷으로 저장해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки хоста размером более 256 МБ никогда не копируются целиком: снимки делаются только для файлов, которых касается агент."
           }
         }
       }
@@ -54814,6 +54898,34 @@
         }
       }
     },
+    "Save File History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiverlauf speichern"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存文件历史"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파일 기록 저장"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранять историю файлов"
+          }
+        }
+      }
+    },
     "Save Template" : {
       "localizations" : {
         "de" : {
@@ -69148,6 +69260,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉Osaurus路由器？"
+          }
+        }
+      }
+    },
+    "Turn off to stop snapshotting agent file changes and remove cached folder shadows." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschalten, um keine Sicherungen von Dateiänderungen der Agenten mehr anzulegen und zwischengespeicherte Ordnerabbilder zu entfernen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭后将不再为智能体的文件更改创建快照，并清除缓存的文件夹镜像。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 에이전트의 파일 변경 스냅샷을 더 이상 만들지 않고 캐시된 폴더 사본을 삭제해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выключите, чтобы не сохранять снимки изменений файлов агента и удалить кешированные копии папок."
           }
         }
       }
