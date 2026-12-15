@@ -492,17 +492,23 @@ enum AgentDelegationDispatcher {
         // queue grace bounds the wait for a slot so a never-promoted task
         // still terminates. Status transitions (queued / waiting for input)
         // are narrated to the parent's spawn card.
+        // Time the child spends waiting on a person (an approval card) is not
+        // counted against the budget, and the enclosing run's deadline stands
+        // still with it (upstream #3729).
         let runBudget = TimeInterval(max(1, maxElapsedSeconds))
         let queueGrace = queueGraceSeconds(runBudget: runBudget)
+        let personWait = DeadlineClock()
+        let outerWait = ChatExecutionContext.approvalWaitObserver
         let watcher = Task {
             var runStartedAt: Date?
             var observed: ObservedPhase?
             var mirroredActivityIds = Set<UUID>()
             var lastTokensOut = 0
-            while !Task.isCancelled {
+            var pausedForPerson = false
+            watch: while !Task.isCancelled {
                 if interrupt.isInterrupted {
                     cancelChild(.interrupt)
-                    return
+                    break watch
                 }
                 let snapshot = await MainActor.run {
                     () -> (
@@ -540,6 +546,12 @@ enum AgentDelegationDispatcher {
                 }
 
                 let now = Date()
+                let waitingOnPerson = snapshot?.status == .waitingForInput
+                if waitingOnPerson != pausedForPerson {
+                    pausedForPerson = waitingOnPerson
+                    if waitingOnPerson { personWait.pause(now: now) } else { personWait.resume(now: now) }
+                    await outerWait?(waitingOnPerson)
+                }
                 switch snapshot?.status {
                 case .queued:
                     if observed != .queued {
@@ -551,7 +563,7 @@ enum AgentDelegationDispatcher {
                     }
                     if now.timeIntervalSince(started) >= queueGrace {
                         cancelChild(.queueTimeout)
-                        return
+                        break watch
                     }
                 case .waitingForInput:
                     if runStartedAt == nil { runStartedAt = now }
@@ -562,12 +574,6 @@ enum AgentDelegationDispatcher {
                             detail:
                                 "'\(targetAgentName)' needs a user response — open the child chat to answer"
                         )
-                    }
-                    if let runStartedAt,
-                        now.timeIntervalSince(runStartedAt) >= runBudget
-                    {
-                        cancelChild(.deadline)
-                        return
                     }
                 case .running, .completed, .failed, .cancelled, nil:
                     // `nil` (task finalized/removed) and terminal states end
@@ -581,14 +587,16 @@ enum AgentDelegationDispatcher {
                         )
                     }
                     observed = .running
-                    if let runStartedAt,
-                        now.timeIntervalSince(runStartedAt) >= runBudget
-                    {
+                    if let runStartedAt, personWait.hasElapsed(runBudget, since: runStartedAt, now: now) {
                         cancelChild(.deadline)
-                        return
+                        break watch
                     }
                 }
                 try? await Task.sleep(for: .milliseconds(200))
+            }
+            if pausedForPerson {
+                personWait.resume()
+                await outerWait?(false)
             }
         }
         defer { watcher.cancel() }
@@ -600,7 +608,8 @@ enum AgentDelegationDispatcher {
         let completion = await withTaskCancellationHandler {
             await BackgroundTaskManager.shared.awaitCompletionWithToolFailure(
                 taskId,
-                timeoutSeconds: watchdogSeconds
+                timeoutSeconds: watchdogSeconds,
+                pausedBy: personWait
             )
         } onCancel: {
             cancelChild(.parentTask)

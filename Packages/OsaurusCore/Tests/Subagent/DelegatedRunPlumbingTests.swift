@@ -257,6 +257,67 @@ struct DelegatedRunPlumbingTests {
         }
     }
 
+    // MARK: Waiting on a person (upstream #3729)
+
+    @Test func completionWatchdogDoesNotCountTimeTheTaskWaitsOnAPerson() async throws {
+        try await ChatHistoryTestStorage.run {
+            let context = ExecutionContext(agentId: Agent.defaultId)
+            let session = context.chatSession
+            session.chatEngineFactory = { MockChatEngine() }
+            let taskID = UUID()
+            session.sessionId = taskID
+            let state = BackgroundTaskState(
+                id: taskID, taskTitle: "paused-watchdog", agentId: Agent.defaultId,
+                chatSession: session, executionContext: context,
+                status: .waitingForInput, currentStep: "Waiting for approval")
+            let manager = BackgroundTaskManager.shared
+            manager.registerTaskForTesting(state)
+            defer { manager.finalizeTask(taskID) }
+            let pauses = DeadlineClock()
+            pauses.pause()
+            let started = ContinuousClock.now
+            let waiter = Task { @MainActor in
+                await manager.awaitCompletionWithToolFailure(taskID, timeoutSeconds: 1, pausedBy: pauses)
+            }
+            try await Task.sleep(for: .milliseconds(2_500))
+            #expect(manager.hasCompletionWaiterForTesting(taskID), "a 1 s watchdog stands still during the wait")
+            pauses.resume()
+            let completion = await waiter.value
+            guard case .failed(let message) = completion.result else {
+                Issue.record("Expected the watchdog to fire once the wait ended")
+                return
+            }
+            #expect(message == "Background task timed out")
+            #expect(ContinuousClock.now - started >= .milliseconds(3_000))
+        }
+    }
+
+    @Test func completionWatchdogStillFiresOnActiveTime() async throws {
+        try await ChatHistoryTestStorage.run {
+            let context = ExecutionContext(agentId: Agent.defaultId)
+            let session = context.chatSession
+            session.chatEngineFactory = { MockChatEngine() }
+            let taskID = UUID()
+            session.sessionId = taskID
+            let state = BackgroundTaskState(
+                id: taskID, taskTitle: "active-watchdog", agentId: Agent.defaultId,
+                chatSession: session, executionContext: context,
+                status: .running, currentStep: "Running")
+            let manager = BackgroundTaskManager.shared
+            manager.registerTaskForTesting(state)
+            defer { manager.finalizeTask(taskID) }
+            let started = ContinuousClock.now
+            let completion = await manager.awaitCompletionWithToolFailure(
+                taskID, timeoutSeconds: 1, pausedBy: DeadlineClock())
+            guard case .failed(let message) = completion.result else {
+                Issue.record("Expected the watchdog to fire")
+                return
+            }
+            #expect(message == "Background task timed out")
+            #expect(ContinuousClock.now - started < .seconds(3))
+        }
+    }
+
     @Test func awaitCompletionStillReturnsThePlainResult() async {
         let result = await BackgroundTaskManager.shared.awaitCompletion(UUID(), timeoutSeconds: 1)
         guard case .failed(let message) = result else {

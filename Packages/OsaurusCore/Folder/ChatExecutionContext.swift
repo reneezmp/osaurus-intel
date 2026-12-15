@@ -77,6 +77,25 @@ public enum ChatExecutionContext {
     /// telemetry) key off this.
     @TaskLocal public static var currentSessionId: String?
 
+    /// Told `true` when this task starts waiting on a person's approval and
+    /// `false` once it is answered, denied, or cancelled. A spawned worker
+    /// binds it so its time budget stands still while the person decides
+    /// (`DeadlineClock`, #3729). Intel: nothing publishes to it yet (the
+    /// approval flow has no notify site), so a child's own wait is seen
+    /// through its `waitingForInput` status instead.
+    struct ApprovalWaitObserver: Sendable {
+        let notify: @Sendable (_ waiting: Bool) async -> Void
+    }
+
+    /// Boxed rather than function-typed: binding a function-typed task-local
+    /// with the synchronous `withValue` passes null type metadata to
+    /// `swift_task_localValuePush` in optimized builds (Swift 6.3) and crashes.
+    @TaskLocal static var approvalWait: ApprovalWaitObserver?
+
+    static var approvalWaitObserver: (@Sendable (_ waiting: Bool) async -> Void)? {
+        approvalWait?.notify
+    }
+
     /// The current batch ID for grouped operations (nil for non-batch operations).
     @TaskLocal public static var currentBatchId: UUID?
 

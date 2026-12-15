@@ -1037,7 +1037,11 @@ public final class BackgroundTaskManager: ObservableObject {
     /// `awaitCompletion` plus the child's typed terminal tool rejection, when
     /// it had one (upstream Classic). The delegation dispatcher uses it so a
     /// denied tool inside a delegated child stays a non-retryable denial.
-    func awaitCompletionWithToolFailure(_ id: UUID, timeoutSeconds: UInt64 = 1800) async -> CompletionWithToolFailure {
+    /// `pausedBy` is a clock whose paused time (the task waiting on a person)
+    /// the timeout does not count (#3729).
+    func awaitCompletionWithToolFailure(
+        _ id: UUID, timeoutSeconds: UInt64 = 1800, pausedBy pauses: DeadlineClock? = nil
+    ) async -> CompletionWithToolFailure {
         if let state = backgroundTasks[id], !state.status.isActive {
             return completionSnapshot(for: id, result: resultFromState(state))
         }
@@ -1047,9 +1051,16 @@ public final class BackgroundTaskManager: ObservableObject {
 
         // Start a watchdog that will resume the continuation with a timeout error
         // if the task doesn't complete within the deadline.
+        let started = Date()
         let timeoutTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: timeoutSeconds * 1_000_000_000)
-            guard !Task.isCancelled else { return }
+            let budget = TimeInterval(timeoutSeconds)
+            var wait = budget
+            while true {
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled else { return }
+                guard let pauses, !pauses.hasElapsed(budget, since: started) else { break }
+                wait = max(1, pauses.remaining(budget, since: started))
+            }
             completionContinuations.removeValue(forKey: id)?.resume(
                 returning: CompletionWithToolFailure(result: .failed("Background task timed out"), terminalToolFailure: nil))
         }
