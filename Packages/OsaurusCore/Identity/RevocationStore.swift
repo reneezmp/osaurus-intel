@@ -96,6 +96,9 @@ public final class RevocationStore: @unchecked Sendable {
     }
 
     private func load() {
+        // Hermetic test/proof runs never read the user's Keychain either: a
+        // read of a real item can block on a Keychain prompt (2026-12-14).
+        if KeychainQueryHelpers.disablesKeychainForProcess { return }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: SpaceKeychainScope.service(Self.keychainService),

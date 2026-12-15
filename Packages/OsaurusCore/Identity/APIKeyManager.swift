@@ -248,6 +248,9 @@ public final class APIKeyManager: @unchecked Sendable {
     }
 
     private static func loadFromKeychain() -> [AccessKeyInfo] {
+        // Hermetic test/proof runs never read the user's Keychain either: a
+        // read of a real item can block on a Keychain prompt (2026-12-14).
+        if KeychainQueryHelpers.disablesKeychainForProcess { return [] }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: SpaceKeychainScope.service(keychainService),
