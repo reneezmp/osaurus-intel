@@ -56,7 +56,6 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AK.** An agent with a locked model: click the locked model chip. An options-only card lets you change reasoning effort or Thinking; the chip shows "· effort". The model itself can't be changed.
 
 
-
 ## Batch 4 (#3660, #3729, #3712)
 - **AL.** Agent with Database on: ask for a deliberately huge query (for example a recursive CTE counting to a billion), then press Stop. It stops within a second or two, and the next `db_query` works.
 - **AM.** Ask for several `db_*` steps in one reply (create a table, insert, select): they run in that order.
