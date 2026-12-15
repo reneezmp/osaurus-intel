@@ -123,6 +123,25 @@ struct ConfigAppCoveragePlannerTests {
     }
 
     @Test
+    func defaultAgentName_refusesAnotherAgentsName_andPointsAtNewChatAgent() throws {
+        let name = "Rename Probe Agent \(UUID().uuidString.prefix(6))"
+        let issues = planIssues { document in
+            document.agents = [AgentEntry(name: name)]
+            var section = DefaultAgentSection()
+            section.name = .value(name.uppercased())
+            document.defaultAgent = section
+        }
+        #expect(issues.contains { $0.contains("default_agent.name") && $0.contains("new_chat_agent: ") })
+
+        let renamed = try plan { document in
+            var section = DefaultAgentSection()
+            section.name = .value("Rename Probe Free \(UUID().uuidString.prefix(6))")
+            document.defaultAgent = section
+        }
+        #expect(renamed.actions.contains { $0.section == "default_agent" })
+    }
+
+    @Test
     func spawnableAgents_rejectUnknownAndDefault() {
         let issues = planIssues { document in
             var delegation = DelegationSection()

@@ -284,6 +284,20 @@ enum ConfigPlanner {
             checkRuntimeReference(
                 section.runtime, claudeCode: section.claudeCode, label: "default_agent",
                 document: document, prune: prune, into: &issues)
+            // Upstream #3659: agents are referenced by name, so a Default
+            // agent renamed to another agent's name makes those references
+            // ambiguous.
+            if case .value(let name) = section.name {
+                let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let builtIns = AgentManager.shared.agents.filter { $0.isBuiltIn && $0.id != Agent.defaultId }
+                if effectiveAgentNames(document: document, prune: prune).contains(key)
+                    || builtIns.contains(where: { $0.name.lowercased() == key })
+                {
+                    issues.append(
+                        "default_agent.name: `\(name)` is another agent's name; `name` renames the Default "
+                            + "agent. To make new chats open with `\(name)`, set `new_chat_agent: \(name)`.")
+                }
+            }
         }
 
         if let agents = document.agents {
@@ -706,8 +720,10 @@ enum ConfigPlanner {
                     func refuse(_ field: String) {
                         issues.append(
                             "providers[\(entry.name)].\(field): the endpoint of an existing "
-                                + "provider cannot be changed — remove and re-add the provider "
-                                + "to move it.")
+                                + "provider cannot be changed from a document. The user changes it in "
+                                + "Settings → Providers (the provider's ⋯ → Edit…). Do not remove the "
+                                + "provider to move it: that deletes its key, and it stays gone if the "
+                                + "re-add is not finished.")
                     }
                     if let host = entry.host, host != current.host { refuse("host") }
                     if let raw = entry.providerProtocol,
