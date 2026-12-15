@@ -110,6 +110,10 @@ public struct OpenResponsesRequest: Codable, Sendable {
     public let prompt_cache_key: String?
     /// Responses-native output formatting (`text.format`).
     public let text: OpenResponsesTextConfig?
+    /// Optional extensions for local and compatible Responses endpoints
+    /// (upstream #3669).
+    public var frequency_penalty: Float? = nil
+    public var presence_penalty: Float? = nil
 }
 
 /// Input can be a string or array of input items
@@ -1414,8 +1418,8 @@ extension OpenResponsesRequest {
             max_tokens: max_output_tokens,
             stream: stream,
             top_p: top_p.map { Double($0) },
-            frequency_penalty: nil,
-            presence_penalty: nil,
+            frequency_penalty: frequency_penalty.map { Double($0) },
+            presence_penalty: presence_penalty.map { Double($0) },
             stop: nil,
             n: nil,
             tools: openAITools,

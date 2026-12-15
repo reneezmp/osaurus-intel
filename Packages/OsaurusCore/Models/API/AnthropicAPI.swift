@@ -47,9 +47,16 @@ struct AnthropicMessagesRequest: Codable, Sendable {
     var output_config: AnthropicOutputConfig? = nil
 }
 
-/// Anthropic `output_config` request field. Unknown keys (e.g. `format`) are ignored on decode.
+/// Anthropic `output_config` request field. Unknown keys are ignored on decode.
 struct AnthropicOutputConfig: Codable, Sendable, Equatable {
     var effort: String? = nil
+    var format: AnthropicOutputFormat? = nil
+}
+
+/// `output_config.format`: `{"type": "json_schema", "schema": {...}}`.
+struct AnthropicOutputFormat: Codable, Sendable, Equatable {
+    let type: String
+    let schema: JSONValue?
 }
 
 /// `{"type": "ephemeral", "ttl": "1h"?}` cache-control marker. Only
@@ -1010,6 +1017,13 @@ extension AnthropicMessagesRequest {
             throw NSError(domain: "OsaurusAnthropicRequest", code: 400,
                 userInfo: [NSLocalizedDescriptionKey: "Thinking blocks must belong to an assistant message."])
         }
+        // Intel's request can't carry a JSON schema yet (the same limit as
+        // `/responses` `text.format`): refuse it instead of ignoring it.
+        if let format = output_config?.format, format.type == "json_schema" {
+            throw NSError(domain: "OsaurusAnthropicRequest", code: 400,
+                userInfo: [NSLocalizedDescriptionKey:
+                    "Structured output (output_config.format 'json_schema') is not supported by this server yet."])
+        }
         return toChatCompletionRequest()
     }
 
@@ -1150,7 +1164,21 @@ extension AnthropicMessagesRequest {
             tool_choice: openAIToolChoice,
             session_id: nil
         )
-        _ = (top_k, thinking)
+        _ = top_k
+        // Intel's request carries reasoning through `modelOptions` (the keys
+        // the engine and `AgentReasoningPolicy` read), not upstream's
+        // `reasoning_effort` / `enable_thinking` fields (upstream #3669).
+        var options: [String: ModelOptionValue] = [:]
+        if let effort = output_config?.effort?.trimmingCharacters(in: .whitespacesAndNewlines), !effort.isEmpty {
+            options["reasoningEffort"] = .string(effort)
+        }
+        // `adaptive` or no field keeps the model default.
+        switch thinking?.type {
+        case "enabled": options["disableThinking"] = .bool(false)
+        case "disabled": options["disableThinking"] = .bool(true)
+        default: break
+        }
+        if !options.isEmpty { request.modelOptions = options }
         return request
     }
 }
