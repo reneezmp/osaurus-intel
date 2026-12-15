@@ -134,6 +134,8 @@ public enum SpaceRegistry {
     /// factory reset never deletes other Spaces.
     public static func directory() -> URL {
         if let overrideDirectory { return overrideDirectory }
+        // #3769: a test process never reads or writes the real registry.
+        if TestProcessIsolation.isolatesRealRoot { return TestProcessIsolation.temporarySpacesDirectory }
         return FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".osaurus-spaces", isDirectory: true)
     }
@@ -241,15 +243,7 @@ public enum SpaceRegistry {
     }
 
     /// Test harnesses must never pick up the real registry of the user's app.
-    public static var isRunningTests: Bool {
-        let env = ProcessInfo.processInfo.environment
-        let name = ProcessInfo.processInfo.processName
-        return env["XCTestConfigurationFilePath"] != nil
-            || env["XCTestBundlePath"] != nil
-            || name == "xctest"
-            || name == "swiftpm-testing-helper"
-            || Bundle.main.bundlePath.hasSuffix(".xctest")
-    }
+    public static var isRunningTests: Bool { TestProcessIsolation.isTestProcess }
 
     /// True when this process may read and change Spaces at all.
     public static var isEnabled: Bool {

@@ -29,6 +29,9 @@ public enum ToolsPaths {
         {
             return URL(fileURLWithPath: envRoot, isDirectory: true)
         }
+        if TestProcessIsolation.isolatesRealRoot {
+            return TestProcessIsolation.temporaryRoot
+        }
         if let spaceRoot = SpaceRegistry.activeDataRoot() {
             return spaceRoot
         }

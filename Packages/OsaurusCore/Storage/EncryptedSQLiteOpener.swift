@@ -29,6 +29,7 @@
 
 import CryptoKit
 import Foundation
+import OsaurusRepository
 import OsaurusSQLCipher
 
 public enum EncryptedSQLiteError: Error, LocalizedError {
@@ -61,6 +62,14 @@ public enum EncryptedSQLiteOpener {
         applyPerfPragmas: Bool = true,
         applyForeignKeys: Bool = true
     ) throws -> OpaquePointer {
+        if !path.isEmpty, path != ":memory:" {
+            let fileURL = path.hasPrefix("file:") ? URL(string: path) : URL(fileURLWithPath: path)
+            do {
+                try fileURL.map(TestProcessIsolation.refuseRealData)
+            } catch {
+                throw EncryptedSQLiteError.openFailed(error.localizedDescription)
+            }
+        }
         var dbPointer: OpaquePointer?
         let openResult = sqlite3_open(path, &dbPointer)
         guard openResult == SQLITE_OK, let connection = dbPointer else {

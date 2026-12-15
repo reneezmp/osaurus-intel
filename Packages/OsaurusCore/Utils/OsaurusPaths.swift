@@ -152,14 +152,7 @@ public enum OsaurusPaths {
     /// True inside `swift test` / XCTest processes. Deliberately narrower than
     /// `RuntimeEnvironment.isUnderTests` (no CI variables), so a real app
     /// launched on a CI machine still opens its data.
-    static var isTestProcess: Bool {
-        let info = ProcessInfo.processInfo
-        return info.environment["XCTestConfigurationFilePath"] != nil
-            || info.environment["XCTestBundlePath"] != nil
-            || info.processName == "xctest"
-            || info.processName == "swiftpm-testing-helper"
-            || Bundle.main.bundlePath.hasSuffix(".xctest")
-    }
+    static var isTestProcess: Bool { TestProcessIsolation.isTestProcess }
 
     // MARK: - Directory Paths
 
