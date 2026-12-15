@@ -28,7 +28,7 @@ struct InlineCodeChineseRenderTests {
         tv.isEditable = false
         tv.isSelectable = true
         tv.drawsBackground = true
-        tv.backgroundColor = NSColor(theme.surface.canvas)
+        tv.backgroundColor = NSColor(theme.primaryBackground)
         tv.textContainer?.containerSize = NSSize(width: width, height: CGFloat.greatestFiniteMagnitude)
         tv.textContainer?.widthTracksTextView = false
         tv.textContainer?.lineFragmentPadding = 8

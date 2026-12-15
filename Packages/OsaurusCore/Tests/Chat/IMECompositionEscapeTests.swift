@@ -17,8 +17,10 @@ import Testing
 @MainActor
 struct IMECompositionEscapeTests {
 
-    private func makeChatPanel(hosting view: NSView) -> ChatPanel {
-        let panel = ChatPanel(
+    // `ChatPanel` is not compiled on Intel (`#if !OSAURUS_INTEL`); the real
+    // chat window is `IntelChatWindow`.
+    private func makeChatPanel(hosting view: NSView) -> IntelChatWindow {
+        let panel = IntelChatWindow(
             contentRect: NSRect(x: 0, y: 0, width: 320, height: 120),
             styleMask: [.titled, .closable],
             backing: .buffered,
@@ -109,9 +111,9 @@ struct IMECompositionEscapeTests {
         #expect(panel.hasActiveIMEComposition == false)
     }
 
-    // MARK: - ChatPanel Esc handling during IME composition
+    // MARK: - IntelChatWindow Esc handling during IME composition
 
-    @Test("ChatPanel.performKeyEquivalent yields unmodified Esc while IME is composing")
+    @Test("IntelChatWindow.performKeyEquivalent yields unmodified Esc while IME is composing")
     func chatPanel_performKeyEquivalentYieldsEscDuringIME() throws {
         let textView = CustomNSTextView(usingTextLayoutManager: false)
         textView.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
@@ -143,33 +145,6 @@ struct IMECompositionEscapeTests {
         textView.unmarkText()
         #expect(panel.performKeyEquivalent(with: escEvent) == true)
         #expect(target.cancelClicks == 1)
-    }
-
-    @Test("ChatPanel.cancelOperation does not close panel while IME is composing")
-    func chatPanel_cancelOperationIgnoresEscDuringIME() {
-        let textView = CustomNSTextView(usingTextLayoutManager: false)
-        textView.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
-        let panel = makeChatPanel(hosting: textView)
-        defer { teardown(panel) }
-
-        final class CloseSpyDelegate: NSObject, NSWindowDelegate {
-            var willCloseCount = 0
-            func windowWillClose(_ notification: Notification) { willCloseCount += 1 }
-        }
-        let delegate = CloseSpyDelegate()
-        panel.delegate = delegate
-
-        #expect(panel.makeFirstResponder(textView))
-        textView.insertText("前の文章", replacementRange: NSRange(location: NSNotFound, length: 0))
-        textView.setMarkedText(
-            "日本語",
-            selectedRange: NSRange(location: 0, length: 3),
-            replacementRange: NSRange(location: NSNotFound, length: 0)
-        )
-
-        panel.cancelOperation(nil)
-        #expect(delegate.willCloseCount == 0)
-        #expect(textView.string == "前の文章日本語")
     }
 
     @Test("CustomNSTextView suppresses cancelOperation during Esc keyDown that started with marked text")
@@ -253,42 +228,5 @@ struct IMECompositionEscapeTests {
         textView.unmarkText()
         panel.sendEvent(escEvent)
         #expect(textDelegate.cancelCommandCount == 1)
-    }
-
-    @Test("IntelChatWindow.performKeyEquivalent yields unmodified Esc while IME is composing")
-    func intelChatWindow_performKeyEquivalentYieldsEscDuringIME() throws {
-        let textView = CustomNSTextView(usingTextLayoutManager: false)
-        textView.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
-        let window = IntelChatWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 120),
-            styleMask: [.titled, .closable],
-            backing: .buffered,
-            defer: true
-        )
-        window.isReleasedWhenClosed = false
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 120))
-        container.addSubview(textView)
-        window.contentView = container
-        defer { teardown(window) }
-
-        final class Target: NSObject {
-            var cancelClicks = 0
-            @objc func onCancel(_ sender: Any?) { cancelClicks += 1 }
-        }
-        let target = Target()
-        let cancelButton = NSButton(title: "Cancel", target: target, action: #selector(Target.onCancel(_:)))
-        cancelButton.keyEquivalent = "\u{1b}"
-        container.addSubview(cancelButton)
-
-        #expect(window.makeFirstResponder(textView))
-        textView.setMarkedText(
-            "日本語",
-            selectedRange: NSRange(location: 0, length: 3),
-            replacementRange: NSRange(location: NSNotFound, length: 0)
-        )
-
-        let escEvent = try makeEscapeKeyDownEvent(for: window)
-        #expect(window.performKeyEquivalent(with: escEvent) == false)
-        #expect(target.cancelClicks == 0)
     }
 }
