@@ -1136,6 +1136,9 @@ struct AgentDetailView: View {
     @State private var generationSettings: AgentGenerationSettings?
     @State private var selectedThemeId: UUID?
     @State private var chatQuickActions: [AgentQuickAction]?
+    /// The Action Bar switch (upstream #3695): hiding keeps `chatQuickActions`.
+    @State private var chatQuickActionsHidden: Bool?
+    @State private var showResetQuickActionsConfirm = false
     @State private var editingQuickActionId: UUID?
     @State private var pluginInstructionsMap: [String: String] = [:]
     @State private var disableTools: Bool = false
@@ -1617,6 +1620,15 @@ struct AgentDetailView: View {
 
     private var bodyWithAlerts: some View {
         bodyWithSheets
+            .themedAlert(
+                L("Reset Action Bar?"),
+                isPresented: $showResetQuickActionsConfirm,
+                message: L(
+                    "This removes this agent's \(chatQuickActions?.count ?? 0) actions and shows the built-in prompts instead. It can't be undone."
+                ),
+                primaryButton: .destructive(L("Reset")) { resetQuickActions() },
+                secondaryButton: .cancel(L("Cancel"))
+            )
             .themedAlert(
                 L("Bundle operation failed"),
                 isPresented: Binding(
@@ -5125,9 +5137,10 @@ struct AgentDetailView: View {
         actions: Binding<[AgentQuickAction]?>,
         defaults: [AgentQuickAction]
     ) -> some View {
-        let enabled = actions.wrappedValue == nil || !actions.wrappedValue!.isEmpty
+        // A list saved empty by an older build still reads as hidden.
+        let enabled = chatQuickActionsHidden != true && actions.wrappedValue?.isEmpty != true
         let resolved = actions.wrappedValue ?? defaults
-        let isCustomized = actions.wrappedValue != nil
+        let isCustomized = actions.wrappedValue?.isEmpty == false
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -5150,11 +5163,11 @@ struct AgentDetailView: View {
                     isOn: Binding(
                         get: { enabled },
                         set: { newEnabled in
-                            if newEnabled {
-                                actions.wrappedValue = nil
-                            } else {
-                                actions.wrappedValue = []
-                            }
+                            // Only flips the flag, so the list survives (#3695).
+                            chatQuickActionsHidden = newEnabled ? nil : true
+                            // A list saved empty by an older build has nothing to
+                            // restore; showing the bar again shows the defaults.
+                            if newEnabled, actions.wrappedValue?.isEmpty == true { actions.wrappedValue = nil }
                             editingQuickActionId = nil
                             debouncedSave()
                         }
@@ -5211,9 +5224,7 @@ struct AgentDetailView: View {
 
                     if isCustomized {
                         Button {
-                            actions.wrappedValue = nil
-                            editingQuickActionId = nil
-                            debouncedSave()
+                            showResetQuickActionsConfirm = true
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.uturn.backward")
@@ -5362,10 +5373,18 @@ struct AgentDetailView: View {
             set: { newValue in
                 if let idx = actions.wrappedValue?.firstIndex(where: { $0.id == id }) {
                     actions.wrappedValue?[idx][keyPath: keyPath] = newValue
+                    // An edited starter is the person's now: a re-import leaves it.
+                    actions.wrappedValue?[idx].source = nil
                     debouncedSave()
                 }
             }
         )
+    }
+
+    private func resetQuickActions() {
+        chatQuickActions = nil
+        editingQuickActionId = nil
+        debouncedSave()
     }
 
     private func moveQuickAction(in actions: Binding<[AgentQuickAction]?>, from index: Int, direction: Int) {
@@ -5932,6 +5951,7 @@ struct AgentDetailView: View {
         generationSettings = agent.generationSettings
         selectedThemeId = agent.themeId
         chatQuickActions = agent.chatQuickActions
+        chatQuickActionsHidden = agent.chatQuickActionsHidden
         chatGreetingDraft = agent.chatGreeting ?? ""
         chatSubtitleDraft = agent.chatSubtitle ?? ""
         disableTools = agent.disableTools ?? false
@@ -6085,6 +6105,7 @@ struct AgentDetailView: View {
             maxTokens: Int(maxTokens),
             generationSettings: generationSettings,
             chatQuickActions: chatQuickActions,
+            chatQuickActionsHidden: chatQuickActionsHidden,
             chatGreeting: {
                 let trimmed = chatGreetingDraft.trimmingCharacters(in: .whitespacesAndNewlines)
                 return trimmed.isEmpty ? nil : trimmed

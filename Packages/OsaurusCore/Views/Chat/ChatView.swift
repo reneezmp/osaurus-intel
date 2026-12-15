@@ -5605,8 +5605,9 @@ struct ChatView: View {
             selectedModel: session.selectedModel,
             agents: windowState.agents,
             activeAgentId: windowState.agentId,
-            quickActions: windowState.activeAgent.chatQuickActions
-                ?? AgentQuickAction.defaultChatQuickActions,
+            // Hidden bar shows nothing, a hidden bar keeps its list (#3695).
+            quickActions: windowState.activeAgent.actionBarQuickActions(
+                defaults: AgentQuickAction.defaultChatQuickActions),
             onOpenModelManager: {
                 AppDelegate.shared?.showManagementWindow(initialTab: .models)
             },

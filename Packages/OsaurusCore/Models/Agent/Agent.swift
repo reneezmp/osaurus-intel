@@ -14,12 +14,69 @@ public struct AgentQuickAction: Codable, Identifiable, Sendable, Equatable {
     public var icon: String
     public var text: String
     public var prompt: String
+    /// Optional identifier of the bundle or template that installed this action
+    /// (upstream #3752 part 4). `nil` means the action is user-owned and must be
+    /// preserved across template or bundle re-imports. Legacy entries decode
+    /// as `nil`; an older Intel build ignores the key.
+    public var source: String?
 
-    public init(id: UUID = UUID(), icon: String, text: String, prompt: String) {
+    public init(id: UUID = UUID(), icon: String, text: String, prompt: String, source: String? = nil) {
         self.id = id
         self.icon = icon
         self.text = text
         self.prompt = prompt
+        self.source = source
+    }
+
+    /// Whether `other` has the same label and prompt, ignoring case and
+    /// surrounding whitespace. Icons, ids, and sources don't count.
+    func duplicates(_ other: AgentQuickAction) -> Bool {
+        func key(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        return key(text) == key(other.text) && key(prompt) == key(other.prompt)
+    }
+
+    /// `existing` unchanged (order and ids kept), followed by each of
+    /// `incoming` it doesn't already have. `nil` existing (the built-in
+    /// defaults) has no entries of its own (upstream #3695).
+    public static func appending(_ incoming: [AgentQuickAction], to existing: [AgentQuickAction]?) -> [AgentQuickAction] {
+        var merged = existing ?? []
+        for action in incoming where !merged.contains(where: { $0.duplicates(action) }) {
+            merged.append(action)
+        }
+        return merged
+    }
+
+    /// Merge starters from a template or bundle import (`source`) into an agent's
+    /// existing starters without wiping user-owned entries (upstream #3752).
+    ///
+    /// - Entries whose `source != source` (including all user-owned entries where
+    ///   `source == nil` and legacy entries decoded without a source) stay in
+    ///   their original order with their original ids.
+    /// - Entries previously installed by the same `source` are replaced by
+    ///   `incoming` (stamped with `source`), skipping any incoming entry that
+    ///   duplicates a preserved entry.
+    public static func mergingImported(
+        _ incoming: [AgentQuickAction],
+        from source: String,
+        into existing: [AgentQuickAction]?
+    ) -> [AgentQuickAction] {
+        let stamped = incoming.map { action -> AgentQuickAction in
+            var copy = action
+            copy.source = source
+            return copy
+        }
+        guard let existing else {
+            var deduplicated: [AgentQuickAction] = []
+            for action in stamped where !deduplicated.contains(where: { $0.duplicates(action) }) {
+                deduplicated.append(action)
+            }
+            return deduplicated
+        }
+        var preserved = existing.filter { $0.source != source }
+        for action in stamped where !preserved.contains(where: { $0.duplicates(action) }) {
+            preserved.append(action)
+        }
+        return preserved
     }
 
     /// Built-in chat quick actions. Localized at access time (Option A):
@@ -75,8 +132,15 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     /// #3233): top P/K, min P, penalties, seed, stop sequences, Thinking and
     /// reasoning effort. Nil inherits the model and provider defaults.
     public var generationSettings: AgentGenerationSettings?
-    /// Per-agent chat quick actions. nil = use defaults, empty = hidden, non-empty = custom list
+    /// Per-agent chat quick actions (the Action Bar). nil = use defaults,
+    /// non-empty = custom list. Empty is how builds before
+    /// `chatQuickActionsHidden` stored a hidden bar. Read through
+    /// `actionBarQuickActions(defaults:)` (upstream #3695).
     public var chatQuickActions: [AgentQuickAction]?
+    /// The Action Bar is switched off. Hiding keeps `chatQuickActions`, so
+    /// switching it back on restores the agent's own list. An older Intel
+    /// build ignores this key and keeps the file's other fields.
+    public var chatQuickActionsHidden: Bool?
     /// User-authored override for the chat empty-state greeting line.
     /// `nil` (or empty after trim) renders the existing time-of-day
     /// default ("Good morning" / "Hello").
@@ -181,6 +245,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         maxTokens: Int? = nil,
         generationSettings: AgentGenerationSettings? = nil,
         chatQuickActions: [AgentQuickAction]? = nil,
+        chatQuickActionsHidden: Bool? = nil,
         chatGreeting: String? = nil,
         chatSubtitle: String? = nil,
         isBuiltIn: Bool = false,
@@ -222,6 +287,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         self.maxTokens = maxTokens
         self.generationSettings = generationSettings
         self.chatQuickActions = chatQuickActions
+        self.chatQuickActionsHidden = chatQuickActionsHidden
         self.chatGreeting = chatGreeting
         self.chatSubtitle = chatSubtitle
         self.isBuiltIn = isBuiltIn
@@ -336,6 +402,51 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         )
     }
 
+    // MARK: - Action Bar (upstream #3695)
+
+    /// The Action Bar is switched off, by the flag or by a list saved empty
+    /// before the flag existed.
+    public var isActionBarHidden: Bool {
+        chatQuickActionsHidden == true || chatQuickActions?.isEmpty == true
+    }
+
+    /// The agent's own Action Bar entries; nil while it shows the defaults.
+    public var ownQuickActions: [AgentQuickAction]? {
+        guard let chatQuickActions, !chatQuickActions.isEmpty else { return nil }
+        return chatQuickActions
+    }
+
+    /// What the Action Bar shows: nothing when hidden, else the agent's own
+    /// list, else `defaults`. Every reader goes through this.
+    public func actionBarQuickActions(defaults: [AgentQuickAction]) -> [AgentQuickAction] {
+        isActionBarHidden ? [] : (chatQuickActions ?? defaults)
+    }
+
+    /// Adds `incoming` after the agent's own actions, skipping any it
+    /// already has. Never removes, reorders, or changes an existing one, and
+    /// keeps a hidden bar hidden. Returns how many were added.
+    @discardableResult
+    public mutating func appendQuickActions(_ incoming: [AgentQuickAction]) -> Int {
+        let hidden = isActionBarHidden
+        let before = ownQuickActions
+        let merged = AgentQuickAction.appending(incoming, to: before)
+        let added = merged.count - (before?.count ?? 0)
+        guard added > 0 else { return 0 }
+        chatQuickActions = merged
+        if hidden { chatQuickActionsHidden = true }
+        return added
+    }
+
+    /// Merges a template or bundle import's starters (upstream #3752): the
+    /// agent's own entries stay, only entries earlier installed by `source`
+    /// are replaced, and a hidden bar stays hidden (Intel adaptation: upstream
+    /// would turn a legacy empty list back into a visible bar).
+    public mutating func mergeImportedQuickActions(_ incoming: [AgentQuickAction], from source: String) {
+        let hidden = isActionBarHidden
+        chatQuickActions = AgentQuickAction.mergingImported(incoming, from: source, into: ownQuickActions)
+        if hidden { chatQuickActionsHidden = true }
+    }
+
     /// Where this agent's child key sits under the master, or `nil` when the
     /// agent has no derived identity yet. Every derivation / signing site
     /// must use this (via `AgentKey.derive(masterKey:path:)`) so legacy v1
@@ -402,6 +513,7 @@ extension Agent {
         // A malformed block must not make the whole agent unloadable.
         generationSettings = (try? c.decodeIfPresent(AgentGenerationSettings.self, forKey: .generationSettings)) ?? nil
         chatQuickActions = try c.decodeIfPresent([AgentQuickAction].self, forKey: .chatQuickActions)
+        chatQuickActionsHidden = try c.decodeIfPresent(Bool.self, forKey: .chatQuickActionsHidden)
         chatGreeting = try c.decodeIfPresent(String.self, forKey: .chatGreeting)
         chatSubtitle = try c.decodeIfPresent(String.self, forKey: .chatSubtitle)
         isBuiltIn = try c.decode(Bool.self, forKey: .isBuiltIn)

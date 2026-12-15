@@ -739,6 +739,7 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             maxTokens: agent.maxTokens,
             generationSettings: agent.generationSettings,
             chatQuickActions: agent.chatQuickActions,
+            chatQuickActionsHidden: agent.chatQuickActionsHidden,
             chatGreeting: agent.chatGreeting,
             chatSubtitle: agent.chatSubtitle,
             isBuiltIn: false,

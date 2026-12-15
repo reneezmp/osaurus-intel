@@ -835,7 +835,14 @@ public final class PendingImportProcessor {
                 return result(.failed, "The agent was applied but could not be found afterwards.")
             }
             if let quickActions {
-                agent.chatQuickActions = quickActions
+                // Upstream #3752 part 4: merge, never overwrite. A fresh agent
+                // (not a replace) starts from the imported list alone.
+                if item.decision == .replace {
+                    agent.mergeImportedQuickActions(quickActions, from: bundle.id)
+                } else {
+                    agent.chatQuickActions = AgentQuickAction.mergingImported(
+                        quickActions, from: bundle.id, into: nil)
+                }
                 AgentManager.shared.update(agent)
             }
             var notes = item.notes

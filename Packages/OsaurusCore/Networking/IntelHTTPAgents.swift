@@ -91,9 +91,11 @@ extension HTTPHandler {
     /// (upstream #3209).
     static let connectFeatures: [String] = ["context_usage"]
 
-    /// An agent's own Action Bar, or nil for the client's chat defaults.
+    /// An agent's own Action Bar, or nil for the client's chat defaults; `[]`
+    /// when hidden, so the phone matches the Mac (upstream #3695).
     static func clientQuickActions(for agent: Agent) -> [AgentQuickAction]? {
-        agent.chatQuickActions
+        if agent.isActionBarHidden { return [] }
+        return agent.chatQuickActions
     }
 
     /// Relay base URL for an agent address (upstream
