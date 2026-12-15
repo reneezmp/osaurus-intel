@@ -226,7 +226,8 @@ enum IntelCodexResponsesAdapter {
         // carries its conversation session as the prompt-cache key and in
         // `client_metadata.x-codex-turn-metadata`.
         if target == .codex, let sessionId = responsesLiteSessionId ?? codexSessionId {
-            payload["prompt_cache_key"] = sessionId
+            // Upstream #3627: the bare id when it is a valid key, else a digest.
+            payload["prompt_cache_key"] = ChatEngine.codexPromptCacheKey(forSession: sessionId)
             let turnMetadata = try JSONSerialization.data(
                 withJSONObject: ["session_id": sessionId, "thread_id": sessionId, "request_kind": "turn"],
                 options: .osaurusCanonical)

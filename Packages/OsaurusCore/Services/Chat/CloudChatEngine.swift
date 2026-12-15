@@ -4139,11 +4139,45 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         }
     }
 
+    /// OpenAI rejects a longer `prompt_cache_key` with HTTP 400 (upstream #3627).
+    nonisolated static let promptCacheKeyMaxLength = 64
+
     /// Stable per conversation so every turn and tool round of one chat hits
-    /// the same upstream cache shard. The Router validates
-    /// `[A-Za-z0-9._:-]{1,200}`; chat ids are UUIDs.
+    /// the same upstream cache shard. OpenAI caps the key at
+    /// `promptCacheKeyMaxLength` characters and the Osaurus Router accepts
+    /// only `[A-Za-z0-9._:-]`. A chat UUID fits as `osaurus-session-<uuid>`;
+    /// composite worker ids (`handoff-configurator_handoff-<uuid>`,
+    /// `spawn-<uuid>-<uuid>`, or a client-supplied `session_id`) do not, so
+    /// they send a digest of the id instead (upstream #3627).
     nonisolated static func promptCacheKey(forSession sessionId: String) -> String {
-        "osaurus-session-\(sessionId)"
+        let key = "osaurus-session-\(sessionId)"
+        if isValidPromptCacheKey(key) { return key }
+        return "osaurus-session-" + promptCacheKeyDigest(sessionId)
+    }
+
+    /// Codex's `prompt_cache_key` is the bare session id, as codex-rs sends
+    /// it, under the same length and charset limits as `promptCacheKey`.
+    nonisolated static func codexPromptCacheKey(forSession sessionId: String) -> String {
+        isValidPromptCacheKey(sessionId) ? sessionId : promptCacheKey(forSession: sessionId)
+    }
+
+    nonisolated static func isValidPromptCacheKey(_ key: String) -> Bool {
+        guard !key.isEmpty, key.utf8.count <= promptCacheKeyMaxLength else { return false }
+        return key.utf8.allSatisfy { byte in
+            switch byte {
+            case UInt8(ascii: "A") ... UInt8(ascii: "Z"), UInt8(ascii: "a") ... UInt8(ascii: "z"),
+                UInt8(ascii: "0") ... UInt8(ascii: "9"), UInt8(ascii: "."), UInt8(ascii: ":"), UInt8(ascii: "-"):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    /// First 32 hex characters of SHA-256(`sessionId`).
+    private nonisolated static func promptCacheKeyDigest(_ sessionId: String) -> String {
+        let hex = SHA256.hash(data: Data(sessionId.utf8)).map { String(format: "%02x", $0) }.joined()
+        return String(hex.prefix(32))
     }
 
     /// OpenCode-hosted endpoints (`opencode.ai` and subdomains), any provider
