@@ -92,13 +92,54 @@ enum AppleScriptExecutor {
     /// threads at once deadlock the scripting component (verified — concurrent
     /// runs hang indefinitely; staggered ones return `errOSAInvalidID` / -1751).
     /// Serializing every run here is both the correctness fix and the right
-    /// domain model (one desktop, one script at a time). A dedicated queue (not
+    /// domain model (one desktop, one script at a time). A dedicated thread (not
     /// the cooperative pool, not main) keeps a slow script from starving Swift
-    /// concurrency or freezing the UI.
-    private static let executionQueue = DispatchQueue(
-        label: "ai.osaurus.applescript.exec",
-        qos: .userInitiated
-    )
+    /// concurrency or freezing the UI. It has a main-thread-sized stack
+    /// (upstream #3634): AppleScript recurses deeply on large lists and when it
+    /// locates a runtime error in a long script, which overflows the 512 KB
+    /// stack of a dispatch worker and crashes the process.
+    static let scriptThreadStackSize = 8 << 20
+    private static let executionQueue = SerialScriptThread(
+        name: "ai.osaurus.applescript.exec", stackSize: scriptThreadStackSize)
+
+    /// One long-lived thread running submitted blocks in order.
+    final class SerialScriptThread: @unchecked Sendable {
+        private let condition = NSCondition()
+        private var jobs: [() -> Void] = []
+
+        init(name: String, stackSize: Int) {
+            let thread = Thread { [self] in run() }
+            thread.name = name
+            thread.stackSize = stackSize
+            thread.qualityOfService = .userInitiated
+            thread.start()
+        }
+
+        func async(_ job: @escaping () -> Void) {
+            condition.lock()
+            jobs.append(job)
+            condition.signal()
+            condition.unlock()
+        }
+
+        private func run() {
+            while true {
+                condition.lock()
+                while jobs.isEmpty { condition.wait() }
+                let job = jobs.removeFirst()
+                condition.unlock()
+                job()
+            }
+        }
+    }
+
+    /// Test seam: runs `body` on the real script thread (no script involved)
+    /// and returns its result, so a test can read the thread's stack size.
+    static func runOnScriptThreadForTesting<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            executionQueue.async { continuation.resume(returning: body()) }
+        }
+    }
 
     /// Intel: no script may run before `NSApplication` exists. In a process
     /// that never created it (`swiftpm-testing-helper`, an eval CLI), a
@@ -128,6 +169,9 @@ enum AppleScriptExecutor {
     /// so overlapping compile checks / runs share one timer; removed when
     /// the last in-flight script finishes. `CFRunLoop` add/remove is
     /// thread-safe, so worker threads can arm it directly.
+    /// Every Apple event a script sends waits for a wakeup, so the interval
+    /// bounds per-event latency (upstream #3634: 0.25 s -> 10 ms).
+    static let heartbeatInterval: CFTimeInterval = 0.01
     private static let heartbeatLock = NSLock()
     nonisolated(unsafe) private static var heartbeatTimer: CFRunLoopTimer?
     nonisolated(unsafe) private static var heartbeatRefCount = 0
@@ -139,8 +183,8 @@ enum AppleScriptExecutor {
         guard heartbeatTimer == nil else { return }
         let timer = CFRunLoopTimerCreateWithHandler(
             kCFAllocatorDefault,
-            CFAbsoluteTimeGetCurrent() + 0.25,
-            0.25,
+            CFAbsoluteTimeGetCurrent() + heartbeatInterval,
+            heartbeatInterval,
             0,
             0
         ) { _ in
@@ -162,6 +206,16 @@ enum AppleScriptExecutor {
             CFRunLoopTimerInvalidate(timer)
             heartbeatTimer = nil
         }
+    }
+
+    /// Runs `body` with the heartbeat armed. For callers that hop to the main
+    /// actor right after a script returns: that hop is enqueued once the
+    /// worker has released its own ref, and on a sleeping main loop it
+    /// strands exactly like an Apple event reply (upstream #3712).
+    static func withMainRunLoopHeartbeat<T>(_ body: () async throws -> T) async rethrows -> T {
+        beginMainRunLoopHeartbeat()
+        defer { endMainRunLoopHeartbeat() }
+        return try await body()
     }
 
     /// Test seam: whether the main-runloop heartbeat timer is currently
