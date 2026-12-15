@@ -23,3 +23,9 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **N.** With the bar off, a new chat shows no starters (and the paired phone shows none either).
 - **O.** Reset to Defaults asks first: Cancel keeps your list; Reset restores the defaults. The alert text fits on Ventura.
 - **P.** Import the same template or bundle twice into an agent with your own starters. Yours stay, and the bundle's don't double. Edit one of the bundle's starters, re-import, and your edit stays.
+
+## Batch 1 fixes (#3680, #3719, #3738, #3740)
+- **Q.** Click into a code block, a file diff and a table cell in a chat, and press the arrow keys. No crash.
+- **R.** With a Japanese or Chinese input method, press Esc mid-composition in the chat box, in the inline message editor and in the model picker search. Only the composition is cancelled; the window, card and picker stay open. A second Esc behaves as before.
+- **S.** Ask for Chinese or Japanese text inside `inline code` and in a table. The characters show; none are blank.
+- **T.** With "Compact Long Chats Automatically" on and a hosted reasoning model, run a long chat (60K+ tokens) until it compacts. No "truncated summary" error.
