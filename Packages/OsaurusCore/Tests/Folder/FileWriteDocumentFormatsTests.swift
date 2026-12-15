@@ -307,6 +307,23 @@ struct FileWriteDocumentFormatsTests {
         #expect(MarkdownRichTextRenderer.normalizingBulletGlyphs("no glyphs") == "no glyphs")
     }
 
+    /// Task-list items print a ballot box, not a literal "[ ]" (#3709).
+    @Test func docxTaskListItemsGetBallotBoxes() async throws {
+        DocumentAdaptersBootstrap.registerBuiltIns()
+        let root = tmpRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let content = "## Next Steps\n\n- [ ] Confirm collection points\n- [x] Draft the sorting guide\n- [link](https://example.com) stays a bullet\n"
+        let result = try await write(root, ["path": "steps.docx", "content": content])
+        #expect(ToolEnvelope.isSuccess(result), "\(result)")
+        let editor = try DOCXEditor(package: OOXMLPackage(data: Data(contentsOf: root.appendingPathComponent("steps.docx"))))
+        let texts = try editor.paragraphs().map { OOXMLText.text(of: $0) }
+        #expect(texts.contains("☐\tConfirm collection points"), "\(texts)")
+        #expect(texts.contains("☑\tDraft the sorting guide"), "\(texts)")
+        #expect(texts.contains("•\tlink stays a bullet"), "\(texts)")
+        #expect(!texts.contains { $0.contains("[ ]") || $0.contains("[x]") }, "\(texts)")
+    }
+
     /// A `file_edit` operations array typed into `file_write` on a document
     /// path is refused (it would replace the document with JSON text) and
     /// the rejection carries the exact `file_edit` call to make instead.
