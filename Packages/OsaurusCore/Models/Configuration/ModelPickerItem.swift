@@ -192,9 +192,11 @@ extension ModelPickerItem {
         providerId: UUID,
         metadata: OsaurusRouterModel
     ) -> ModelPickerItem {
-        ModelPickerItem(
+        let catalogDisplayName = metadata.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ModelPickerItem(
             id: id,
-            displayName: displayName(fromModelId: id),
+            displayName: (catalogDisplayName?.isEmpty == false ? catalogDisplayName : nil)
+                ?? displayName(fromModelId: id),
             source: .remote(providerName: providerName, providerId: providerId),
             isVLM: metadata.supportsVision,
             description: metadata.pickerDescription,

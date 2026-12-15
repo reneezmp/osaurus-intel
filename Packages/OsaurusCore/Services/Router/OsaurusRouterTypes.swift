@@ -567,9 +567,13 @@ struct OsaurusRouterModel: Decodable, Identifiable, Equatable, Sendable {
     let outputCreditsDisplay: String?
     let stale: Bool
     let capabilities: [String: Bool]?
+    /// Human-readable name such as "Claude Opus 5.5" (#3778). Absent on routers
+    /// that predate display names; the picker then derives one from `id`.
+    var displayName: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, provider, capabilities, stale
+        case displayName = "display_name"
         case contextLength = "context_length"
         case inputMicroPerMTok = "input_micro_per_mtok"
         case outputMicroPerMTok = "output_micro_per_mtok"
