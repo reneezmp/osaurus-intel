@@ -17,3 +17,9 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **J.** The menu bar shows "Osaurus" (capital O).
 - **K.** Credits: open usage, transactions and checkout. The pages respond without freezing.
 - **L.** Optional, needs curl: run an agent over HTTP (`/agents/{id}/run`) with a cloud model whose agent has saved Generation settings (temperature or top p). The run uses them. A value in the request body overrides them.
+
+## Action Bar starters (#3695)
+- **M.** Add three starters of your own to an agent, then switch the Action Bar off and on. All three are still there, and still there after quitting and reopening Osaurus.
+- **N.** With the bar off, a new chat shows no starters (and the paired phone shows none either).
+- **O.** Reset to Defaults asks first: Cancel keeps your list; Reset restores the defaults. The alert text fits on Ventura.
+- **P.** Import the same template or bundle twice into an agent with your own starters. Yours stay, and the bundle's don't double. Edit one of the bundle's starters, re-import, and your edit stays.
