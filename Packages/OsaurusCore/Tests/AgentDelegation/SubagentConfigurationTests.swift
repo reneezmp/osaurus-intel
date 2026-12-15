@@ -107,7 +107,8 @@ struct SubagentConfigurationTests {
             maxParallelSpawns: 100
         )
 
-        #expect(raw.normalized.maxDelegateTokens == 65_536)
+        #expect(raw.normalized.maxDelegateTokens == SubagentBudgets.tokenBounds.upperBound)
+        #expect(SubagentBudgets.tokenBounds.upperBound == 262_144)
         #expect(raw.normalized.maxDelegateTurns == 100)
         #expect(raw.normalized.maxElapsedSeconds == 3_600)
         #expect(raw.normalized.maxParallelSpawns == 32)

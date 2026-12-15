@@ -48,7 +48,7 @@ public struct DelegationSection: Codable, Equatable, Sendable {
     /// Capability kind id (spawn, spawn_workspace, image, ...) ->
     /// ask | deny | always_allow. Merge: only listed kinds change.
     public var permissionDefaults: [String: String]?
-    /// 256...65536
+    /// 256...262144
     public var budgetMaxTokens: Int?
     /// 1...100
     public var budgetMaxTurns: Int?

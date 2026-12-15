@@ -68,9 +68,8 @@ struct AgentGenerationDraft: Equatable {
     var pendingStopSequence = ""
     var thinking = "inherit"
     var reasoningEffort = ""
-    /// Preserved across editor saves (upstream #3550). The editor has no
-    /// control for it; dropping it would wipe a cap set by `osaurus config apply`.
-    var contextLengthCap: Int?
+    /// Per-agent Context Window Cap (upstream #3550, editor row #3526).
+    var contextLengthCap = AgentGenerationFieldDraft()
 
     init(temperature: Float? = nil, maxTokens: Int? = nil, settings: AgentGenerationSettings? = nil) {
         self.temperature = .init(temperature.map { String($0) })
@@ -84,7 +83,7 @@ struct AgentGenerationDraft: Equatable {
         seed = .init(settings?.seed.map { String($0) })
         thinking = settings?.enableThinking.map { $0 ? "on" : "off" } ?? "inherit"
         reasoningEffort = settings?.reasoningEffort ?? ""
-        contextLengthCap = settings?.contextLengthCap
+        contextLengthCap = .init(settings?.contextLengthCap.map { String($0) })
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         stop = .init(settings?.stop.flatMap { try? encoder.encode($0) }.map { String(decoding: $0, as: UTF8.self) })
@@ -103,9 +102,6 @@ struct AgentGenerationDraft: Equatable {
         if thinking == previous.thinking, reasoningEffort == previous.reasoningEffort {
             thinking = latest.thinking
             reasoningEffort = latest.reasoningEffort
-        }
-        if contextLengthCap == previous.contextLengthCap {
-            contextLengthCap = latest.contextLengthCap
         }
     }
 
@@ -164,7 +160,7 @@ struct AgentGenerationDraft: Equatable {
             stop: stops,
             enableThinking: thinking == "inherit" ? nil : thinking == "on",
             reasoningEffort: reasoningEffort.isEmpty ? nil : reasoningEffort,
-            contextLengthCap: contextLengthCap
+            contextLengthCap: try contextLengthCap.integer(named: "Context window cap")
         )
         try settings.validate()
         return Values(temperature: temperature, maxTokens: maxTokens, settings: settings.isEmpty ? nil : settings)
@@ -173,13 +169,14 @@ struct AgentGenerationDraft: Equatable {
 
 /// Shared field identity for layout, inherited previews and existing save validation.
 enum AgentGenerationField: String, CaseIterable {
-    case temperature, maxTokens, topP, topK, minP, repetitionPenalty
+    case temperature, maxTokens, contextLengthCap, topP, topK, minP, repetitionPenalty
     case frequencyPenalty, presencePenalty, seed, stop
 
     var path: WritableKeyPath<AgentGenerationDraft, AgentGenerationFieldDraft> {
         switch self {
         case .temperature: \.temperature
         case .maxTokens: \.maxTokens
+        case .contextLengthCap: \.contextLengthCap
         case .topP: \.topP
         case .topK: \.topK
         case .minP: \.minP
@@ -199,6 +196,7 @@ enum AgentGenerationField: String, CaseIterable {
         case .stop: return L("No additional stop strings")
         case .seed: return L("Random")
         case .maxTokens: return L("Response default")
+        case .contextLengthCap: return L("Follow model")
         case .repetitionPenalty, .frequencyPenalty, .presencePenalty: return L("Provider default (off)")
         case .temperature, .topP, .topK, .minP: return L("Provider default")
         }

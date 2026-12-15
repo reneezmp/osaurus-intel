@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Custom-agent generation overrides: temperature, Top P/K, Min P, penalties,
-/// seed, stop sequences, Max Tokens, Thinking and reasoning effort.
+/// seed, stop sequences, Max Tokens, Context Window Cap, Thinking and reasoning
+/// effort.
 ///
 /// Port of upstream Classic's `AgentGenerationSettingsEditor` (#3233, #3245,
 /// #3246) for Intel (`W-agent-generation-overrides`). Differences, all forced by
@@ -60,6 +61,12 @@ struct AgentGenerationSettingsEditor: View {
                     L("Max Tokens"),
                     description: L("Upper limit on tokens generated in one response, including reasoning."),
                     field: .maxTokens)
+                parameter(
+                    L("Context Window Cap"),
+                    description: L(
+                        "Optional per-agent context window cap (tokens). Inherit follows the model and the global cap; a cap never exceeds the model's own window."
+                    ),
+                    field: .contextLengthCap)
                 reasoningControls
                 stopSequences
             }
@@ -181,16 +188,34 @@ struct AgentGenerationSettingsEditor: View {
         ThemedSegmentedPicker(
             selection: Binding(
                 get: { draft[keyPath: field.path].isCustom },
-                set: { draft[keyPath: field.path].setCustom($0, inheritedText: field.seedText) }
+                set: { draft[keyPath: field.path].setCustom($0, inheritedText: seedText(for: field)) }
             ),
             options: [(value: false, title: L("Inherit")), (value: true, title: L("Custom"))]
         )
         .frame(width: 168)
     }
 
+    /// The global Context Window Cap (Settings → Chat), when set, is what an
+    /// agent inherits (upstream #3526 shows the App cap, else the model's
+    /// window; Intel shows the cap and otherwise "Follow model", because
+    /// reading a model's config in a view body is file I/O).
+    private var globalContextCap: Int? {
+        ChatConfiguration.shared.contextLengthCap.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private func inheritedText(for field: AgentGenerationField) -> String {
+        if field == .contextLengthCap, let cap = globalContextCap { return String(cap) }
+        return field.inheritedText
+    }
+
+    private func seedText(for field: AgentGenerationField) -> String? {
+        if field == .contextLengthCap { return globalContextCap.map(String.init) }
+        return field.seedText
+    }
+
     private func inheritedValue(_ field: AgentGenerationField) -> some View {
         HStack(spacing: 6) {
-            Text(field.inheritedText).font(.system(size: 12, design: .monospaced))
+            Text(inheritedText(for: field)).font(.system(size: 12, design: .monospaced))
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }.foregroundColor(theme.tertiaryText)

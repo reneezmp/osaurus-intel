@@ -18187,7 +18187,34 @@
         }
       }
     },
-    "Context Window Cap" : {},
+    "Context Window Cap" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limit für das Kontextfenster"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컨텍스트 윈도우 상한"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предел контекстного окна"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下文窗口上限"
+          }
+        }
+      }
+    },
     "Context budget" : {
       "localizations" : {
         "de" : {
@@ -26414,6 +26441,34 @@
       }
     },
     "Folders" : {},
+    "Follow model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dem Modell folgen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随模型"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델을 따름"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как у модели"
+          }
+        }
+      }
+    },
     "Follow up" : {},
     "Follow-up" : {
       "localizations" : {
@@ -42921,6 +42976,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可選數字種子"
+          }
+        }
+      }
+    },
+    "Optional per-agent context window cap (tokens). Inherit follows the model and the global cap; a cap never exceeds the model's own window." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionales Limit für das Kontextfenster dieses Agenten (in Tokens). Bei „Inherit“ gelten das Modell und das globale Limit; ein Limit überschreitet nie das Fenster des Modells."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选的单个智能体上下文窗口上限（以 token 计）。继承时遵循模型和全局上限；上限不会超过模型自身的窗口。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트별 컨텍스트 윈도우 상한(토큰)을 선택적으로 정해요. 상속하면 모델과 전역 상한을 따르며, 상한은 모델 자체의 윈도우를 넘지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Необязательный предел контекстного окна для этого агента (в токенах). При наследовании действуют модель и общий предел; предел никогда не превышает окно самой модели."
           }
         }
       }

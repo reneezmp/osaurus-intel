@@ -431,7 +431,7 @@ public enum ConfigManifest {
                     ]),
                 ConfigKeySpec(
                     "budget_max_tokens", .scalar(.integer, example: "8192"),
-                    comment: "256..65536 per worker turn"),
+                    comment: "256..262144 per worker turn"),
                 ConfigKeySpec(
                     "budget_max_turns", .scalar(.integer, example: "24"),
                     comment: "1..100 tool-call rounds per worker"),

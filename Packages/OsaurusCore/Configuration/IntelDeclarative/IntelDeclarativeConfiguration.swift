@@ -254,7 +254,7 @@ public struct IntelDeclarativeConfigurationDocument: Sendable, Equatable {
     private static func optionalPositiveInt(_ object: [String: Any], key: String, path: String) throws -> IntelDeclarativeField<Int> {
         guard let value = object[key] else { return .unchanged }
         if value is NSNull { return .clear }
-        guard let integer = value as? Int, (1 ... 65_536).contains(integer) else { throw IntelDeclarativeConfigurationError.invalidValue(path: path) }
+        guard let integer = value as? Int, (1 ... 262_144).contains(integer) else { throw IntelDeclarativeConfigurationError.invalidValue(path: path) }
         return .set(integer)
     }
 

@@ -120,9 +120,13 @@ struct IntelDeclarativeConfigContractTests {
         }
         #expect(throws: IntelDeclarativeConfigurationError.self) {
             try IntelDeclarativeConfigurationDocument.decode(json: Data(
-                #"{"version":1,"default_agent":{"max_tokens":65537}}"#.utf8
+                #"{"version":1,"default_agent":{"max_tokens":262145}}"#.utf8
             ))
         }
+        // Upstream #3526: the ceiling is 262,144.
+        _ = try IntelDeclarativeConfigurationDocument.decode(json: Data(
+            #"{"version":1,"default_agent":{"max_tokens":262144}}"#.utf8
+        ))
     }
 
     @Test("malformed input never mutates the disposable store")

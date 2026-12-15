@@ -182,4 +182,45 @@ struct AgentGenerationEditorTests {
         #expect(!unknown.supportsThinking)
         #expect(!unknown.hasEfforts)
     }
+
+    @Test("Context Window Cap is an Inherit/Custom row that round-trips and keeps a cap set by config apply")
+    func contextWindowCapRow() throws {
+        #expect(AgentGenerationField.allCases.contains(.contextLengthCap))
+        // A cap saved elsewhere shows as Custom and survives an editor save.
+        let saved = AgentGenerationDraft(settings: .init(contextLengthCap: 32_768))
+        #expect(saved.contextLengthCap.isCustom && saved.contextLengthCap.text == "32768")
+        #expect(try saved.validated().settings?.contextLengthCap == 32_768)
+        #expect(saved.overrideCount == 1)
+
+        var draft = AgentGenerationDraft()
+        #expect(try draft.validated().settings == nil)
+        draft.contextLengthCap.setCustom(true, inheritedText: "16000")
+        #expect(try draft.validated().settings?.contextLengthCap == 16_000)
+        draft.contextLengthCap.setCustom(false)
+        #expect(try draft.validated().settings == nil)
+    }
+
+    @Test("Context Window Cap rejects non-numbers and non-positive values inline")
+    func contextWindowCapValidation() {
+        var draft = AgentGenerationDraft()
+        draft.contextLengthCap = .init("lots")
+        #expect(draft.validationMessage(for: .contextLengthCap)?.contains("integer") == true)
+        draft.contextLengthCap = .init("0")
+        #expect(draft.validationMessage(for: .contextLengthCap) != nil)
+        draft.contextLengthCap = .init("8192")
+        #expect(draft.validationMessage(for: .contextLengthCap) == nil)
+    }
+
+    @Test("an external save refreshes an untouched Context Window Cap but not an edited one")
+    func contextWindowCapMerge() {
+        let previous = AgentGenerationDraft(settings: .init(contextLengthCap: 8_192))
+        let latest = AgentGenerationDraft(settings: .init(contextLengthCap: 16_384))
+        var untouched = previous
+        untouched.mergeSavedChanges(from: previous, to: latest)
+        #expect(untouched.contextLengthCap.text == "16384")
+        var edited = previous
+        edited.contextLengthCap.text = "4096"
+        edited.mergeSavedChanges(from: previous, to: latest)
+        #expect(edited.contextLengthCap.text == "4096")
+    }
 }
