@@ -536,7 +536,7 @@ final class ChatDBMessagesService: MessagesServicing, @unchecked Sendable {
                 )
             } catch let error as AppleToolError {
                 if case .permissionDenied = error { throw error }
-                if case .timeout(_, let unknown) = error, unknown { throw error }
+                if case .timeout(_, let unknown, _) = error, unknown { throw error }
                 lastError = error
                 continue
             }
