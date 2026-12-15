@@ -67,4 +67,37 @@ struct ErrorBodyShapeTests {
         // to the original raw string.
         #expect(error["message"] as? String == raw)
     }
+
+    // MARK: Upstream #3713: a hosted model's 4xx reaches the API client as that 4xx
+
+    @Test func upstreamRequestRejectionKeepsItsClientStatus() {
+        for status in [400, 404, 413, 415, 422] {
+            let error = CloudChatError.httpError(provider: "Remote", status: status, message: "bad input")
+            let mapped = HTTPHandler.inferenceHTTPStatus(for: error)
+            #expect(mapped.status.code == UInt(status), "\(status)")
+            #expect(mapped.type == "invalid_request_error")
+            #expect(HTTPHandler.openAIErrorType(for: error) == "invalid_request_error")
+            #expect(HTTPHandler.openResponsesErrorCode(for: error) == "invalid_request_error")
+            #expect(HTTPHandler.anthropicErrorType(for: error) == "invalid_request_error")
+        }
+    }
+
+    @Test func upstreamCredentialRateLimitAndServerFailuresStayServerErrors() {
+        for status in [401, 402, 403, 429, 500, 502, 503] {
+            let error = CloudChatError.httpError(provider: "Remote", status: status, message: "nope")
+            #expect(HTTPHandler.upstreamRequestRejection(error) == nil, "\(status)")
+            #expect(HTTPHandler.inferenceHTTPStatus(for: error).status.code == 500, "\(status)")
+            #expect(HTTPHandler.openAIErrorType(for: error) == "internal_error", "\(status)")
+            #expect(HTTPHandler.anthropicErrorType(for: error) == "api_error", "\(status)")
+        }
+        #expect(HTTPHandler.inferenceHTTPStatus(for: CloudChatError.streamErrorFrame("boom")).status.code == 500)
+    }
+
+    @Test func engineClientErrorsAreInvalidRequestAndServerOnesAreNot() {
+        let forbidden = HTTPHandler.inferenceHTTPStatus(for: ChatEngine.EngineError.routerSpendNotAuthorized)
+        #expect(forbidden.status == .forbidden)
+        #expect(forbidden.type == "invalid_request_error")
+        let unavailable = HTTPHandler.inferenceHTTPStatus(for: ChatEngine.EngineError(message: "No endpoint for model \"x\"."))
+        #expect(unavailable.status == .notFound)
+    }
 }

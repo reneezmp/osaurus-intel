@@ -610,7 +610,22 @@ extension HTTPHandler {
     static func openAIErrorType(for error: Error) -> String {
         if error is CancellationError { return "request_cancelled" }
         if (error as NSError).domain == "OsaurusToolChoice" { return "invalid_request_error" }
+        if upstreamRequestRejection(error) != nil { return "invalid_request_error" }
         return "internal_error"
+    }
+
+    /// Upstream #3713: the upstream status when a remote provider rejected the
+    /// request itself (bad input, unknown model, unsupported media). Credential
+    /// (401/403), payment, rate-limit and server failures are the provider
+    /// link's problem, not the caller's, so they stay server errors. Intel's
+    /// hosted-model failures are `CloudChatError.httpError` (upstream's
+    /// `RemoteProviderServiceError.requestFailed("HTTP 400: ...")`), which
+    /// carries the status as a number.
+    static func upstreamRequestRejection(_ error: Error) -> Int? {
+        guard case CloudChatError.httpError(_, let status, _) = error,
+            [400, 404, 413, 415, 422].contains(status)
+        else { return nil }
+        return status
     }
 
     /// HTTP status for an engine failure: upstream answers an unknown model
@@ -624,16 +639,23 @@ extension HTTPHandler {
             return (HTTPResponseStatus(statusCode: pfError.httpStatus), "privacy_filter")
         }
         if let engineError = error as? ChatEngine.EngineError {
-            // The Router spend gate's 403 (upstream keeps the type
-            // `service_unavailable` for every non-404 engine error).
+            // The Router spend gate's 403 (upstream #3713: any 4xx engine
+            // error is `invalid_request_error`, 5xx stays `service_unavailable`).
             if let status = engineError.httpStatus {
-                return (HTTPResponseStatus(statusCode: status), status == 404 ? "invalid_request_error" : "service_unavailable")
+                return (
+                    HTTPResponseStatus(statusCode: status),
+                    status < 500 ? "invalid_request_error" : "service_unavailable"
+                )
             }
             return engineError.isUnknownModel
                 ? (.notFound, "invalid_request_error") : (.serviceUnavailable, "service_unavailable")
         }
         if error is CancellationError {
             return (HTTPResponseStatus(statusCode: 499, reasonPhrase: "Client Closed Request"), "request_cancelled")
+        }
+        // Upstream #3713: a provider's own 4xx about the request keeps its status.
+        if let upstream = upstreamRequestRejection(error) {
+            return (HTTPResponseStatus(statusCode: upstream), "invalid_request_error")
         }
         return (.internalServerError, openAIErrorType(for: error))
     }

@@ -24,6 +24,7 @@ extension HTTPHandler {
     static func anthropicErrorType(for error: Error) -> String {
         if error is CancellationError { return "request_cancelled" }
         if (error as NSError).domain == "OsaurusToolChoice" { return "invalid_request_error" }
+        if upstreamRequestRejection(error) != nil { return "invalid_request_error" }
         if let engineError = error as? ChatEngine.EngineError, engineError.isUnknownModel {
             return "not_found_error"
         }
