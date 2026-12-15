@@ -3820,6 +3820,18 @@ extension FloatingInputCard {
         let ext = url.pathExtension.lowercased()
         let cap = mediaCapabilities
 
+        // A pasted or dropped folder is never attachable, whatever the
+        // model supports, so don't blame the model for it.
+        if let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]),
+            values.isDirectory == true, values.isPackage != true
+        {
+            ToastManager.shared.error(
+                L("Cannot attach \(url.lastPathComponent)"),
+                message: L("Folders can't be attached. Attach the files inside instead.")
+            )
+            return
+        }
+
         // Image fast path — only for image-capable models.
         if DocumentParser.isImageFile(url: url) {
             guard cap.supportsImage else {
@@ -4073,6 +4085,9 @@ extension FloatingInputCard {
                     }
                 },
                 pasteTarget: { textViewFocusController.textView },
+                onFilePaste: { url in
+                    attachIfAllowed(url: url)
+                },
                 onUnsupportedImagePaste: {
                     // Same message the file picker / drop path shows; the
                     // paste used to vanish without a word (upstream #3040).
@@ -4363,6 +4378,7 @@ struct PasteboardImageMonitor: NSViewRepresentable {
     let supportsImages: Bool
     let onImagePaste: (Data) -> Void
     let pasteTarget: () -> NSView?
+    var onFilePaste: ((URL) -> Void)? = nil
     var onUnsupportedImagePaste: (() -> Void)? = nil
 
     func makeNSView(context: Context) -> NSView {
@@ -4370,6 +4386,7 @@ struct PasteboardImageMonitor: NSViewRepresentable {
         view.supportsImages = supportsImages
         view.onImagePaste = onImagePaste
         view.pasteTarget = pasteTarget
+        view.onFilePaste = onFilePaste
         view.onUnsupportedImagePaste = onUnsupportedImagePaste
         return view
     }
@@ -4379,6 +4396,7 @@ struct PasteboardImageMonitor: NSViewRepresentable {
             view.supportsImages = supportsImages
             view.onImagePaste = onImagePaste
             view.pasteTarget = pasteTarget
+            view.onFilePaste = onFilePaste
             view.onUnsupportedImagePaste = onUnsupportedImagePaste
         }
     }
@@ -4387,6 +4405,7 @@ struct PasteboardImageMonitor: NSViewRepresentable {
 class PasteMonitorView: NSView {
     var supportsImages: Bool = false
     var onImagePaste: ((Data) -> Void)?
+    var onFilePaste: ((URL) -> Void)?
     private var monitor: Any?
 
     /// Image bytes or an image file URL on the pasteboard. Uses the same
@@ -4444,6 +4463,17 @@ class PasteMonitorView: NSView {
     }
 
     private func handlePasteIfImage() -> Bool {
+        // Use the same isolated Pasteboard Manager connection as clipboard
+        // monitoring. Finder places each selected file in its own item; the
+        // AppKit string accessor only exposes one of them.
+        if let isolated = IsolatedPasteboard() {
+            let urls = isolated.fileURLs()
+            if !urls.isEmpty {
+                urls.forEach { onFilePaste?($0) }
+                return true
+            }
+        }
+
         guard supportsImages else {
             // Not consumed: any text on the pasteboard still pastes normally.
             // An image-only payload used to disappear with no explanation.

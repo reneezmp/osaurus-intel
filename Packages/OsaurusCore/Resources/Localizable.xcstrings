@@ -26581,6 +26581,34 @@
       }
     },
     "Folders" : {},
+    "Folders can't be attached. Attach the files inside instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner können nicht angehängt werden. Hänge stattdessen die Dateien darin an."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法附加文件夹。请改为附加其中的文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더는 첨부할 수 없어요. 대신 폴더 안의 파일을 첨부해 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки нельзя прикрепить. Прикрепите файлы из папки."
+          }
+        }
+      }
+    },
     "Follow model" : {
       "localizations" : {
         "de" : {
