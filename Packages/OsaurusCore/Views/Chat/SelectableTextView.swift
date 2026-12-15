@@ -51,6 +51,8 @@ extension NSAttributedString.Key {
     static let blockquoteMarker = NSAttributedString.Key("osaurus.blockquote")
     /// Marks a range as a heading that should have an underline (H1/H2)
     static let headingUnderline = NSAttributedString.Key("osaurus.headingUnderline")
+    /// Marks inline code spans after `.inlinePresentationIntent` is stripped for TextKit 1 font fallback (#3740).
+    static let inlineCodeSpan = NSAttributedString.Key("osaurus.inlineCodeSpan")
 }
 
 // MARK: - Selectable Text View
@@ -860,6 +862,7 @@ struct SelectableTextView: NSViewRepresentable {
                 let font = isBoldCode ? cachedMonoFont(size: baseFontSize * 0.9, weight: .bold) : codeFont
                 attrString.addAttribute(.font, value: font, range: range)
                 attrString.addAttribute(.foregroundColor, value: accentColor, range: range)
+                attrString.addAttribute(.inlineCodeSpan, value: true, range: range)
                 // A code span naming a real knowledge document becomes a
                 // clickable link to it (existence-gated, so ordinary
                 // path-shaped spans are untouched).
@@ -901,6 +904,14 @@ struct SelectableTextView: NSViewRepresentable {
                 attrString.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: range)
             }
         }
+
+        // Remove `.inlinePresentationIntent` once concrete fonts and `.inlineCodeSpan`
+        // markers have been applied. In AppKit TextKit 1 (`NSTextStorage`), leaving
+        // `NSInlinePresentationIntent` attached causes automatic font-fallback
+        // fixing to skip CJK/non-Latin cascade substitution on monospace runs,
+        // producing invisible zero-width null glyphs (`[]` instead of `[中文]`).
+        // Upstream #3752 part 2 (#3740).
+        attrString.removeAttribute(.inlinePresentationIntent, range: fullRange)
     }
 
     /// Read the markdown parser's inline presentation intent off a run's
