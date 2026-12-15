@@ -590,12 +590,45 @@ public final class ChatWindowManager: NSObject, ObservableObject {
 // MARK: - Chat Panel
 
 /// Custom panel that keeps native traffic lights and hosts a unified toolbar.
-private final class ChatPanel: NSPanel {
+final class ChatPanel: NSPanel {
     /// Keep toolbar delegate alive (NSToolbar's delegate is weak).
-    var chatToolbarDelegate: ChatToolbarDelegate?
+    fileprivate var chatToolbarDelegate: ChatToolbarDelegate?
+    /// True while dispatching an Esc keyDown that began with active IME
+    /// composition, so a trailing `cancelOperation(_:)` cannot close the panel
+    /// (#3689 / #3719).
+    private var suppressCancelOperationDuringIMEKeyDown = false
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 53, hasActiveIMEComposition {
+            suppressCancelOperationDuringIMEKeyDown = true
+            defer { suppressCancelOperationDuringIMEKeyDown = false }
+            super.sendEvent(event)
+            return
+        }
+        super.sendEvent(event)
+    }
+
+    /// NSPanel closes on an Esc nothing else took; never while an IME
+    /// composition is active (or on the Esc keyDown that cancelled it).
+    override func cancelOperation(_ sender: Any?) {
+        if suppressCancelOperationDuringIMEKeyDown || hasActiveIMEComposition { return }
+        super.cancelOperation(sender)
+    }
+
+    /// While an IME composition is active, unmodified Esc belongs to the input
+    /// method, not to a `.keyboardShortcut(.cancelAction)` button (#3689).
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.type == .keyDown, event.keyCode == 53,
+            event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+            hasActiveIMEComposition
+        {
+            return false
+        }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 // MARK: - Chat Toolbar
@@ -1900,6 +1933,16 @@ final class IntelChatWindow: NSWindow {
     /// own shortcut still wins: ⌘1…⌘9 pick a tab, and the hidden aliases ⌘B
     /// (sidebar) and ⇧⌘] / ⇧⌘[ (tabs). Upstream #3597 `ChatPanel`.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // While an IME composition is active, unmodified Esc belongs to the
+        // input method (e.g. reverting a kanji conversion), not to a
+        // `.keyboardShortcut(.cancelAction)` button in the window (#3689 / #3719).
+        if event.type == .keyDown,
+            event.keyCode == 53,
+            event.modifierFlags.intersection([.command, .option, .control]).isEmpty,
+            hasActiveIMEComposition
+        {
+            return false
+        }
         guard let state = chatWindowState else { return super.performKeyEquivalent(with: event) }
         if ChatWindowShortcutHandler.handleBeforeViews(event, state: state) { return true }
         if super.performKeyEquivalent(with: event) { return true }
