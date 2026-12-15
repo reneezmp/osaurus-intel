@@ -29,3 +29,8 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **R.** With a Japanese or Chinese input method, press Esc mid-composition in the chat box, in the inline message editor and in the model picker search. Only the composition is cancelled; the window, card and picker stay open. A second Esc behaves as before.
 - **S.** Ask for Chinese or Japanese text inside `inline code` and in a table. The characters show; none are blank.
 - **T.** With "Compact Long Chats Automatically" on and a hosted reasoning model, run a long chat (60K+ tokens) until it compacts. No "truncated summary" error.
+
+## Mail and AppleScript (#3634, #3712)
+- **U.** With a big mailbox, ask an agent to list, search and open a thread in Mail. Each answers within seconds and Mail.app doesn't freeze (it used to for up to 2 minutes). Search results say how many matched and how many were scanned.
+- **V.** Ask to read a recent message by id without listing first: it works. A very old one gives a clear not-found.
+- **W.** While an AppleScript tool runs (Mail, Notes, Calendar), Osaurus stays responsive, and after it returns the chat continues straight away. Note whether the fan or CPU rises noticeably during a long script (the heartbeat now ticks every 10 ms).
