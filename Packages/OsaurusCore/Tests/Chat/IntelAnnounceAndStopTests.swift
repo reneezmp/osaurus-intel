@@ -130,6 +130,18 @@ struct IntelToolStopPolicyTests {
         #expect(!AgentToolLoop.shouldStopAfterToolOutcome(outcome(ToolEnvelope.success(tool: "file_read", text: "ok"))))
     }
 
+    /// #3712: a call skipped after an earlier batch rejection is marked, so the
+    /// earlier call's own failure decides; the skip never ends the run itself.
+    @Test func aBatchSkipIsMarkedAndDoesNotEndTheRun() {
+        let skipped = ToolEnvelope.skippedAfterBatchRejection(tool: "calendar_events")
+        #expect(ToolEnvelope.isSkippedAfterBatchRejection(skipped))
+        #expect(ToolEnvelope.isError(skipped))
+        #expect(!ToolEnvelope.isSkippedAfterBatchRejection(envelope(.rejected)))
+        #expect(!AgentToolLoop.shouldStopAfterToolOutcome(outcome(skipped, tool: "calendar_events")))
+        // A real denial still stops.
+        #expect(AgentToolLoop.shouldStopAfterToolOutcome(outcome(envelope(.userDenied))))
+    }
+
     @Test func aReplayedFailureStopsButARetrievalReplayGetsOneChance() {
         let failed = envelope(.executionError)
         #expect(AgentToolLoop.shouldStopAfterToolOutcome(outcome(failed, deduped: true)))

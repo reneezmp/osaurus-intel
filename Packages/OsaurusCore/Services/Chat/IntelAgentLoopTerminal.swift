@@ -610,6 +610,9 @@ extension AgentToolLoop {
         guard outcome.wasError || ToolEnvelope.isError(outcome.result) || outcome.result.hasPrefix("⛔️") else {
             return false
         }
+        // #3712: a call skipped after an earlier batch rejection is not the
+        // cause; the earlier call's own failure decides whether the run stops.
+        if ToolEnvelope.isSkippedAfterBatchRejection(outcome.result) { return false }
         if outcome.wasDeduped {
             // A replayed retrieval failure is not a side effect, and the
             // escalation notice staged with the replay tells the model to

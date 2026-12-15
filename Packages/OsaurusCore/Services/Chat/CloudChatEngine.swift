@@ -693,11 +693,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
     /// calls after it do not run; each gets a paired `rejected` envelope so no
     /// assistant `tool_calls` entry dangles.
     static func skippedAfterRejectionResult(toolName: String) -> String {
-        ToolEnvelope.failure(
-            kind: .rejected,
-            message: "Skipped: an earlier tool call in this batch was rejected, so this call did not run.",
-            tool: toolName
-        )
+        ToolEnvelope.skippedAfterBatchRejection(tool: toolName)  // #3712
     }
 
     /// Repair a (possibly restored) wire-message sequence so it satisfies
