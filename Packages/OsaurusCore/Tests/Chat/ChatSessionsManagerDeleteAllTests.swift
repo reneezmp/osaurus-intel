@@ -72,11 +72,19 @@ struct ChatSessionsManagerDeleteAllTests {
         #expect(!source.contains("deleteNamespaceData"))
         // The card still covers what the removed one deleted: chats, pinned
         // facts, episodes and transcripts.
+        // Memory deletes go through `AgentDataWiper` since #3752, so a failed
+        // delete is reported instead of shown as success.
+        #expect(source.contains("deleteAll(for: agentId)"))
+        #expect(source.contains("AgentDataWiper.wipeMemory("))
+        let wiper = try String(
+            contentsOf: view.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Services/Memory/AgentDataWiper.swift"),
+            encoding: .utf8)
         for call in [
-            "deleteAll(for: agentId)", "deletePinnedFacts(forAgent: agentScope)",
-            "deleteEpisodes(forAgent: agentScope)", "deleteConversationMemory(forAgent: agentScope)",
+            "deletePinnedFacts(forAgent: $0)", "deleteEpisodes(forAgent: $0)",
+            "deleteConversationMemory(forAgent: $0)",
         ] {
-            #expect(source.contains(call))
+            #expect(wiper.contains(call))
         }
     }
 
