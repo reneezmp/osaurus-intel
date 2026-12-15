@@ -107,7 +107,24 @@ enum IntelContextCompaction {
     static let recentUserTurnsToKeep = 2
     static let minimumCoveredTurns = 4
     static let minimumCoveredTokens = 4_000
-    static let summaryMaxTokens = 1024
+    /// Summary output budget (upstream #3738 `ContextCompactionService`): the
+    /// old fixed 1024 truncated summaries of 60K-108K-token chats. It now
+    /// scales with the model's context window: up to 4096 tokens with
+    /// reasoning off, 8192 when reasoning cannot be turned off, and never
+    /// below 1024 nor above a quarter of the window.
+    static let minimumSummaryMaxTokens = 1024
+    static let defaultSummaryMaxTokens = 4096
+    static let reasoningSummaryMaxTokens = 8192
+
+    /// Intel's summary request always asks for reasoning off
+    /// (`disableThinking`), so `reasoningCanBeDisabled` stays true there; it is
+    /// the hook for a model whose reasoning is known to stay on.
+    static func summaryMaxTokens(contextWindow: Int?, reasoningCanBeDisabled: Bool = true) -> Int {
+        let target = reasoningCanBeDisabled ? defaultSummaryMaxTokens : reasoningSummaryMaxTokens
+        guard let contextWindow, contextWindow > 0 else { return target }
+        return max(minimumSummaryMaxTokens, min(target, contextWindow / 4))
+    }
+
     static let timeoutSeconds: Double = 180
     /// Share of the context window at which the composer suggests compacting.
     static let suggestionThreshold = 0.8
@@ -259,8 +276,14 @@ enum IntelContextCompaction {
     /// empty reply is a failure, never a partial summary.
     @MainActor
     static func requestSummaryText(
-        transcript: String, model: String, engine: (any ChatEngineProtocol)? = nil
+        transcript: String, model: String, engine: (any ChatEngineProtocol)? = nil,
+        contextWindow: Int? = nil
     ) async throws -> String {
+        // The compaction model's own window (catalog, else Settings, else 128k).
+        let window: Int
+        if let contextWindow { window = contextWindow } else {
+            window = await AgentLoopBudget.resolveContextWindow(modelId: model)
+        }
         var draftRequest = ChatCompletionRequest(
             model: model,
             messages: [
@@ -268,7 +291,7 @@ enum IntelContextCompaction {
                 ChatMessage(role: "user", content: userPrompt(transcript: transcript)),
             ],
             temperature: 0.2,
-            max_tokens: summaryMaxTokens
+            max_tokens: summaryMaxTokens(contextWindow: window)
         )
         // Reasoning off, explicitly: a remote thinking model otherwise spends
         // the whole budget reasoning and returns no summary (upstream #3036).
@@ -314,7 +337,7 @@ enum IntelContextCompaction {
         - Record important tool activity as outcomes (what was searched/read/written and what was found), not step-by-step logs.
         - Record the current state of any in-progress work and what remains to be done.
         - Do NOT invent details. If something was truncated or unclear, say so.
-        - Write in compact prose or terse bullet points. No preamble, no closing remarks — output only the summary.
+        - Write in compact prose or terse bullet points, keeping the summary concise (aim for under ~800 words) so it finishes cleanly within the output budget. No preamble, no closing remarks — output only the summary.
         """
 
     static func userPrompt(transcript: String) -> String {
