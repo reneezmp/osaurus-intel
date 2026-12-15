@@ -34,6 +34,11 @@ struct PinnedFactSupersessionTests {
         }
     }
 
+    /// Distillation skips sessions with too little text ("low_novelty").
+    private static let filler =
+        "Please keep this in mind for later conversations: I like to plan my weekly training around "
+        + "my work schedule, and I check in with my coach every Friday afternoon about progress."
+
     private func active(_ agent: String) throws -> [String] {
         try MemoryDatabase.shared.loadPinnedFacts(agentId: agent).map(\.content)
     }
@@ -196,7 +201,7 @@ struct PinnedFactSupersessionTests {
                 await MemoryService.shared.setDistillGenerateOverrideForTests { _, _ in text }
                 let conversationId = UUID().uuidString
                 await MemoryService.shared.bufferTurn(
-                    userMessage: message, assistantMessage: "Noted.",
+                    userMessage: message + " " + Self.filler, assistantMessage: Self.filler,
                     agentId: agentKey, conversationId: conversationId, projectId: projectId)
                 let outcome = await MemoryService.shared.flushSessionAndWait(
                     agentId: agentKey, conversationId: conversationId, sessionDate: date)
