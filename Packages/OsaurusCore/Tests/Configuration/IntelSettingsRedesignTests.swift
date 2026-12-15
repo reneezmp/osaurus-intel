@@ -84,7 +84,7 @@ struct IntelSettingsRedesignTests {
             maxTokens: "",
             contextLength: "100",
             topP: "0.9",
-            maxToolAttempts: "99",
+            maxToolAttempts: "999",
             clipboard: false,
             autoTitles: false,
             followUps: true,
@@ -101,7 +101,7 @@ struct IntelSettingsRedesignTests {
         #expect(chat.maxTokens == nil)  // blank = default
         #expect(chat.contextLength == 2048)  // clamped up
         #expect(chat.topPOverride == 0.9)
-        #expect(chat.maxToolAttempts == 50)  // clamped
+        #expect(chat.maxToolAttempts == 200)  // clamped to the #3625 ceiling
         #expect(chat.enableClipboardMonitoring == false)
         #expect(chat.autoGenerateChatTitles == false)
         #expect(chat.backfillAgentDescriptions == true)

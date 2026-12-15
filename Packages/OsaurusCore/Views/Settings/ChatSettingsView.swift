@@ -93,6 +93,9 @@ struct ChatSettingsView: View {
         "settings.chat.contextLength", "settings.chat.contextLengthCap", "settings.chat.topP", "settings.chat.maxToolAttempts",
     ]
 
+    /// Shared by the stepper and the save-path clamp so they cannot drift (#3625).
+    nonisolated static let maxToolAttemptsRange = 1 ... 200
+
     var body: some View {
         SettingsPage {
             ManagerHeader(
@@ -363,7 +366,7 @@ struct ChatSettingsView: View {
                 label: "Max Tool Attempts",
                 help: "Maximum consecutive tool calls per turn before the agent must answer.",
                 text: $tempChatMaxToolAttempts,
-                range: 1 ... 50,
+                range: Self.maxToolAttemptsRange,
                 step: 1,
                 defaultValue: 15,
                 anchorId: "settings.chat.maxToolAttempts"
@@ -580,7 +583,9 @@ struct ChatSettingsView: View {
         chat.contextLength = Int(trimmed(form.contextLength)).map { max(2048, $0) }
         chat.contextLengthCap = Int(trimmed(form.contextLengthCap)).map { min(4_194_304, max(2048, $0)) }
         chat.topPOverride = Double(trimmed(form.topP)).map { max(0, min(1, $0)) }
-        chat.maxToolAttempts = Int(trimmed(form.maxToolAttempts)).map { max(1, min(50, $0)) }
+        chat.maxToolAttempts = Int(trimmed(form.maxToolAttempts)).map {
+            min(max($0, Self.maxToolAttemptsRange.lowerBound), Self.maxToolAttemptsRange.upperBound)
+        }
         chat.enableClipboardMonitoring = form.clipboard
         chat.autoGenerateChatTitles = form.autoTitles
         chat.generateFollowUpSuggestions = form.followUps
