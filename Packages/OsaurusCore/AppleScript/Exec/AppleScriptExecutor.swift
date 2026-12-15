@@ -128,7 +128,9 @@ enum AppleScriptExecutor {
                 while jobs.isEmpty { condition.wait() }
                 let job = jobs.removeFirst()
                 condition.unlock()
-                job()
+                // A bare Thread has no pool of its own: drain each script's
+                // autoreleased Apple Event objects instead of growing forever.
+                autoreleasepool { job() }
             }
         }
     }
