@@ -738,3 +738,21 @@ From ~15:30 the OCR tests (`ComputerUseEvidencePackTests` cloud-vision cases, `F
 ## LocalAuthentication and the pasteboard in tests, 2026-12-03
 
 `CredentialReveal` (Keys Show / Copy) goes through two seams: `CredentialPasteboard` (tests pass a fake) and `CredentialReveal.makeContext` (tests pass a stub `LAContext`). With no stub installed and `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1`, `authenticate` / `confirmOwner` return false instead of opening a system prompt. The unified credential store is OFF in test processes unless a test binds `UnifiedCredentials.withEnabledForTesting` with `CredentialStore._withIsolatedStoreForTesting`. Agents sharing the session scratchpad must use unique output file names (two agents both wrote `gate2.out`); the gate log `/tmp/osaurus-gate/test-<label>.log` is the source of truth.
+
+## 2026-12-14: keychain reads hung the pairing tests
+
+**What happened.** A full gate run stopped at the `rc=124` timeout. `IntelHTTPPairingTests.hello_saysWhetherACodeIsShowing` was the cause:
+- `MobilePairingService.cancelCode()` calls `APIKeyManager.delete`.
+- That calls `ensureLoadedFromKeychain()`, which calls `SecItemCopyMatching` on the user's real `api-keys` item.
+- The call blocked inside securityd's decrypt, apparently waiting on a Keychain prompt, even with `kSecUseAuthenticationUISkip`.
+
+`APIKeyManager`, `RevocationStore` and `WhitelistStore` skipped Keychain **writes** under `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS`, but not the **read** on load. The suite used to pass, so the item probably first appeared, or got an access list that prompts, when the installed 1.x app ran on the build Mac.
+
+**What was done.**
+- Fixed in `210f842dc`: all three `load` paths now return early under the flag.
+- The hung test process was killed straight away.
+- The identity item's `mdat` was unchanged (`20261009125011Z`), so nothing was written.
+
+**Rules.**
+- A test-mode guard must cover reads as well as writes.
+- If a gate run times out, `sample` the test process before rerunning it. A stack ending in `SecItemCopyMatching` means a store with no read guard: kill the process and add the guard.
