@@ -47,3 +47,11 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AD.** A link to an `.app` or `.command` file reveals it in Finder and launches nothing.
 - **AE.** Settings, Data & Storage, File History: the "Save File History" switch is readable on Ventura (inactive window too). Switching it off hides the pickers; "Clear History" empties File Changes and lowers "Currently using".
 - **AF.** Optional: point a chat at a big folder (Downloads) and run `shell_run`; the file-history storage doesn't grow by gigabytes.
+
+## Batch 3 (#3718, #3709, #3753, #3766, #3669)
+- **AG.** Generate an image with a Gemini (Nano Banana) model. It shows in the chat; quit and reopen, it's still there. The chat file stays small (no multi-MB base64), and the image file sits in `generated-images/`. An older chat with a base64 Gemini image still shows it.
+- **AH.** Ask a Gemini image model to edit the previous image: it receives it (the link round-trips).
+- **AI.** Have an agent fill a PDF form with a checkbox and a radio group, then open the PDF in Preview: the tick and the chosen radio are there. Export a Markdown task list to a document: boxes, not "[ ]". (This was a known x86_64 issue; confirm it on Rosy.)
+- **AJ.** Copy three files in Finder and paste into the chat box: three attachments. Paste a folder: a "Folders can't be attached" toast. Toast text fits on Ventura.
+- **AK.** An agent with a locked model: click the locked model chip. An options-only card lets you change reasoning effort or Thinking; the chip shows "· effort". The model itself can't be changed.
+

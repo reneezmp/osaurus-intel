@@ -52,3 +52,6 @@ Name in the report only tests that are in your commits: before writing it, `grep
 - The same applies to code: before your last commit, `git diff intel-fork --name-status` must show no deleted (`D`) file and no file outside your task's area, unless your task says so. After a cherry-pick of old work, check that it didn't undo newer changes in shared files (`git diff intel-fork -- <file>` and read the `-` lines).
 - Write and port tests as Swift Testing (`import Testing`, `@Test`, `#expect`). The gate runs `--disable-xctest`, so upstream XCTest suites silently never run: convert them.
 - Worktree-isolated agents (2026-12-03): Bash may refuse heredocs and `git -C`; write scripts with the file tool and run them. Use unique names for any file in a shared scratchpad; the gate log is the source of truth.
+- Intel-specific type locations (2026-12-15): the compiled `ChatCompletionRequest` is in `Networking/HTTPHandler.swift` (upstream's `Models/API/OpenAIAPI.swift` is excluded); reasoning settings travel in `modelOptions`. Float fields need an explicit `Double($0)` conversion, and tests compare against `Double(Float(x))`.
+- Worktree agents can start on upstream `main` instead of `intel-fork` (seen twice on 2026-12-15): check `git log --oneline -1` first and `git reset --hard intel-fork` if needed.
+
