@@ -41,3 +41,9 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **Z.** Agent page, Generation: a Context Window Cap row (Inherit or Custom). Set 8192, save; the chat's context chip uses it. Settings, Orchestrator: Max Output Tokens accepts 200000.
 - **AA.** Optional: ask the Configurator to rename the Default agent to another agent's name. It refuses and suggests `new_chat_agent`.
 - **AB.** Optional, needs a Swift project folder: ask `shell_run` for `xcodebuild -derivedDataPath "$TMPDIR/DerivedData" build`. A project using macros builds; writing outside the folder still fails.
+
+## Chat links and file history (#3741, #3752 part 8)
+- **AC.** In a chat with a working folder, ask the model to link `report.html`, `sub/x.html` and a missing file. The existing files open; the missing one shows a "File Not Found" toast. Links in a table cell and a code block work too, and `https` and `mailto` links open as before.
+- **AD.** A link to an `.app` or `.command` file reveals it in Finder and launches nothing.
+- **AE.** Settings, Data & Storage, File History: the "Save File History" switch is readable on Ventura (inactive window too). Switching it off hides the pickers; "Clear History" empties File Changes and lowers "Currently using".
+- **AF.** Optional: point a chat at a big folder (Downloads) and run `shell_run`; the file-history storage doesn't grow by gigabytes.
