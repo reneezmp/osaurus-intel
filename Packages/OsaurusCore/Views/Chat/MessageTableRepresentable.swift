@@ -245,6 +245,8 @@ struct MessageTableRepresentable: NSViewRepresentable {
     /// Privacy Filter pairs (original -> placeholder) approved in this chat;
     /// threaded into every cell for inline highlights (`W-privacy-filter` stage 3).
     var sessionRedactions: [String: String] = [:]
+    /// Per-chat filesystem context used when resolving clicked file links (#3741).
+    var linkContext: ChatLinkContext = ChatLinkContext()
 
     // MARK: - NSViewRepresentable Lifecycle
 
@@ -279,6 +281,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         coordinator.lastScrollToTurnTrigger = scrollToTurnTrigger
         coordinator.scrollPositionStore = scrollPositionStore
         coordinator.pendingScrollRestore = scrollPositionStore.position
+        coordinator.linkContext = linkContext
 
         coordinator.applyBlocks(
             blocks,
@@ -314,6 +317,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         coordinator.sessionExpandedStore = expandedBlocksStore
 
         coordinator.onVisibleTopUserTurnChanged = onVisibleTopUserTurnChanged
+        coordinator.linkContext = linkContext
 
         // Detect scroll-to-bottom button tap.
         if scrollToBottomTrigger != coordinator.lastScrollToBottomTrigger {
@@ -445,6 +449,9 @@ struct MessageTableRepresentable: NSViewRepresentable {
             searchCurrentOccurrence: searchCurrentOccurrence,
             searchOccurrenceOffset: { [weak coordinator] blockId in
                 coordinator?.findOccurrenceOffsets[blockId] ?? 0
+            },
+            linkContextProvider: { [weak coordinator] in
+                coordinator?.linkContext ?? ChatLinkContext()
             }
         )
     }
@@ -530,6 +537,8 @@ extension MessageTableRepresentable {
         weak var tableView: NSTableView?
         weak var scrollView: NSScrollView?
         private(set) var dataSource: NSTableViewDiffableDataSource<MessageSection, String>?
+        /// Live per-chat link resolution context (working folder, sandbox mount, artifacts root).
+        var linkContext: ChatLinkContext = ChatLinkContext()
 
         // MARK: Scroll State
 

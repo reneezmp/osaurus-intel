@@ -95,6 +95,8 @@ struct CellRenderingContext {
     /// Cells subtract it from `searchCurrentOccurrence` to translate the
     /// turn-relative index into a block-local one.
     var searchOccurrenceOffset: ((String) -> Int)? = nil
+    /// Live per-chat link context provider (working folder, artifacts root) (#3741).
+    var linkContextProvider: (() -> ChatLinkContext)? = nil
 
     /// Block-local occurrence index of the find bar's current match, or nil
     /// when the current match isn't in this block's turn (or precedes this
@@ -2299,6 +2301,7 @@ final class NativeMessageCellView: NSTableCellView {
             context.onHeightMeasured?(h + 8, id)
         }
         mv.onImagePreview = { img in context.onImagePreviewImage?(img) }
+        mv.linkContextProvider = context.linkContextProvider
         mv.configure(
             text: text,
             width: context.width - 32,
@@ -2386,6 +2389,7 @@ final class NativeMessageCellView: NSTableCellView {
         if case .thinking = block.kind { thinkingLen = text.count } else { thinkingLen = nil }
 
         let isExpanded = context.expandedIds.contains(block.id)
+        tv.linkContextProvider = context.linkContextProvider
         tv.configure(
             thinking: text,
             thinkingLength: thinkingLen,
@@ -2445,6 +2449,7 @@ final class NativeMessageCellView: NSTableCellView {
             ])
             nativeToolCallGroupView = gv
         }
+        nativeToolCallGroupView?.linkContextProvider = context.linkContextProvider
         nativeToolCallGroupView?.configure(
             calls: calls,
             expandedIds: context.expandedIds,
@@ -2631,6 +2636,7 @@ final class NativeMessageCellView: NSTableCellView {
                     userInlineEditView = nil
 
                     let mv = NativeMarkdownView()
+                    mv.linkContextProvider = context.linkContextProvider
                     mv.translatesAutoresizingMaskIntoConstraints = false
                     container.addSubview(mv)
                     // Bottom padding is 6pt (10 - 4) to compensate for the 4pt paragraphSpacing
@@ -2709,6 +2715,7 @@ final class NativeMessageCellView: NSTableCellView {
                 }
             )
         } else if let mv = userTextView, !text.isEmpty {
+            mv.linkContextProvider = context.linkContextProvider
             mv.onHeightChanged = { [weak self] in
                 guard let self, let id = self.currentBlockId else { return }
                 let totalH = self.measureFittedRowHeight()
@@ -3238,6 +3245,7 @@ final class NativeMessageCellView: NSTableCellView {
             nativeCompactionMarkerView = mv
         }
         let isExpanded = context.expandedIds.contains(block.id)
+        nativeCompactionMarkerView?.linkContextProvider = context.linkContextProvider
         nativeCompactionMarkerView?.configure(
             savedTokens: savedTokens,
             modelName: modelName,

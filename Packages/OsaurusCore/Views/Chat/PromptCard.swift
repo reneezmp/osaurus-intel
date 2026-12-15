@@ -258,6 +258,16 @@ struct PromptCard<BodyContent: View, InputRow: View>: View {
                     .tint(theme.accentColor)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                    // Model-written links never reach NSWorkspace unchecked (#3741).
+                    .environment(
+                        \.openURL,
+                        OpenURLAction { url in
+                            MainActor.assumeIsolated {
+                                ChatLinkHandler.handle(rawLink: url, context: ChatLinkContext())
+                            }
+                            return .handled
+                        }
+                    )
             }
 
             if let footnote {

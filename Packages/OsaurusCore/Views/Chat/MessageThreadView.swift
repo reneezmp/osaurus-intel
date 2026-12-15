@@ -58,6 +58,8 @@ struct MessageThreadView: View {
     /// Occurrence the pending scroll request targets (find bar); nil for
     /// turn-level scrolls (minimap).
     var scrollToFindOccurrence: Int? = nil
+    /// Per-chat filesystem context used when resolving clicked file links.
+    var linkContext: ChatLinkContext = ChatLinkContext()
     /// Privacy Filter pairs (original -> placeholder) approved in this chat:
     /// drives the inline highlights in the bubbles (`W-privacy-filter` stage 3).
     var sessionRedactions: [String: String] = [:]
@@ -126,7 +128,8 @@ struct MessageThreadView: View {
             searchCurrentTurnId: searchCurrentTurnId,
             searchCurrentOccurrence: searchCurrentOccurrence,
             scrollToFindOccurrence: scrollToFindOccurrence,
-            sessionRedactions: sessionRedactions
+            sessionRedactions: sessionRedactions,
+            linkContext: linkContext
         )
     }
 }

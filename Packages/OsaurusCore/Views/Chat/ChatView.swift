@@ -5745,7 +5745,8 @@ struct ChatView: View {
                 searchCurrentTurnId: currentFindMatch?.turnId,
                 searchCurrentOccurrence: currentFindMatch?.occurrence ?? 0,
                 scrollToFindOccurrence: scrollToFindOccurrence,
-                sessionRedactions: session.sessionRedactions
+                sessionRedactions: session.sessionRedactions,
+                linkContext: chatLinkContext
             )
             .safeAreaInset(edge: .top, spacing: 0) {
                 Color.clear
@@ -5991,6 +5992,8 @@ private struct IsolatedThreadView: View {
     /// Privacy Filter pairs (original -> placeholder) approved in this chat,
     /// for inline highlights in the bubbles (`W-privacy-filter` stage 3).
     var sessionRedactions: [String: String] = [:]
+    /// Per-chat filesystem context used when resolving clicked file links (#3741).
+    var linkContext: ChatLinkContext = ChatLinkContext()
 
     var body: some View {
         let _ = ChatPerfTrace.shared.count("body.IsolatedThreadView")
@@ -6028,6 +6031,7 @@ private struct IsolatedThreadView: View {
             searchCurrentTurnId: searchCurrentTurnId,
             searchCurrentOccurrence: searchCurrentOccurrence,
             scrollToFindOccurrence: scrollToFindOccurrence,
+            linkContext: linkContext,
             sessionRedactions: sessionRedactions
         )
     }
@@ -6036,6 +6040,14 @@ private struct IsolatedThreadView: View {
 // Reopen ChatView's declaration for the remaining methods (threadCore was
 // inlined into `messageThread` via `IsolatedThreadView` above)
 extension ChatView {
+
+    private var chatLinkContext: ChatLinkContext {
+        // Intel has no VM sandbox mount (upstream #3741 maps guest paths here).
+        return ChatLinkContext(
+            workingFolder: session.folderState.rootPath,
+            sessionId: session.sessionId?.uuidString
+        )
+    }
 
     private func openUserAttachmentPreview(attachmentId: String) {
         if let img = ChatImageCache.shared.cachedImage(for: attachmentId) {

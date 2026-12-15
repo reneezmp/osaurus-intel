@@ -28,6 +28,22 @@ final class MathFormulaImageView: NSImageView {
 
 final class NativeMarkdownView: NSView {
 
+    /// Live per-chat link context provider forwarded to text, table, and code subviews (#3741).
+    var linkContextProvider: (() -> ChatLinkContext)? {
+        didSet {
+            textView?.linkContextProvider = linkContextProvider
+            for entry in segmentViews {
+                if let child = entry.view as? NativeMarkdownView {
+                    child.linkContextProvider = linkContextProvider
+                } else if let table = entry.view as? NativeMarkdownTableView {
+                    table.linkContextProvider = linkContextProvider
+                } else if let code = entry.view as? NativeCodeBlockView {
+                    code.linkContextProvider = linkContextProvider
+                }
+            }
+        }
+    }
+
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -1043,6 +1059,7 @@ final class NativeMarkdownView: NSView {
                     addSubview(mv)
                     register(mv)
                 }
+                mv.linkContextProvider = linkContextProvider
                 mv.onHeightChanged = { [weak self] in
                     self?.invalidateHeightMemo()
                     self?.onHeightChanged?()
@@ -1067,6 +1084,7 @@ final class NativeMarkdownView: NSView {
                     addSubview(cv)
                     register(cv)
                 }
+                cv.linkContextProvider = linkContextProvider
                 cv.onHeightChanged = { [weak self] in
                     self?.invalidateHeightMemo()
                     self?.onHeightChanged?()
@@ -1162,6 +1180,7 @@ final class NativeMarkdownView: NSView {
                     addSubview(tv)
                     register(tv)
                 }
+                tv.linkContextProvider = linkContextProvider
                 tv.onHeightChanged = { [weak self] in
                     self?.invalidateHeightMemo()
                     self?.onHeightChanged?()
@@ -1229,6 +1248,7 @@ final class NativeMarkdownView: NSView {
         tv.textContainer?.widthTracksTextView = true
         tv.textContainer?.lineFragmentPadding = 0
         tv.translatesAutoresizingMaskIntoConstraints = false
+        tv.linkContextProvider = linkContextProvider
 
         updateTextViewColors(tv, theme: theme)
 
