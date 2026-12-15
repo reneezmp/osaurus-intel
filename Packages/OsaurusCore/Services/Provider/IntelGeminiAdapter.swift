@@ -214,37 +214,96 @@ enum IntelGeminiAdapter {
     // MARK: - Inline images in history (upstream `imageMarkdown` / `extractInlineImages`)
 
     /// Markdown for an inline image, the thought signature in the alt text.
+    ///
+    /// Upstream #3718: the bytes go to `OsaurusPaths.generatedImages()` and the
+    /// turn keeps a compact `![image|ts:SIG](file:///...)` link, so the chat
+    /// file and the renderer never carry multi-megabyte base64. Only when
+    /// the disk write fails does the data URI stay inline. SVG is not decoded
+    /// by `NSImage`; upstream links it as a file and Intel does the same.
     static func imageMarkdown(mimeType: String, data: String, thoughtSignature: String?) -> String {
         let alt = thoughtSignature.map { "image|ts:\($0)" } ?? "image"
+        let lowerMime = mimeType.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let bytes = Data(base64Encoded: data, options: .ignoreUnknownCharacters), !bytes.isEmpty {
+            let fileExtension: String = {
+                if lowerMime.hasPrefix("image/svg+xml") { return "svg" }
+                if let detected = try? MediaFileValidation.detectImageFormat(bytes) { return detected.rawValue }
+                if lowerMime.contains("jpeg") || lowerMime.contains("jpg") { return "jpg" }
+                if lowerMime.contains("webp") { return "webp" }
+                return "png"
+            }()
+            let directory = OsaurusPaths.generatedImages()
+            let fileURL = directory.appendingPathComponent("gemini-\(UUID().uuidString.lowercased()).\(fileExtension)")
+            do {
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try bytes.write(to: fileURL, options: .atomic)
+                return "\n\n![\(alt)](\(fileURL.absoluteString))\n\n"
+            } catch {
+                // Fall back to the inline data URI only if the write fails.
+            }
+        }
         return "\n\n![\(alt)](data:\(mimeType);base64,\(data))\n\n"
     }
 
+    /// MIME type for a persisted image file read back into `inlineData`.
+    private static func mimeType(forImageFile url: URL, bytes: Data) -> String {
+        if let detected = try? MediaFileValidation.detectImageFormat(bytes) { return "image/\(detected.rawValue)" }
+        switch url.pathExtension.lowercased() {
+        case "jpg", "jpeg": return "image/jpeg"
+        case "webp": return "image/webp"
+        case "svg": return "image/svg+xml"
+        default: return "image/png"
+        }
+    }
+
+    /// `{mimeType, data}` for a `file://` image link, only when the file sits in
+    /// the generated-images folder (the model's own output; a link to any other
+    /// file is never read and sent to the provider).
+    private static func inlineData(fromGeneratedImageLink link: String) -> [String: Any]? {
+        guard link.hasPrefix("file://"), let url = URL(string: link), url.isFileURL else { return nil }
+        let file = SharedArtifact.canonicalizedURL(url)
+        guard SharedArtifact.isContained(file, in: SharedArtifact.canonicalizedURL(OsaurusPaths.generatedImages())),
+            let bytes = try? Data(contentsOf: file), !bytes.isEmpty
+        else { return nil }
+        return ["mimeType": mimeType(forImageFile: file, bytes: bytes), "data": bytes.base64EncodedString()]
+    }
+
     /// Splits assistant text into `text` and `inlineData` parts, recovering the
-    /// signature from `image|ts:SIG` alt text. Text without a data-URI image
+    /// signature from `image|ts:SIG` alt text. Both persisted `file://` images
+    /// (#3718) and older `data:` URI turns are read back. Text without an image
     /// is one `text` part, unchanged.
     static func inlineImageParts(from text: String) -> [[String: Any]] {
-        let pattern = #"!\[([^\]]*)\]\(data:([^;]+);base64,([^)]+)\)"#
+        let pattern = #"!\[([^\]]*)\]\(([^)\s]+)\)"#
         let ns = text as NSString
         guard let regex = try? NSRegularExpression(pattern: pattern),
-            case let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length)),
-            !matches.isEmpty
+            case let found = regex.matches(in: text, range: NSRange(location: 0, length: ns.length)),
+            !found.isEmpty
         else { return [["text": text]] }
+        var resolved: [(range: NSRange, inline: [String: Any], signature: String?)] = []
+        for match in found {
+            let alt = ns.substring(with: match.range(at: 1))
+            let link = ns.substring(with: match.range(at: 2))
+            let inline: [String: Any]?
+            if link.hasPrefix("data:") {
+                inline = inlineData(fromDataURL: link)
+            } else {
+                inline = inlineData(fromGeneratedImageLink: link)
+            }
+            guard let inline else { continue }
+            resolved.append(
+                (match.range, inline, alt.hasPrefix("image|ts:") ? String(alt.dropFirst("image|ts:".count)) : nil))
+        }
+        guard !resolved.isEmpty else { return [["text": text]] }
         var parts: [[String: Any]] = []
         var lastEnd = 0
-        for match in matches {
-            if match.range.location > lastEnd {
-                let before = ns.substring(with: NSRange(location: lastEnd, length: match.range.location - lastEnd))
+        for entry in resolved {
+            if entry.range.location > lastEnd {
+                let before = ns.substring(with: NSRange(location: lastEnd, length: entry.range.location - lastEnd))
                 if !before.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append(["text": before]) }
             }
-            let alt = ns.substring(with: match.range(at: 1))
-            var part: [String: Any] = [
-                "inlineData": [
-                    "mimeType": ns.substring(with: match.range(at: 2)), "data": ns.substring(with: match.range(at: 3)),
-                ]
-            ]
-            if alt.hasPrefix("image|ts:") { part["thoughtSignature"] = String(alt.dropFirst("image|ts:".count)) }
+            var part: [String: Any] = ["inlineData": entry.inline]
+            if let signature = entry.signature { part["thoughtSignature"] = signature }
             parts.append(part)
-            lastEnd = match.range.location + match.range.length
+            lastEnd = entry.range.location + entry.range.length
         }
         if lastEnd < ns.length {
             let after = ns.substring(from: lastEnd)

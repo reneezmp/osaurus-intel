@@ -79,62 +79,122 @@ struct IntelProviderGatewayMediaTests {
         #expect(text["generationConfig"] == nil)
     }
 
-    @Test("An inline image part streams as markdown and comes back as inlineData with its signature")
-    func inlineImageRoundTrip() throws {
-        var translator = IntelGeminiSSETranslator(wholeBody: true)
-        // Pretty-printed, as the non-streaming endpoint answers.
-        let pretty = """
-            {
-              "candidates": [
-                {
-                  "content": { "parts": [
-                    { "text": "here" },
-                    { "inlineData": { "mimeType": "image/png", "data": "QUJD" }, "thoughtSignature": "sigX" }
-                  ] },
-                  "finishReason": "STOP"
-                }
-              ]
+    /// Runs `body` with `OsaurusPaths` pointed at a throwaway root (never the live
+    /// data folder), under the shared storage lock, and removes it afterwards.
+    private static func withTempRoot(_ body: @Sendable (URL) async throws -> Void) async throws {
+        try await StoragePathsTestLock.shared.run {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "osaurus-gemini-img-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            OsaurusPaths.overrideRoot = root
+            defer {
+                OsaurusPaths.overrideRoot = nil
+                try? FileManager.default.removeItem(at: root)
             }
-            """
-        var out: [String] = []
-        for line in pretty.split(separator: "\n") { out += try translator.translate(String(line)) }
-        #expect(out.count == 2)
-        let content = out.compactMap { line -> String? in
-            guard let data = line.dropFirst("data: ".count).data(using: .utf8),
-                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                let delta = ((json["choices"] as? [[String: Any]])?.first?["delta"] as? [String: Any])
-            else { return nil }
-            return delta["content"] as? String
+            try await body(root)
         }
-        #expect(content[0] == "here")
-        #expect(content[1] == "\n\n![image|ts:sigX](data:image/png;base64,QUJD)\n\n")
-        let back = try IntelGeminiAdapter.makeRequest(chatCompletions: [
-            "model": "gemini-2.5-flash-image",
-            "messages": [
-                ["role": "user", "content": "draw"],
-                ["role": "assistant", "content": "here" + content[1]],
-                ["role": "user", "content": "bluer"],
-            ],
-        ])
-        let contents = try #require(back["contents"] as? [[String: Any]])
-        let parts = try #require(contents[1]["parts"] as? [[String: Any]])
-        #expect(parts.count == 2)
-        #expect((parts[0]["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) == "here")
-        #expect((parts[1]["inlineData"] as? [String: Any])?["data"] as? String == "QUJD")
-        #expect(parts[1]["thoughtSignature"] as? String == "sigX")
+    }
+
+    @Test("An inline image part streams as a generated-images link and comes back as inlineData with its signature")
+    func inlineImageRoundTrip() async throws {
+        try await Self.withTempRoot { root in
+            var translator = IntelGeminiSSETranslator(wholeBody: true)
+            // Pretty-printed, as the non-streaming endpoint answers.
+            let pretty = """
+                {
+                  "candidates": [
+                    {
+                      "content": { "parts": [
+                        { "text": "here" },
+                        { "inlineData": { "mimeType": "image/png", "data": "QUJD" }, "thoughtSignature": "sigX" }
+                      ] },
+                      "finishReason": "STOP"
+                    }
+                  ]
+                }
+                """
+            var out: [String] = []
+            for line in pretty.split(separator: "\n") { out += try translator.translate(String(line)) }
+            #expect(out.count == 2)
+            let content = out.compactMap { line -> String? in
+                guard let data = line.dropFirst("data: ".count).data(using: .utf8),
+                    let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                    let delta = ((json["choices"] as? [[String: Any]])?.first?["delta"] as? [String: Any])
+                else { return nil }
+                return delta["content"] as? String
+            }
+            #expect(content[0] == "here")
+            // #3718: the bytes live in generated-images/, the turn keeps a link, not base64.
+            #expect(!content[1].contains("base64"))
+            #expect(content[1].contains("![image|ts:sigX](file://"))
+            let files = try FileManager.default.contentsOfDirectory(
+                at: root.appendingPathComponent("generated-images"), includingPropertiesForKeys: nil)
+            #expect(files.count == 1)
+            #expect(try Data(contentsOf: files[0]) == Data("ABC".utf8))
+            let back = try IntelGeminiAdapter.makeRequest(chatCompletions: [
+                "model": "gemini-2.5-flash-image",
+                "messages": [
+                    ["role": "user", "content": "draw"],
+                    ["role": "assistant", "content": "here" + content[1]],
+                    ["role": "user", "content": "bluer"],
+                ],
+            ])
+            let contents = try #require(back["contents"] as? [[String: Any]])
+            let parts = try #require(contents[1]["parts"] as? [[String: Any]])
+            #expect(parts.count == 2)
+            #expect((parts[0]["text"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) == "here")
+            #expect((parts[1]["inlineData"] as? [String: Any])?["data"] as? String == "QUJD")
+            #expect(parts[1]["thoughtSignature"] as? String == "sigX")
+        }
+    }
+
+    @Test("Old turns with a base64 data URI still go back as inlineData")
+    func legacyDataUriTurnsStillRead() throws {
+        let parts = IntelGeminiAdapter.inlineImageParts(
+            from: "old\n\n![image|ts:sigY](data:image/png;base64,QUJD)\n\nmore")
+        #expect(parts.count == 3)
+        let inline = parts[1]["inlineData"] as? [String: Any]
+        #expect(inline?["mimeType"] as? String == "image/png")
+        #expect(inline?["data"] as? String == "QUJD")
+        #expect(parts[1]["thoughtSignature"] as? String == "sigY")
+    }
+
+    @Test("A file link outside generated-images is left as text and never read")
+    func foreignFileLinkIsNotRead() async throws {
+        try await Self.withTempRoot { root in
+            let outside = root.appendingPathComponent("secret.png")
+            try Data("SECRET".utf8).write(to: outside)
+            let text = "see ![image](\(outside.absoluteString))"
+            let parts = IntelGeminiAdapter.inlineImageParts(from: text)
+            #expect(parts.count == 1)
+            #expect(parts[0]["text"] as? String == text)
+        }
+    }
+
+    @Test("An image that cannot be written to disk stays inline as a data URI")
+    func unwritableFolderFallsBackToDataUri() async throws {
+        try await Self.withTempRoot { root in
+            // A plain file where the folder should be makes createDirectory fail.
+            try Data().write(to: root.appendingPathComponent("generated-images"))
+            let markdown = IntelGeminiAdapter.imageMarkdown(mimeType: "image/png", data: "QUJD", thoughtSignature: nil)
+            #expect(markdown == "\n\n![image](data:image/png;base64,QUJD)\n\n")
+        }
     }
 
     @Test("The engine posts generateContent for an image model and shows the image")
     func engineImageModel() async throws {
-        let json =
-            #"{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"QUJD"}}]},"finishReason":"STOP"}]}"#
-        let fixture = MediaFixture(host: "gemini-image.invalid", steps: [json], contentType: "application/json")
-        let deltas = try await fixture.run(type: .gemini, model: "gemini-2.5-flash-image")
-        #expect(fixture.urls.first?.contains(":generateContent") == true)
-        #expect(fixture.urls.first?.contains("streamGenerateContent") == false)
-        #expect(deltas.joined().contains("data:image/png;base64,QUJD"))
-        let generation = fixture.requestJSON(0)?["generationConfig"] as? [String: Any]
-        #expect(generation?["responseModalities"] as? [String] == ["TEXT", "IMAGE"])
+        try await Self.withTempRoot { _ in
+            let json =
+                #"{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"QUJD"}}]},"finishReason":"STOP"}]}"#
+            let fixture = MediaFixture(host: "gemini-image.invalid", steps: [json], contentType: "application/json")
+            let deltas = try await fixture.run(type: .gemini, model: "gemini-2.5-flash-image")
+            #expect(fixture.urls.first?.contains(":generateContent") == true)
+            #expect(fixture.urls.first?.contains("streamGenerateContent") == false)
+            #expect(deltas.joined().contains("![image](file://"))
+            #expect(!deltas.joined().contains("base64"))
+            let generation = fixture.requestJSON(0)?["generationConfig"] as? [String: Any]
+            #expect(generation?["responseModalities"] as? [String] == ["TEXT", "IMAGE"])
+        }
     }
 
     // MARK: Row 30: OpenCode session header
