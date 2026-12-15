@@ -756,3 +756,8 @@ From ~15:30 the OCR tests (`ComputerUseEvidencePackTests` cloud-vision cases, `F
 **Rules.**
 - A test-mode guard must cover reads as well as writes.
 - If a gate run times out, `sample` the test process before rerunning it. A stack ending in `SecItemCopyMatching` means a store with no read guard: kill the process and add the guard.
+
+## 2026-12-15: in-process guard (#3769)
+
+Tests no longer depend only on the gate's environment. `TestProcessIsolation` (in `OsaurusRepository/`) detects a test process (`XCTestCase` class present or a `.xctest` process name, plus the existing checks) and then: the Keychain is off even without `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS`; `ConfigDiskWriter` and `EncryptedSQLiteOpener` refuse paths under the real `~/.osaurus` and `~/.osaurus-spaces`; `ToolsPaths.root()` and `SpaceRegistry.directory()` fall back to a per-process temp path; `OsaurusPaths.root()` still `fatalError`s with no override root. Opt-outs exist (`OSAURUS_TESTS_USE_REAL_KEYCHAIN=1`, `OSAURUS_TESTS_USE_REAL_ROOT=1`); never set them in the gate. Keep the gate, the temp root and the mdat check anyway: the guard is a second line, not a replacement.
+

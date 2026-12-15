@@ -72,19 +72,19 @@ Action Bar note (#3695, done): readers must use `Agent.actionBarQuickActions(def
 
 ## Pick? (features and UX to offer Renée)
 
-- #3625 `ee97a5e0c`: Max Tool Attempts ceiling 50 → 200 (Intel clamps 1...50 in `ChatSettingsView` l.366, l.583). S.
+- **Done 2026-12-15** #3625 `ee97a5e0c`: Max Tool Attempts ceiling 50 → 200 (Intel clamps 1...50 in `ChatSettingsView` l.366, l.583). S.
 - #3707 `923ef4d68`: sticky reasoning defaults, portable options across models, levels from the router's `/models`; fixes stale "Thinking Off" next to a chosen effort. M-L.
 - #3748 `ffa92c467`: Osaurus Cloud prices, Wallet & Credits redesign; the picker stops re-evaluating the whole composer (may help Rosy's Core m3).
-- #3778 `951ab9666`: show the router's `display_name`. S.
-- #3655 `c4395608a`: faster streaming reveal (drains in 240 ms, not about 1 s). Constants in `Utils/StreamingDeltaProcessor.swift`. S.
+- **Done 2026-12-15** #3778 `951ab9666`: show the router's `display_name`. S.
+- **Done 2026-12-15** #3655 `c4395608a`: faster streaming reveal (drains in 240 ms, not about 1 s). Constants in `Utils/StreamingDeltaProcessor.swift`. S.
 - #3704 `060d66206`: Max Steps per Run for Computer/Browser Use, resumable partial results. L.
 - #3737 `c4b90a3d7`: Browser Use window stays open, one run per agent, crash reload. L.
-- #3769 `f05d533c9`: in-process refusal to touch the real `~/.osaurus` or Keychain in tests; backs the test-gate rule. M.
+- **Done 2026-12-15** #3769 `f05d533c9`: in-process refusal to touch the real `~/.osaurus` or Keychain in tests; backs the test-gate rule. M.
 - #3761 `38ec59c43`: one skills and packs catalog, `add_skill` tool that asks. L.
 - #3775 `619b58a07`: step through attached images with arrows. S-M.
 - #3703 `0658b63f6`: Gemini Nano Banana 3. M.
-- #3777 `bcd3836a5`: tighter `todo`/`complete`/`clarify` descriptions. S.
-- #3709 (list statements): calculator accepts `a, b` as separate steps. S.
+- **Done 2026-12-15** #3777 `bcd3836a5`: tighter `todo`/`complete`/`clarify` descriptions. S.
+- **Done 2026-12-15** #3709 (list statements): calculator accepts `a, b` as separate steps. S.
 - Bigger surfaces, only if asked: Lessons (#3650/#3668/#3671), Wrapped (#3614/#3633/#3652), agent page reorganised (#3697), symbol picker (#3695).
 - UI polish, read at message level only (#3666/#3678/#3688/#3690/#3721/#3747): docked File Changes pane, picker tooltips, approvals shown only in the asking chat's window, scroll-bar theme.
 
@@ -135,3 +135,11 @@ Merged at `391f0d34a`; full suite 7908 passed (2 known issues). CloudChatEngine 
 - **#3660.** Answer to the open question: Intel's spawned children already get `db_*`. They run as `.delegation` sessions and Intel's composer (`composeChatContext` in `IntelDataConformers.swift`; upstream `SystemPromptComposer.swift` is excluded) gives them the target agent's `ToolRegistry.databaseToolNames` when Database is on, so upstream's "children may lack DB tools" half doesn't apply. Ported: progress-handler interrupt (`AgentDatabaseCancellation.swift`), `cancelled`/`partiallyCommitted` errors, atomic `isOpen`, and the `agent-db` batch key in `IntelParallelToolBatch.swift` (from `ToolRegistry.databaseToolNames`, not `SystemPromptComposer.agentDBToolNames`). Intel's authorizer guard (`installAgentSQLGuard`, blocks ATTACH and VACUUM INTO) and `prepareSingleReadOnlyStatement` must stay active under the interrupt wrapper in any later upstream change to `query`, `forEachQueryRow`, `execute` or `runMigration`. Not ported (absent on Intel): `TextSubagentKind` child-prompt helpers, `AgentToolLoop`, `SubagentJobEvaluator`, Evals, `workflow-draft` key.
 - **#3729 part.** `DeadlineClock` (added by #3729 itself) in `Utils/AsyncDeadline.swift`; the `spawn_agent` watcher pauses its clock while the child is `.waitingForInput`, and `awaitCompletionWithToolFailure(pausedBy:)` re-arms the watchdog for the remainder. `queueGrace` still applies while queued. `ChatExecutionContext.approvalWait` exists but nothing on Intel publishes to it yet; if upstream's approval-card flow is ported later, it should publish there so nested deadlines pause together. Workflow parts and `queueWait` not ported.
 - **#3712 Stage 4.** `ToolEnvelope.skippedAfterBatchRejection` marks `skipped_after_rejection: true`; `CloudChatEngine.skippedAfterRejectionResult` uses it (the only edit there) and `IntelAgentLoopTerminal.shouldStopAfterToolOutcome` ignores marked skips, so the earlier call's own failure decides the stop.
+
+## Batch 5 notes (2026-12-15, Renée picked the "small wins pack")
+
+Merged at `4395aa8fc`; full suite 7920 passed (2 known issues). Not picked from this menu: #3707, #3775, #3703, #3748, #3704, #3737, the bigger surfaces and the UI polish.
+
+- **#3769.** New `OsaurusRepository/TestProcessIsolation.swift`. In a test process the Keychain is off even without `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS` (`disablesKeychainForProcess` = env flag OR `TestProcessIsolation.disablesKeychain`); `ConfigDiskWriter.write` and `EncryptedSQLiteOpener.open` refuse the real `~/.osaurus` and `~/.osaurus-spaces`; `ToolsPaths.root()` and `SpaceRegistry.directory()` return a per-process temp path. Intel keeps `OsaurusPaths.root()` as `fatalError` with no root (stricter than upstream, after the 2026-10-07 incident). Opt-outs: `OSAURUS_TESTS_USE_REAL_KEYCHAIN=1`, `OSAURUS_TESTS_USE_REAL_ROOT=1`. Lead check 2026-12-15: every non-test `SecItem*` call sits behind `disablesKeychainForProcess` directly or via its caller (MasterKey writes via `install`, the shared-group migration via `getPrivateKey`). SyncService guards, Makefile/CI/scheme parts N/A.
+- **#3625.** `maxToolAttemptsRange = 1...200`. Note: the HTTP agent run (`/agents/{id}/run`, `IntelHTTPAgentRun.swift` l.564) still caps at 120 iterations, as upstream does.
+- **#3655** constants only (28 chars per tick, 15 ticks). **#3778** `OsaurusRouterModel.displayName` (optional, `display_name`). **#3777** `complete`/`clarify` text verbatim; Intel keeps its split `TodoTool` (x86_64 type-checker) with the all-done reply added. **#3709 calculator** accepts `a, b`, `(a, b)`, `[a, b]`.

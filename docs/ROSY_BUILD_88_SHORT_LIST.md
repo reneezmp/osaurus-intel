@@ -61,3 +61,11 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AM.** Ask for several `db_*` steps in one reply (create a table, insert, select): they run in that order.
 - **AN.** With approvals on, `spawn_agent` a worker that needs an approval card; leave the card for longer than the worker's time budget, then approve. The worker continues instead of being cancelled.
 - **AO.** Reject one tool call in a batch of several: the run continues and reports the rejection, and the skipped calls don't end the run as the cause.
+
+## Batch 5, small wins (#3655, #3778, #3777, #3625, #3709)
+- **AP.** Streaming replies appear smoothly and finish revealing right after the model stops (no second-long catch-up), and Rosy's CPU doesn't spike more than before.
+- **AQ.** Osaurus Cloud / router models show their friendly display names in the picker.
+- **AR.** Settings, Chat: Max Tool Attempts accepts up to 200.
+- **AS.** Ask the calculator for `2+2, 3*3`: two steps, both values returned.
+- **AT.** The release app still opens your real data and Keychain normally (the new test-only guard must not trigger outside tests): identity, API keys and providers all present.
+
