@@ -18,7 +18,7 @@ public final class CalculatorTool: OsaurusTool, @unchecked Sendable {
         "Evaluate math exactly — use it for ANY arithmetic instead of computing in your head. "
         + "Pass one `expression` in ordinary math notation, e.g. \"(1250 * 1.08) / 12\", "
         + "\"sqrt(2) * 3^4\", \"15% of 80\", \"sin(30°)\", \"log(1000)\", \"10!\". "
-        + "Separate steps with `;` to use variables (\"r = 3; pi * r^2\"); "
+        + "Separate steps with `;` to use variables (\"r = 3; pi * r^2\"); every step's value comes back; "
         + "an equation with one unknown is solved (\"2x + 3 = 11\")."
 
     public let parameters: JSONValue? = .object([
