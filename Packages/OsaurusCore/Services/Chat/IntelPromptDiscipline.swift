@@ -13,6 +13,7 @@
 //    gets the base variant, as upstream's gateway schemas do.
 //  - Code style: a file-authoring tool is offered.
 //  - Risk-aware actions: a tool that edits files or runs commands is offered.
+//  - Content you read (#3710): a file, mail, messages or shell tool is offered.
 //  - Agent loop: `todo`, `complete`, `clarify` or `share_artifact` is offered.
 //
 //  Lean path (#2250): none of these render for a custom agent or a folder
@@ -48,6 +49,27 @@ enum IntelPromptDiscipline {
     static let codeEditToolNames: Set<String> = [
         "sandbox_write_file", "file_write", "file_edit",
     ]
+
+    /// Upstream `SystemPromptComposer.externalContentToolNames` (#3710):
+    /// tools whose results carry text someone other than the user wrote.
+    /// `web_search` / `search_and_extract` are left out, as upstream does:
+    /// they mark their own results untrusted.
+    static let externalContentToolNames: Set<String> = [
+        "file_read", "file_search", "shell_run",
+        "sandbox_read_file", "sandbox_exec",
+        "mail_list", "mail_read", "mail_search", "mail_thread",
+        "messages_conversations", "messages_read", "messages_search", "messages_unread",
+    ]
+
+    /// Upstream `appendUntrustedContentSection` (#3710). Applies on the lean
+    /// path too, where `sections` returns nothing; the composer appends it
+    /// there after the sandbox sections.
+    static func untrustedContentSection(toolNames: Set<String>, toolsOff: Bool) -> Section? {
+        guard !toolsOff, !toolNames.isDisjoint(with: externalContentToolNames) else { return nil }
+        return Section(
+            id: "untrustedContent", label: L("Content You Read"),
+            text: SystemPromptTemplates.untrustedContentGuidance)
+    }
 
     /// Upstream `SystemPromptComposer.agentLoopToolNames` (Intel's
     /// `ToolRegistry.agentLoopToolNames` also holds time and calculate).
@@ -90,6 +112,10 @@ enum IntelPromptDiscipline {
         if !toolNames.isDisjoint(with: mutationToolNames) {
             out.append(
                 Section(id: "riskAware", label: "Risk-Aware Actions", text: SystemPromptTemplates.riskAwareGuidance))
+        }
+        // Upstream places it right after Risk-Aware Actions (#3710).
+        if let untrusted = untrustedContentSection(toolNames: toolNames, toolsOff: toolsOff) {
+            out.append(untrusted)
         }
         if !toolNames.isDisjoint(with: agentLoopToolNames) {
             out.append(

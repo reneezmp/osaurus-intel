@@ -3350,6 +3350,17 @@ final class SystemPromptComposer: @unchecked Sendable {
                 PromptSection(
                     id: "sandboxUnavailable", label: "Sandbox", text: IntelSandboxPrompt.unavailable, tint: .gray))
         }
+        // Upstream #3710: the lean path skips `IntelPromptDiscipline.sections`
+        // but still gets the untrusted-content guidance (the non-lean path
+        // gets it from that list, right after Risk-Aware Actions).
+        if lean,
+            let untrusted = IntelPromptDiscipline.untrustedContentSection(
+                toolNames: resolvedNames, toolsOff: toolsDisabled || agentToolsDisabled)
+        {
+            let block = "\n\n" + untrusted.text
+            prompt += block
+            sections.append(PromptSection(id: untrusted.id, label: untrusted.label, text: block, tint: .indigo))
+        }
         // Upstream's static discipline sections (#1317, #1430): Default agent
         // without a folder only. Upstream's order puts the agent-loop guide
         // after the subagent / knowledge / Apple apps blocks, so it is held

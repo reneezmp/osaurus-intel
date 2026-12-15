@@ -21,7 +21,10 @@ struct IntelPromptDisciplineTests {
         let sections = IntelPromptDiscipline.sections(
             modelId: "deepseek/deepseek-v4-flash", toolNames: folderTools, toolsOff: false)
         #expect(
-            sections.map(\.id) == ["modelFamilyGuidance", "grounding", "codeStyle", "riskAware", "agentLoopGuidance"])
+            sections.map(\.id) == [
+                "modelFamilyGuidance", "grounding", "codeStyle", "riskAware", "untrustedContent",
+                "agentLoopGuidance",
+            ])
         #expect(sections[0].text == ModelFamilyGuidance.guidance(for: .deepSeek))
         #expect(sections[2].text == SystemPromptTemplates.codeStyleGuidance)
         #expect(sections[3].text == SystemPromptTemplates.riskAwareGuidance)
