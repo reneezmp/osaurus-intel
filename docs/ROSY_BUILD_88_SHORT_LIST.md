@@ -1,0 +1,19 @@
+# Rosy build 88 short list (not cut yet)
+
+Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY_1X_UPGRADE_PLAN.md`), the Delete Data error fix (#3752), and five small 1.x fixes (#3610, #3593, #3621, #3595, #3623). Use a test agent with Memory on. For C-E, also turn on Memory Recall: agent, Abilities, Overview.
+
+## Memory
+- **A.** Say "hi" and ask an unrelated question ("how do I boil an egg?"). The answer is about the egg, with no old chats or facts brought up.
+- **B.** Tell the agent a fact ("my sailboat is called Peregrine Dusk"). Wait for Memory to process it, or press Sync in the Memory view. In a new chat, ask "what's my boat called?" without saying "remember". It answers Peregrine Dusk.
+- **C.** With Memory Recall on: "Remember that my gym is Ironwood." The agent saves it, and the Memory view shows the fact.
+- **D.** Later, in a new chat: "Remember that my gym is now Basalt." In another new chat, ask "which gym do I go to?" Only Basalt comes back; Ironwood is not recalled.
+- **E.** Switch the agent's Memory off, keeping Memory Recall on, and ask it to remember something. It says Memory is off and saves nothing. Then switch Memory Recall off: the tool is not offered at all.
+- **F.** Ask "what exactly did I say about the sailboat?" Excerpts of the earlier chat appear. Then ask "give me exactly three bullet points about tea": no old chats come up.
+- **G.** Agent page, Delete Data, with facts selected. It says "Selected data deleted", and the facts are gone from the Memory view.
+
+## Small fixes
+- **H.** Settings: open a Developer Tools tab (for example Server), then switch Developer Tools off. The tabs hide, and the page moves to the first item.
+- **I.** Chat composer: type fast in a long chat. The text keeps up; hovering the model chip shows its details.
+- **J.** The menu bar shows "Osaurus" (capital O).
+- **K.** Credits: open usage, transactions and checkout. The pages respond without freezing.
+- **L.** Optional, needs curl: run an agent over HTTP (`/agents/{id}/run`) with a cloud model whose agent has saved Generation settings (temperature or top p). The run uses them. A value in the request body overrides them.
