@@ -55,3 +55,10 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AJ.** Copy three files in Finder and paste into the chat box: three attachments. Paste a folder: a "Folders can't be attached" toast. Toast text fits on Ventura.
 - **AK.** An agent with a locked model: click the locked model chip. An options-only card lets you change reasoning effort or Thinking; the chip shows "· effort". The model itself can't be changed.
 
+
+
+## Batch 4 (#3660, #3729, #3712)
+- **AL.** Agent with Database on: ask for a deliberately huge query (for example a recursive CTE counting to a billion), then press Stop. It stops within a second or two, and the next `db_query` works.
+- **AM.** Ask for several `db_*` steps in one reply (create a table, insert, select): they run in that order.
+- **AN.** With approvals on, `spawn_agent` a worker that needs an approval card; leave the card for longer than the worker's time budget, then approve. The worker continues instead of being cancelled.
+- **AO.** Reject one tool call in a batch of several: the run continues and reports the rejection, and the skipped calls don't end the run as the cause.

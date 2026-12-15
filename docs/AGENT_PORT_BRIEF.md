@@ -54,4 +54,5 @@ Name in the report only tests that are in your commits: before writing it, `grep
 - Worktree-isolated agents (2026-12-03): Bash may refuse heredocs and `git -C`; write scripts with the file tool and run them. Use unique names for any file in a shared scratchpad; the gate log is the source of truth.
 - Intel-specific type locations (2026-12-15): the compiled `ChatCompletionRequest` is in `Networking/HTTPHandler.swift` (upstream's `Models/API/OpenAIAPI.swift` is excluded); reasoning settings travel in `modelOptions`. Float fields need an explicit `Double($0)` conversion, and tests compare against `Double(Float(x))`.
 - Worktree agents can start on upstream `main` instead of `intel-fork` (seen twice on 2026-12-15): check `git log --oneline -1` first and `git reset --hard intel-fork` if needed.
+- Never wrap `gate_pty.sh` in `timeout` or give it a short tool timeout (2026-12-15): it can wait several minutes for the machine-wide gate lock, and a kill leaves an empty log. Run it in the background with no timeout.
 
