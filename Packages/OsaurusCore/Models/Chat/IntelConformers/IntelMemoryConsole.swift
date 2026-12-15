@@ -24,10 +24,10 @@
 //   1. No "disable" mutation, no disabled-row visibility.
 //      Upstream sets `status = 'disabled'` on `pinned_facts` / `episodes`
 //      and its console can browse those rows via `includeDisabled`. This
-//      fork's `MemoryDatabase` never writes any status besides "active" —
-//      grep it: no `UPDATE pinned_facts SET status` / `UPDATE episodes SET
-//      status` exists anywhere, and `evictPinnedFacts` hard-deletes rather
-//      than soft-disabling. `loadPinnedFacts` / `searchPinnedFactsText` /
+//      fork's `MemoryDatabase` writes no "disabled" status. Since #3693 its
+//      only status change is `supersedePinnedFact` (status "superseded":
+//      a fact replaced by a newer one with the same key, kept as history),
+//      and `evictPinnedFacts` hard-deletes rather than soft-disabling. `loadPinnedFacts` / `searchPinnedFactsText` /
 //      `loadEpisodes` / `searchEpisodesText` all hardcode
 //      `WHERE status = 'active'`, so there is nothing a "show disabled"
 //      toggle could ever reveal. Adding a soft-disable column/path is a
