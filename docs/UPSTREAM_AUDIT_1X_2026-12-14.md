@@ -1,0 +1,91 @@
+# Upstream 1.x audit, 2026-12-14
+
+**Range:** `34515b436..upstream/main` (`0fc55fc8d`, 2026-12-14), 130 commits. Read-only audit against `intel-fork` at `8fa64b592`, by a Sonnet helper; the lead reviewed it. The previous audit is `UPSTREAM_AUDIT_1X_2026-12-04.md`.
+
+**How it was checked.** `Package.swift` excludes about 120 upstream files from the Intel build. Intel's own classes live in `Models/Chat/IntelConformers/` and `Networking/Intel*`. Every Port row names a file that is actually compiled (for example, Intel's `ToolRegistry`, `SystemPromptComposer` and `ManagementBadgeStore` are the stubs in the conformer files).
+
+**Summary.** Most of the range is 1.x-only product work (Home and Spaces, Lessons, Workflows and Architect, Sync, Channels, NEAR TEE) or Apple-silicon runtime work. The fixes that can reach Intel users, by impact:
+- a TextKit crash in code blocks and tables;
+- Mail.app freezing, and an AppleScript stack overflow;
+- the Action Bar deleting a user's own starters;
+- local file links failing with error -50;
+- file history cloning large folders;
+- `spawn_agent` children cancelled while they wait for an approval;
+- Esc closing the chat during IME composition;
+- compaction failing on hosted reasoning models.
+
+## Port (ordered by user impact)
+
+| PR | sha | What breaks for the user | Intel location | Effort |
+|---|---|---|---|---|
+| #3680 | `4e1ced214` | Arrow keys in a focused code block, diff or table cell crash the app (TextKit 2 view silently downgraded when `.layoutManager` is read). | Create as TextKit 1 (`usingTextLayoutManager: false`): `Views/Chat/NativeBlockViews.swift` l.1026 `CodeNSTextView()`, l.1533 `CellTextView(frame:)`; `Views/Chat/NativeFileDiffView.swift` l.398; `Views/Common/CodeBlockView.swift` l.270 | S |
+| #3634 | `2dbe27e83` | Mail tools freeze Mail.app up to 2 min on big mailboxes (every `whose`/index lookup reloads the mailbox). AppleScript runs on a 512 KB dispatch stack, which can overflow on long lists and crash; upstream moves it to an 8 MB thread. The heartbeat drops from 0.25 s to 10 ms. | `AppleApps/Mail/MailService.swift` l.224-294 (bulk column reads), `AppleScript/Exec/AppleScriptExecutor.swift` l.98 and l.142, `AppleApps/Mail/MailTools.swift`, `AppleApps/Support/AppleScriptBridge.swift`. Intel's executor path differs from upstream's. | M-L |
+| #3695 + #3752 part 4 | `d0e616766`, `b244000c5` | Switching the Action Bar off saves `[]` and on saves `nil`: the person's own starters are lost. A template or bundle re-import overwrites them too. | `Views/Agent/AgentsView.swift` l.5144-5152; upstream adds `Agent.chatQuickActionsHidden`, a shared resolver and `source` on `AgentQuickAction` (`Models/Agent/Agent.swift` l.12). Readers: `ChatView.swift` l.5608, `Networking/IntelHTTPAgents.swift` l.96, `IntelManagerConformers.swift` l.741. Import merge: `Services/Import/PendingImportProcessor.swift` | M |
+| #3741 | `dfdaad5e5` | A scheme-less or unresolvable chat link goes straight to `NSWorkspace.open` and fails with Launch Services -50. | `Views/Chat/SelectableTextView.swift` l.1091-1096, l.1127-1249; `Views/Common/CodeBlockView.swift` l.512. Add `ChatLinkResolver`/`ChatLinkHandler`; keep the working-folder part, skip the VM-sandbox part | M |
+| #3752 part 8 (#3522) | `b244000c5` | File history clones a whole large host folder (`~/Downloads`) into `file-history/shadows`, pinning disk and keeping private files in a hidden folder. | `Services/FileHistory/FileChangeJournal.swift` l.134-136, l.748; add `maxHostShadowBytes` (256 MB), the enabled flag, `pruneShadows(dropAllUnused:)`, the toggle and Clear button in `Views/Settings/FileHistoryRetentionSection.swift` | M |
+| #3729 (part) | `cfdeeee7c` | A `spawn_agent` child waiting on an approval card is charged against its run budget and the watchdog, so it can be cancelled while the person decides. | `Services/AgentDelegation/AgentDelegationDispatcher.swift` l.556-585, l.600; `Managers/BackgroundTaskManager.swift` `awaitCompletionWithToolFailure`; needs a `DeadlineClock` (`Utils/AsyncDeadline.swift` lacks one). Workflow parts N/A | M |
+| #3719 (#3689) | `2a763df2d` | Esc to revert an IME conversion (kanji, pinyin) closes the chat window or dismisses cards. | Esc monitor `Views/Chat/ChatView.swift` l.6382; `NSWindow.hasActiveIMEComposition` plus guards in `Views/Chat/EditableTextView.swift`, `Views/Common/IMEAwareTextField.swift`, `Views/Common/AnchoredCardPresenter.swift` l.569 | S-M |
+| #3738 | `f59990af1` | Compaction fails with "truncated summary": Intel caps the summary at 1024 tokens, which a hosted reasoning model can spend on reasoning. Compaction half only. | `Services/Chat/IntelContextCompaction.swift` l.110, l.271: scale with the context window (up to 4096, or 8192 if reasoning can't be off); length guidance in the prompt | S |
+| #3752 part 2 (#3740) | `b244000c5` | CJK text inside inline code shows blank glyphs. | `Views/Chat/SelectableTextView.swift` `applyThemeStyling` l.841-860 (`.inlineCodeSpan` marker, drop `.inlinePresentationIntent`); table headers in `NativeBlockViews.swift` | S |
+| #3718 | `613d21727` | Nano Banana images are stored as multi-MB base64 in the turn text, bloating the chat file and slowing rendering. | `Services/Provider/IntelGeminiAdapter.swift` `imageMarkdown` l.217, inverse l.226 (write to `generated-images/`, link it). The `responseFormat` rename does not apply | M |
+| #3753 | `d94272ef2` | An agent with a locked model can't change reasoning effort or Thinking for the chat. | `Views/Chat/FloatingInputCard.swift` `lockedModelChip` l.2307: open an options-only `ChatModelPickerCard` | M |
+| #3766 (#3764) | `b47de4b2d` | Pasting several Finder files attaches only one (or the icon); pasting a folder blames the model. | `Services/Context/IsolatedPasteboard.swift` (`fileURLs()`), `ClipboardService.swift`, `FloatingInputCard.swift` paste handler and folder toast | M |
+| #3709 (part) | `c17fe70de` | PDF checkboxes and radio buttons filled through PDFKit lose their states; a Markdown task list exported to a document prints "[ ]". | `Services/Documents/PDFEditor.swift` l.188-255 + new `PDFFormStateWriter` (M); `MarkdownRichTextRenderer.swift` `taskBox` (S). The Vision CPU retry is macOS 14 only: N/A | M + S |
+| #3679 | `aaf2b7ce7` | Insights builds a `DateFormatter` per row per render (hang). | `Models/Chat/RequestLog.swift` l.968, `Views/Insights/InsightsView.swift` l.424-438 | S |
+| #3660 | `a074258e3` | A runaway agent-DB query holds the queue and Stop can't interrupt it; `db_*` calls in one batch can run out of order; children may lack DB tools. | `Storage/AgentDatabase.swift` (progress handler, `AgentDatabaseCancellation`), `Tools/Database/DatabaseTools.swift`, `IntelAgentLoopTerminal.swift` (batch key `agent-db`), `TextSubagentKind.swift` | M-L |
+| #3710 (Stage 2) | `abbe85ade` | Nothing tells the model that file, mail, message and shell text is information, not instructions (prompt injection). | Add `untrustedContentGuidance` to `Services/Chat/SystemPromptTemplates.swift`; append it in Intel's composer stub (`IntelDataConformers.swift` l.2811) when those tools are offered | S |
+| #3669 (part) | `11e486640` | Local API parity: `/responses` drops frequency/presence penalties; `/messages` ignores `output_config.effort`/`format`; Anthropic thinking budgets need `explicitBudget`. | `Models/API/OpenResponsesAPI.swift` l.1417-1418, `Models/API/AnthropicAPI.swift` l.47-60, `AnthropicReasoningContract.swift`, `ChatTurnGenerationControls.swift` | S-M |
+| #3712 (Stage 4, part) | `e0e8bdd03` | A call skipped because an earlier call in its batch was rejected is itself `rejected` and can end the run as the cause. After AppleScript, the hop to main can stall. | `CloudChatEngine.swift` l.696, `IntelAgentLoopTerminal.swift` l.609, `Tools/ToolEnvelope.swift` (`skipped_after_rejection`); `AppleScriptBridge.swift` l.60-90 (`withMainRunLoopHeartbeat`, with #3634) | S |
+| #3659 (part) | `4c4d98e60` | `osaurus_config` lets the Default agent take another agent's name; its provider-edit error tells the model to remove and re-add the provider, which deletes the key. | `Configuration/Declarative/ConfigPlanner.swift` | S |
+| #3752 part 7 (#3684) | `b244000c5` | `xcodebuild` in `shell_run` fails on macros/SwiftUI (nested `sandbox_apply` refused). | `Folder/FolderTools.swift` `ShellRunTool` l.5136; `Folder/ShellSandboxProfile.swift` (`ensureXcodeSandboxConfigFile`) | S |
+| #3713 | `d95fa4199` | An upstream 4xx from a hosted model reaches an API client as 5xx. | `Networking/IntelHTTPInference.swift` l.611 (`httpStatus < 500`, `upstreamRequestRejection`) | S |
+| #3627 | `b8138aa8c` | A `prompt_cache_key` over 64 characters gets a 400 from OpenAI (possible with a client-supplied `session_id`). | `CloudChatEngine.swift` l.4145, `Services/Provider/IntelCodexResponsesAdapter.swift` l.229: digest when too long or invalid | S |
+| #3752 part 9 (#3526) | `b244000c5` | Orchestrator Max Output Tokens and subagent budget cap at 65,536 (upstream 262,144); the agent editor lacks the Context Window Cap row. | `Models/AgentDelegation/SubagentConfiguration.swift` l.286, `Views/Settings/OrchestratorSettingsView.swift` l.273, `Views/Agent/AgentGenerationSettingsEditor.swift` | S |
+
+## Pick? (features and UX to offer Renée)
+
+- #3625 `ee97a5e0c`: Max Tool Attempts ceiling 50 → 200 (Intel clamps 1...50 in `ChatSettingsView` l.366, l.583). S.
+- #3707 `923ef4d68`: sticky reasoning defaults, portable options across models, levels from the router's `/models`; fixes stale "Thinking Off" next to a chosen effort. M-L.
+- #3748 `ffa92c467`: Osaurus Cloud prices, Wallet & Credits redesign; the picker stops re-evaluating the whole composer (may help Rosy's Core m3).
+- #3778 `951ab9666`: show the router's `display_name`. S.
+- #3655 `c4395608a`: faster streaming reveal (drains in 240 ms, not about 1 s). Constants in `Utils/StreamingDeltaProcessor.swift`. S.
+- #3704 `060d66206`: Max Steps per Run for Computer/Browser Use, resumable partial results. L.
+- #3737 `c4b90a3d7`: Browser Use window stays open, one run per agent, crash reload. L.
+- #3769 `f05d533c9`: in-process refusal to touch the real `~/.osaurus` or Keychain in tests; backs the test-gate rule. M.
+- #3761 `38ec59c43`: one skills and packs catalog, `add_skill` tool that asks. L.
+- #3775 `619b58a07`: step through attached images with arrows. S-M.
+- #3703 `0658b63f6`: Gemini Nano Banana 3. M.
+- #3777 `bcd3836a5`: tighter `todo`/`complete`/`clarify` descriptions. S.
+- #3709 (list statements): calculator accepts `a, b` as separate steps. S.
+- Bigger surfaces, only if asked: Lessons (#3650/#3668/#3671), Wrapped (#3614/#3633/#3652), agent page reorganised (#3697), symbol picker (#3695).
+- UI polish, read at message level only (#3666/#3678/#3688/#3690/#3721/#3747): docked File Changes pane, picker tooltips, approvals shown only in the asking chat's window, scroll-bar theme.
+
+## Defer (prerequisite missing)
+
+- #3626 `22d94204c`, #3661 `db420a094` (NEAR TEE E2EE, encrypted Cloud defaults): `OsaurusTEEFFI` xcframework is arm64 only; needs an x86_64 build or a CryptoKit port.
+- Sync and devices (#3706, #3715, #3716, #3724, #3733, #3739, #3749, #3763, #3771, #3779, #3780, #3782): `OsaurusSyncFFI` is arm64 only; Intel pairs phones directly (`Services/MobileConnect`).
+- #3711 `f170b4c94` (Computer Use grounding calibration): needs `GroundingProfile` and its store.
+- #3691 `fbf15ad76` (Channels): Channels deferred until someone asks.
+
+## Done
+
+- #3676 cron DST (`62e4e337c`, Port #3373). #3667: `MessageTableRepresentable.sizeThatFits` already uses the proposal. #3635: Intel's table re-places cells on every layout (not tested on window activation). #3709 calculator empty lists already refused.
+- #3693 memory (stages 0-2 merged, `MEMORY_1X_UPGRADE_PLAN.md`); #3610, #3593, #3621, #3595, #3623 (`1e647e950`..`84a113cd2`); #3752 part 5 (`AgentDataWiper`).
+
+## N/A (code Intel doesn't have)
+
+#3687 (sheet restyle; Intel sets no sheet `styleMask`), #3682 (`DirectoryPickerService`, MLX only), #3631 (Intel's badge store never reads `ToolRegistry`), #3630, #3639, #3683 (Intel uses SwiftUI's lazy `.contextMenu`), #3656/#3665 (local catalog), #3752 parts 1, 3, 6, #3770 (Sync paths), #3756/#3757 (local compaction), #3759 (test-only), Home/Spaces/widgets (#3628, #3637, #3745, #3649), Workflows/Architect/Configurator (#3651, #3670, #3705, #3720, #3723, #3727), Chat Width (#3619 reverted by #3653), VM sandbox subnet (#3672, #3736), #3696, #3641.
+
+## Skipped
+
+Japanese strings (#3617 … #3768, 11 commits), vmlx/MLX pins, local model catalog and runtime, Nightly/Release/appcast, evals, docs only (#3618, #3755).
+
+## Not verified
+
+Nothing was built or run. Open questions: #3660 (do Intel children get `db_*` today?), #3631 (launch cost of Intel's `ToolRegistry.init`), #3635 (cell scramble on activation), #3770 (does the paired-phone API send host paths?), and the UI polish commits above.
+
+## Suggested batches
+
+1. Crash and data loss: #3680, #3695 + #3752 part 4, #3634 + #3712 (AppleScript).
+2. Small and medium: #3741, #3719, #3738, #3752 parts 2, 7, 8, #3679, #3710, #3713, #3659, #3627.
+3. Rosy: arrow keys in a code block, hide/show the Action Bar, Japanese Esc, long-chat compaction on a hosted reasoning model, a local `file:` link, Mail search on a large mailbox.
