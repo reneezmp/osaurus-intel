@@ -1,6 +1,10 @@
-# Rosy build 88 short list (cut 2026-12-15), superseded by builds 89, 90 and 91
+# Rosy build 88 short list (cut 2026-12-15), superseded by builds 89, 90, 91 and 92
 
-**Test build 91.** Build 91 = 90 plus the picker speed fix (BG). Archive `Osaurus-Intel-RC-1.0.64-91-2026-12-16.zip` (Desktop of the build Mac), 120,217,337 bytes, SHA-256 `857dee5fb9301572bc181b43649b6f2b84a8379650435497f3f8751685087226`, from `dc1fd31ce`. Same checks as 89 and 90, all passed (CLI `Osaurus 1.0.64 (91)`). Full suite on `dc1fd31ce`: 7952 passed (2 known issues); keychain mdat unchanged, nothing under `~/.osaurus` changed. Items A–BG apply to 91. A release needs build >= 92 and Renée's Sparkle signing.
+**Test build 92.** Build 92 = 91 plus everything marked "next build": BH–BM (polish, step limits, picker tooltips) and round 2 BN–BR (#3795 folder chip, agent page, skills catalog (off), Wrapped, Lessons). Archive `Osaurus-Intel-RC-1.0.64-92-2026-12-16.zip` (Desktop of the build Mac; also `build/rosy-deploy/`), 123,373,681 bytes, SHA-256 `3ae20fe737c795948983bde696d7897c68ec16b8ad2c26177d7a397fb64337b1`, from `80a378fe6` (`VERSION=1.0.64 BUILD_NUMBER=92 scripts/build/build_rosy.sh`, Debug). Checks passed: app, plugin host and CLI x86_64, minos 13.0, canonical `~/.osaurus`, Sparkle key matches the repo, strict codesign before and after unzip, 6 symlinks, CLI `Osaurus 1.0.64 (92)`. First compile of the app-target Help items (Wrapped, Lessons): OK. Full suite on `80a378fe6`: 8133 passed (2 known issues); keychain mdat unchanged. Items A–BR apply to 92. A release needs build >= 93 and Renée's Sparkle signing.
+
+Note: the build output is `build/rosy-deploy/Build/Products/Debug/osaurus.app`. A stale `build/rosy-deploy/osaurus.app` (1.0.54, Sept) sits at the folder's top level: don't check or ship that one.
+
+Build 91 record: **Test build 91.** Build 91 = 90 plus the picker speed fix (BG). Archive `Osaurus-Intel-RC-1.0.64-91-2026-12-16.zip` (Desktop of the build Mac), 120,217,337 bytes, SHA-256 `857dee5fb9301572bc181b43649b6f2b84a8379650435497f3f8751685087226`, from `dc1fd31ce`. Same checks as 89 and 90, all passed (CLI `Osaurus 1.0.64 (91)`). Full suite on `dc1fd31ce`: 7952 passed (2 known issues); keychain mdat unchanged, nothing under `~/.osaurus` changed. Items A–BG apply to 91. A release needs build >= 92 and Renée's Sparkle signing.
 
 Build 90 record: **Test build 90.** Build 90 = 89 plus batch 8 (BC-BF). Archive `Osaurus-Intel-RC-1.0.64-90-2026-12-16.zip` (Desktop of the build Mac), 120,214,541 bytes, SHA-256 `3617daaf0a48c36a6f4ee63c893c3049c513ae8b6d48defca15673d173378f5c`, from `6b2218bbe` (`VERSION=1.0.64 BUILD_NUMBER=90 scripts/build/build_rosy.sh`, Debug). Same checks as 89, all passed (x86_64, minos 13.0, canonical, Sparkle key matches, strict codesign before and after unzip, 6 symlinks, CLI `Osaurus 1.0.64 (90)`). Full suite on `6b2218bbe`: 7949 passed (2 known issues); keychain mdat unchanged and nothing under `~/.osaurus` changed during the run. Items A–BF apply to 90. A release needs build >= 91 and Renée's Sparkle signing.
 
@@ -102,17 +106,17 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 ## Picker speed (#3748 part, in build 91)
 - **BG.** Open and close the model picker several times, idle and while a reply streams: it opens promptly, the message box doesn't flicker or lose the caret, streaming doesn't stutter. Typing with the picker open stays responsive. Favorites star/unstar still updates; the reasoning options column, the locked-model options card and "More models" still work.
 
-## Polish (#3721, #3747 parts; merged at `a269099ed`, NOT in build 91, next build)
+## Polish (#3721, #3747 parts; merged at `a269099ed`, in build 92)
 - **BH.** Two chat windows open: a Computer Use confirmation or an `osaurus_config` plan review triggered from window A shows only in A. With the asking chat on a background tab, it appears when you select that tab. Closing the window or switching tabs mid-prompt still resolves or cancels cleanly.
 - **BI.** Click Copy on a user message and on an assistant reply: a checkmark and "Copied" show for about 1.5 s, then the icon returns.
 
-## Computer Use and Browser Use (#3704, #3737 part; next build)
+## Computer Use and Browser Use (#3704, #3737 part; in build 92)
 - **BJ.** Settings, Computer Use, Staying in control: "Max Steps per Run" (default 50). Set 10, quit, reopen: it stays. Typing 100 isn't clamped mid-typing. Same on Browser Use, Runs. Settings search "step limit" finds both.
 - **BK.** On the dev build, limit 10, ask for a long Computer Use task: it stops with a partial result saying what's done and where it is, and the agent continues without starting over. Same with Browser Use.
 - **BL.** Start two Browser Use runs for the same agent: the second waits, then runs. Stopping the waiting one ends it without touching the page.
-- **BM.** Model picker (#3678, next build): hover each small info icon (reasoning effort, an image model's Resolution, Venice options): the card opens inside the picker panel, not clipped, and closes when you move away. Section titles are semibold. In German, the help text is translated.
+- **BM.** Model picker (#3678, in build 92): hover each small info icon (reasoning effort, an image model's Resolution, Venice options): the card opens inside the picker panel, not clipped, and closes when you move away. Section titles are semibold. In German, the help text is translated.
 
-## Round 2 (next build)
+## Round 2 (in build 92)
 - **BN.** Folder chip: switch between chats sharing a folder: the chip stays. A chat with another folder: its name with a spinner, then settled. A chat whose folder was deleted: the chip disappears after the scan.
 - **BO.** Agent page: the tab strip ends with Advanced, no Appearance tab; General ends with avatar, Empty State and Theme. Header ⋯ menu: Delete All Data… (checkbox dialog, still wipes chats and memory) and Delete Agent… (confirmation). Settings search "Generation Overrides" / "Delete Agent" opens an agent on Advanced and highlights the control. Advanced rows don't collapse on Ventura. In Russian the tab reads "Дополнительно".
 - **BP.** Skills page: no "Let Agents Suggest Skills" switch yet (the catalog is off until the signed index and key are published). After publishing: see the #3761 notes in the audit.
