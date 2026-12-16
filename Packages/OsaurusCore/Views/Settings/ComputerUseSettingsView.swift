@@ -40,6 +40,10 @@ struct ComputerUseSettingsView: View {
     /// approachable for a first read.
     @State private var showAdvanced = false
 
+    /// Max Steps per Run text (#3704). Kept as text so typing "100" doesn't
+    /// clamp the first digit; a valid in-range number is saved as typed.
+    @State private var maxStepsText = String(DelegatedStepLimit.defaultValue)
+
     var body: some View {
         VStack(spacing: 0) {
             headerView
@@ -53,6 +57,7 @@ struct ComputerUseSettingsView: View {
         .environment(\.theme, themeManager.currentTheme)
         .onAppear {
             policy = ComputerUsePolicyStore.load()
+            maxStepsText = String(policy.maxStepsPerRun)
             // Checks only (never a prompt): the Grant buttons are the only
             // place a permission is requested.
             permissionService.startPeriodicRefresh(interval: 2.0)
@@ -244,6 +249,25 @@ struct ComputerUseSettingsView: View {
                     color: theme.accentColor,
                     text: L("You can stop a run at any time from the activity feed in chat.")
                 )
+                SettingsStepperField(
+                    label: "Max Steps per Run",
+                    help:
+                        "How many actions one Computer Use run may take before it stops and reports its progress. Agents can ask for fewer, never more.",
+                    text: $maxStepsText,
+                    range: DelegatedStepLimit.range,
+                    step: 10,
+                    defaultValue: DelegatedStepLimit.defaultValue,
+                    anchorId: "computerUse.maxSteps"
+                )
+                .onChange(of: maxStepsText) { newValue in
+                    let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let value = trimmed.isEmpty ? DelegatedStepLimit.defaultValue : Int(trimmed)
+                    guard let value, DelegatedStepLimit.range.contains(value),
+                        value != policy.maxStepsPerRun
+                    else { return }
+                    policy.maxStepsPerRun = value
+                    persist()
+                }
             }
         }
     }

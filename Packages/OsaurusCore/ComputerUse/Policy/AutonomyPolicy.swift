@@ -208,15 +208,20 @@ public struct AutonomyPolicy: Codable, Sendable, Equatable {
     /// other app is rejected before disposition is even consulted. `nil` or
     /// empty means every app is allowed.
     public var allowlist: [String]?
+    /// Max Steps per Run (#3704): the default and the ceiling for one run's
+    /// step cap (`DelegatedStepLimit.range`).
+    public var maxStepsPerRun: Int
 
     public init(
         globalPreset: AutonomyPreset = .default,
         perApp: [String: AutonomyPreset] = [:],
-        allowlist: [String]? = nil
+        allowlist: [String]? = nil,
+        maxStepsPerRun: Int = DelegatedStepLimit.defaultValue
     ) {
         self.globalPreset = globalPreset
         self.perApp = perApp
         self.allowlist = allowlist
+        self.maxStepsPerRun = DelegatedStepLimit.clamp(maxStepsPerRun)
     }
 
     public init(from decoder: Decoder) throws {
@@ -224,12 +229,16 @@ public struct AutonomyPolicy: Codable, Sendable, Equatable {
         globalPreset = try c.decodeIfPresent(AutonomyPreset.self, forKey: .globalPreset) ?? .default
         perApp = try c.decodeIfPresent([String: AutonomyPreset].self, forKey: .perApp) ?? [:]
         allowlist = try c.decodeIfPresent([String].self, forKey: .allowlist)
+        maxStepsPerRun = DelegatedStepLimit.clamp(
+            try c.decodeIfPresent(Int.self, forKey: .maxStepsPerRun) ?? DelegatedStepLimit.defaultValue
+        )
     }
 
     private enum CodingKeys: String, CodingKey {
         case globalPreset
         case perApp
         case allowlist
+        case maxStepsPerRun
     }
 
     /// Normalize an app name / bundle id for case-insensitive matching: trim,

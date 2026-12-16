@@ -30,6 +30,9 @@ struct BrowserSettingsView: View {
     @State private var agentPendingReset: BrowserSessionRecord?
     @State private var showResetAllConfirm = false
 
+    /// Max Steps per Run text (#3704); see ComputerUseSettingsView.
+    @State private var maxStepsText = String(BrowserConfigurationStore.load().maxStepsPerRun)
+
     var body: some View {
         VStack(spacing: 0) {
             headerView
@@ -43,6 +46,7 @@ struct BrowserSettingsView: View {
                     consentCard
                     sessionsCard
                         .settingsLandingAnchor("browser.sessions")
+                    runsCard
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
@@ -261,6 +265,32 @@ struct BrowserSettingsView: View {
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Runs card
+
+    private var runsCard: some View {
+        SettingsSection(title: "Runs", icon: "list.number") {
+            SettingsStepperField(
+                label: "Max Steps per Run",
+                help:
+                    "How many actions one Browser Use run may take before it stops and reports its progress. Agents can ask for fewer, never more.",
+                text: $maxStepsText,
+                range: DelegatedStepLimit.range,
+                step: 10,
+                defaultValue: DelegatedStepLimit.defaultValue,
+                anchorId: "browser.maxSteps"
+            )
+            .onChange(of: maxStepsText) { newValue in
+                let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                let value = trimmed.isEmpty ? DelegatedStepLimit.defaultValue : Int(trimmed)
+                guard let value, DelegatedStepLimit.range.contains(value) else { return }
+                var config = BrowserConfigurationStore.load()
+                guard config.maxStepsPerRun != value else { return }
+                config.maxStepsPerRun = value
+                BrowserConfigurationStore.save(config)
+            }
         }
     }
 

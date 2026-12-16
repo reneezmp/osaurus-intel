@@ -839,6 +839,15 @@ public enum SettingsSearchIndex {
                 "screen control", "cursor", "automation", "accessibility", "per-app",
                 "autonomy", "app allowlist", "computer use", "mouse", "keyboard", "cloud vision",
             ]),
+        .init(
+            id: "computerUse.maxSteps", tab: .computerUse, section: "Staying in Control", title: "Max Steps per Run",
+            keywords: [
+                "step limit", "max steps", "max_steps", "step cap", "stops after 50 steps",
+                "computer use steps", "run length", "long task",
+            ],
+            disambiguation:
+                "How many actions one Computer Use run may take (10–300, default 50). It is the default and the ceiling: an agent can ask for fewer steps, never more. A run that reaches it stops and returns its progress so the agent can continue. Not Chat's Max Tool Attempts, which limits the chat's own tool calls."
+        ),
         // MARK: Browser Use
         .init(
             id: "browser.enable", tab: .browser, title: "Turn it on",
@@ -849,6 +858,15 @@ public enum SettingsSearchIndex {
         .init(
             id: "browser.sessions", tab: .browser, title: "Sessions",
             keywords: ["browser sessions", "profiles", "signed in", "reset browser", "browsing data"]),
+        .init(
+            id: "browser.maxSteps", tab: .browser, section: "Runs", title: "Max Steps per Run",
+            keywords: [
+                "step limit", "max steps", "max_steps", "step cap", "browser use steps", "run length",
+                "long task",
+            ],
+            disambiguation:
+                "How many actions one Browser Use run may take (10–300, default 50). It is the default and the ceiling: an agent can ask for fewer steps, never more. A run that reaches it stops and returns its progress so the agent can continue. Not Chat's Max Tool Attempts, which limits the chat's own tool calls."
+        ),
         // MARK: Identity, Web Search, Server, Voice extras
         .init(
             id: "identity.osaurusId", tab: .identity, title: "Osaurus ID",

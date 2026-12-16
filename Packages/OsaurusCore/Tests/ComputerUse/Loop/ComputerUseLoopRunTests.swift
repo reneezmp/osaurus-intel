@@ -20,6 +20,12 @@ import Testing
 
 @testable import OsaurusCore
 
+/// The latest tool result each model step was shown, by step index (#3704).
+private actor ToolResultRecorder {
+    var results: [Int: String] = [:]
+    func record(step: Int, result: String?) { results[step] = result }
+}
+
 @Suite struct ComputerUseLoopRunTests {
 
     // MARK: - Fixtures
@@ -296,6 +302,57 @@ import Testing
             Issue.record("Expected stepCapReached; got \(result.outcome)"); return
         }
         #expect(result.metrics.steps == 3)
+    }
+
+    // MARK: - Step budget notice and progress (#3704)
+
+    @Test func testStepBudgetNoticeStartsThreeStepsBeforeTheCap() async {
+        let d = driver([el("go", "button", "Go")])
+        let seen = ToolResultRecorder()
+        let observe = ComputerUseLoop.scriptedProvider([AgentAction(verb: .observe)])
+        let result = await run(
+            d,
+            provider: { input in
+                await seen.record(step: input.step, result: input.lastToolResult)
+                return try await observe(input)
+            },
+            limits: RunLimits(maxSteps: 5, wallClockSeconds: 30)
+        )
+        guard case .stepCapReached = result.outcome else {
+            Issue.record("Expected stepCapReached; got \(result.outcome)"); return
+        }
+        let results = await seen.results
+        #expect(!(results[1]?.contains("Step budget") ?? true), "4 steps left is not yet near the cap")
+        #expect(results[2]?.contains("Step budget: 3 of 5 remaining") ?? false)
+        #expect(results[4]?.contains("Step budget: 1 of 5 remaining") ?? false)
+        #expect(results[4]?.contains("give_up") ?? false)
+    }
+
+    @Test func testCappedRunCarriesItsProgress() async {
+        let d = driver(sequence: [
+            [el("go", "button", "Go")],
+            [el("go", "button", "Go"), el("ok", "button", "OK")],
+        ])
+        let result = await run(
+            d,
+            provider: ComputerUseLoop.scriptedProvider([
+                AgentAction(verb: .click, target: AgentTarget(mark: 1), note: "click go"),
+                AgentAction(verb: .observe),
+            ]),
+            limits: RunLimits(maxSteps: 3, wallClockSeconds: 30)
+        )
+        #expect(result.outcome == .stepCapReached)
+        #expect(result.outcome.isBudgetExhausted)
+        #expect(result.progress.entries.count == 1, "Only the click acts; observes are not progress")
+        #expect(result.progress.entries.first?.check == .changed)
+        #expect(result.progress.lines() == ["Step 1: Click mark 1"])
+        #expect(result.progress.location == "Demo — Main")
+        #expect(result.progress.report == "Actions taken:\n- Step 1: Click mark 1\nEnded in: Demo — Main")
+    }
+
+    @Test func testSystemPromptStatesTheStepLimit() {
+        #expect(ComputerUseLoop.systemPrompt(maxSteps: 120).contains("the run stops after 120 steps."))
+        #expect(ComputerUseLoop.systemPrompt().contains("the run has a step limit."))
     }
 
     // MARK: - Re-ask budget

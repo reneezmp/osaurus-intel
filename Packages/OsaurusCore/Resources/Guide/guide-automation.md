@@ -20,7 +20,7 @@ Computer Use (driving any Mac app by clicking, below) works on this Mac too. The
 
 ## Browser Use
 
-- A persistent in-app browser (WebKit) that an agent drives toward a goal: it navigates, reads pages, clicks, types and checks each step, with every action shown in a live feed in chat. For a quick lookup, web search is faster; use Browser Use for dashboards, forms and content behind a sign-in.
+- A persistent in-app browser (WebKit) that an agent drives toward a goal: it navigates, reads pages, clicks, types and checks each step, with every action shown in a live feed in chat. For a quick lookup, web search is faster; use Browser Use for dashboards, forms and content behind a sign-in. **Max Steps per Run** (Settings → Browser Use → Runs, and under Computer Use → Staying in control; 10–300, default 50) limits how many actions one Browser Use or Computer Use run may take. An agent can ask for fewer, never more. A run that reaches the limit stops and returns what it did so far, and the agent continues with only the remaining work.
 - Turn it on per custom agent: Agents → pick the agent → Abilities → Browser Use. The built-in Default agent never gets it. Optionally pick a different model for browsing; otherwise it uses the chat's model.
 - Sessions persist: cookies and sign-ins survive across chats. On this Mac (macOS 13) all agents share one browser profile, so a sign-in is visible to every agent that has Browser Use. The profile is never shared with Safari or any other browser.
 - The agent never sees or asks for your password. A sign-in opens a visible browser window that you type into, then the run resumes.
