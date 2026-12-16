@@ -108,6 +108,7 @@ private struct SystemPermissionRow: View {
     let permission: SystemPermission
 
     @State private var isTesting = false
+    @State private var isRechecking = false
     @State private var testResult: String? = nil
     @State private var isHovered = false
 
@@ -243,6 +244,26 @@ private struct SystemPermissionRow: View {
                         }
                         .buttonStyle(PlainButtonStyle())
                     } else {
+                        if !permission.isAutomationBased && permission != .location {
+                            Button(action: recheck) {
+                                Image(systemName: isRechecking ? "ellipsis" : "arrow.clockwise")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(themeManager.currentTheme.secondaryText)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 6)
+                                            .fill(themeManager.currentTheme.tertiaryBackground)
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 6)
+                                                    .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
+                                            )
+                                    )
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .disabled(isRechecking)
+                            .localizedHelp("Refresh permission status")
+                        }
                         Button(action: {
                             permissionService.requestPermission(permission)
                         }) {
@@ -327,6 +348,15 @@ private struct SystemPermissionRow: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
         .onHover { hovering in
             isHovered = hovering
+        }
+    }
+
+    private func recheck() {
+        guard !isRechecking else { return }
+        isRechecking = true
+        Task {
+            await permissionService.recheckPermission(permission)
+            isRechecking = false
         }
     }
 
