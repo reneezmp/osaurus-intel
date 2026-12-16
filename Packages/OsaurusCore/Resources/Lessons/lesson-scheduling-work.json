@@ -1,0 +1,31 @@
+{
+  "id": "scheduling-work",
+  "title": "Scheduling Work",
+  "summary": "Have a task run on a schedule, even when you're busy.",
+  "icon": "clock.arrow.circlepath",
+  "minutes": 3,
+  "accomplishment": "Your work now runs on its own schedule.",
+  "steps": [
+    {
+      "id": "why",
+      "title": "Let work run on its own",
+      "body": "A schedule starts an AI task for you, like a summary every weekday at 8 AM. You set the instructions once and Osaurus runs them at the time you choose.",
+      "go": "automations",
+      "highlight": "lessons.createSchedule"
+    },
+    {
+      "id": "add",
+      "title": "Create a schedule",
+      "body": "Click **Create Schedule**, describe what should happen, then choose when.",
+      "highlight": "lessons.createSchedule",
+      "completeWhen": {
+        "increased": "automations"
+      }
+    },
+    {
+      "id": "check",
+      "title": "See what ran",
+      "body": "Every schedule lists its next run. Click **History** on a schedule to see what ran and how it went while you were away."
+    }
+  ]
+}

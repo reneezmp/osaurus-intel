@@ -1,0 +1,72 @@
+{
+  "questions": [
+    {
+      "id": "goal",
+      "title": "What would you like Osaurus to help with?",
+      "detail": "Choose as many as you like.",
+      "multiple": true,
+      "options": [
+        {
+          "id": "answers",
+          "title": "Answering questions and thinking through ideas",
+          "weights": { "start-a-chat": 3, "choosing-effort": 1 }
+        },
+        {
+          "id": "automate",
+          "title": "Taking care of tasks I repeat",
+          "weights": { "scheduling-work": 3 }
+        },
+        {
+          "id": "model",
+          "title": "Choosing the right AI for the job",
+          "weights": { "picking-a-model": 3, "choosing-effort": 2 }
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "title": "How often do you use AI assistants?",
+      "multiple": false,
+      "options": [
+        {
+          "id": "new",
+          "title": "Rarely or never",
+          "weights": { "start-a-chat": 2 }
+        },
+        {
+          "id": "some",
+          "title": "Sometimes",
+          "weights": { "start-a-chat": 1, "scheduling-work": 1 }
+        },
+        {
+          "id": "daily",
+          "title": "Most days",
+          "weights": { "scheduling-work": 2, "choosing-effort": 1 }
+        }
+      ]
+    },
+    {
+      "id": "where",
+      "title": "Where should your AI run?",
+      "detail": "You can change this at any time.",
+      "multiple": false,
+      "options": [
+        {
+          "id": "mac",
+          "title": "On this Mac, so nothing leaves it",
+          "weights": { "picking-a-model": 2 }
+        },
+        {
+          "id": "cloud",
+          "title": "Online, for larger and faster models",
+          "weights": { "picking-a-model": 1 }
+        },
+        {
+          "id": "unsure",
+          "title": "I'm not sure yet",
+          "weights": { "picking-a-model": 1 }
+        }
+      ]
+    }
+  ]
+}

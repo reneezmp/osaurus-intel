@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "essentials": ["picking-a-model", "choosing-effort"],
+  "startHere": [
+    {
+      "id": "interview",
+      "title": "Get a Learning Plan",
+      "detail": "Answer three quick questions and we'll pick lessons for you.",
+      "icon": "list.bullet.clipboard",
+      "interview": true
+    },
+    {
+      "id": "schedule",
+      "title": "Schedule Your Work",
+      "detail": "Have Osaurus run a task for you at a time you choose.",
+      "icon": "clock.arrow.circlepath",
+      "lesson": "scheduling-work",
+      "existing": {
+        "when": { "has": "automations" },
+        "title": "Go to Your Schedules",
+        "detail": "Run, change or review the schedules you've made.",
+        "go": "automations"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "basics",
+      "title": "The Basics",
+      "lessons": ["picking-a-model", "choosing-effort", "start-a-chat"]
+    },
+    {
+      "id": "build",
+      "title": "Make It Run Itself",
+      "lessons": ["scheduling-work"]
+    }
+  ],
+  "milestones": [
+    { "id": "first-chat", "title": "Sent your first message", "icon": "bubble.left", "when": { "has": "chats" } },
+    { "id": "local-model", "title": "Downloaded a model to this Mac", "icon": "arrow.down.circle", "when": { "has": "localModels" } },
+    { "id": "first-agent", "title": "Made your own agent", "icon": "person.crop.circle", "when": { "has": "customAgents" } },
+    { "id": "automation", "title": "Set work to run on its own", "icon": "clock.arrow.circlepath", "when": { "has": "automations" } }
+  ]
+}
