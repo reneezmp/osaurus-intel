@@ -1,4 +1,8 @@
-# Rosy build 88 short list (cut 2026-12-15)
+# Rosy build 88 short list (cut 2026-12-15), superseded by build 89
+
+**Test build 89, not 88.** Build 89 = 88 plus the calibrated memory floors (BA) and Nano Banana 3 (BB). Archive `Osaurus-Intel-RC-1.0.64-89-2026-12-16.zip` (Desktop of the build Mac), 120,171,533 bytes, SHA-256 `053d7e76d159a81ac2775e6878dc6c346c5e1cd230c5143f5ee4211762ed09fb`, from `0fd766400` (`VERSION=1.0.64 BUILD_NUMBER=89 scripts/build/build_rosy.sh`, Debug). Checks passed: app, helper and CLI x86_64, minos 13.0, canonical `~/.osaurus`, Sparkle key matches the repo, strict codesign before and after unzip, 6 symlinks, CLI prints `Osaurus 1.0.64 (89)`. Full suite on `0fd766400`: 7936 passed (2 known issues). Not launched on Ventura. Items A–BB all apply to 89. A release after this needs build >= 90 and Renée's Sparkle signing.
+
+Build 88 record:
 
 Archive: `Osaurus-Intel-RC-1.0.64-88-2026-12-15.zip` (Desktop of the build Mac; also `build/rosy-deploy/`), 120,156,850 bytes, SHA-256 `1572aa9f173f5780c59d44129cbd3c1b98f2a0b873b755284b860e5db26265cc`, from `6eec0ddfa` with `VERSION=1.0.64 BUILD_NUMBER=88 scripts/build/build_rosy.sh` (Debug). Checks passed: app, plugin host and CLI x86_64, minos 13.0, canonical `~/.osaurus`, Sparkle key matches the repo, strict codesign before and after unzip, 6 symlinks kept, CLI prints `Osaurus 1.0.64 (88)`. Full suite on `6eec0ddfa`: 7932 passed (2 known issues). Not launched on Ventura. Test items A–AZ below; a release after this needs build >= 89 and Renée's Sparkle signing.
 
@@ -81,6 +85,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AY.** Click an image in a sent message: the gallery spans the chat's images in order. A single image shows no arrows or counter. Zoom, pan and Save Image still work; the sheet draws right in light and dark.
 - **AZ.** With a Japanese or Chinese IME mid-composition in the composer, the arrow keys stay with the IME.
 
-## After build 88 (next build only)
-- **BA.** Memory floors calibrated (0.25 facts and episodes, 0.30 transcript; were 0.45 / 0.55, see `MEMORY_1X_UPGRADE_PLAN.md`). In the next build: tell the agent "I adopted a tabby cat called Biscuit", let Memory process it, then in a new chat ask "what pet do I have?": it answers Biscuit. "Hello, dearie!" in a new chat still brings up no old facts. Build 88 has the old, stricter floors.
+## In build 89
+- **BA.** Memory floors calibrated (0.25 facts and episodes, 0.30 transcript; were 0.45 / 0.55, see `MEMORY_1X_UPGRADE_PLAN.md`). Tell the agent "I adopted a tabby cat called Biscuit", let Memory process it, then in a new chat ask "what pet do I have?": it answers Biscuit. "Hello, dearie!" in a new chat still brings up no old facts. (Build 88 had the old, stricter floors.)
+- **BB.** Nano Banana 3 (#3703), with a Gemini provider that lists `gemini-nano-banana-3`: the picker shows Aspect Ratio, Resolution (1K-8K), Background, Mode and Thinking. Generate one image with a transparent background and one in Layered SVG mode: both show in the chat and are saved in `generated-images/` (the SVG as a clickable link). A follow-up edit of the image works. `nano-banana-pro` still shows its own options. Costs Gemini credits: one or two images are enough.
 
