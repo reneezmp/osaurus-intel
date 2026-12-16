@@ -112,13 +112,16 @@ public struct WrappedStats: Sendable {
     public static let minimumActiveDays = 30
 
     /// False when there's too little history for a meaningful year in review.
-    /// Debug builds skip the minimum so the slides can be tested on any Mac.
+    /// Only the explicit season opt-in (`WrappedSeason.isForced`) relaxes the
+    /// minimum so the slides can be tested on any Mac. Upstream keys this off
+    /// a DEBUG compile flag, but Intel's Rosy builds are Debug builds.
     public var isEligible: Bool {
-        #if DEBUG
-            return activeDays > 0
-        #else
-            return activeDays >= Self.minimumActiveDays
-        #endif
+        isEligible(forced: WrappedSeason.isForced)
+    }
+
+    /// Pure form of `isEligible`, for tests.
+    public func isEligible(forced: Bool) -> Bool {
+        forced ? activeDays > 0 : activeDays >= Self.minimumActiveDays
     }
 
     /// Tool calls for every message the user sent.
@@ -136,21 +139,63 @@ public struct WrappedStats: Sendable {
 /// file); it lives with the service here so it can be tested without UI.
 public enum WrappedSeason {
     /// True from December 1 through January 2, in the given calendar's time
-    /// zone. Pure: no DEBUG override, for tests.
+    /// zone. Pure: no override, for tests.
     public nonisolated static func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
         let today = calendar.dateComponents([.month, .day], from: date)
         return today.month == 12 || (today.month == 1 && (today.day ?? 99) <= 2)
     }
 
+    /// Environment variable and hidden UserDefaults key that force the season
+    /// on (and relax the 30-day minimum) for testing. Upstream uses
+    /// a DEBUG compile flag; Intel's Rosy builds are Debug builds, so Wrapped would
+    /// show all year there. Off unless set explicitly.
+    public static let forceSeasonKey = "OSAURUS_WRAPPED_FORCE_SEASON"
+
+    /// Pure: whether the given environment or defaults opt in.
+    public nonisolated static func isForced(
+        environment: [String: String],
+        defaults: UserDefaults
+    ) -> Bool {
+        envFlag(environment) || defaults.bool(forKey: forceSeasonKey)
+    }
+
+    private nonisolated static func envFlag(_ environment: [String: String]) -> Bool {
+        guard let value = environment[forceSeasonKey] else { return false }
+        return ["1", "true", "yes"].contains(value.lowercased())
+    }
+
+    /// The environment cannot change while the app runs, so it is read once.
+    private static let environmentForced = envFlag(ProcessInfo.processInfo.environment)
+
+    public nonisolated static var isForced: Bool {
+        environmentForced || UserDefaults.standard.bool(forKey: forceSeasonKey)
+    }
+
     /// The season gates everything seasonal: the Help menu item, the greeting
-    /// chip and the chat snow. Debug builds are always in season so it
-    /// can be tested any time.
+    /// chip and the chat snow. Read from view bodies, so the date check is
+    /// cached for a minute.
     public nonisolated static var isInSeason: Bool {
-        #if DEBUG
-            return true
-        #else
-            return contains(Date())
-        #endif
+        if isForced { return true }
+        return seasonCache.value { contains(Date()) }
+    }
+
+    private static let seasonCache = SeasonCache()
+
+    private final class SeasonCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var checkedAt = Date.distantPast
+        private var cached = false
+
+        func value(_ compute: () -> Bool) -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            let now = Date()
+            if now.timeIntervalSince(checkedAt) >= 60 || now < checkedAt {
+                cached = compute()
+                checkedAt = now
+            }
+            return cached
+        }
     }
 
     /// The year being reviewed: this year in December, last year on January 1 and 2.
