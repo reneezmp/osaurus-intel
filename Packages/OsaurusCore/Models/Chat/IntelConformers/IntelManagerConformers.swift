@@ -1835,11 +1835,21 @@ final class ModelPickerItemCache: ObservableObject, @unchecked Sendable {
             RemoteReasoningCapabilityCatalog.replaceAll(reasoningCapabilities)
             // Published on the main actor: concurrent rebuilds (notification
             // observers, prewarm, chat refresh) must not race on `items`.
-            self.items = out
-            self.isLoaded = true
+            self.publish(out)
             return out
         }
         return built
+    }
+
+    /// Every subscriber re-renders on a publication, and opening the chat
+    /// model picker rebuilds; an unchanged list must not tick them (upstream
+    /// #3748). The first load (or the first after `invalidateCache`) still
+    /// publishes so readers waiting on it see `isLoaded`.
+    func publish(_ out: [ModelPickerItem]) {
+        let wasLoaded = isLoaded
+        isLoaded = true
+        guard !wasLoaded || out != items else { return }
+        items = out
     }
 
     func prewarm() { Task { await buildModelPickerItems() } }

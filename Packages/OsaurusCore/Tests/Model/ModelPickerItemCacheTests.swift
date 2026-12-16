@@ -16,6 +16,7 @@
 //     the notification observer).
 //
 
+import Combine
 import Foundation
 import Testing
 
@@ -24,6 +25,33 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct ModelPickerItemCacheTests {
+
+    /// Opening the chat model picker rebuilds the cache (upstream #3748). An
+    /// unchanged list must not publish, or every subscriber re-renders on each
+    /// open; a changed list and the first load still publish.
+    @Test func publish_onlyTicksWhenItemsChange() {
+        let cache = ModelPickerItemCache()
+        var publications = 0
+        let subscription = cache.$items.dropFirst().sink { _ in publications += 1 }
+        defer { subscription.cancel() }
+
+        let a = ModelPickerItem(id: "fixture/a", displayName: "A", source: .local)
+        let b = ModelPickerItem(id: "fixture/b", displayName: "B", source: .local)
+        cache.publish([a])
+        #expect(publications == 1, "first load publishes")
+        #expect(cache.isLoaded)
+        cache.publish([a])
+        cache.publish([a])
+        #expect(publications == 1, "unchanged rebuilds stay silent")
+        cache.publish([a, b])
+        #expect(publications == 2)
+        #expect(cache.items.map(\.id) == ["fixture/a", "fixture/b"])
+
+        cache.invalidateCache()
+        cache.publish([a, b])
+        #expect(publications == 3, "first publish after invalidate still ticks")
+        #expect(cache.isLoaded)
+    }
 
     @Test func legacyBareModelOnlyResolvesWhenProviderOwnershipIsUnique() {
         let providerA = UUID()

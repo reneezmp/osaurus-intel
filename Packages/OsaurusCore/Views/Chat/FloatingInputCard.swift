@@ -334,23 +334,22 @@ struct FloatingInputCard: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @State private var isDragOver = false
-    @State private var showModelPicker = false
-    /// Column picker card size (upstream #2947), reported by the card.
-    @State private var modelPickerCardSize: CGSize = .zero
+    /// Held, not observed (upstream #3748): only `ModelPickerObservationScope`
+    /// re-renders when the picker opens, resizes or refreshes, never the whole
+    /// card. Holds the open state, the column card size (upstream #2947) and
+    /// the items snapshot.
+    @State private var modelPicker = ModelPickerPresentation()
     /// The agent-locked chip's options-only card (`ChatModelPickerCard.modelOptions`,
-    /// upstream #3753). Separate from `showModelPicker`, which only opens the full picker.
+    /// upstream #3753). Separate from `modelPicker.isPresented`, which only opens the full picker.
     @State private var showLockedModelOptions = false
     @State private var lockedModelOptionsSize: CGSize = .zero
     @State private var showCloudModelBrowser = false
-    @ObservedObject private var chatModelFavorites = FavoriteModelsStore.shared
     @State private var isSandboxHovered = false
     @State private var sandboxPulseAmount: CGFloat = 1.0
     @State private var sandboxPulseTask: Task<Void, Never>? = nil
     @State private var isClipboardHovered = false
     @State private var clipboardPulseAmount: CGFloat = 0.0
     @State private var clipboardPulseOpacity: Double = 0.0
-    // Cache picker items to prevent popover refresh during streaming
-    @State private var cachedPickerItems: [ModelPickerItem] = []
     // MARK: - Voice Input State
     @ObservedObject private var speechService = SpeechService.shared
     @ObservedObject private var speechModelManager = SpeechModelManager.shared
@@ -2219,16 +2218,19 @@ extension FloatingInputCard {
     }
 
     private func openModelPicker() {
-        guard !showModelPicker else { return }
-        cachedPickerItems = pickerItems
-        modelPickerCardSize = ChatModelPickerCard.initialSize(
-            providers: chatPickerProviders,
-            selectedModel: selectedModel,
-            optionsControl: modelPickerOptionsControl,
-            selectedHarnessID: selectedHarnessPickerID,
-            harnessOptionsControl: harnessPickerOptionsControl
+        guard !modelPicker.isPresented else { return }
+        // Snapshot on open so a streaming turn doesn't refresh the open card.
+        modelPicker.snapshot(pickerItems)
+        modelPicker.resize(
+            ChatModelPickerCard.initialSize(
+                providers: chatPickerProviders,
+                selectedModel: selectedModel,
+                optionsControl: modelPickerOptionsControl,
+                selectedHarnessID: selectedHarnessPickerID,
+                harnessOptionsControl: harnessPickerOptionsControl
+            )
         )
-        showModelPicker = true
+        modelPicker.isPresented = true
     }
 
     /// The pill stays visually simple (upstream removed its trailing icons);
@@ -2443,7 +2445,9 @@ extension FloatingInputCard {
         if let locked = lockedAgentModel, !isHarnessAgent {
             lockedModelChip(locked)
         } else {
-            pickerModelSelectorChip
+            ModelPickerObservationScope(presentation: modelPicker) {
+                pickerModelSelectorChip
+            }
         }
     }
 
@@ -2451,8 +2455,9 @@ extension FloatingInputCard {
         // Read once per render: it feeds both the VoiceOver value and the
         // hover help below (upstream #3595).
         let details = modelSelectorDetails
-        return SelectorChip(isActive: showModelPicker) {
-            if showModelPicker { dismissModelPicker() } else { openModelPicker() }
+        let isPickerOpen = modelPicker.isPresented
+        return SelectorChip(isActive: isPickerOpen) {
+            if modelPicker.isPresented { dismissModelPicker() } else { openModelPicker() }
         } content: {
             if isHarnessAgent {
                 harnessChipLabel
@@ -2462,16 +2467,17 @@ extension FloatingInputCard {
         }
         .accessibilityValue(Text(verbatim: details))
         .help(harnessChipHelp ?? (details.isEmpty ? LCached("Model ready") : details))
-        .anchoredCard(isPresented: $showModelPicker, size: modelPickerCardSize, accessibilityLabel: L("Model picker")) {
+        .anchoredCard(isPresented: modelPickerBinding, size: modelPicker.cardSize, accessibilityLabel: L("Model picker")) {
             ChatModelPickerCard(
                 // `anchoredCard` builds this content on every body pass, open
-                // or not, and grouping + sorting every picker item is the
-                // expensive part. A closed card shows nothing, so skip it.
-                providers: showModelPicker ? chatPickerProviders : [],
+                // or not. Grouping + sorting every picker item and composing the
+                // options column are the expensive parts; a closed card shows
+                // nothing, so skip them (upstream #3748).
+                providers: isPickerOpen ? chatPickerProviders : [],
                 selectedModel: $selectedModel,
-                optionsControl: modelPickerOptionsControl,
+                optionsControl: isPickerOpen ? modelPickerOptionsControl : nil,
                 selectedHarnessID: selectedHarnessPickerID,
-                harnessOptionsControl: harnessPickerOptionsControl,
+                harnessOptionsControl: isPickerOpen ? harnessPickerOptionsControl : nil,
                 runtimeSwitchLocked: isStreaming,
                 onSelectHarness: { selectHarness($0) },
                 onExploreLocal: {
@@ -2482,7 +2488,7 @@ extension FloatingInputCard {
                     dismissModelPicker()
                     DispatchQueue.main.async { showCloudModelBrowser = true }
                 },
-                onSizeChange: { modelPickerCardSize = $0 }
+                onSizeChange: { modelPicker.resize($0) }
             )
             .environment(\.theme, theme)
         }
@@ -2517,10 +2523,8 @@ extension FloatingInputCard {
             .environment(\.theme, theme)
             .intelControlRendering(theme: theme)
         }
-        .onChange(of: showModelPicker) { isShowing in
+        .onChange(of: isPickerOpen) { isShowing in
             if isShowing {
-                // Snapshot options when the card opens to prevent refresh during streaming
-                cachedPickerItems = pickerItems
                 // Opening the picker is the user's own action: it checks each
                 // Claude Code CLI (`--version`, `auth status`; no chat, no
                 // model call), at most every 30 s per runtime (#3478). Nothing
@@ -2534,10 +2538,17 @@ extension FloatingInputCard {
         }
         .onChange(of: pickerItems) { newItems in
             // mirror upstream changes while open so picker triggered refreshes are visible
-            if showModelPicker {
-                cachedPickerItems = newItems
+            if modelPicker.isPresented {
+                modelPicker.snapshot(newItems)
             }
         }
+    }
+
+    private var modelPickerBinding: Binding<Bool> {
+        Binding(
+            get: { modelPicker.isPresented },
+            set: { modelPicker.isPresented = $0 }
+        )
     }
 
     private var builtInModelChipLabel: some View {
@@ -2751,11 +2762,13 @@ extension FloatingInputCard {
     /// Cloud shows the favourites shortlist plus the selected model; other
     /// providers show everything (upstream).
     private var chatPickerProviders: [ChatModelPickerProvider] {
-        let shortlist = Set(cachedPickerItems.filter {
-            chatModelFavorites.isFavorite($0.favoriteKey) || $0.id == selectedModel
+        let favorites = FavoriteModelsStore.shared
+        let items = modelPicker.items
+        let shortlist = Set(items.filter {
+            favorites.isFavorite($0.favoriteKey) || $0.id == selectedModel
         }.map(\.id))
         return ChatModelPickerProvider.groups(
-            from: cachedPickerItems,
+            from: items,
             cloudModelIDs: shortlist,
             harnesses: pickerHarnessProviders
         )
@@ -2924,7 +2937,7 @@ extension FloatingInputCard {
                 label = L("Make default for \(name)")
                 help = L("New \(name) chats start with \(choice).")
             case .model:
-                let name = cachedPickerItems.first { $0.id == model }?.displayName ?? model
+                let name = modelPicker.items.first { $0.id == model }?.displayName ?? model
                 label = L("Make default for \(name)")
                 help = L("Chats on \(name) start with \(choice) unless their agent sets its own reasoning.")
             }
@@ -3799,7 +3812,7 @@ extension FloatingInputCard {
     }
 
     private func dismissModelPicker() {
-        showModelPicker = false
+        modelPicker.isPresented = false
     }
 
     // MARK: - Compaction notice
@@ -6235,6 +6248,37 @@ private struct TappableThumbnailModifier: ViewModifier {
 /// A Claude Code row picked while its CLI isn't signed in. The agent is
 /// captured at pick time, so a chat that switches agents mid-sign-in still
 /// moves the agent that was picked for (upstream #3478).
+/// Chat model picker presentation (upstream #3748). Kept out of the card's
+/// `@State` so opening, measuring and refreshing the picker invalidates only
+/// `ModelPickerObservationScope`, not the whole composer.
+final class ModelPickerPresentation: ObservableObject {
+    @Published var isPresented = false
+    @Published private(set) var cardSize: CGSize = .zero
+    /// The items the open picker shows, frozen between refreshes so a
+    /// streaming turn doesn't rebuild the card.
+    @Published private(set) var items: [ModelPickerItem] = []
+
+    func snapshot(_ newItems: [ModelPickerItem]) {
+        if items != newItems { items = newItems }
+    }
+
+    func resize(_ size: CGSize) {
+        if cardSize != size { cardSize = size }
+    }
+}
+
+/// Observation firewall for the model chip and its picker card. Favorites are
+/// observed here too: they decide the Cloud shortlist.
+private struct ModelPickerObservationScope<Content: View>: View {
+    @ObservedObject var presentation: ModelPickerPresentation
+    @ObservedObject private var favorites = FavoriteModelsStore.shared
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+    }
+}
+
 private struct PendingHarnessSignIn: Identifiable {
     let option: ChatHarnessPickerOption
     let runtime: HarnessRuntime
