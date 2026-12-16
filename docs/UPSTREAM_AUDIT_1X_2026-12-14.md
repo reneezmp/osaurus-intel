@@ -185,3 +185,7 @@ Merged at `6eec0ddfa`; full suite 7932 passed (2 known issues), no live hits.
 
 - **#3678** (`16aa1428c`, strings `5853b9139`). `ModelOptionDefinition` gained `notice` next to `help`: `help` shows behind an info icon with a hover card beside the section title, `notice` stays an inline footnote. Default effort explanation; help text on Disable Thinking, Gemini image Resolution/Output, Venice Web Search/System Prompt. Section titles semibold. Upstream's six new strings arrived EMPTY in its catalog; the lead translated them (de, ko, ru, zh-Hans, zh-Hant). Lesson: when an agent merges strings from upstream, check the entries aren't `{}`. Skipped: Review menu, Encrypted card, Encrypted / Other models headings, Speculative Decoding tooltip (no such option on Intel), `ModelPickerView` (doesn't render option help).
 - **#3690 not ported.** The title-bar back fix and unified empty states depend on 1.x Settings infrastructure Intel lacks (`settingsBackDestination`, `ManagementChildContainer`, `SettingsMainDestination`, `SettingsEmptyState`, `SettingsPage`, design-system files, `KeysView`, `VaultAccountsView`); Intel's `IdentitySetupCard` is the older design.
+
+## Optional features, round 2 (2026-12-16)
+
+Renée asked to finish the remaining optional items (#3761, Lessons, Wrapped, #3697, #3795) and then build. Scoping: `SCOPE_LESSONS_WRAPPED_AGENTPAGE_2026-12-16.md`.
