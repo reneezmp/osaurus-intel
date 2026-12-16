@@ -110,11 +110,19 @@ public struct LaneVectorFloor: Sendable, Equatable {
 
 /// THE single place for vector (cosine) floors.
 ///
-/// PROVISIONAL. These values are conservative guesses, not measurements:
-/// the lead calibrates them from `scripts/memory/cosine_probe.swift` on
-/// real potion-base-8M vectors. Do not read them as tuned, and do not copy
-/// upstream's numbers here (0.19 / 0.25 are on a hybrid 0.5 cosine + 0.5
-/// BM25 scale on potion-base-4M and mean something else).
+/// `.staticLocal` is CALIBRATED (2026-12-15/16) with
+/// `scripts/memory/cosine_probe.sh` on real potion-base-8M vectors (pure
+/// cosine, 20 labelled pairs): related facts 0.18-0.68 (mean 0.40),
+/// unrelated at most 0.17 (mean 0.05); episode related 0.35 vs unrelated
+/// 0.03; transcript related 0.48 vs unrelated at most 0.07. The old
+/// provisional 0.45 / 0.55 admitted only 3 of 8 related facts and neither
+/// the episode nor the transcript hit. Floors sit above the highest
+/// unrelated cosine with a margin (0.25 facts and episodes, 0.30 for
+/// noisier transcripts). Lexical (FTS5) hits enter independently, so a
+/// fact sharing words with the question is found even below the floor.
+/// Small sample: re-run the probe if Rosy shows misses or noise. Do not
+/// copy upstream's numbers here (0.19 / 0.25 are on a hybrid 0.5 cosine +
+/// 0.5 BM25 scale on potion-base-4M and mean something else).
 ///
 /// `.cloud` is uncalibrated: a cloud model's cosine distribution is not
 /// known, so with no gate signal a vector hit alone never enters
@@ -134,11 +142,11 @@ public struct MemoryVectorFloors: Sendable, Equatable {
     public static func provisional(for kind: MemoryEmbedderKind) -> MemoryVectorFloors {
         switch kind {
         case .staticLocal:
-            // PROVISIONAL (potion-base-8M, pure cosine).
+            // Calibrated (potion-base-8M, pure cosine); see above.
             return MemoryVectorFloors(
-                pinned: LaneVectorFloor(base: 0.45, signalled: 0.45),
-                episode: LaneVectorFloor(base: 0.45, signalled: 0.45),
-                transcript: LaneVectorFloor(base: 0.55, signalled: 0.55)
+                pinned: LaneVectorFloor(base: 0.25, signalled: 0.25),
+                episode: LaneVectorFloor(base: 0.25, signalled: 0.25),
+                transcript: LaneVectorFloor(base: 0.30, signalled: 0.30)
             )
         case .cloud:
             // PROVISIONAL and uncalibrated: lexical support required

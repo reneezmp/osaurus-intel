@@ -81,3 +81,6 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AY.** Click an image in a sent message: the gallery spans the chat's images in order. A single image shows no arrows or counter. Zoom, pan and Save Image still work; the sheet draws right in light and dark.
 - **AZ.** With a Japanese or Chinese IME mid-composition in the composer, the arrow keys stay with the IME.
 
+## After build 88 (next build only)
+- **BA.** Memory floors calibrated (0.25 facts and episodes, 0.30 transcript; were 0.45 / 0.55, see `MEMORY_1X_UPGRADE_PLAN.md`). In the next build: tell the agent "I adopted a tabby cat called Biscuit", let Memory process it, then in a new chat ask "what pet do I have?": it answers Biscuit. "Hello, dearie!" in a new chat still brings up no old facts. Build 88 has the old, stricter floors.
+

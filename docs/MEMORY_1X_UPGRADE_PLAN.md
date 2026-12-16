@@ -18,7 +18,7 @@ Picked by Renée on 2026-12-14. Upstream commit: `788899c3d` (#3693, Osaurus 1.0
 | 0. `pinned_fact_keys` side table, `PinnedFactKey` | lead, done | `MemoryDatabase.swift`, `PinnedFactKey.swift`, `PinnedFactKeyStoreTests` |
 | 1. Write path: keys in distillation, `storePinnedFact`, supersession, `remember`, Delete Data | helper 1 | `IntelMemoryService.swift`, `RememberTool.swift`, tool gating in `IntelDataConformers.swift`, `AgentsView.swift`, `AgentDataWiper.swift` |
 | 2. Read path: signals, lexical relevance, floors, rank fusion, dated lines | helper 2 | `IntelMemoryConformers.swift`, `MemoryRelevanceGate.swift`, `MemoryConfiguration.swift`, new recall file |
-| 3. Calibrate the vector floors, merge, full gate, guide, Rosy list | lead | |
+| 3. Calibrate the vector floors, merge, full gate, guide, Rosy list | lead, done 2026-12-16 (local floors; cloud still uncalibrated) | `IntelMemoryFusedRecall.swift` |
 
 ## Rules for this port
 
@@ -64,7 +64,9 @@ Merged on `intel-fork` up to `4e3f6b211`. Combined gate: 313 tests in 49 suites 
 - **Budget preview.** The context-budget preview (`assembleContext` in `IntelDataConformers.swift`) has no query. It shows identity and facts whatever the signals, so it does not match what recall really sends. Fixing that needs the query; it is left as it is.
 
 **Stage 3, still open**
-- The vector floors in `MemoryVectorFloors.provisional(for:)` are guesses: local 0.45 for facts and episodes, 0.55 for transcript; a cloud embedder needs a signal, then 0.50 / 0.60.
+- **Calibrated 2026-12-16 (local only).** Renée approved the 30 MB download; the files came from `huggingface.co/minishlab/potion-base-8M` (`model.safetensors` SHA-256 `f65d0f32…223de2`, matching Hugging Face's `X-Linked-ETag`), converted in the session scratchpad with the same layout as `StaticEmbeddingModel.parseEmbeddings` (29,528 x 256). Probe results (pure cosine): related facts 0.179-0.683, mean 0.399; unrelated facts at most 0.168 ("Hello, dearie!" vs a coffee fact), mean 0.047; episode related 0.349 vs unrelated 0.027; transcript related 0.480 vs unrelated at most 0.074. The old 0.45 / 0.55 let only 3 of 8 related facts and neither the episode nor the transcript hit through on cosine alone. New `staticLocal` floors: 0.25 facts and episodes, 0.30 transcript (base = signalled). 6 of 8 related facts now pass; misses: "What car do I drive?" vs "green Volvo estate" (0.179, too close to noise) and "Suggest the next upgrade for the home lab" (0.272, passes; found lexically anyway). Memory suites 209 passed; full suite 7932 passed (2 known issues). Cloud floors unchanged (no data): a vector-only hit needs a signal, then 0.50 / 0.60.
+- **A curl lesson.** The first download stopped at about 100 KB yet curl exited 0. Always check the size (`x-linked-size`) and the SHA-256 against `X-Linked-ETag` before converting; the converter also asserts `rows x dim x 4` bytes.
+- Rosy check: items A and B in `ROSY_BUILD_88_SHORT_LIST.md` cover recall; build 88 still has the OLD floors (cut before this change), so the next build is the first with them.
 - To calibrate, run `scripts/memory/cosine_probe.sh <dir with potion.f32, vocab.txt, meta.json>`. It runs the opt-in `IntelMemoryCosineProbeTests` through the safe gate and prints the cosine for 20 labelled pairs.
 - The model files must be a converted potion-base-8M. Never take them from the live `~/.osaurus/embeddings`. Downloading them needs Renée's OK: 30 MB from Hugging Face.
 
