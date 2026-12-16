@@ -197,6 +197,125 @@ struct IntelProviderGatewayMediaTests {
         }
     }
 
+    // MARK: Upstream #3703: Nano Banana 3
+
+    @Test("Nano Banana 3 resolves to its own profile, ahead of the Pro profile")
+    func nanoBanana3Profile() {
+        for id in ["gemini-nano-banana-3", "google/gemini-nano-banana-3"] {
+            #expect(IntelGeminiAdapter.isImageCapableModel(id))
+            #expect(ModelProfileRegistry.profile(for: id)?.displayName == GeminiNanoBanana3ImageProfile.displayName)
+        }
+        let profile = ModelProfileRegistry.profile(for: "gemini-nano-banana-3")
+        func ids(_ option: String) -> [String]? {
+            guard let definition = profile?.options.first(where: { $0.id == option }),
+                case .segmented(let segments) = definition.kind
+            else { return nil }
+            return segments.map(\.id)
+        }
+        #expect(ids("aspectRatio")?.count == 15)
+        #expect(ids("aspectRatio")?.contains("1:8") == true)
+        #expect(ids("imageSize") == ["auto", "1K", "2K", "4K", "8K"])
+        #expect(ids("imageBackground") == ["auto", "opaque", "transparent"])
+        #expect(ids("imageTask") == ["generate", "upscale", "svgLayering"])
+        #expect(ids("reasoningEffort") == ["minimal", "medium", "high"])
+        #expect(ids("outputType") == ["textAndImage", "imageOnly"])
+        // Older Nano Banana ids keep the Pro profile.
+        #expect(
+            ModelProfileRegistry.profile(for: "gemini-nano-banana-pro")?.displayName
+                == GeminiProImageProfile.displayName)
+    }
+
+    @Test("Nano Banana 3 drops tools, samplers, maxOutputTokens and JSON mode, and sends its image config")
+    func nanoBanana3RequestShape() throws {
+        let body: [String: Any] = [
+            "model": "gemini-nano-banana-3",
+            "messages": [["role": "user", "content": "Draw an icon"]],
+            "temperature": 0.7, "max_tokens": 1024, "top_p": 0.9, "top_k": 40, "seed": 42,
+            "reasoning_effort": "high",
+            "response_format": ["type": "json_object"],
+            "tools": [["type": "function", "function": ["name": "t", "description": "d"]]],
+            "tool_choice": "auto",
+        ]
+        let request = try IntelGeminiAdapter.makeRequest(
+            chatCompletions: body,
+            modelOptions: [
+                "aspectRatio": .string("16:9"), "imageSize": .string("8K"),
+                "imageBackground": .string("transparent"), "imageTask": .string("generate"),
+                "outputType": .string("imageOnly"),
+            ])
+        #expect(request["tools"] == nil)
+        #expect(request["toolConfig"] == nil)
+        let config = try #require(request["generationConfig"] as? [String: Any])
+        for key in ["temperature", "maxOutputTokens", "topP", "topK", "seed", "responseMimeType"] {
+            #expect(config[key] == nil, "\(key)")
+        }
+        #expect(config["responseModalities"] as? [String] == ["IMAGE"])
+        #expect((config["thinkingConfig"] as? [String: Any])?["thinkingLevel"] as? String == "HIGH")
+        let image = try #require(config["imageConfig"] as? [String: Any])
+        #expect(image["aspectRatio"] as? String == "16:9")
+        #expect(image["imageSize"] as? String == "8K")
+        #expect(image["background"] as? String == "TRANSPARENT")
+        #expect(image["task"] == nil)
+        #expect((image["imageOutputOptions"] as? [String: Any])?["mimeType"] as? String == "image/png")
+
+        // TRANSPARENT cannot combine with SVG_LAYERING.
+        let svg = try IntelGeminiAdapter.makeRequest(
+            chatCompletions: body,
+            modelOptions: ["imageBackground": .string("transparent"), "imageTask": .string("svgLayering")])
+        let svgImage = try #require((svg["generationConfig"] as? [String: Any])?["imageConfig"] as? [String: Any])
+        #expect(svgImage["task"] as? String == "SVG_LAYERING")
+        #expect(svgImage["background"] == nil)
+        #expect(svgImage["imageOutputOptions"] == nil)
+
+        // The picker's own thinking option is used when the body carries no effort.
+        var noEffort = body
+        noEffort["reasoning_effort"] = nil
+        let picked = try IntelGeminiAdapter.makeRequest(
+            chatCompletions: noEffort, modelOptions: ["reasoningEffort": .string("minimal")])
+        let thinking = (picked["generationConfig"] as? [String: Any])?["thinkingConfig"] as? [String: Any]
+        #expect(thinking?["thinkingLevel"] as? String == "MINIMAL")
+
+        // Other Gemini models keep tools and samplers.
+        var other = body
+        other["model"] = "gemini-2.5-flash"
+        let kept = try IntelGeminiAdapter.makeRequest(chatCompletions: other)
+        #expect(kept["tools"] != nil)
+        #expect((kept["generationConfig"] as? [String: Any])?["temperature"] != nil)
+    }
+
+    @Test("Nano Banana 3 image and layered SVG parts are saved under generated-images and read back")
+    func nanoBanana3ImageRoundTrip() async throws {
+        try await Self.withTempRoot { root in
+            let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"/>"
+            let markdown = IntelGeminiAdapter.imageMarkdown(
+                mimeType: "image/svg+xml", data: Data(svg.utf8).base64EncodedString(), thoughtSignature: nil)
+            #expect(!markdown.contains("data:image/svg+xml"))
+            #expect(markdown.contains(".svg)"))
+            let files = try FileManager.default.contentsOfDirectory(
+                at: root.appendingPathComponent("generated-images"), includingPropertiesForKeys: nil)
+            #expect(files.count == 1)
+            #expect(files[0].pathExtension == "svg")
+            let parts = IntelGeminiAdapter.inlineImageParts(from: "x" + markdown)
+            let inline = parts.compactMap { $0["inlineData"] as? [String: Any] }.first
+            #expect(inline?["mimeType"] as? String == "image/svg+xml")
+        }
+    }
+
+    @Test("The engine posts generateContent for Nano Banana 3 with its image config, mocked HTTP only")
+    func nanoBanana3Engine() async throws {
+        try await Self.withTempRoot { _ in
+            let json =
+                #"{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"QUJD"}}]},"finishReason":"STOP"}]}"#
+            let fixture = MediaFixture(host: "gemini-nb3.invalid", steps: [json], contentType: "application/json")
+            let deltas = try await fixture.run(type: .gemini, model: "gemini-nano-banana-3")
+            #expect(fixture.urls.first?.contains("gemini-nano-banana-3:generateContent") == true)
+            #expect(deltas.joined().contains("![image](file://"))
+            #expect(!deltas.joined().contains("base64"))
+            let generation = fixture.requestJSON(0)?["generationConfig"] as? [String: Any]
+            #expect(generation?["responseModalities"] as? [String] == ["TEXT", "IMAGE"])
+        }
+    }
+
     // MARK: Row 30: OpenCode session header
 
     @Test("OpenCode hosts are recognised, subdomains included")

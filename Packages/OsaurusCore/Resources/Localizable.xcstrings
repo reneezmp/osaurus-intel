@@ -29657,6 +29657,74 @@
         }
       }
     },
+    "Higher resolutions take longer and cost more. Auto lets the model pick (1K default; 2K for Layered SVG)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhere Auflösungen dauern länger und kosten mehr. Automatisch lässt das Modell wählen (Standard: 1K; 2K für geschichtetes SVG)."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해상도가 높을수록 시간이 오래 걸리고 비용이 증가합니다. 자동은 모델이 선택하도록 합니다(기본 1K, 레이어 SVG는 2K)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Более высокое разрешение занимает больше времени и стоит дороже. Авто позволяет модели выбрать самой (по умолчанию 1K; 2K для многослойного SVG)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高分辨率耗时更长且费用更高。“自动”由模型决定（默认 1K；分层 SVG 为 2K）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高解析度耗時更長且費用更高。「自動」由模型決定（預設 1K；分層 SVG 為 2K）。"
+          }
+        }
+      }
+    },
+    "Higher thinking improves dense text, layout accuracy, and layer separation." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr Denken verbessert dichten Text, Layoutgenauigkeit und Ebenentrennung."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사고 수준을 높이면 밀집된 텍스트, 레이아웃 정확도 및 레이어 분리가 향상됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Более высокий уровень рассуждения улучшает плотный текст, точность макета и разделение слоёв."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高的思考强度有助于提升密集文本、布局准确度和图层分离效果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更高的思考強度有助於提升密集文字、版面準確度與圖層分離效果。"
+          }
+        }
+      }
+    },
     "Highest coverage. Adds names, addresses, dates, and free-form secrets beyond pattern rules." : {
       "localizations" : {
         "de" : {
@@ -32747,6 +32815,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近籤署的支票"
+          }
+        }
+      }
+    },
+    "Layered SVG" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschichtetes SVG"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이어 SVG"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Многослойный SVG"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分层 SVG"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分層 SVG"
           }
         }
       }
@@ -42584,6 +42686,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅在所有其他來源都失敗時使用。"
+          }
+        }
+      }
+    },
+    "Opaque" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckend"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불투명"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Непрозрачный"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不透明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不透明"
           }
         }
       }
@@ -63594,6 +63730,7 @@
         }
       }
     },
+    "Text & Image can reply with words alongside the picture. Image Only returns just the picture." : {},
     "Text is kept exactly as entered. Saving also adds a pending sequence." : {
       "localizations" : {
         "de" : {
@@ -69087,6 +69224,74 @@
         }
       }
     },
+    "Transparent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "투명"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прозрачный"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透明"
+          }
+        }
+      }
+    },
+    "Transparent requests a 4-channel RGBA PNG cutout. Ignored for Layered SVG." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transparent fordert ein 4-Kanal-RGBA-PNG mit Freistellung an. Wird bei geschichtetem SVG ignoriert."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "투명은 4채널 RGBA PNG 누끼를 요청합니다. 레이어 SVG에서는 무시됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прозрачный запрашивает 4-канальный RGBA PNG с прозрачным фоном. Игнорируется для многослойного SVG."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“透明”会请求 4 通道 RGBA PNG 抠图。分层 SVG 模式下会忽略此项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「透明」會請求 4 通道 RGBA PNG 去背圖。分層 SVG 模式下會忽略此項。"
+          }
+        }
+      }
+    },
     "Tried first for this category." : {
       "comment" : "Help text for a chip that indicates a provider is being tried first for a particular category.",
       "isCommentAutoGenerated" : true,
@@ -70807,6 +71012,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Верхний предел числа токенов в одном ответе, включая рассуждение."
+          }
+        }
+      }
+    },
+    "Upscale" : {
+      "comment" : "Label for an image model kind that enables upscaling.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hochskalieren"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "업스케일"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увеличить разрешение"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超清化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超清化"
+          }
+        }
+      }
+    },
+    "Upscale enhances an attached image to 2K/4K/8K. Layered SVG returns an editable SVG file and a PNG preview." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upscale verbessert ein angehängtes Bild auf 2K/4K/8K. Geschichtetes SVG liefert eine bearbeitbare SVG-Datei und eine PNG-Vorschau."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업스케일은 첨부된 이미지를 2K/4K/8K로 향상합니다. 레이어 SVG는 편집 가능한 SVG 파일과 PNG 미리 보기를 반환합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Масштабирование улучшает прикреплённое изображение до 2K/4K/8K. Многослойный SVG возвращает редактируемый файл SVG и превью PNG."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“放大”可将附加图片增强至 2K/4K/8K。“分层 SVG”会返回可编辑的 SVG 文件和 PNG 预览。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「放大」可將附加圖片增強至 2K/4K/8K。「分層 SVG」會回傳可編輯的 SVG 檔案與 PNG 預覽。"
           }
         }
       }
@@ -80174,6 +80449,10 @@
           }
         }
       }
+    },
+    "low" : {
+      "comment" : "The lower bound of the area.",
+      "isCommentAutoGenerated" : true
     },
     "macOS has not granted: %@. Click to grant or open System Settings." : {
       "localizations" : {

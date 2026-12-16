@@ -54,7 +54,9 @@ enum IntelGeminiAdapter {
 
     /// Image-capable chat models (upstream `isImageCapableModel`).
     static func isImageCapableModel(_ modelName: String) -> Bool {
-        Gemini31FlashImageProfile.matches(modelId: modelName) || GeminiProImageProfile.matches(modelId: modelName)
+        GeminiNanoBanana3ImageProfile.matches(modelId: modelName)
+            || Gemini31FlashImageProfile.matches(modelId: modelName)
+            || GeminiProImageProfile.matches(modelId: modelName)
             || GeminiFlashImageProfile.matches(modelId: modelName)
     }
 
@@ -146,9 +148,12 @@ enum IntelGeminiAdapter {
         }
         flush()
 
+        // Upstream #3703: Nano Banana 3 rejects custom tools, toolConfig, sampler
+        // fields, maxOutputTokens and structured output with HTTP 400.
+        let isNanoBanana3 = (body["model"] as? String).map(GeminiNanoBanana3ImageProfile.matches(modelId:)) ?? false
         var request: [String: Any] = ["contents": contents]
         if !system.isEmpty { request["systemInstruction"] = ["parts": [["text": system.joined(separator: "\n")]]] }
-        if let tools = body["tools"] as? [[String: Any]], !tools.isEmpty {
+        if !isNanoBanana3, let tools = body["tools"] as? [[String: Any]], !tools.isEmpty {
             let declarations: [[String: Any]] = tools.compactMap { tool in
                 guard let function = tool["function"] as? [String: Any], let name = function["name"] as? String
                 else { return nil }
@@ -159,7 +164,7 @@ enum IntelGeminiAdapter {
             }
             request["tools"] = [["functionDeclarations": declarations]]
         }
-        if let choice = body["tool_choice"] {
+        if !isNanoBanana3, let choice = body["tool_choice"] {
             let mode: String
             switch choice {
             case let value as String:
@@ -172,24 +177,32 @@ enum IntelGeminiAdapter {
             request["toolConfig"] = ["functionCallingConfig": ["mode": mode]]
         }
         var generation: [String: Any] = [:]
-        if let temperature = body["temperature"] { generation["temperature"] = temperature }
-        if let maxTokens = (body["max_tokens"] ?? body["max_completion_tokens"]) as? Int {
+        if !isNanoBanana3, let temperature = body["temperature"] { generation["temperature"] = temperature }
+        if !isNanoBanana3, let maxTokens = (body["max_tokens"] ?? body["max_completion_tokens"]) as? Int {
             generation["maxOutputTokens"] = maxTokens
         }
-        if let topP = body["top_p"] { generation["topP"] = topP }
+        if !isNanoBanana3, let topP = body["top_p"] { generation["topP"] = topP }
         // Agent generation overrides (upstream #3226): `topK` and `seed`.
-        if let topK = body["top_k"] { generation["topK"] = topK }
-        if let seed = body["seed"] { generation["seed"] = seed }
+        if !isNanoBanana3, let topK = body["top_k"] { generation["topK"] = topK }
+        if !isNanoBanana3, let seed = body["seed"] { generation["seed"] = seed }
         if let stop = body["stop"] { generation["stopSequences"] = stop }
         // JSON mode (upstream `toGeminiRequest`): `response_format` json_object
         // becomes `responseMimeType`.
-        if let format = body["response_format"] as? [String: Any], (format["type"] as? String) == "json_object" {
+        if !isNanoBanana3, let format = body["response_format"] as? [String: Any],
+            (format["type"] as? String) == "json_object"
+        {
             generation["responseMimeType"] = "application/json"
         }
         // Upstream #3115: the picker's effort becomes Gemini's native thinking
         // control, `thinkingLevel` on Gemini 3 and a `thinkingBudget` on 2.5;
         // an effort the model doesn't document sends nothing.
-        if let model = body["model"] as? String,
+        if isNanoBanana3 {
+            // Nano Banana 3 takes `MINIMAL`/`MEDIUM`/`HIGH` (upstream #3703).
+            let effort = (body["reasoning_effort"] as? String) ?? modelOptions?["reasoningEffort"]?.stringValue
+            if let level = GeminiNanoBanana3ImageProfile.wireThinkingLevel(for: effort) {
+                generation["thinkingConfig"] = ["thinkingLevel": level]
+            }
+        } else if let model = body["model"] as? String,
             let thinking = GeminiReasoningContract.thinkingConfig(
                 forModelId: model, effort: body["reasoning_effort"] as? String)
         {
@@ -205,6 +218,16 @@ enum IntelGeminiAdapter {
             var imageConfig: [String: Any] = [:]
             if let ratio, ratio != "auto" { imageConfig["aspectRatio"] = ratio }
             if let size, size != "auto" { imageConfig["imageSize"] = size }
+            if isNanoBanana3 {
+                let task = GeminiNanoBanana3ImageProfile.wireTask(for: modelOptions?["imageTask"]?.stringValue)
+                var background = GeminiNanoBanana3ImageProfile.wireBackground(
+                    for: modelOptions?["imageBackground"]?.stringValue)
+                // Documented constraint: TRANSPARENT cannot combine with SVG_LAYERING.
+                if task == "SVG_LAYERING", background == "TRANSPARENT" { background = nil }
+                if let task { imageConfig["task"] = task }
+                if let background { imageConfig["background"] = background }
+                if background == "TRANSPARENT" { imageConfig["imageOutputOptions"] = ["mimeType": "image/png"] }
+            }
             if !imageConfig.isEmpty { generation["imageConfig"] = imageConfig }
         }
         if !generation.isEmpty { request["generationConfig"] = generation }
