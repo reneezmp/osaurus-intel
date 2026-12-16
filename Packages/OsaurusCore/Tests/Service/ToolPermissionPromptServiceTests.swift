@@ -126,7 +126,9 @@ struct ToolPermissionPromptServiceTests {
 
         #expect(!source.contains("addGlobalMonitorForEvents"))
         #expect(source.contains("styleMask: [.titled, .fullSizeContentView]"))
-        #expect(source.contains("isKeyWindow: weakPanel?.isKeyWindow == true"))
+        #expect(source.contains("isKeyWindow: isPanelKey"))
+        #expect(source.contains("override var canBecomeKey: Bool { explicitlyFocused }"))
+        #expect(!source.contains("NSApp.activate(ignoringOtherApps: true)"))
         #expect(source.contains("keyWindow: NSApp.keyWindow?.screen"))
         // Per-request ownership: no shared window slot, no dead spawn picker.
         #expect(!source.contains("static var permissionWindow"))
