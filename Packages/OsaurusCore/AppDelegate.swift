@@ -908,6 +908,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         return (host, subscription)
     }
 
+    /// The Settings window is the key window, so the person is looking at
+    /// `ManagementStateManager.selectedTab` (read by Lessons).
+    var isManagementWindowKey: Bool { managementWindow?.isKeyWindow == true }
+
     public func showManagementWindow(
         initialTab: ManagementTab? = nil,
         deeplinkAgentId: UUID? = nil,

@@ -16,6 +16,10 @@ final class SettingsHighlightCoordinator: ObservableObject {
 
     /// Anchor id of the control to scroll to and glow. Matches `SettingsSearchEntry.id`.
     @Published var pending: String?
+    /// The anchor a lesson step points at, ringed as well as glowing until
+    /// the step lets it go (upstream #3650). The ring itself is drawn by
+    /// the Lessons views.
+    @Published private(set) var held: String?
 
     private var clearTask: Task<Void, Never>?
 
@@ -33,6 +37,23 @@ final class SettingsHighlightCoordinator: ObservableObject {
             guard !Task.isCancelled else { return }
             if self?.pending == anchorId { self?.pending = nil }
         }
+    }
+
+    /// Keeps `anchorId` glowing until `release`, for a lesson step that
+    /// points at a control while the person works.
+    func hold(_ anchorId: String) {
+        clearTask?.cancel()
+        clearTask = nil
+        pending = nil
+        pending = anchorId
+        held = anchorId
+    }
+
+    /// Lets a held glow go. A search landing that replaced it stays.
+    func release(_ anchorId: String?) {
+        guard let anchorId, held == anchorId else { return }
+        held = nil
+        if pending == anchorId, clearTask == nil { pending = nil }
     }
 }
 
