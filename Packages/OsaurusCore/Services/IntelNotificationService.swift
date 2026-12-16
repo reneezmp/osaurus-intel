@@ -113,7 +113,14 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.banner, .sound])
+        // Foreground delivery: the app may have activated between submitting
+        // a tool-approval notification and its delivery (#3792).
+        let category = notification.request.content.categoryIdentifier
+        if category == DesktopNotificationChannel.Category.tool.rawValue {
+            completionHandler([])
+        } else {
+            completionHandler([.banner, .sound])
+        }
     }
 
     nonisolated func userNotificationCenter(

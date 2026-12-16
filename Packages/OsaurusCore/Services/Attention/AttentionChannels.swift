@@ -79,6 +79,9 @@ final class DesktopNotificationChannel: NotificationChannel {
     enum Category: String, CaseIterable {
         /// Allow / Deny: an ordinary tool call.
         case approval = "OSU_ATTENTION_APPROVAL"
+        /// Allow / Deny / Open: an ordinary tool call whose card is a
+        /// passive panel; Open is the explicit step that focuses it (#3792).
+        case tool = "OSU_ATTENTION_TOOL"
         /// Deny only (the item cannot be allowed from a notification).
         case denyOnly = "OSU_ATTENTION_DENY_ONLY"
         case open = "OSU_ATTENTION_OPEN"
@@ -87,6 +90,7 @@ final class DesktopNotificationChannel: NotificationChannel {
     enum Action: String {
         case approve = "OSU_ATTENTION_APPROVE"
         case deny = "OSU_ATTENTION_DENY"
+        case open = "OSU_ATTENTION_OPEN_TOOL"
     }
 
     /// Posts and removals; replaced in tests.
@@ -96,6 +100,9 @@ final class DesktopNotificationChannel: NotificationChannel {
     var appIsActive: () -> Bool = { NSApp?.isActive ?? false }
 
     func shouldDeliver(_ item: AttentionItem) -> Bool {
+        // The approval panel is itself the foreground alert, regardless of
+        // the general preference for banners while Osaurus is active (#3792).
+        if item.kind == .toolApproval { return !appIsActive() }
         let prefs = NotificationPreferencesStore.snapshot()
         if prefs.desktopOnlyWhenInactive, appIsActive(), item.hasInlineCard { return false }
         return true
@@ -129,6 +136,7 @@ final class DesktopNotificationChannel: NotificationChannel {
     }
 
     static func category(for item: AttentionItem) -> Category {
+        if item.kind == .toolApproval, item.notificationCanApprove { return .tool }
         if item.notificationCanApprove { return .approval }
         if item.actions.contains(.deny) { return .denyOnly }
         return .open
@@ -138,7 +146,11 @@ final class DesktopNotificationChannel: NotificationChannel {
     nonisolated static func categories() -> [UNNotificationCategory] {
         let approve = UNNotificationAction(identifier: Action.approve.rawValue, title: L("Allow"), options: [])
         let deny = UNNotificationAction(identifier: Action.deny.rawValue, title: L("Deny"), options: [.destructive])
+        let open = UNNotificationAction(identifier: Action.open.rawValue, title: L("Open"), options: [.foreground])
         return [
+            UNNotificationCategory(
+                identifier: Category.tool.rawValue, actions: [approve, deny, open], intentIdentifiers: [],
+                options: [.customDismissAction]),
             UNNotificationCategory(
                 identifier: Category.approval.rawValue, actions: [approve, deny], intentIdentifiers: [],
                 options: [.customDismissAction]),
@@ -173,7 +185,14 @@ final class DesktopNotificationChannel: NotificationChannel {
                 center.resolve(id: id, with: AttentionResolution(outcome: .approved, surface: .desktop))
             case .deny:
                 center.resolve(id: id, with: AttentionResolution(outcome: .denied, surface: .desktop))
-            case nil:
+            case .open, nil:
+                if item.kind == .toolApproval {
+                    guard actionIdentifier.isEmpty || actionIdentifier == Action.open.rawValue
+                        || actionIdentifier == UNNotificationDefaultActionIdentifier
+                    else { return }
+                    ToolPermissionPromptService.openFromNotification(id: id)
+                    return
+                }
                 // Default click: open where the item lives. A notice is
                 // dismissed by opening it.
                 AttentionOpener.open(item)

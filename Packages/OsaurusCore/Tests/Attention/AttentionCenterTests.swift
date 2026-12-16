@@ -2,6 +2,7 @@
 
 import Foundation
 import Testing
+import UserNotifications
 
 @testable import OsaurusCore
 
@@ -260,6 +261,45 @@ struct AttentionBatchTests {
 @Suite("Notification routing")
 @MainActor
 struct NotificationRoutingTests {
+    @Test func toolApprovalSwitchesOnlyTheDesktopSurface() {
+        let desktop = DesktopNotificationChannel()
+        let phone = RecordingChannel(.inApp)
+        let center = AttentionCenter(channels: [desktop, phone])
+        center.preferences = {
+            var prefs = NotificationPreferences.default
+            prefs.desktopOnlyWhenInactive = false
+            return prefs
+        }
+        var posted: [String] = []
+        var removed: [String] = []
+        desktop.poster = { posted.append($0.identifier) }
+        desktop.remover = { removed += $0 }
+        desktop.appIsActive = { false }
+        let id = center.raise(AttentionItem(kind: .toolApproval, title: "Allow?"))
+        let identifier = DesktopNotificationChannel.identifier(id)
+        #expect(posted == [identifier])
+        desktop.appIsActive = { true }
+        center.refreshToolApprovalDesktop()
+        center.refreshToolApprovalDesktop()
+        #expect(removed == [identifier])
+        #expect(center.item(id: id)?.isPending == true)
+        desktop.appIsActive = { false }
+        center.refreshToolApprovalDesktop()
+        center.refreshToolApprovalDesktop()
+        #expect(posted == [identifier, identifier])
+        #expect(phone.delivered == [id])
+    }
+
+    @Test func onlyToolOpenBringsApprovalForward() throws {
+        typealias Desktop = DesktopNotificationChannel
+        let item = toolItem("read_file")
+        let category = try #require(Desktop.categories().first { $0.identifier == Desktop.category(for: item).rawValue })
+        let foreground = category.actions.filter { $0.options.contains(.foreground) }
+        #expect(foreground.map(\.identifier) == [Desktop.Action.open.rawValue])
+        let other = AttentionItem(kind: .secretRequest, title: "x")
+        #expect(Desktop.category(for: other) == .open)
+    }
+
     @Test("an item reaches only the channels its category is routed to")
     func routesByCategory() {
         let inApp = RecordingChannel(.inApp)
@@ -341,7 +381,7 @@ struct NotificationRoutingTests {
         #expect(!request.content.title.contains("sk-live"))
         #expect(!request.content.body.contains("sk-live"))
         #expect(request.content.userInfo.values.allSatisfy { !"\($0)".contains("sk-live") })
-        #expect(request.content.categoryIdentifier == DesktopNotificationChannel.Category.approval.rawValue)
+        #expect(request.content.categoryIdentifier == DesktopNotificationChannel.Category.tool.rawValue)
 
         #expect(
             DesktopNotificationChannel.category(for: toolItem("image"))
@@ -369,7 +409,8 @@ struct NotificationRoutingTests {
         var prefs = NotificationPreferences.default
         prefs.desktopOnlyWhenInactive = false
         NotificationPreferencesStore.save(prefs)
-        #expect(channel.shouldDeliver(item))
+        // The approval panel is the foreground alert, whatever the preference (#3792).
+        #expect(!channel.shouldDeliver(item))
         channel.appIsActive = { false }
         prefs.desktopOnlyWhenInactive = true
         NotificationPreferencesStore.save(prefs)

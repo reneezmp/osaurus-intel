@@ -108,23 +108,15 @@ enum ToolPermissionPromptService {
         let presenter: TestPresenter?
     }
 
-    /// AppKit handles owned by the presented entry. Nil under the test
-    /// presenter override, which never constructs a window.
-    private struct PanelHandles {
-        let panel: NSPanel
-        let closeObserver: NSObjectProtocol
-        let keyMonitor: Any?
-    }
-
     private enum PresenterSlot {
         /// The head entry is running its `revalidate` hook. The slot is held
         /// so no other entry can present in the meantime.
         case revalidating(UUID)
-        case presented(UUID, PanelHandles?)
+        case presented(UUID)
 
         var id: UUID {
             switch self {
-            case .revalidating(let id), .presented(let id, _): return id
+            case .revalidating(let id), .presented(let id): return id
             }
         }
     }
@@ -132,6 +124,9 @@ enum ToolPermissionPromptService {
     private static var queue: [PendingPrompt] = []
     private static var continuations: [UUID: CheckedContinuation<PromptResolution, Never>] = [:]
     private static var slot: PresenterSlot?
+    /// Lives for a batch, not for an individual request (#3792). Test
+    /// presenters never need a window.
+    private static var panel: ApprovalPanel?
     /// The request behind the presented `slot`, kept for test introspection.
     private static var presentedRequest: PromptRequest?
     /// Card size reported by `onGeometryChange` during the sizing layout
@@ -177,8 +172,7 @@ enum ToolPermissionPromptService {
     /// quit. Test stand-ins (presenter override) are not windows; see
     /// `presentedPromptIDForTesting`.
     static var hasOpenPermissionWindowForTesting: Bool {
-        if case .presented(_, let handles?) = slot { return handles.panel.isVisible }
-        return false
+        panel?.isVisible == true
     }
 
     static var presentedPromptIDForTesting: UUID? { slot?.id }
@@ -193,7 +187,7 @@ enum ToolPermissionPromptService {
     static func resetForTesting() {
         let outstanding = queue.map(\.id) + Array(continuations.keys)
         for id in Set(outstanding) { resolve(id: id, outcome: .denied) }
-        if let slot { tearDown(slot) }
+        finishPresentation()
         slot = nil
         presentedRequest = nil
         queue.removeAll()
@@ -456,6 +450,7 @@ enum ToolPermissionPromptService {
                     resolve(id: id, outcome: .denied)
                     return
                 }
+                if presenter == nil { preparePanel() }
                 raiseAttention(id: id, request: request)
                 pump()
             }
@@ -495,20 +490,22 @@ enum ToolPermissionPromptService {
             present(next)
             return
         }
+        finishPresentation()
     }
 
     private static func resolve(id: UUID, outcome: PromptResolution) {
+        // AttentionCenter can call back synchronously while we settle the
+        // card. Only the owner of the continuation may advance the queue.
+        guard let continuation = continuations.removeValue(forKey: id) else { return }
         queue.removeAll { $0.id == id }
         if let current = slot, current.id == id {
-            tearDown(current)
+            panel?.retire(id: id)
             slot = nil
             presentedRequest = nil
         }
-        if let continuation = continuations.removeValue(forKey: id) {
-            AttentionCenter.shared.settle(
-                id: id, with: AttentionProducers.inline(attentionOutcome(for: outcome)))
-            continuation.resume(returning: outcome)
-        }
+        AttentionCenter.shared.settle(
+            id: id, with: AttentionProducers.inline(attentionOutcome(for: outcome)))
+        continuation.resume(returning: outcome)
         pump()
     }
 
@@ -560,14 +557,11 @@ enum ToolPermissionPromptService {
         }
     }
 
-    private static func tearDown(_ slot: PresenterSlot) {
-        guard case .presented(_, let handles?) = slot else { return }
-        NotificationCenter.default.removeObserver(handles.closeObserver)
-        if let monitor = handles.keyMonitor {
-            NSEvent.removeMonitor(monitor)
-        }
-        handles.panel.orderOut(nil)
+    private static func finishPresentation() {
+        let finished = panel
+        panel = nil
         lastRenderedCardSize = nil
+        finished?.finish()
     }
 
     // MARK: - Presentation
@@ -579,7 +573,7 @@ enum ToolPermissionPromptService {
         presentedRequest = request
 
         if let override = entry.presenter {
-            slot = .presented(id, nil)
+            slot = .presented(id)
             override(id, request.toolName, queuedBehind)
             return
         }
@@ -630,42 +624,36 @@ enum ToolPermissionPromptService {
         )
         .environment(\.theme, themeManager.currentTheme)
 
-        let handles = makePanel(view: permissionView, onAllow: onAllow, onDeny: onDeny)
-        slot = .presented(id, handles)
-        // Apply the card size reported during the sizing layout pass, when
-        // the panel was not yet registered and the callback could not act.
-        if let renderedSize = lastRenderedCardSize {
-            resizePanelToRenderedContent(renderedSize)
-        }
-        NSApp.activate(ignoringOtherApps: true)
-        handles.panel.makeKeyAndOrderFront(nil)
-        let panel = handles.panel
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            panel.makeKey()
-            if let contentView = panel.contentView { panel.makeFirstResponder(contentView) }
-        }
+        presentCard(id: id, view: permissionView, onAllow: onAllow, onDeny: onDeny)
     }
 
-    /// Builds a centered borderless modal panel hosting `view`, wires
-    /// Enter→allow / Esc→deny key handling, and a close-safety-net that denies.
-    /// Every handle is returned to the caller; nothing is stored in a shared
-    /// static, so a second panel can never orphan the first.
-    private static func makePanel<V: View>(
+    /// macOS handles activation for foreground notification actions. Never
+    /// transfer a queued or stale notification's intent to a different card
+    /// (#3792).
+    static func openFromNotification(id: UUID) {
+        guard continuations[id] != nil, slot?.id == id else { return }
+        panel?.open(id: id)
+    }
+
+    private static func presentCard<V: View>(
+        id: UUID,
         view: V,
         onAllow: @escaping () -> Void,
         onDeny: @escaping () -> Void
-    ) -> PanelHandles {
+    ) {
+        guard let panel else { return }
+        slot = .presented(id)
+        lastRenderedCardSize = nil
         // `fittingSize` measures the card at its ideal size, but the
         // description/arguments ScrollViews report their full content height
         // as ideal while rendering capped. Sizing the window from that
         // measurement leaves transparent slack around the card whose edge
         // shows as a scribbled outline. Track the rendered size instead and
         // keep the window glued to it.
-        let sizedView = view.onGeometryChange(for: CGSize.self, of: \.size) { size in
-            // The first report arrives during the sizing layout pass, before
-            // the panel is registered; stash it so presentation can apply it.
+        let sizedView = view.onGeometryChange(for: CGSize.self, of: \.size) { [weak panel] size in
+            guard slot?.id == id else { return }
             lastRenderedCardSize = size
-            resizePanelToRenderedContent(size)
+            if panel?.cardID == id { resizePanelToRenderedContent(size) }
         }
         let hostingController = NSHostingController(rootView: sizedView)
         // The hidden title bar must not become a SwiftUI safe-area inset:
@@ -673,7 +661,20 @@ enum ToolPermissionPromptService {
         // of the panel where the window edge shows through.
         // Intel: macOS 13.3+ (Ventura 13.0–13.2 keep the inset).
         if #available(macOS 13.3, *) { hostingController.safeAreaRegions = [] }
-        let panel = NSPanel(
+        panel.contentViewController = hostingController
+        hostingController.view.layoutSubtreeIfNeeded()
+        let fittingSize = hostingController.view.fittingSize
+        let windowSize = lastRenderedCardSize ?? NSSize(
+            width: max(fittingSize.width, 480),
+            height: max(fittingSize.height, 300)
+        )
+        panel.setContentSize(windowSize)
+        panel.install(id: id, onAllow: onAllow, onDeny: onDeny)
+    }
+
+    private static func preparePanel() {
+        guard panel == nil else { return }
+        let panel = ApprovalPanel(
             contentRect: NSRect(x: 0, y: 0, width: 480, height: 300),
             styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
@@ -694,19 +695,17 @@ enum ToolPermissionPromptService {
             named: ThemeManager.shared.currentTheme.isDark ? .darkAqua : .aqua
         )
         panel.hasShadow = true
-        panel.level = .modalPanel
-        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.level = .floating
+        panel.hidesOnDeactivate = true
         panel.isMovableByWindowBackground = true
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.animationBehavior = .alertPanel
-        panel.contentViewController = hostingController
+        self.panel = panel
+        panel.start()
+    }
 
-        hostingController.view.layoutSubtreeIfNeeded()
-        let fittingSize = hostingController.view.fittingSize
-        let windowSize = NSSize(
-            width: max(fittingSize.width, 480),
-            height: max(fittingSize.height, 300)
-        )
+    private static func position(_ panel: NSPanel, size windowSize: CGSize) {
         let mouse = NSEvent.mouseLocation
         let mouseScreen = NSScreen.screens.first {
             NSMouseInRect(mouse, $0.frame, false)
@@ -741,36 +740,6 @@ enum ToolPermissionPromptService {
             panel.setContentSize(windowSize)
             panel.center()
         }
-
-        nonisolated(unsafe) let onDenyForClose = onDeny
-        let closeObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification,
-            object: panel,
-            queue: .main
-        ) { _ in onDenyForClose() }
-
-        let handleKeyEvent: (NSEvent) -> Bool = { event in
-            if event.keyCode == 36 { onAllow(); return true }
-            if event.keyCode == 53 { onDeny(); return true }
-            return false
-        }
-        weak var weakPanel = panel
-        let keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard shouldAcceptKeyboardShortcut(
-                isVisible: weakPanel?.isVisible == true,
-                isKeyWindow: weakPanel?.isKeyWindow == true,
-                isAppActive: NSApp.isActive
-            ) else {
-                return event
-            }
-            return handleKeyEvent(event) ? nil : event
-        }
-        return PanelHandles(panel: panel, closeObserver: closeObserver, keyMonitor: keyMonitor)
-    }
-
-    private static var presentedPanel: NSPanel? {
-        guard case .presented(_, let handles?) = slot else { return nil }
-        return handles.panel
     }
 
     /// Snaps the panel to the card's actually rendered size, recentered on
@@ -778,7 +747,7 @@ enum ToolPermissionPromptService {
     /// stay reachable. Called from `onGeometryChange`, so the window follows
     /// the card if its layout settles differently than first measured.
     private static func resizePanelToRenderedContent(_ size: CGSize) {
-        guard let panel = presentedPanel, size.width > 1, size.height > 1 else { return }
+        guard let panel, size.width > 1, size.height > 1 else { return }
         var target = NSSize(width: size.width, height: size.height)
         let vf = (panel.screen ?? NSScreen.main)?.visibleFrame
         if let vf { target = clampedWindowSize(target, to: vf.size) }
@@ -796,6 +765,164 @@ enum ToolPermissionPromptService {
         }
         panel.setFrame(NSRect(origin: origin, size: target), display: true)
         panel.invalidateShadow()
+    }
+
+    /// One passive window per queue. Refusing key status until the mouse
+    /// down (or Open) also prevents AppKit from choosing this window during
+    /// activation, before a field editor has restored its marked text.
+    final class ApprovalPanel: NSPanel {
+        // SwiftPM has a window server but no active application. Keep just
+        // the application's focus operations replaceable in AppKit tests.
+        var appIsActive: () -> Bool = { NSApp.isActive }
+        var currentKeyWindow: () -> NSWindow? = { NSApp.keyWindow }
+        var makeKeyWindow: (NSWindow) -> Void = { $0.makeKey() }
+        private(set) var cardID: UUID?
+        private var onAllow: (() -> Void)?
+        private var onDeny: (() -> Void)?
+        private var keyMonitor: Any?
+        private var shownAt: TimeInterval?
+        private var pendingOpen: UUID?
+        private var explicitlyFocused = false
+        private weak var previousWindow: NSWindow?
+        private var lastExternalApp: NSRunningApplication?
+        private var returnApp: NSRunningApplication?
+        private var closing = false
+
+        override var canBecomeKey: Bool { explicitlyFocused }
+        override var canBecomeMain: Bool { false }
+
+        func start() {
+            let center = NotificationCenter.default
+            center.addObserver(
+                self, selector: #selector(activated(_:)), name: NSApplication.didBecomeActiveNotification, object: NSApp)
+            center.addObserver(
+                self, selector: #selector(deactivated(_:)), name: NSApplication.didResignActiveNotification, object: NSApp)
+            NSWorkspace.shared.notificationCenter.addObserver(
+                self, selector: #selector(trackFrontmostApp(_:)),
+                name: NSWorkspace.didActivateApplicationNotification, object: nil)
+            trackFrontmostApp(nil)
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self else { return event }
+                return handleKeyEvent(event)
+            }
+        }
+
+        func handleKeyEvent(_ event: NSEvent) -> NSEvent? {
+            let isPanelKey = currentKeyWindow() === self
+            guard event.window === self, isPanelKey, event.keyCode == 36 || event.keyCode == 53 else { return event }
+            // Swallow unarmed panel shortcuts; never swallow the editor's keys.
+            guard !event.isARepeat, let shownAt,
+                shouldAcceptKeyboardShortcut(
+                    isVisible: isVisible, isKeyWindow: isPanelKey, isAppActive: appIsActive(),
+                    explicitlyFocused: explicitlyFocused, shownFor: event.timestamp - shownAt)
+            else { return nil }
+            if event.keyCode == 36 { onAllow?() } else { onDeny?() }
+            return nil
+        }
+
+        func install(id: UUID, onAllow: @escaping () -> Void, onDeny: @escaping () -> Void) {
+            cardID = id
+            self.onAllow = onAllow
+            self.onDeny = onDeny
+            showCard()
+        }
+
+        func retire(id: UUID) {
+            if pendingOpen == id { pendingOpen = nil }
+            guard cardID == id else { return }
+            cardID = nil
+            shownAt = nil
+            explicitlyFocused = false
+            onAllow = nil
+            onDeny = nil
+        }
+
+        @objc private func trackFrontmostApp(_ notification: Notification?) {
+            if let app = NSWorkspace.shared.frontmostApplication, app != .current {
+                lastExternalApp = app
+            }
+        }
+
+        @objc private func activated(_ notification: Notification) {
+            AttentionCenter.shared.refreshToolApprovalDesktop()
+            showCard()
+        }
+
+        @objc private func deactivated(_ notification: Notification) {
+            pendingOpen = nil
+            shownAt = nil
+            relinquishFocus()
+            orderOut(nil)
+            AttentionCenter.shared.refreshToolApprovalDesktop()
+        }
+
+        func showCard() {
+            guard appIsActive(), let cardID else { return }
+            if shownAt == nil { position(self, size: frame.size) }
+            if !isVisible { orderFront(nil) }
+            if shownAt == nil { shownAt = ProcessInfo.processInfo.systemUptime }
+            if pendingOpen == cardID {
+                pendingOpen = nil
+                returnApp = lastExternalApp
+                focusCard()
+            }
+        }
+
+        func open(id: UUID) {
+            // The response can precede activation or the end of revalidation.
+            pendingOpen = id
+            showCard()
+        }
+
+        override func sendEvent(_ event: NSEvent) {
+            if event.type == .leftMouseDown {
+                guard cardID != nil else { return }
+                focusCard()
+            }
+            super.sendEvent(event)
+        }
+
+        private func focusCard() {
+            guard appIsActive(), isVisible else { return }
+            let key = currentKeyWindow()
+            if key !== self { previousWindow = key }
+            explicitlyFocused = true
+            makeKeyWindow(self)
+        }
+
+        override func resignKey() {
+            super.resignKey()
+            if !closing { relinquishFocus() }
+        }
+
+        private func relinquishFocus() {
+            explicitlyFocused = false
+            previousWindow = nil
+            returnApp = nil
+        }
+
+        override func close() {
+            // Finish closing before the denial can install another card.
+            let deny = onDeny
+            closing = true
+            super.close()
+            deny?()
+            closing = false
+        }
+
+        func finish() {
+            NotificationCenter.default.removeObserver(self)
+            NSWorkspace.shared.notificationCenter.removeObserver(self)
+            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+            let restore = appIsActive() && (currentKeyWindow() === self || closing)
+            let window = previousWindow
+            let app = returnApp
+            orderOut(nil)
+            contentViewController = nil
+            guard restore else { return }
+            if let window, window.isVisible, !window.isMiniaturized { makeKeyWindow(window) }
+            if let app, !app.isTerminated { app.activate(options: []) }
+        }
     }
 
     // MARK: - Pure seams
@@ -818,11 +945,17 @@ enum ToolPermissionPromptService {
         keyWindow ?? mainWindow ?? mouse ?? fallback
     }
 
+    /// Explicit focus is necessary but not sufficient: keep the grace
+    /// period for a Return already in flight as the card appears.
+    nonisolated static let keyboardArmDelay: TimeInterval = 0.8
+
     nonisolated static func shouldAcceptKeyboardShortcut(
         isVisible: Bool,
         isKeyWindow: Bool,
-        isAppActive: Bool
+        isAppActive: Bool,
+        explicitlyFocused: Bool,
+        shownFor: TimeInterval
     ) -> Bool {
-        isVisible && isKeyWindow && isAppActive
+        explicitlyFocused && isVisible && isKeyWindow && isAppActive && shownFor >= keyboardArmDelay
     }
 }

@@ -226,6 +226,27 @@ final class AttentionCenter: ObservableObject {
         pending.first { $0.id == id } ?? recent.first { $0.id == id }
     }
 
+    /// Switch only the desktop surface when the approval panel hides or
+    /// returns. Re-raising the item would duplicate the phone feed and
+    /// replace its resolver; retracting the whole item would lose the wait
+    /// (#3792).
+    func refreshToolApprovalDesktop() {
+        guard let desktop = channels.first(where: { $0.id == .desktop }) else { return }
+        let enabled = preferences().allows(.toolApproval, on: .desktop) && desktop.supports(.toolApproval)
+        let channel = desktop.id.rawValue
+        for (index, item) in pending.enumerated() where item.kind == .toolApproval {
+            let wanted = enabled && desktop.shouldDeliver(item)
+            guard wanted != item.deliveredTo.contains(channel) else { continue }
+            if wanted {
+                desktop.deliver(item)
+                pending[index].deliveredTo.append(channel)
+            } else {
+                desktop.retract(item)
+                pending[index].deliveredTo.removeAll { $0 == channel }
+            }
+        }
+    }
+
     // MARK: - Private
 
     private func settle(index: Int, with resolution: AttentionResolution) {
