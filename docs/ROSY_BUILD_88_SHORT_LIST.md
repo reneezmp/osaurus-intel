@@ -1,4 +1,6 @@
-# Rosy build 88 short list (not cut yet)
+# Rosy build 88 short list (cut 2026-12-15)
+
+Archive: `Osaurus-Intel-RC-1.0.64-88-2026-12-15.zip` (Desktop of the build Mac; also `build/rosy-deploy/`), 120,156,850 bytes, SHA-256 `1572aa9f173f5780c59d44129cbd3c1b98f2a0b873b755284b860e5db26265cc`, from `6eec0ddfa` with `VERSION=1.0.64 BUILD_NUMBER=88 scripts/build/build_rosy.sh` (Debug). Checks passed: app, plugin host and CLI x86_64, minos 13.0, canonical `~/.osaurus`, Sparkle key matches the repo, strict codesign before and after unzip, 6 symlinks kept, CLI prints `Osaurus 1.0.64 (88)`. Full suite on `6eec0ddfa`: 7932 passed (2 known issues). Not launched on Ventura. Test items A–AZ below; a release after this needs build >= 89 and Renée's Sparkle signing.
 
 Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY_1X_UPGRADE_PLAN.md`), the Delete Data error fix (#3752), and five small 1.x fixes (#3610, #3593, #3621, #3595, #3623). Use a test agent with Memory on. For C-E, also turn on Memory Recall: agent, Abilities, Overview.
 
@@ -68,4 +70,14 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AR.** Settings, Chat: Max Tool Attempts accepts up to 200.
 - **AS.** Ask the calculator for `2+2, 3*3`: two steps, both values returned.
 - **AT.** The release app still opens your real data and Keychain normally (the new test-only guard must not trigger outside tests): identity, API keys and providers all present.
+
+## Reasoning defaults (#3707)
+- **AU.** A model with a saved Thinking Off: choose High in the picker. The chip and picker show High with no "Thinking Off", and the reply uses High.
+- **AV.** After choosing a different effort, the picker footer reads "… in this chat only" with "Make default for <name>". Click it; a new chat on that model starts with that choice. With a saved default, "Restore built-in" brings the built-in back. Rows carry Default / Agent / Built-in tags.
+- **AW.** Give an agent a saved effort, then switch its model in agent settings: Off carries over; an unsupported value clears with a "Reasoning reset for <agent>" toast. The locked-model options card shows the footer too.
+
+## Image gallery (#3775)
+- **AX.** Attach three images in the composer and click one: the preview opens on it; Previous/Next and ←/→ step and wrap; the counter is right; Esc closes. A document attached alongside is skipped.
+- **AY.** Click an image in a sent message: the gallery spans the chat's images in order. A single image shows no arrows or counter. Zoom, pan and Save Image still work; the sheet draws right in light and dark.
+- **AZ.** With a Japanese or Chinese IME mid-composition in the composer, the arrow keys stay with the IME.
 

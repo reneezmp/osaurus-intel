@@ -73,7 +73,7 @@ Action Bar note (#3695, done): readers must use `Agent.actionBarQuickActions(def
 ## Pick? (features and UX to offer Renée)
 
 - **Done 2026-12-15** #3625 `ee97a5e0c`: Max Tool Attempts ceiling 50 → 200 (Intel clamps 1...50 in `ChatSettingsView` l.366, l.583). S.
-- #3707 `923ef4d68`: sticky reasoning defaults, portable options across models, levels from the router's `/models`; fixes stale "Thinking Off" next to a chosen effort. M-L.
+- **Done 2026-12-15** #3707 `923ef4d68`: sticky reasoning defaults, portable options across models, levels from the router's `/models`; fixes stale "Thinking Off" next to a chosen effort. M-L.
 - #3748 `ffa92c467`: Osaurus Cloud prices, Wallet & Credits redesign; the picker stops re-evaluating the whole composer (may help Rosy's Core m3).
 - **Done 2026-12-15** #3778 `951ab9666`: show the router's `display_name`. S.
 - **Done 2026-12-15** #3655 `c4395608a`: faster streaming reveal (drains in 240 ms, not about 1 s). Constants in `Utils/StreamingDeltaProcessor.swift`. S.
@@ -81,7 +81,7 @@ Action Bar note (#3695, done): readers must use `Agent.actionBarQuickActions(def
 - #3737 `c4b90a3d7`: Browser Use window stays open, one run per agent, crash reload. L.
 - **Done 2026-12-15** #3769 `f05d533c9`: in-process refusal to touch the real `~/.osaurus` or Keychain in tests; backs the test-gate rule. M.
 - #3761 `38ec59c43`: one skills and packs catalog, `add_skill` tool that asks. L.
-- #3775 `619b58a07`: step through attached images with arrows. S-M.
+- **Done 2026-12-15** #3775 `619b58a07`: step through attached images with arrows. S-M.
 - #3703 `0658b63f6`: Gemini Nano Banana 3. M.
 - **Done 2026-12-15** #3777 `bcd3836a5`: tighter `todo`/`complete`/`clarify` descriptions. S.
 - **Done 2026-12-15** #3709 (list statements): calculator accepts `a, b` as separate steps. S.
@@ -143,3 +143,10 @@ Merged at `4395aa8fc`; full suite 7920 passed (2 known issues). Not picked from 
 - **#3769.** New `OsaurusRepository/TestProcessIsolation.swift`. In a test process the Keychain is off even without `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS` (`disablesKeychainForProcess` = env flag OR `TestProcessIsolation.disablesKeychain`); `ConfigDiskWriter.write` and `EncryptedSQLiteOpener.open` refuse the real `~/.osaurus` and `~/.osaurus-spaces`; `ToolsPaths.root()` and `SpaceRegistry.directory()` return a per-process temp path. Intel keeps `OsaurusPaths.root()` as `fatalError` with no root (stricter than upstream, after the 2026-10-07 incident). Opt-outs: `OSAURUS_TESTS_USE_REAL_KEYCHAIN=1`, `OSAURUS_TESTS_USE_REAL_ROOT=1`. Lead check 2026-12-15: every non-test `SecItem*` call sits behind `disablesKeychainForProcess` directly or via its caller (MasterKey writes via `install`, the shared-group migration via `getPrivateKey`). SyncService guards, Makefile/CI/scheme parts N/A.
 - **#3625.** `maxToolAttemptsRange = 1...200`. Note: the HTTP agent run (`/agents/{id}/run`, `IntelHTTPAgentRun.swift` l.564) still caps at 120 iterations, as upstream does.
 - **#3655** constants only (28 chars per tick, 15 ticks). **#3778** `OsaurusRouterModel.displayName` (optional, `display_name`). **#3777** `complete`/`clarify` text verbatim; Intel keeps its split `TodoTool` (x86_64 type-checker) with the all-done reply added. **#3709 calculator** accepts `a, b`, `(a, b)`, `[a, b]`.
+
+## Batch 6 notes (2026-12-15, Renée picked #3707 then #3775)
+
+Merged at `6eec0ddfa`; full suite 7932 passed (2 known issues), no live hits.
+
+- **#3707.** `ChatTurnGenerationControls.modelOptions(_:shadowedBy:overrides:)` is now the single place that decides which layer owns reasoning on Intel: a reasoning choice from the agent, chat or turn drops the saved model default's `disableThinking`/`reasoningEffort` together (the stale "Thinking Off" fix). Picker footer: "Make default for <agent or model>" / "Restore built-in" (`ModelOptionsSnapshot.saveReasoningDefault`), row tags Default/Agent/Built-in. An agent's model change translates Off, keeps exact matches, otherwise clears to Inherit with a toast (`IntelManagerConformers.reconcileReasoningWithModel`). Not ported (excluded on Intel): router `/models` reasoning contract (`RemoteReasoningPolicy`, `ModelPickerItemCache`), NEAR sealed fields, `ChatEngine` send-time repair (so stale agents are fixed at model switch only), editor caption, tri-state Thinking. Intel facts: `ModelPickerOptionsControl` lives in `Views/Model/ModelPickerOptionsControl.swift`; Intel's `AgentManager` isn't main-actor, `ToastManager` is.
+- **#3775.** The full-size image viewer is a gallery over the chat's attachments or the composer's pending images (Previous/Next, ←/→ wrap, "N of M"). Intel's composer had no image preview before; added `PendingImagePreview` and tap-to-preview thumbnails. Keys go through `ImageGalleryKeyHandler` (an `NSEvent` local monitor in `MarkdownImageView.swift`), which passes events through for text fields, IME composition, modifiers and single images; reuse it for Ventura key handling. German "Previous" fixed to "Zurück".
