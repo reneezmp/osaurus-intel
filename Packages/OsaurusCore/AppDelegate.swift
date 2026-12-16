@@ -853,6 +853,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     /// Help › Acknowledgements… (upstream). Lists the open-source packages
     /// bundled in `Acknowledgements.json`, which Intel regenerates from its
     /// own `Package.resolved` (`scripts/release/generate_acknowledgements.py`).
+    /// Help ▸ Lessons…: shows the Lessons window on the page it was left on.
+    /// Never opened by launch or onboarding (Intel port of upstream #3650).
+    @MainActor public func showLessons() {
+        popover?.performClose(nil)
+        LessonRunner.shared.openWindow()
+    }
+
     @MainActor public func showAcknowledgements() {
         popover?.performClose(nil)
         // Reuse existing window if already open
@@ -1645,6 +1652,9 @@ extension AppDelegate {
             onComplete: { [weak self] in
                 Self.onboardingWindow?.close()
                 Self.onboardingWindow = nil
+                // Only a fresh install welcomes the person to Lessons
+                // (the chat empty state's invite); never an existing one.
+                if wasFreshInstall { LessonProgressStore.shared.noteFreshInstall() }
                 // Providers connected during onboarding must show in the picker.
                 ModelPickerItemCache.shared.invalidateCache()
                 // Hold the chat window's layout tour until the first-run

@@ -363,6 +363,12 @@ private extension osaurusApp {
             Divider()
 
             Button {
+                Task { @MainActor in appDelegate.showLessons() }
+            } label: {
+                Text(verbatim: LCached("Lessons…"))
+            }
+
+            Button {
                 Task { @MainActor in ChatLayoutTour.shared.start() }
             } label: {
                 Text(verbatim: LCached("Chat Layout Tour"))

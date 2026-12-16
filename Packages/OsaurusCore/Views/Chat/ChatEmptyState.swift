@@ -204,6 +204,10 @@ struct ChatEmptyState: View {
             if !effectiveQuickActions.isEmpty {
                 staggeredQuickActions
             }
+
+            // Newcomers only (Lessons, upstream #3650): see `ChatLessonsInvite`.
+            ChatLessonsInvite()
+                .opacity(hasAppeared ? 1 : 0)
         }
     }
 
