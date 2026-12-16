@@ -112,3 +112,8 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **BL.** Start two Browser Use runs for the same agent: the second waits, then runs. Stopping the waiting one ends it without touching the page.
 - **BM.** Model picker (#3678, next build): hover each small info icon (reasoning effort, an image model's Resolution, Venice options): the card opens inside the picker panel, not clipped, and closes when you move away. Section titles are semibold. In German, the help text is translated.
 
+## Round 2 (next build)
+- **BN.** Folder chip: switch between chats sharing a folder: the chip stays. A chat with another folder: its name with a spinner, then settled. A chat whose folder was deleted: the chip disappears after the scan.
+- **BO.** Agent page: the tab strip ends with Advanced, no Appearance tab; General ends with avatar, Empty State and Theme. Header ⋯ menu: Delete All Data… (checkbox dialog, still wipes chats and memory) and Delete Agent… (confirmation). Settings search "Generation Overrides" / "Delete Agent" opens an agent on Advanced and highlights the control. Advanced rows don't collapse on Ventura. In Russian the tab reads "Дополнительно".
+- **BP.** Skills page: no "Let Agents Suggest Skills" switch yet (the catalog is off until the signed index and key are published). After publishing: see the #3761 notes in the audit.
+
