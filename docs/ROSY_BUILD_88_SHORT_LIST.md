@@ -102,3 +102,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 ## Picker speed (#3748 part, in build 91)
 - **BG.** Open and close the model picker several times, idle and while a reply streams: it opens promptly, the message box doesn't flicker or lose the caret, streaming doesn't stutter. Typing with the picker open stays responsive. Favorites star/unstar still updates; the reasoning options column, the locked-model options card and "More models" still work.
 
+## Polish (#3721, #3747 parts; merged at `a269099ed`, NOT in build 91, next build)
+- **BH.** Two chat windows open: a Computer Use confirmation or an `osaurus_config` plan review triggered from window A shows only in A. With the asking chat on a background tab, it appears when you select that tab. Closing the window or switching tabs mid-prompt still resolves or cancels cleanly.
+- **BI.** Click Copy on a user message and on an assistant reply: a checkmark and "Copied" show for about 1.5 s, then the icon returns.
+
