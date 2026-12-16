@@ -5171,6 +5171,9 @@ struct ChatView: View {
     @State private var editingTurnId: UUID?
     @State private var editText: String = ""
     @State private var userImagePreview: NSImage?
+    /// The chat's image attachments, opened on the tapped one; takes
+    /// precedence over `userImagePreview` in the same sheet (upstream #3775).
+    @State private var userImageGallery: (items: [ImageGalleryItem], startIndex: Int)?
     // Bonjour agent connection
     @State private var pendingDiscoveredAgent: DiscoveredAgent? = nil
     // Minimap
@@ -5855,11 +5858,20 @@ struct ChatView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { userImagePreview != nil },
-                set: { if !$0 { userImagePreview = nil } }
+                get: { userImageGallery != nil || userImagePreview != nil },
+                set: {
+                    if !$0 {
+                        userImageGallery = nil
+                        userImagePreview = nil
+                    }
+                }
             )
         ) {
-            if let img = userImagePreview {
+            if let gallery = userImageGallery {
+                ImageGalleryFullScreenView(items: gallery.items, index: gallery.startIndex)
+                    .imageFullScreenSheetPresentation()
+                    .intelSheetChrome(theme)
+            } else if let img = userImagePreview {
                 ImageFullScreenView(image: img, altText: "")
                     .imageFullScreenSheetPresentation()
                     .intelSheetChrome(theme)
@@ -6054,6 +6066,11 @@ extension ChatView {
     }
 
     private func openUserAttachmentPreview(attachmentId: String) {
+        let items = ImageGalleryItem.items(from: session.turns.flatMap(\.attachments))
+        if let start = items.firstIndex(where: { $0.id == attachmentId }) {
+            userImageGallery = (items, start)
+            return
+        }
         if let img = ChatImageCache.shared.cachedImage(for: attachmentId) {
             userImagePreview = img
             return

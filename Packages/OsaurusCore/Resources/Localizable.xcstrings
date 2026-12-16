@@ -177576,8 +177576,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Previous"
+            "state" : "translated",
+            "value" : "Zurück"
           }
         },
         "ko" : {

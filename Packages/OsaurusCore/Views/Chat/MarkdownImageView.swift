@@ -655,6 +655,197 @@ struct ImageFullScreenView: View {
     }
 }
 
+// MARK: - Image Gallery
+
+/// One image an `ImageGalleryFullScreenView` can step to. The bytes load
+/// only when the image is shown, so building a gallery for a long chat
+/// reads nothing from disk up front. (Upstream #3775.)
+struct ImageGalleryItem: Identifiable, Sendable {
+    let id: String
+    let loadData: @Sendable () -> Data?
+
+    init(id: String, loadData: @escaping @Sendable () -> Data?) {
+        self.id = id
+        self.loadData = loadData
+    }
+
+    init(_ attachment: Attachment) {
+        self.init(id: attachment.id.uuidString) { attachment.loadImageData() }
+    }
+
+    /// The image attachments in `attachments`, in order. Documents, audio,
+    /// video and pasted text have no image preview and are skipped.
+    static func items(from attachments: [Attachment]) -> [ImageGalleryItem] {
+        attachments.filter(\.isImage).map(ImageGalleryItem.init)
+    }
+}
+
+/// Index stepping and key routing for the gallery (pure, so tests cover it).
+enum ImageGalleryNavigation {
+    /// The index `offset` away from `index`, wrapping at both ends.
+    static func step(_ index: Int, by offset: Int, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return ((index + offset) % count + count) % count
+    }
+
+    /// The step an arrow key asks for: -1 for left, +1 for right. `nil` when
+    /// the key is not a bare arrow, there is nothing to step to, a text field
+    /// has the keyboard, or an IME composition is active (the arrows then
+    /// move the caret or pick a candidate; #3719).
+    static func offset(
+        keyCode: UInt16,
+        modifiers: NSEvent.ModifierFlags,
+        count: Int,
+        textInputActive: Bool,
+        composing: Bool
+    ) -> Int? {
+        guard count > 1, !textInputActive, !composing else { return nil }
+        guard modifiers.intersection([.command, .option, .control, .shift]).isEmpty else { return nil }
+        switch keyCode {
+        case 123: return -1
+        case 124: return 1
+        default: return nil
+        }
+    }
+}
+
+/// Catches ← / → for the gallery. macOS 13 has no `onKeyPress`, so a local
+/// key monitor scoped to the gallery's own window does it on every system.
+private struct ImageGalleryKeyHandler: NSViewRepresentable {
+    let count: Int
+    let onStep: (Int) -> Void
+
+    func makeNSView(context: Context) -> KeyView {
+        let view = KeyView()
+        view.count = count
+        view.onStep = onStep
+        return view
+    }
+
+    func updateNSView(_ nsView: KeyView, context: Context) {
+        nsView.count = count
+        nsView.onStep = onStep
+    }
+
+    static func dismantleNSView(_ nsView: KeyView, coordinator: ()) {
+        nsView.removeMonitor()
+    }
+
+    final class KeyView: NSView {
+        var count = 0
+        var onStep: ((Int) -> Void)?
+        private var monitor: Any?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            removeMonitor()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard let self, let window = self.window, event.window === window else { return event }
+                let responder = window.firstResponder
+                let offset = ImageGalleryNavigation.offset(
+                    keyCode: event.keyCode,
+                    modifiers: event.modifierFlags,
+                    count: self.count,
+                    textInputActive: responder is NSText,
+                    composing: window.hasActiveIMEComposition
+                )
+                guard let offset else { return event }
+                self.onStep?(offset)
+                return nil
+            }
+        }
+
+        func removeMonitor() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+
+        deinit { removeMonitor() }
+    }
+}
+
+/// `ImageFullScreenView` for a set of images. With more than one, the
+/// arrow buttons and ← / → step through them, wrapping at the ends, and a
+/// counter shows the position. Esc and click-outside keep the sheet's own
+/// dismissal, so an IME composition's Esc is never intercepted.
+struct ImageGalleryFullScreenView: View {
+    let items: [ImageGalleryItem]
+    @State var index: Int
+    var onDismiss: (() -> Void)? = nil
+
+    @State private var image: NSImage?
+
+    private var canStep: Bool { items.count > 1 }
+
+    var body: some View {
+        ZStack {
+            ImageFullScreenView(image: image, altText: "", onDismiss: onDismiss)
+                .id(index)
+            if canStep {
+                HStack {
+                    arrow("chevron.left", help: L("Previous")) { move(-1) }
+                    Spacer()
+                    arrow("chevron.right", help: L("Next")) { move(1) }
+                }
+                .padding(16)
+                VStack {
+                    Spacer()
+                    Text(verbatim: L("\(index + 1) of \(items.count)"))
+                        .font(.system(size: 13, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundColor(.white.opacity(0.9))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(Color.black.opacity(0.5)))
+                        .padding(.bottom, 20)
+                }
+            }
+            ImageGalleryKeyHandler(count: items.count) { move($0) }
+                .frame(width: 0, height: 0)
+                .allowsHitTesting(false)
+        }
+        .task(id: index) { await load() }
+    }
+
+    private func move(_ offset: Int) {
+        index = ImageGalleryNavigation.step(index, by: offset, count: items.count)
+    }
+
+    private func load() async {
+        guard items.indices.contains(index) else {
+            image = nil
+            return
+        }
+        let item = items[index]
+        if let cached = ChatImageCache.shared.cachedImage(for: item.id) {
+            image = cached
+            return
+        }
+        image = nil
+        let loadData = item.loadData
+        guard let data = await Task.detached(priority: .userInitiated, operation: { loadData() }).value else {
+            return
+        }
+        let decoded = await ChatImageCache.shared.decode(data, id: item.id)
+        guard !Task.isCancelled else { return }
+        image = decoded
+    }
+
+    private func arrow(_ icon: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(.white.opacity(0.85))
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Color.black.opacity(0.45)))
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: help))
+        .accessibilityLabel(Text(verbatim: help))
+    }
+}
+
 extension View {
     /// macOS 15: default sheet sizing can resize the parent window when the sheet dismisses; `fitted` plus an explicit frame avoids that (see `PresentationSizing`).
     @ViewBuilder

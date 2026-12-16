@@ -378,6 +378,7 @@ struct FloatingInputCard: View {
     /// Set on chip tap; cleared on dismiss.
     @State private var pastedContentPreview: Attachment?
     @State private var pastedContentEdit: Attachment?
+    @State private var imagePreview: PendingImagePreview?
     @State private var attachmentPickerPresented = false
     /// Character threshold above which clipboard text is converted to a
     /// pasted-content attachment instead of being inlined into the input.
@@ -1882,7 +1883,8 @@ extension FloatingInputCard {
                                 withAnimation(theme.springAnimation()) {
                                     _ = pendingAttachments.remove(at: index)
                                 }
-                            }
+                            },
+                            onTap: { openImagePreview(attachment.id) }
                         )
                     case .imageRef:
                         // Pending attachments are pre-spillover; refs only
@@ -1897,7 +1899,8 @@ extension FloatingInputCard {
                                     withAnimation(theme.springAnimation()) {
                                         _ = pendingAttachments.remove(at: index)
                                     }
-                                }
+                                },
+                                onTap: { openImagePreview(attachment.id) }
                             )
                         }
                     case .document, .documentRef:
@@ -1943,6 +1946,13 @@ extension FloatingInputCard {
             }
             .intelSheetChrome(theme)
         }
+        .sheet(item: $imagePreview) { preview in
+            ImageGalleryFullScreenView(items: preview.items, index: preview.startIndex) {
+                imagePreview = nil
+            }
+            .imageFullScreenSheetPresentation()
+            .intelSheetChrome(theme)
+        }
         .sheet(item: $pastedContentEdit) { attachment in
             PastedContentSheet(
                 attachment: attachment,
@@ -1956,6 +1966,14 @@ extension FloatingInputCard {
             )
             .intelSheetChrome(theme)
         }
+    }
+
+    /// Opens the composer's image attachments full size on the tapped one
+    /// (upstream #3775).
+    private func openImagePreview(_ id: UUID) {
+        let items = ImageGalleryItem.items(from: pendingAttachments)
+        guard let start = items.firstIndex(where: { $0.id == id.uuidString }) else { return }
+        imagePreview = PendingImagePreview(id: id, items: items, startIndex: start)
     }
 
     private func inlinePastedContent(_ attachment: Attachment) {
@@ -4553,6 +4571,8 @@ struct CachedImageThumbnail: View {
     let imageData: Data
     let size: CGFloat
     let onRemove: () -> Void
+    /// Tapping the thumbnail (not the remove badge) opens a full-size preview.
+    var onTap: (() -> Void)? = nil
 
     @State private var cachedImage: NSImage?
     @Environment(\.theme) private var theme
@@ -4570,6 +4590,8 @@ struct CachedImageThumbnail: View {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .strokeBorder(theme.primaryBorder.opacity(0.3), lineWidth: 1)
                     )
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .modifier(TappableThumbnailModifier(onTap: onTap))
             } else {
                 // Square placeholder — aspect is unknown until decode completes.
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -6181,6 +6203,31 @@ extension View {
             scrollBounceBehavior(.basedOnSize)
         } else {
             self
+        }
+    }
+}
+
+/// The composer's image attachments, opened full size on the tapped one
+/// (`id`). The gallery decodes each image off the main thread through
+/// `ChatImageCache` when it is shown.
+private struct PendingImagePreview: Identifiable {
+    let id: UUID
+    let items: [ImageGalleryItem]
+    let startIndex: Int
+}
+
+/// Adds the tap-to-preview gesture and pointing-hand cursor to an image
+/// thumbnail only when an `onTap` is supplied.
+private struct TappableThumbnailModifier: ViewModifier {
+    let onTap: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let onTap {
+            content
+                .onTapGesture { onTap() }
+                .pointingHandCursor()
+        } else {
+            content
         }
     }
 }
