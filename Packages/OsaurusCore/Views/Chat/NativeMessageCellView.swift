@@ -491,9 +491,11 @@ final class NativeHeaderView: NSView {
         // for assistant rows entirely.
         guard showsActions, role == .user else { return }
 
-        addBtn(icon: "doc.on.doc", help: L("Copy"), theme: theme, tint: nil) { [weak self] in
+        weak var copyControl: HeaderCircleActionControl?
+        copyControl = addBtn(icon: "doc.on.doc", help: L("Copy"), theme: theme, tint: nil) { [weak self] in
             guard let self else { return }
             self.onCopy?(self.turnId)
+            copyControl?.flashConfirmation(toolTip: L("Copied"))  // #3747
         }
         if allowsEdit {
             addBtn(icon: "pencil", help: L("Edit"), theme: theme, tint: nil) { [weak self] in
@@ -675,7 +677,44 @@ final class HeaderCircleActionControl: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    private var confirmationTask: Task<Void, Never>?
+    private var restingSymbol: (image: NSImage?, toolTip: String?)?
+
+    /// Shows a checkmark in place of the symbol for a moment, for an action
+    /// that changes nothing on screen (Copy). A repeat tap restarts it (#3747).
+    func flashConfirmation(toolTip: String) {
+        if restingSymbol == nil { restingSymbol = (button.image, button.toolTip) }
+        let config = restingSymbol?.image?.symbolConfiguration
+        let check = SymbolImageCache.image("checkmark", accessibilityDescription: toolTip)
+        button.image = config.flatMap { check?.withSymbolConfiguration($0) } ?? check
+        button.toolTip = toolTip
+        NSAccessibility.post(
+            element: self, notification: .announcementRequested,
+            userInfo: [.announcement: toolTip, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
+        confirmationTask?.cancel()
+        confirmationTask = Task { @MainActor [weak self] in
+            // Bail on cancellation: a repeat tap's own reset must not run early.
+            guard (try? await Task.sleep(for: .seconds(1.5))) != nil, let self else { return }
+            self.endConfirmation()
+        }
+    }
+
+    private func endConfirmation() {
+        confirmationTask?.cancel()
+        confirmationTask = nil
+        guard let resting = restingSymbol else { return }
+        restingSymbol = nil
+        button.image = resting.image
+        button.toolTip = resting.toolTip
+    }
+
+    /// Whether the confirmation checkmark is showing (tests).
+    var isShowingConfirmation: Bool { restingSymbol != nil }
+
     func setSymbol(_ image: NSImage?, toolTip: String, theme: any ThemeProtocol, iconTint: NSColor?) {
+        confirmationTask?.cancel()
+        confirmationTask = nil
+        restingSymbol = nil
         button.image = image
         button.toolTip = toolTip
         button.contentTintColor = iconTint ?? NSColor(theme.tertiaryText)
@@ -795,6 +834,7 @@ final class NativeAssistantActionsView: NSView {
         copyButton.setAction { [weak self] in
             guard let self else { return }
             self.onCopy?(self.turnId)
+            self.copyButton.flashConfirmation(toolTip: L("Copied"))  // #3747
         }
         regenerateButton.setAction { [weak self] in
             guard let self else { return }
