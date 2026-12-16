@@ -2254,10 +2254,20 @@ extension FloatingInputCard {
     /// upstream #3233 / #3261). Display only; neither source is written into
     /// the per-model option store.
     private var effectiveReasoningOptions: [String: ModelOptionValue] {
+        reasoningOptions(agentSettings: effectiveGenerationSettings)
+    }
+
+    /// What this chat gets without its own reasoning choice: the agent's saved
+    /// reasoning, else the model's default (upstream #3707).
+    private var inheritedReasoningOptions: [String: ModelOptionValue] {
+        reasoningOptions(agentSettings: agentManager.effectiveGenerationSettings(for: effectiveAgentId))
+    }
+
+    private func reasoningOptions(agentSettings settings: AgentGenerationSettings?) -> [String: ModelOptionValue] {
         guard let model = selectedModel else { return activeModelOptions }
         return ChatTurnGenerationControls.capture(
-            activeModelOptions: activeModelOptions,
-            agentSettings: effectiveGenerationSettings
+            activeModelOptions: ChatTurnGenerationControls.modelOptions(activeModelOptions, shadowedBy: settings),
+            agentSettings: settings
         ).reasoningOptions(for: model)
     }
 
@@ -2777,12 +2787,31 @@ extension FloatingInputCard {
         } else {
             defaults = ModelProfileRegistry.defaults(for: model)
         }
+        let reasoningDefault = modelPickerReasoningDefault(
+            for: model,
+            effortOption: options.first { $0.id == "reasoningEffort" },
+            thinking: thinking,
+            builtInEffort: defaults["reasoningEffort"]?.stringValue
+        )
+        var values = ModelProfileRegistry.normalizedOptions(for: model, persisted: effectiveReasoningOptions)
+        var displayDefaults = defaults
+        // Only this conversation's effort is explicit here. An inherited agent or
+        // model default shows as the Default, so Reset never offers a no-op
+        // (upstream #3707).
+        if currentChatModelControls.reasoningEffort == nil,
+            let inherited = values.removeValue(forKey: "reasoningEffort")
+        {
+            displayDefaults["reasoningEffort"] = inherited
+        }
+        if let inherited = reasoningDefault?.inheritedEffort {
+            displayDefaults["reasoningEffort"] = .string(inherited)
+        }
         return ModelPickerOptionsControl(
             capabilities: capabilities,
             thinking: thinking,
             options: options,
-            values: ModelProfileRegistry.normalizedOptions(for: model, persisted: effectiveReasoningOptions),
-            defaults: defaults,
+            values: values,
+            defaults: displayDefaults,
             onChange: { optionId, newValue in
                 DispatchQueue.main.async {
                     guard selectedModel == model else { return }
@@ -2802,8 +2831,132 @@ extension FloatingInputCard {
                     activeModelOptions = updated
                     ModelOptionsStore.shared.saveOptions(updated, for: model)
                 }
-            }
+            },
+            reasoningDefault: reasoningDefault
         )
+    }
+
+    /// Row tags and the picker footer's one lasting-default step (upstream
+    /// #3707). Picker choices stay with this conversation. Saving goes to the
+    /// agent when it saves its own reasoning (it would otherwise shadow the
+    /// model default), else to the model's default shared by every agent and
+    /// chat that inherits it.
+    private func modelPickerReasoningDefault(
+        for model: String,
+        effortOption: ModelOptionDefinition?,
+        thinking: ModelPickerThinkingControl?,
+        builtInEffort: String?
+    ) -> ModelPickerReasoningDefault? {
+        guard !reasoningSelectionNeedsChoice else { return nil }
+        let agentOwnsReasoning = agentManager.effectiveGenerationSettings(for: effectiveAgentId)?
+            .hasReasoningOverride == true
+        func presentedThinking(_ options: [String: ModelOptionValue]) -> Bool? {
+            guard thinking != nil else { return nil }
+            return ModelProfileRegistry.thinkingEnabled(for: model, values: options) ?? false
+        }
+        func effortLabel(_ effort: String) -> String {
+            if case .segmented(let segments) = effortOption?.kind,
+                let segment = segments.first(where: { $0.id == effort })
+            {
+                return segment.label
+            }
+            return ModelReasoningCapabilities.displayLabel(forEffort: effort)
+        }
+        func thinkingLabel(_ enabled: Bool) -> String { enabled ? L("Thinking on") : L("Thinking off") }
+
+        let inherited = inheritedReasoningOptions
+        var result = ModelPickerReasoningDefault(inheritedFromAgent: agentOwnsReasoning)
+        if effortOption != nil {
+            result.inheritedEffort = ModelProfileRegistry.normalizedOptions(for: model, persisted: inherited)[
+                "reasoningEffort"]?.stringValue ?? builtInEffort
+        }
+        result.inheritedThinking = presentedThinking(inherited)
+
+        let hasModelDefault = !agentOwnsReasoning && ChatReasoningDefault.hasModelDefault(activeModelOptions)
+        let builtInThinking =
+            hasModelDefault
+            ? presentedThinking(
+                activeModelOptions.filter { !ChatTurnGenerationControls.reasoningOptionKeys.contains($0.key) })
+            : nil
+        if hasModelDefault {
+            if builtInEffort != result.inheritedEffort { result.builtInEffort = builtInEffort }
+            if builtInThinking != result.inheritedThinking { result.builtInThinking = builtInThinking }
+        }
+
+        let chat = currentChatModelControls
+        if chat.hasReasoningOverride {
+            let choice: String
+            if let effort = chat.reasoningEffort {
+                guard effort != result.inheritedEffort else { return result }
+                choice = effortLabel(effort)
+            } else if let enabled = chat.enableThinking {
+                guard enabled != result.inheritedThinking else { return result }
+                choice = thinkingLabel(enabled)
+            } else {
+                return result
+            }
+            let label: String
+            let help: String
+            switch ChatReasoningDefault.target(
+                agentId: effectiveAgentId,
+                savedAgentSettings: agentManager.effectiveGenerationSettings(for: effectiveAgentId))
+            {
+            case .agent(let id):
+                let name = agentManager.agent(for: id)?.name ?? ""
+                label = L("Make default for \(name)")
+                help = L("New \(name) chats start with \(choice).")
+            case .model:
+                let name = cachedPickerItems.first { $0.id == model }?.displayName ?? model
+                label = L("Make default for \(name)")
+                help = L("Chats on \(name) start with \(choice) unless their agent sets its own reasoning.")
+            }
+            result.action = .init(kind: .save, summary: L("**\(choice)** in this chat only"), label: label, help: help) {
+                DispatchQueue.main.async { saveReasoningAsDefault(for: model) }
+            }
+            return result
+        }
+
+        guard hasModelDefault else { return result }
+        let savedEffort = activeModelOptions["reasoningEffort"]?.stringValue
+        let savedThinking = ModelProfileRegistry.thinkingEnabled(for: model, values: activeModelOptions)
+        // A saved default equal to the built-in one changes nothing to undo.
+        if let savedEffort, savedEffort == builtInEffort { return result }
+        guard let saved = savedEffort.map(effortLabel) ?? savedThinking.map(thinkingLabel) else { return result }
+        let builtIn = builtInEffort.map(effortLabel) ?? builtInThinking.map(thinkingLabel)
+        result.action = .init(
+            kind: .restore,
+            summary: L("Using your default for this model: **\(saved)**"),
+            label: builtIn.map { L("Restore built-in (\($0))") } ?? L("Restore built-in"),
+            help: L("Go back to the model's own reasoning default for every chat and agent that inherits it.")
+        ) {
+            DispatchQueue.main.async { restoreBuiltInReasoningDefault(for: model) }
+        }
+        return result
+    }
+
+    private func saveReasoningAsDefault(for model: String) {
+        guard selectedModel == model else { return }
+        let target: ChatReasoningDefault.Target
+        do {
+            target = try ChatReasoningDefault.save(
+                currentChatModelControls, model: model, agentId: effectiveAgentId, agentManager: agentManager)
+        } catch {
+            // The action is offered only for valid choices; keep the chat's choice if saving fails.
+            return
+        }
+        if target == .model {
+            activeModelOptions = ModelOptionsStore.shared.loadOptions(for: model) ?? [:]
+        }
+        updateChatModelControls {
+            $0.enableThinking = nil
+            $0.reasoningEffort = nil
+        }
+    }
+
+    private func restoreBuiltInReasoningDefault(for model: String) {
+        guard selectedModel == model else { return }
+        ModelOptionsSnapshot.clearReasoningDefault(model: model)
+        activeModelOptions = ModelOptionsStore.shared.loadOptions(for: model) ?? [:]
     }
 
     /// Semantic-to-stored Thinking write (upstream): inverted options such as

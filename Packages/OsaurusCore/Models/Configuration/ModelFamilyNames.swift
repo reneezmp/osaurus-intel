@@ -158,7 +158,7 @@ enum ModelFamilyNames {
     /// matches DSV4-0731 (`DeepSeek-V4-Flash-0731-…`).
     static func isDSV41Family(_ modelId: String) -> Bool {
         matches(
-            #"(^|/|[\-_])(dsv4[\._]?1|deepseek[\-_]?v4[\._]?1)($|[\-_/\.])"#,
+            #"(^|/|[\-_])(dsv4[\._\-]?1|deepseek[\-_]?v4[\._\-]?1)($|[\-_/\.])"#,
             in: modelId.lowercased())
     }
 

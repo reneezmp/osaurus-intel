@@ -636,8 +636,12 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             return
         }
         let wasReadOnly = self.agent(for: agent.id)?.settings.workingFolderReadOnly == true
+        let previousModel = self.agent(for: agent.id)?.defaultModel
         persist(agent)
         reload()
+        if agent.defaultModel != previousModel {
+            reconcileReasoningWithModel(for: agent.id)
+        }
         if agent.settings.workingFolderReadOnly, !wasReadOnly {
             let id = agent.id
             Task { await HarnessSessionManager.shared.closeSessions(agentId: id) }
@@ -659,6 +663,44 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         agent.workingFolderPath = (trimmed?.isEmpty ?? true) ? nil : trimmed
         agent.workingFolderBookmark = nil
         update(agent)
+    }
+
+    /// Replace a custom agent's saved Thinking / effort (upstream #3707: the
+    /// chat picker's "Make default for <agent>"). The two fields replace each
+    /// other; the built-in agent has no saved reasoning.
+    func updateReasoning(enableThinking: Bool?, effort: String?, for agentId: UUID) {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn else { return }
+        var settings = agent.generationSettings ?? AgentGenerationSettings()
+        settings.enableThinking = enableThinking
+        settings.reasoningEffort = effort
+        agent.generationSettings = settings.isEmpty ? nil : settings
+        update(agent)
+    }
+
+    /// Carry this agent's saved Thinking/effort over to the model it now uses
+    /// (upstream #3707). Off is translated into the new model's vocabulary;
+    /// anything else the model does not offer goes back to Inherit, with a
+    /// toast naming it. Exact matches are kept.
+    func reconcileReasoningWithModel(for agentId: UUID) {
+        guard let agent = agent(for: agentId), !agent.isBuiltIn,
+            let settings = agent.generationSettings, settings.hasReasoningOverride,
+            let model = effectiveModel(for: agent)
+        else { return }
+        let translation = AgentGenerationReasoningChoices.resolve(modelID: model).translate(settings)
+        guard translation.isChanged else { return }
+        var updated = agent
+        var next = settings
+        next.enableThinking = translation.settings.enableThinking
+        next.reasoningEffort = translation.settings.reasoningEffort
+        updated.generationSettings = next.isEmpty ? nil : next
+        persist(updated)
+        reload()
+        NotificationCenter.default.post(name: .agentUpdated, object: agentId)
+        if let notice = translation.clearedNotice(agentName: agent.name, modelName: model) {
+            Task { @MainActor in
+                _ = ToastManager.shared.warning(notice.title, message: notice.message)
+            }
+        }
     }
 
     /// Selected-agent Claude Code settings, with a safe fallback for agents

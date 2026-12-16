@@ -67,6 +67,29 @@ struct ChatTurnGenerationControls: Sendable, Equatable {
         overrides.reasoningEffort ?? agentSettings?.reasoningEffort ?? modelOptions?["reasoningEffort"]?.stringValue
     }
 
+    /// Stored per-model options that carry a reasoning choice (upstream #3707).
+    static let reasoningOptionKeys: Set<String> = ["disableThinking", "reasoningEffort"]
+
+    /// Reasoning is one choice across layers: when the agent, the conversation
+    /// or this turn picks Thinking or an effort, the saved model default's
+    /// reasoning keys no longer apply. Otherwise a saved Off would silently
+    /// override a higher-layer effort ("Thinking Off" next to High). Unrelated
+    /// model options are kept (upstream #3707).
+    static func modelOptions(
+        _ options: [String: ModelOptionValue],
+        shadowedBy settings: AgentGenerationSettings?,
+        overrides: ChatTurnOverrides = ChatTurnOverrides()
+    ) -> [String: ModelOptionValue] {
+        let turnReasoning = AgentGenerationSettings(
+            enableThinking: overrides.enableThinking,
+            reasoningEffort: overrides.reasoningEffort
+        )
+        guard settings?.hasReasoningOverride == true || turnReasoning.hasReasoningOverride else {
+            return options
+        }
+        return options.filter { !reasoningOptionKeys.contains($0.key) }
+    }
+
     static func capture(
         activeModelOptions: [String: ModelOptionValue],
         agentSettings: AgentGenerationSettings? = nil,

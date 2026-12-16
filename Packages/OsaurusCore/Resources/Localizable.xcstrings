@@ -558,6 +558,46 @@
         }
       }
     },
+    "%@ doesn't offer %@, so this agent now uses the model's default." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ doesn't offer %@, so this agent now uses the model's default."
+          }
+        }
+      }
+    },
     "%@ exited with code %d." : {
       "localizations" : {
         "de" : {
@@ -3305,6 +3345,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "（已检测）"
+          }
+        }
+      }
+    },
+    "**%@** in this chat only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "**%@** in this chat only"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "**%@** in this chat only"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "**%@** in this chat only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "**%@** in this chat only"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "**%@** in this chat only"
           }
         }
       }
@@ -14290,6 +14364,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除聊天記錄也會移除記憶為此智能體保留的原始對話記錄。"
+          }
+        }
+      }
+    },
+    "Chats on %@ start with %@ unless their agent sets its own reasoning." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chats on %@ start with %@ unless their agent sets its own reasoning."
           }
         }
       }
@@ -28527,6 +28635,40 @@
         }
       }
     },
+    "Go back to the model's own reasoning default for every chat and agent that inherits it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go back to the model's own reasoning default for every chat and agent that inherits it."
+          }
+        }
+      }
+    },
     "Go to the Fireworks AI API keys page" : {
       "localizations" : {
         "de" : {
@@ -34255,6 +34397,40 @@
         }
       }
     },
+    "Make default for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Make default for %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Make default for %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Make default for %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Make default for %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Make default for %@"
+          }
+        }
+      }
+    },
     "Manage Runtimes" : {},
     "MCP Server" : {
       "localizations" : {
@@ -38405,6 +38581,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從未使用"
+          }
+        }
+      }
+    },
+    "New %@ chats start with %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New %@ chats start with %@."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New %@ chats start with %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New %@ chats start with %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New %@ chats start with %@."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New %@ chats start with %@."
           }
         }
       }
@@ -49533,6 +49743,46 @@
         }
       }
     },
+    "Reasoning reset for %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reasoning reset for %@"
+          }
+        }
+      }
+    },
     "Recent Activity" : {
       "localizations" : {
         "de" : {
@@ -52751,6 +53001,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還原預設值"
+          }
+        }
+      }
+    },
+    "Restore built-in" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in"
+          }
+        }
+      }
+    },
+    "Restore built-in (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in (%@)"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in (%@)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restore built-in (%@)"
           }
         }
       }
@@ -71394,6 +71712,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅使用正則規則"
+          }
+        }
+      }
+    },
+    "Using your default for this model: **%@**" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Using your default for this model: **%@**"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Using your default for this model: **%@**"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Using your default for this model: **%@**"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Using your default for this model: **%@**"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Using your default for this model: **%@**"
           }
         }
       }

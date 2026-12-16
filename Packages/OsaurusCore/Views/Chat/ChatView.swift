@@ -3878,9 +3878,13 @@ final class ChatSession: ObservableObject {
         // temperature / Top P freeze with it (`W-agent-generation-overrides`,
         // upstream #3226 / #3233); the built-in agent has no saved settings.
         let generationAgentId = agentId ?? Agent.defaultId
+        let turnAgentSettings = effectiveGenerationSettings(for: generationAgentId, model: selectedModel)
+        // A higher-layer reasoning choice replaces the saved model default as
+        // a unit (upstream #3707): no stale Thinking Off beside a chosen effort.
         let turnGenerationControls = ChatTurnGenerationControls.capture(
-            activeModelOptions: activeModelOptions,
-            agentSettings: effectiveGenerationSettings(for: generationAgentId, model: selectedModel),
+            activeModelOptions: ChatTurnGenerationControls.modelOptions(
+                activeModelOptions, shadowedBy: turnAgentSettings),
+            agentSettings: turnAgentSettings,
             temperature: AgentManager.shared.effectiveTemperature(for: generationAgentId).map { Float($0) },
             topP: ChatConfigurationStore.load().topPOverride.map { Float($0) }
         )
