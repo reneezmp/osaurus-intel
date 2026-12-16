@@ -5704,7 +5704,40 @@
         }
       }
     },
-    "About %@" : {},
+    "About %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 정보"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "О параметре «%@»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關於 %@"
+          }
+        }
+      }
+    },
     "About %@ tokens were reclaimed. A marker in the chat shows where the summary begins." : {
       "localizations" : {
         "de" : {
@@ -7017,7 +7050,40 @@
         }
       }
     },
-    "Adds Venice's own instructions to the conversation alongside yours. Turn it off to use only your instructions." : {},
+    "Adds Venice's own instructions to the conversation alongside yours. Turn it off to use only your instructions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt dem Gespräch zusätzlich zu deinen Anweisungen die eigenen Anweisungen von Venice hinzu. Schalte es aus, um nur deine Anweisungen zu verwenden."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 지시와 함께 Venice 자체 지시를 대화에 추가합니다. 내 지시만 사용하려면 끄세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляет в разговор собственные инструкции Venice вместе с вашими. Выключите, чтобы использовать только ваши инструкции."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的指令之外，向对话加入 Venice 自己的指令。关闭后只使用你的指令。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你的指令之外，向對話加入 Venice 自己的指令。關閉後只使用你的指令。"
+          }
+        }
+      }
+    },
     "Adjustment" : {
       "localizations" : {
         "de" : {
@@ -29693,7 +29759,40 @@
         }
       }
     },
-    "Higher resolutions take longer and cost more. Auto lets the model pick." : {},
+    "Higher resolutions take longer and cost more. Auto lets the model pick." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Höhere Auflösungen dauern länger und kosten mehr. Bei „Automatisch“ wählt das Modell."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해상도가 높을수록 시간이 더 걸리고 비용이 더 듭니다. 자동으로 두면 모델이 고릅니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Более высокое разрешение занимает больше времени и стоит дороже. В режиме «Авто» выбирает модель."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分辨率越高，耗时越长、费用越高。选择“自动”时由模型决定。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解析度越高，耗時越長、費用越高。選擇「自動」時由模型決定。"
+          }
+        }
+      }
+    },
     "Higher thinking improves dense text, layout accuracy, and layer separation." : {
       "localizations" : {
         "de" : {
@@ -30034,7 +30133,40 @@
         }
       }
     },
-    "How much the model thinks before it answers. Higher effort helps with harder questions but takes longer and uses more tokens." : {},
+    "How much the model thinks before it answers. Higher effort helps with harder questions but takes longer and uses more tokens." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel das Modell nachdenkt, bevor es antwortet. Mehr Aufwand hilft bei schwierigeren Fragen, dauert aber länger und verbraucht mehr Tokens."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델이 답하기 전에 얼마나 생각할지 정합니다. 노력을 높이면 어려운 질문에 도움이 되지만 시간이 더 걸리고 토큰을 더 씁니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько модель размышляет перед ответом. Высокое усилие помогает со сложными вопросами, но занимает больше времени и расходует больше токенов."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型在回答前思考的程度。更高的强度有助于回答更难的问题，但耗时更长、消耗更多 token。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型在回答前思考的程度。更高的強度有助於回答更難的問題，但耗時更長、消耗更多 token。"
+          }
+        }
+      }
+    },
     "How tokens are chosen" : {
       "localizations" : {
         "de" : {
@@ -33731,7 +33863,40 @@
         }
       }
     },
-    "Lets Venice search the web before it answers. Auto lets the model decide when a search is needed." : {},
+    "Lets Venice search the web before it answers. Auto lets the model decide when a search is needed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt Venice vor der Antwort im Web suchen. Bei „Automatisch“ entscheidet das Modell, wann eine Suche nötig ist."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venice가 답하기 전에 웹을 검색하도록 합니다. 자동으로 두면 검색이 필요한 때를 모델이 정합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позволяет Venice искать в интернете перед ответом. В режиме «Авто» модель сама решает, когда нужен поиск."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 Venice 在回答前搜索网络。选择“自动”时由模型决定何时需要搜索。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓 Venice 在回答前搜尋網路。選擇「自動」時由模型決定何時需要搜尋。"
+          }
+        }
+      }
+    },
     "Lets agents read on-screen elements and click, type, and scroll for you." : {
       "comment" : "Subtitle for the \"Accessibility\" computer use permission row.",
       "isCommentAutoGenerated" : true,
@@ -73745,7 +73910,40 @@
         }
       }
     },
-    "When on, the model answers right away without reasoning first. Turn it off for harder questions." : {},
+    "When on, the model answers right away without reasoning first. Turn it off for harder questions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiviert, antwortet das Modell sofort, ohne vorher nachzudenken. Schalte es für schwierigere Fragen aus."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 모델이 먼저 추론하지 않고 바로 답합니다. 어려운 질문에는 끄세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если включено, модель отвечает сразу, не размышляя. Для сложных вопросов выключите."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后，模型会直接回答而不先推理。遇到较难的问题时请关闭。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後，模型會直接回答而不先推理。遇到較難的問題時請關閉。"
+          }
+        }
+      }
+    },
     "When you add credits or use an Osaurus Router model, it shows up here with its amount. If this Mac made a request, you can jump to the chat or Insights." : {
       "localizations" : {
         "de" : {
