@@ -18,6 +18,27 @@
 
 import Foundation
 
+/// One substitution order for the wire fields, signed-reasoning check,
+/// and the exact post-substitution spelling of a skipped URL (#3791).
+struct ScrubSubstitutions {
+    let mapping: [String: String]
+    let order: [String]
+
+    init(approved: [DetectedEntity]) {
+        var mapping: [String: String] = [:]
+        for entity in approved where entity.approved {
+            mapping[entity.original] = entity.placeholder.token
+        }
+        self.mapping = mapping
+        // A whole approved URL wins over an approved value inside it.
+        order = mapping.keys.sorted { $0.count > $1.count }
+    }
+
+    func applying(to text: String) -> String {
+        ChatMessage.substitute(text, mapping: mapping, order: order)
+    }
+}
+
 extension Array where Element == ChatMessage {
     /// Single buffer of all user-visible strings, joined with the
     /// Unicode Unit Separator (U+001F). The separator never appears in
@@ -85,35 +106,20 @@ extension Array where Element == ChatMessage {
     /// Multiple occurrences of one original — same field or different
     /// fields — all collapse to the same token.
     func applyingScrub(approved: [DetectedEntity]) -> [ChatMessage] {
-        guard !approved.isEmpty else { return self }
-        var mapping: [String: String] = [:]
-        for entity in approved where entity.approved {
-            mapping[entity.original] = entity.placeholder.token
-        }
-        guard !mapping.isEmpty else { return self }
-        // Longest-original-first so substrings of a longer original
-        // don't get replaced before the longer match has had a turn.
-        let order = mapping.keys.sorted { $0.count > $1.count }
-        return map { $0.applyingScrub(mapping: mapping, order: order) }
+        applyingScrub(ScrubSubstitutions(approved: approved))
+    }
+
+    func applyingScrub(_ substitutions: ScrubSubstitutions) -> [ChatMessage] {
+        guard !substitutions.mapping.isEmpty else { return self }
+        return map { $0.applyingScrub(mapping: substitutions.mapping, order: substitutions.order) }
     }
 }
 
 extension ChatMessage {
-    /// Hard cap on the per-segment character count handed to the
-    /// classifier. Segments above this size are split into chunks of
-    /// `maxSegmentChars` characters so a single multi-megabyte paste
-    /// can't:
-    ///   * blow MLX VRAM on the classifier forward pass, or
-    ///   * starve the rest of the pipeline by stretching one segment's
-    ///     detection into multi-minute latency.
-    ///
-    /// `MessageScrubbing` is intentionally NOT in charge of warning
-    /// the user — the chat layer surfaces a "scan truncated" hint
-    /// when the count of emitted segments exceeds the message count
-    /// (i.e. at least one was chunked).
-    static let maxSegmentChars: Int = 8_000
-
-    /// Append every scrubbable string field of this message to `out`.
+    /// Append each scrubbable field whole (#3791). Detection and the leak
+    /// check must see the same token boundaries even after substitutions
+    /// shift offsets; chunking at a fixed size split addresses and URLs
+    /// that straddled a boundary.
     /// Image / audio / video parts and `tool_call_id` are skipped —
     /// they're identifiers or binary, not user-language.
     ///
@@ -125,12 +131,12 @@ extension ChatMessage {
     /// description.
     fileprivate func appendScrubbableTexts(into out: inout [String]) {
         if let content, !content.isEmpty {
-            ChatMessage.appendCapped(content, into: &out)
+            out.append(content)
         }
         if let parts = contentParts {
             for part in parts {
                 if case .text(let text) = part, !text.isEmpty {
-                    ChatMessage.appendCapped(text, into: &out)
+                    out.append(text)
                 }
             }
         }
@@ -151,36 +157,18 @@ extension ChatMessage {
                     // raw string on parse failure, matching the
                     // substitution fallback.
                     for leaf in ChatMessage.jsonStringLeaves(argsText) {
-                        ChatMessage.appendCapped(leaf, into: &out)
+                        out.append(leaf)
                     }
                 }
             }
         }
         if let reasoning_content, !reasoning_content.isEmpty {
-            ChatMessage.appendCapped(reasoning_content, into: &out)
+            out.append(reasoning_content)
         }
         // Intel (`W-privacy-filter`): upstream also scans `responses_output_items`;
         // Intel's ChatMessage has no such field (it has `anthropic_thinking_blocks`).
         for text in ResponsesItemPayload.scrubbableTexts(anthropic_thinking_blocks ?? []) {
-            ChatMessage.appendCapped(text, into: &out)
-        }
-    }
-
-    /// Split `text` at `maxSegmentChars` boundaries and append each
-    /// chunk to `out`. Sub-cap inputs append as a single element so
-    /// the common case stays zero-overhead.
-    fileprivate static func appendCapped(_ text: String, into out: inout [String]) {
-        if text.count <= ChatMessage.maxSegmentChars {
             out.append(text)
-            return
-        }
-        var idx = text.startIndex
-        while idx < text.endIndex {
-            let end =
-                text.index(idx, offsetBy: ChatMessage.maxSegmentChars, limitedBy: text.endIndex)
-                ?? text.endIndex
-            out.append(String(text[idx ..< end]))
-            idx = end
         }
     }
 

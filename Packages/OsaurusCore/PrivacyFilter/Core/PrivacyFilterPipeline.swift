@@ -436,7 +436,8 @@ enum PrivacyFilterPipeline {
                     skipCodeBlocks: config.skipCodeBlocks,
                     ruleset: ruleset,
                     useModel: useModel,
-                    backend: backend
+                    backend: backend,
+                    includingNested: true
                 )
                 // Stamp the source segment onto every detection
                 // before append so the review sheet can render the
@@ -515,15 +516,10 @@ enum PrivacyFilterPipeline {
             )
         }
 
-        guard !newDetections.isEmpty else {
-            // No new originals this turn. Carry-over substitutions
-            // still need to run so prior-turn PII gets scrubbed in
-            // the message history we hand to the cloud.
-            if carryOverApproved.isEmpty {
-                return (messages, map)
-            }
-            let scrubbedHistory = try scrubOutboundMessages(messages, approved: carryOverApproved)
-            return (scrubbedHistory, map)
+        // Carry-over substitutions can also change a skipped URL. Run
+        // them through the same final gate as newly reviewed values (#3791).
+        if newDetections.isEmpty && carryOverApproved.isEmpty {
+            return (messages, map)
         }
 
         // Hand only the newly-detected entities to the review service.
@@ -535,6 +531,8 @@ enum PrivacyFilterPipeline {
         // fail closed (or auto-approve per the settings opt-out).
         let outcome: PrivacyReviewOutcome
         switch reviewMode {
+        case _ where newDetections.isEmpty:
+            outcome = .approved([])
         case .interactive:
             outcome = await PrivacyReviewService.shared.review(
                 detections: newDetections,
@@ -604,7 +602,8 @@ enum PrivacyFilterPipeline {
         let skippedCount = approvedFromReview.count - approvedFromReview.filter { $0.approved }.count
         print("[PrivacyFilter] Review outcome: \(approvedCount) approved, \(skippedCount) skipped")
 
-        let scrubbed = try scrubOutboundMessages(messages, approved: approved)
+        let substitutions = ScrubSubstitutions(approved: approved)
+        let scrubbed = try scrubOutboundMessages(messages, substitutions: substitutions)
 
         // Substitution sanity check. If the user approved entities but
         // not a single message field actually changed, something is
@@ -618,15 +617,9 @@ enum PrivacyFilterPipeline {
             print(
                 "[PrivacyFilter] Scrub applied: approved=\(approvedCount) changedFields=\(diff.changedCount)/\(messages.count)"
             )
-            if diff.changedCount == 0 {
-                let originals =
-                    approved
-                    .filter { $0.approved }
-                    .map { "\($0.category.rawValue):\($0.placeholder.token)" }
-                    .sorted()
-                    .joined(separator: ", ")
+            if diff.changedCount == 0 && !newDetections.isEmpty {
                 print(
-                    "[PrivacyFilter] SCRUB NO-OP detected: \(approvedCount) approved entities ([\(originals)]) produced zero substitutions. Blocking send."
+                    "[PrivacyFilter] SCRUB NO-OP detected: \(approvedCount) approved entities produced zero substitutions. Blocking send."
                 )
                 throw PrivacyFilterPipelineError.scrubNoOp(approvedCount: approvedCount)
             }
@@ -661,7 +654,17 @@ enum PrivacyFilterPipeline {
         // the leak scan too, or a skipped phone number would block
         // the next agent-loop iteration as a "leak".
         await map.markSkipped(skippedThisTurn)
-        let skippedOriginals = skippedThisTurn.union(sessionSkipped)
+        var skippedOriginals = skippedThisTurn.union(sessionSkipped)
+        // A skipped URL containing an approved value now has a different
+        // spelling. Exempt only that exact projected URL, never its
+        // prefix, domain or contents. Nested matches still face their own
+        // independent checks (#3791).
+        var projectedURLs = Set<String>()
+        for url in skippedOriginals where url.hasPrefix("http://") || url.hasPrefix("https://") {
+            let projected = substitutions.applying(to: url)
+            if projected != url { projectedURLs.insert(projected) }
+        }
+        skippedOriginals.formUnion(projectedURLs)
         // Scope the regex re-scan to the message range detection
         // actually classified (the latest user turn onward). Carry-
         // over substitution can dirty EARLIER history messages (a
@@ -740,7 +743,7 @@ enum PrivacyFilterPipeline {
         // by the time they reach the chat-window observer they're
         // already living in the chat's `ChatTurn.content` anyway, so
         // there's no new exposure surface.
-        if approvedCount > 0 {
+        if approvedCount > 0 && !newDetections.isEmpty {
             let pairs: [[String: String]] = approved.compactMap { entity in
                 guard entity.approved, !entity.original.isEmpty else { return nil }
                 return [
@@ -814,7 +817,7 @@ enum PrivacyFilterPipeline {
             // Mirror detection's injected-block skip for the same reason
             // as the code masking above.
             let injected = InjectedContextSpans.ranges(in: scanText)
-            let matches = RegexEntityDetector.detect(in: scanText, ruleset: ruleset)
+            let matches = RegexEntityDetector.detect(in: scanText, ruleset: ruleset, includingNested: true)
             for match in matches {
                 if InjectedContextSpans.overlaps(match.range, injected) { continue }
                 if ignoreOriginals.contains(match.original) { continue }
@@ -825,15 +828,19 @@ enum PrivacyFilterPipeline {
     }
 
     static func scrubOutboundMessages(_ messages: [ChatMessage], approved: [DetectedEntity]) throws -> [ChatMessage] {
-        let mapping = Dictionary(approved.filter { $0.approved }.map { ($0.original, $0.placeholder.token) }, uniquingKeysWith: { _, last in last })
-        let order = mapping.keys.sorted { $0.count > $1.count }
+        try scrubOutboundMessages(messages, substitutions: ScrubSubstitutions(approved: approved))
+    }
+
+    private static func scrubOutboundMessages(
+        _ messages: [ChatMessage], substitutions: ScrubSubstitutions
+    ) throws -> [ChatMessage] {
         if messages.contains(where: {
             // Intel: no `responses_output_items` on ChatMessage (see MessageScrubbing).
             ResponsesItemPayload.signedThinkingWouldChange(
-                $0.anthropic_thinking_blocks ?? [], mapping: mapping, order: order
+                $0.anthropic_thinking_blocks ?? [], mapping: substitutions.mapping, order: substitutions.order
             )
         }) { throw PrivacyFilterPipelineError.signedReasoningRedactionUnsupported }
-        return messages.applyingScrub(approved: approved)
+        return messages.applyingScrub(substitutions)
     }
 
     /// Compare scrubbable fields across two parallel message arrays

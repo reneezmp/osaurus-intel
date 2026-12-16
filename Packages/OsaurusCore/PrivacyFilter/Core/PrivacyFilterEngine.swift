@@ -109,7 +109,8 @@ public final class PrivacyFilterEngine {
         skipCodeBlocks: Bool,
         ruleset: RegexEntityDetector.EffectiveRuleSet,
         useModel: Bool,
-        backend: PrivacyAIBackend = .openai
+        backend: PrivacyAIBackend = .openai,
+        includingNested: Bool = false
     ) async throws -> [DetectedEntity] {
         // Intel: no model detector exists. `useModel` is accepted for API
         // parity and ignored, so the rule layer runs alone and never throws
@@ -137,7 +138,8 @@ public final class PrivacyFilterEngine {
         // emails / URLs / phones / SSNs / credit cards that the small
         // classifier misses — bare 10-digit phone numbers without
         // separators are the canonical example.
-        let regexMatches = RegexEntityDetector.detect(in: scanText, ruleset: ruleset)
+        let candidates = RegexEntityDetector.candidates(in: scanText, ruleset: ruleset)
+        let regexMatches = RegexEntityDetector.resolveOverlaps(candidates)
 
         var pending: [PendingMatch] = []
         pending.reserveCapacity(modelPending.count + regexMatches.count)
@@ -148,18 +150,21 @@ public final class PrivacyFilterEngine {
                 match.category != .phone || RegexEntityDetector.isPlausiblePhone(match.original)
             }
         )
-        for match in regexMatches {
-            pending.append(
-                PendingMatch(
-                    category: match.category,
-                    original: match.original,
-                    range: match.range,
-                    source: .regex,
-                    label: match.label
-                )
-            )
+        func regexMatch(_ match: RegexEntityDetector.Match) -> PendingMatch {
+            PendingMatch(
+                category: match.category, original: match.original, range: match.range,
+                source: .regex, label: match.label)
         }
-        let resolved = Self.mergeMatches(pending)
+        pending += regexMatches.map(regexMatch)
+        var resolved = Self.mergeMatches(pending)
+        // The outer span may be skipped in the very same sheet. Keep the
+        // inner decision reviewable (#3791). Only the outbound path
+        // substitutes by value, longest first; range-replacement clients
+        // must continue to receive disjoint ranges.
+        if includingNested, candidates.count > regexMatches.count || resolved.count < pending.count {
+            let nested = RegexEntityDetector.nestedMatches(candidates, inside: resolved.map(\.range))
+            resolved += nested.map(regexMatch)
+        }
 
         // First pass: drop matches whose range maps back through the
         // code-block mask to a `nil` (entirely masked) or that sit
