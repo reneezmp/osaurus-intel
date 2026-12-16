@@ -17,6 +17,9 @@ public final class ChatFolderState: ObservableObject {
     @Published public private(set) var context: FolderContext?
     public private(set) var bookmark: Data?
     public private(set) var lastKnownPath: String?
+    /// True while a path restore is scanning the folder (upstream #3795, Intel-sized).
+    /// The chip shows `lastKnownPath` with a spinner instead of looking empty.
+    @Published public private(set) var isRestoring = false
     public var onFolderMutated: (() -> Void)?
 
     private var generation = 0
@@ -59,6 +62,7 @@ public final class ChatFolderState: ObservableObject {
     @discardableResult
     public func setFolder(_ url: URL) async -> FolderContext? {
         generation += 1
+        isRestoring = false  // a newer explicit choice supersedes any restore
         let claimed = generation
         let standardized = url.standardizedFileURL
         let built = await FolderContextService.shared.buildContext(from: standardized)
@@ -73,6 +77,7 @@ public final class ChatFolderState: ObservableObject {
 
     public func clearFolder() {
         generation += 1
+        isRestoring = false
         pendingRestore?.cancel()
         pendingRestore = nil
         let hadFolder = context != nil || bookmark != nil || lastKnownPath != nil
@@ -95,7 +100,11 @@ public final class ChatFolderState: ObservableObject {
         let claimed = generation
         self.bookmark = bookmark
         lastKnownPath = path
-        context = nil
+        // #3795: restoring the folder that is already connected keeps its
+        // context during the rescan, so the chip and folder tools don't vanish.
+        let target = path.flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true).standardizedFileURL.path }
+        if context?.rootPath.standardizedFileURL.path != target { context = nil }
+        isRestoring = target != nil
         pendingRestore = Task {
             await self.performPathRestore(path: path, generation: claimed)
         }
@@ -141,6 +150,8 @@ public final class ChatFolderState: ObservableObject {
     }
 
     private func performPathRestore(path: String?, generation claimed: Int) async -> FolderContext? {
+        // Only the newest restore may clear the flag; a stale one must not.
+        defer { if generation == claimed { isRestoring = false } }
         guard generation == claimed, let path, !path.isEmpty else { return nil }
         let url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
         var isDirectory: ObjCBool = false
@@ -149,6 +160,7 @@ public final class ChatFolderState: ObservableObject {
             FileManager.default.isReadableFile(atPath: url.path)
         else {
             bookmark = nil
+            context = nil  // a kept same-root context is no longer valid
             return nil
         }
         let built = await FolderContextService.shared.buildContext(from: url)

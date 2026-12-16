@@ -3598,7 +3598,7 @@ extension FloatingInputCard {
     // MARK: - Folder Context Chip
 
     private func folderContextChip(compact: Bool = false) -> some View {
-        let hasFolder = folderState.hasActiveFolder
+        let hasFolder = folderState.hasActiveFolder || folderState.isRestoring
 
         return HStack(spacing: 4) {
             Button(action: selectFolderWithSandboxOff) {
@@ -3615,7 +3615,8 @@ extension FloatingInputCard {
             // stable name, value, and identifier to VoiceOver and UI tests.
             .accessibilityLabel(Text("Folder", bundle: .module))
             .accessibilityValue(Text(verbatim: hasFolder
-                ? (folderState.context?.rootPath.lastPathComponent ?? "") : ""))
+                ? (folderState.context?.rootPath.lastPathComponent
+                    ?? folderState.lastKnownPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "") : ""))
             .accessibilityIdentifier("composer.folderChip")
             .contextMenu {
                 if hasFolder {
@@ -3652,7 +3653,7 @@ extension FloatingInputCard {
                 recentFolderMenuItems
             }
 
-            if hasFolder {
+            if hasFolder && !folderState.isRestoring {
                 Button {
                     confirmingHarnessFolderChange { folderState.clearFolder() }
                 } label: {
@@ -3775,6 +3776,14 @@ extension FloatingInputCard {
                     .foregroundColor(canEdit ? theme.secondaryText : theme.tertiaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
+            } else if folderState.isRestoring, let path = folderState.lastKnownPath {
+                Text(verbatim: URL(fileURLWithPath: path).lastPathComponent)
+                    .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
+                    .foregroundColor(theme.tertiaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                ProgressView().controlSize(.small).scaleEffect(0.5)
+                    .frame(width: 10, height: 10)
             } else if canEdit && !compact {
                 Text("Folder", bundle: .module)
                     .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
