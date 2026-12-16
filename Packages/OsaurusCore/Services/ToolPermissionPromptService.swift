@@ -307,11 +307,16 @@ enum ToolPermissionPromptService {
         if ChatExecutionContext.isUnattendedDispatch { return .denied }
 
         let fromPhone = ChatExecutionContext.hasRemoteReviewer
+        // #3761: a tool that looks its facts up (`add_skill`) shows those on
+        // the card, not the model's arguments. Grants below keep the original.
+        let shownArguments =
+            await ToolRegistry.shared.approvalFacts(for: toolName, argumentsJSON: argumentsJSON)
+            ?? argumentsJSON
         let resolution = await enqueue(
             PromptRequest(
                 toolName: toolName,
                 description: description,
-                argumentsJSON: argumentsJSON,
+                argumentsJSON: shownArguments,
                 knowledgeWritePreview: knowledgeWritePreview,
                 perCallApprovalOnly: perCallApprovalOnly,
                 offersRunLease: !perCallApprovalOnly,

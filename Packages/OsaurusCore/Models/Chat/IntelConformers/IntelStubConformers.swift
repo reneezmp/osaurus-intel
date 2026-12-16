@@ -1287,6 +1287,9 @@ final class ToolRegistry: ObservableObject {
         "redact_file",
         "write_knowledge", "delete_knowledge", "edit_knowledge",
         "update_skill",
+        // Installs catalog content: the person's card is the only consent
+        // (upstream #3761), and no external caller can answer it.
+        SkillAddTool.toolName,
         // Writes long-term memory that every later chat is primed with (#3693).
         "remember",
         // Sandbox tools run commands on this Mac: never from an external surface.
@@ -1518,6 +1521,9 @@ final class ToolRegistry: ObservableObject {
             // Skill self-improvement (upstream Classic `update_skill`); on demand,
             // see `onDemandBuiltInToolNames`.
             SkillUpdateTool(),
+            // Adds a catalog skill after the person approves (upstream #3761);
+            // on demand, and never offered to runs nobody is watching.
+            SkillAddTool(),
             DeleteKnowledgeTool(),
             FlagKnowledgeStaleTool(),
             ListKnowledgeTicketsTool(),
@@ -1801,7 +1807,8 @@ final class ToolRegistry: ObservableObject {
     /// composer pre-loads `update_skill` for an editable slash-invoked skill
     /// (`SkillManager.preloadedToolNames`), once that wiring lands.
     nonisolated static let onDemandBuiltInToolNames: Set<String> = [
-        "update_skill"
+        "update_skill",
+        SkillAddTool.toolName,
     ]
 
     func openAISpecs(for agentID: UUID? = nil) -> [Tool] {
@@ -2082,6 +2089,13 @@ final class ToolRegistry: ObservableObject {
             MCPProviderManager.shared.configuration.providers.first { $0.id == providerId }
         }
         return .forMCPProvider(transport: provider?.transport, executionHost: provider?.executionHost)
+    }
+
+    /// The facts an approval card shows in place of the model's arguments
+    /// (`ApprovalFactsTool`), or nil to show the arguments.
+    func approvalFacts(for name: String, argumentsJSON: String) async -> String? {
+        guard let tool = toolsByName[name] as? any ApprovalFactsTool else { return nil }
+        return await tool.approvalFacts(argumentsJSON: argumentsJSON)
     }
 
     func handlesOwnApproval(for name: String) -> Bool {

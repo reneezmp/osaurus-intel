@@ -51,6 +51,14 @@ extension PerCallApprovalTool {
     var requiresApprovalEveryCall: Bool { true }
 }
 
+/// A tool whose approval card shows facts it looks up from the arguments
+/// (as a JSON object) instead of the arguments the model wrote, so the person
+/// approves what will actually happen (upstream #3761). Must be side-effect
+/// free: it runs before approval. Nil falls back to the arguments.
+protocol ApprovalFactsTool {
+    func approvalFacts(argumentsJSON: String) async -> String?
+}
+
 /// Argument-aware variant of `PerCallApprovalTool` (upstream): the same tool
 /// is pre-grantable for some arguments and per-call for others.
 /// `mail_compose` / `mail_reply` create a draft by default (Always Allow may

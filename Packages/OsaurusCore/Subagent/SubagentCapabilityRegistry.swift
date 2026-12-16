@@ -241,6 +241,8 @@ public enum SubagentCapabilityRegistry {
     /// `orchestrator_delegate`, which is a second way to delegate.
     public static func isExcludedFromDelegatedChild(_ name: String) -> Bool {
         spawn.toolNames.contains(name) || name == "clarify" || name == "orchestrator_delegate"
+            // `add_skill` asks the person, which only the launching chat may do (#3761).
+            || name == SkillAddTool.toolName
     }
 
     /// The spawn capability — ONE tool, `spawn_agent`, which delegates a task
