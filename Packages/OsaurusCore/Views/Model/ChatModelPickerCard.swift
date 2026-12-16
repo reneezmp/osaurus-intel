@@ -10,8 +10,8 @@
 //    presenter's. Rows only draw the `focused` underline.
 //  - Single-value `onChange` (macOS 13); `initial:` runs from `onAppear`.
 //  - Effort rows use the live catalog's level description as help when it
-//    has one (Codex), else the segment label; Intel's option definitions
-//    carry no help text, so no section shows a footnote.
+//    has one (Codex), else the segment label. Option `help` shows behind an
+//    info icon beside the section title and `notice` as a footnote (#3678).
 //
 
 import AppKit
@@ -84,6 +84,9 @@ struct ChatPickerOptionsSnapshot: Equatable {
         /// (toggle options) where a heading would only repeat the label.
         let title: String?
         let rows: [Row]
+        /// What the section's feature does; shown behind an info icon (#3678).
+        var info: String? = nil
+        /// State the user must see without hovering (validation, blocked).
         let footnote: String?
         /// Quiet "Reset to default" link shown when the user has an explicit
         /// value and the section has no dedicated Default row.
@@ -109,6 +112,19 @@ struct ChatPickerOptionsSnapshot: Equatable {
     }
 
     static let thinkingSectionID = "thinking"
+    private static let effortSectionIDs = ["reasoningEffort", "reasoning-unsupported", thinkingSectionID]
+
+    static var effortInfo: String {
+        L("How much the model thinks before it answers. Higher effort helps with harder questions but takes longer and uses more tokens.")
+    }
+
+    /// The section that says how hard the model thinks: its effort levels,
+    /// else its Thinking on/off row.
+    var effortSectionID: String? { Self.effortSectionID(in: sections) }
+
+    private static func effortSectionID(in sections: [Section]) -> String? {
+        effortSectionIDs.first { id in sections.contains { $0.id == id } }
+    }
 
     static func make(modelID: String?, control: ModelPickerOptionsControl?) -> ChatPickerOptionsSnapshot? {
         guard let control, !control.isEmpty else { return nil }
@@ -201,7 +217,7 @@ struct ChatPickerOptionsSnapshot: Equatable {
                     )
                 }
                 sections.append(
-                    Section(id: option.id, title: option.label, rows: rows, footnote: hasDefaultSegment ? option.help : nil, reset: hasDefaultSegment ? nil : resetRow)
+                    Section(id: option.id, title: option.label, rows: rows, info: option.help, footnote: option.notice, reset: hasDefaultSegment ? nil : resetRow)
                 )
             case .toggle:
                 let isOn = control.effectiveToggleValue(for: option)
@@ -218,7 +234,8 @@ struct ChatPickerOptionsSnapshot: Equatable {
                                 action: .toggle(optionID: option.id)
                             )
                         ],
-                        footnote: nil,
+                        info: option.help,
+                        footnote: option.notice,
                         reset: resetRow
                     )
                 )
@@ -226,6 +243,10 @@ struct ChatPickerOptionsSnapshot: Equatable {
         }
 
         guard !sections.isEmpty else { return nil }
+        let effortID = effortSectionID(in: sections)
+        if let index = sections.firstIndex(where: { $0.id == effortID }), sections[index].info == nil {
+            sections[index].info = effortInfo
+        }
         guard let reasoning = control.reasoningDefault else {
             return ChatPickerOptionsSnapshot(modelID: modelID, sections: sections)
         }
@@ -276,7 +297,7 @@ struct ChatPickerOptionsSnapshot: Equatable {
             return builtIn
         }
         return Section(id: section.id, title: section.title, rows: rows,
-                       footnote: section.footnote, reset: nil)
+                       info: section.info, footnote: section.footnote, reset: nil)
     }
 
     /// Estimated rendered height of the column body (below the column
@@ -670,8 +691,8 @@ struct ChatModelPickerCard: View {
         DispatchQueue.main.async { onSizeChange(size) }
     }
 
-    private func heading(_ title: String) -> some View {
-        PickerCardHeading(title)
+    private func heading(_ title: String, info: String? = nil) -> some View {
+        PickerCardHeading(title: title, info: info) { EmptyView() }
     }
 
     private var providerColumn: some View {
@@ -822,7 +843,9 @@ struct ChatModelPickerCard: View {
         // under a generic heading.
         let promotedTitle = snapshot.sections.count == 1 ? snapshot.sections.first?.title : nil
         return VStack(alignment: .leading, spacing: 8) {
-            heading(promotedTitle ?? L("Model options"))
+            heading(
+                promotedTitle ?? L("Model options"),
+                info: promotedTitle != nil ? snapshot.sections.first?.info : nil)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: ChatPickerLayout.sectionSpacing) {
@@ -846,7 +869,7 @@ struct ChatModelPickerCard: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if showsTitle, let title = section.title {
-                PickerCardSectionTitle(title)
+                PickerCardSectionTitle(title: title, info: section.info, bold: true) { EmptyView() }
             }
             VStack(spacing: ChatPickerLayout.rowSpacing) {
                 ForEach(section.rows) { row in

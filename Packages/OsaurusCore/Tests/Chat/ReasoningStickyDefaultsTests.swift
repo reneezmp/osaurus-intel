@@ -138,4 +138,18 @@ struct ReasoningStickyDefaultsTests {
         let none = try #require(ChatPickerOptionsSnapshot.make(modelID: "m", control: effortControl(nil)))
         #expect(none.footer == nil)
     }
+
+    @Test("option help moves behind an info icon and notice stays a footnote (#3678)")
+    func pickerInfoAndNotice() throws {
+        let effort = try #require(ChatPickerOptionsSnapshot.make(modelID: "m", control: effortControl(nil)))
+        #expect(effort.sections.first?.info == ChatPickerOptionsSnapshot.effortInfo)
+        #expect(effort.sections.first?.footnote == nil)
+        let option = ModelOptionDefinition(
+            id: "disableThinking", label: "Disable Thinking", kind: .toggle(default: true),
+            help: "About it", notice: "Blocked here")
+        let control = ModelPickerOptionsControl(options: [option], values: [:], defaults: [:], onChange: { _, _ in })
+        let toggle = try #require(ChatPickerOptionsSnapshot.make(modelID: "m", control: control))
+        #expect(toggle.sections.first?.info == "About it")
+        #expect(toggle.sections.first?.footnote == "Blocked here")
+    }
 }

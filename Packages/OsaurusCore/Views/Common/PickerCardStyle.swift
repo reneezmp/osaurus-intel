@@ -107,16 +107,21 @@ private struct PickerCardRowChromeModifier: ViewModifier {
 /// Column heading ("Provider", "Model", "Context").
 struct PickerCardHeading<Accessory: View>: View {
     let title: String
+    /// Explanation shown behind an info icon right after the title (upstream #3678).
+    var info: String? = nil
     @ViewBuilder var accessory: () -> Accessory
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title)
-                .font(theme.font(size: CGFloat(theme.smallBodySize) + 2))
-                .foregroundStyle(theme.secondaryText)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: 4) {
+                Text(title)
+                    .font(theme.font(size: CGFloat(theme.smallBodySize) + 2))
+                    .foregroundStyle(theme.secondaryText)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                if let info { PickerCardInfoButton(title: title, text: info) }
+            }
             Spacer(minLength: 0)
             accessory()
         }
@@ -134,14 +139,22 @@ extension PickerCardHeading where Accessory == EmptyView {
 /// Quiet sub-heading above a group of rows ("Thinking", "Sources").
 struct PickerCardSectionTitle<Accessory: View>: View {
     let title: String
+    /// Explanation shown behind an info icon right after the title (upstream #3678).
+    var info: String? = nil
+    /// Semibold title, so the model picker's section titles set groups apart.
+    var bold = false
     @ViewBuilder var accessory: () -> Accessory
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 6) {
-            Text(title)
-                .lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .center, spacing: 4) {
+                Text(title)
+                    .fontWeight(bold ? .semibold : nil)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                if let info { PickerCardInfoButton(title: title, text: info) }
+            }
             Spacer(minLength: 0)
             accessory()
         }
@@ -211,5 +224,80 @@ struct PickerCardTextLink: View {
         // (macOS 14). The owning card moves `focused` with its own key
         // monitor and activates the link on Return.
         .onHover { hovered = $0 }
+    }
+}
+
+/// Info glyph beside a heading that explains the feature on hover, so the
+/// explanation doesn't sit inline under the controls (upstream #3678).
+struct PickerCardInfoButton: View {
+    let title: String
+    let text: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Image(systemName: "info.circle")
+            .font(theme.font(size: CGFloat(theme.smallBodySize) - 1))
+            .foregroundStyle(theme.tertiaryText)
+            .contentShape(Rectangle())
+            .pickerHoverCard { PickerCardInfoCard(title: title, text: text) }
+            .accessibilityElement()
+            .accessibilityLabel(String(format: L("About %@"), title))
+            .accessibilityHint(text)
+            .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+struct PickerCardInfoCard: View {
+    let title: String
+    let text: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: title)
+                .font(theme.font(size: CGFloat(theme.smallBodySize) + 1, weight: .semibold))
+                .foregroundColor(theme.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: text)
+                .font(theme.font(size: CGFloat(theme.smallBodySize)))
+                .foregroundColor(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(PickerCardMetrics.padding)
+        .frame(width: PickerCardMetrics.infoCardWidth, alignment: .leading)
+        .background(theme.primaryBackground)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension View {
+    /// Shows `card` in a popover while the pointer rests on this view.
+    func pickerHoverCard<Card: View>(@ViewBuilder card: @escaping () -> Card) -> some View {
+        modifier(PickerHoverCardModifier(card: card))
+    }
+}
+
+private struct PickerHoverCardModifier<Card: View>: ViewModifier {
+    let card: () -> Card
+    @Environment(\.theme) private var theme
+    @State private var hovered = false
+    @State private var presented = false
+    @State private var pending: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .onPopoverHover { inside in
+                hovered = inside
+                pending?.cancel()
+                pending = Task { @MainActor in
+                    // Open after a short rest so sweeping past doesn't flash a card.
+                    try? await Task.sleep(nanoseconds: inside ? 350_000_000 : 150_000_000)
+                    guard !Task.isCancelled else { return }
+                    presented = hovered
+                }
+            }
+            .popover(isPresented: $presented, arrowEdge: .top) {
+                card().environment(\.theme, theme)
+            }
     }
 }

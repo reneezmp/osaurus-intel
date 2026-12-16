@@ -50,18 +50,20 @@ struct ModelOptionDefinition: Identifiable, Sendable {
     let label: String
     let icon: String?
     let kind: Kind
-    /// Footnote rendered under the row's controls — for options whose
-    /// selection changes MORE than the labeled value (e.g. Speculative
-    /// Depth also forces greedy sampling while active). Nil for rows the
-    /// label fully describes.
+    /// What the option does, shown behind an info icon beside its heading
+    /// (upstream #3678). Nil for rows the label fully describes.
     let help: String?
+    /// State the user must see without hovering (e.g. the option is blocked
+    /// for this bundle). Rendered as a footnote under the rows.
+    let notice: String?
 
-    init(id: String, label: String, icon: String? = nil, kind: Kind, help: String? = nil) {
+    init(id: String, label: String, icon: String? = nil, kind: Kind, help: String? = nil, notice: String? = nil) {
         self.id = id
         self.label = label
         self.icon = icon
         self.kind = kind
         self.help = help
+        self.notice = notice
     }
 }
 
@@ -887,7 +889,8 @@ struct QwenThinkingProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         )
     ]
 
@@ -920,7 +923,8 @@ struct NemotronThinkingProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         )
     ]
 
@@ -957,7 +961,8 @@ struct LagunaThinkingProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: false)
+            kind: .toggle(default: false),
+            help: disableThinkingHelp
         )
     ]
 
@@ -1036,7 +1041,8 @@ struct LingRuntimeProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         )
     ]
 
@@ -1068,7 +1074,8 @@ struct ZayaThinkingProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         )
     ]
 
@@ -1098,7 +1105,8 @@ struct Gemma4RuntimeProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         )
     ]
 
@@ -1127,7 +1135,8 @@ struct AutoThinkingProfile: ModelProfile {
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: false)
+            kind: .toggle(default: false),
+            help: disableThinkingHelp
         )
     ]
 
@@ -1153,6 +1162,10 @@ private let geminiAspectRatioSegments: [ModelOptionSegment] = [
     ModelOptionSegment(id: "16:9", label: "16:9"),
     ModelOptionSegment(id: "21:9", label: "21:9"),
 ]
+
+private let disableThinkingHelp = L(
+    "When on, the model answers right away without reasoning first. Turn it off for harder questions."
+)
 
 private let geminiExtendedAspectRatioSegments: [ModelOptionSegment] = [
     ModelOptionSegment(id: "auto", label: L("Auto")),
@@ -1211,13 +1224,15 @@ struct Gemini31FlashImageProfile: ModelProfile {
                 ModelOptionSegment(id: "1K", label: "1K"),
                 ModelOptionSegment(id: "2K", label: "2K"),
                 ModelOptionSegment(id: "4K", label: "4K"),
-            ])
+            ]),
+            help: L("Higher resolutions take longer and cost more. Auto lets the model pick.")
         ),
         ModelOptionDefinition(
             id: "outputType",
             label: L("Output"),
             icon: "photo.on.rectangle",
-            kind: .segmented(geminiOutputTypeSegments)
+            kind: .segmented(geminiOutputTypeSegments),
+            help: L("Text & Image can reply with words alongside the picture. Image Only returns just the picture.")
         ),
     ]
 
@@ -1381,13 +1396,15 @@ struct GeminiProImageProfile: ModelProfile {
                 ModelOptionSegment(id: "1K", label: "1K"),
                 ModelOptionSegment(id: "2K", label: "2K"),
                 ModelOptionSegment(id: "4K", label: "4K"),
-            ])
+            ]),
+            help: L("Higher resolutions take longer and cost more. Auto lets the model pick.")
         ),
         ModelOptionDefinition(
             id: "outputType",
             label: L("Output"),
             icon: "photo.on.rectangle",
-            kind: .segmented(geminiOutputTypeSegments)
+            kind: .segmented(geminiOutputTypeSegments),
+            help: L("Text & Image can reply with words alongside the picture. Image Only returns just the picture.")
         ),
     ]
 
@@ -1420,7 +1437,8 @@ struct GeminiFlashImageProfile: ModelProfile {
             id: "outputType",
             label: L("Output"),
             icon: "photo.on.rectangle",
-            kind: .segmented(geminiOutputTypeSegments)
+            kind: .segmented(geminiOutputTypeSegments),
+            help: L("Text & Image can reply with words alongside the picture. Image Only returns just the picture.")
         ),
     ]
 
@@ -1458,19 +1476,22 @@ struct VeniceModelProfile: ModelProfile {
                 ModelOptionSegment(id: "off", label: L("Off")),
                 ModelOptionSegment(id: "on", label: L("On")),
                 ModelOptionSegment(id: "auto", label: L("Auto")),
-            ])
+            ]),
+            help: L("Lets Venice search the web before it answers. Auto lets the model decide when a search is needed.")
         ),
         ModelOptionDefinition(
             id: "disableThinking",
             label: L("Disable Thinking"),
             icon: "brain.head.profile",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: disableThinkingHelp
         ),
         ModelOptionDefinition(
             id: "includeVeniceSystemPrompt",
             label: L("Venice System Prompt"),
             icon: "text.bubble",
-            kind: .toggle(default: true)
+            kind: .toggle(default: true),
+            help: L("Adds Venice's own instructions to the conversation alongside yours. Turn it off to use only your instructions.")
         ),
     ]
 
