@@ -996,6 +996,24 @@ public enum SettingsSearchIndex {
         ),
 
         // MARK: Agent runtimes (upstream #3175 / #3180 / #3293, W-harness-runtimes stage 5)
+        // Upstream #3697 Advanced tab (batch 1: index only; the page still shows these
+        // under Configure, so the landing helper has nothing to scroll to yet).
+        .init(
+            id: "agents.generation.overrides", tab: .agents, section: "Advanced", title: "Generation Overrides",
+            keywords: ["temperature", "max tokens", "top p", "sampling", "per agent generation", "inherit"],
+            disambiguation:
+                "Per custom agent (Advanced): overrides the global generation settings for this agent only. The global values are Conversation → Advanced."
+        ),
+        .init(
+            id: "agents.deleteData", tab: .agents, section: "Advanced", title: "Delete All Data",
+            keywords: ["wipe agent", "clear agent chats", "clear agent memory", "danger zone"],
+            disambiguation: "Per custom agent: removes its chats and memory but keeps the agent."
+        ),
+        .init(
+            id: "agents.delete", tab: .agents, section: "Advanced", title: "Delete Agent",
+            keywords: ["remove agent", "danger zone"],
+            disambiguation: "Per custom agent: deletes the agent itself."
+        ),
         .init(
             id: "agents.runtime", tab: .agents, section: "Runtime", title: "Runs on",
             keywords: [

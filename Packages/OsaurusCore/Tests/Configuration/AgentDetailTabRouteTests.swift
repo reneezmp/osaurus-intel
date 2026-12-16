@@ -73,4 +73,42 @@ struct AgentDetailTabRouteTests {
         #expect(route == AgentDetailTabRoute(tabRawValue: "channels"))
         #expect(route?.databaseSection == nil)
     }
+
+    @Test func advancedIsACanonicalTab() {
+        // Upstream #3697 Advanced tab (Generation Overrides, Danger Zone).
+        #expect(AgentDetailTabRoute.resolve("advanced") == AgentDetailTabRoute(tabRawValue: "advanced"))
+    }
+
+    @Test func retiredAppearanceTabOpensGeneral() {
+        // Older saved links to the Appearance tab resolve to General.
+        #expect(!AgentDetailTabRoute.canonicalTabRawValues.contains("customization"))
+        #expect(AgentDetailTabRoute.resolve("customization") == AgentDetailTabRoute(tabRawValue: "configure"))
+        #expect(AgentDetailTabRoute.resolve("customization")?.databaseSection == nil)
+    }
+
+    @Test func everySavedRawStillResolves() {
+        let saved = [
+            "abilities", "configure", "capabilities", "subagents", "customization", "network",
+            "connections", "channels", "sandbox", "automation", "memory", "database",
+            "home", "schema", "data", "views", "activity",
+        ]
+        for raw in saved { #expect(AgentDetailTabRoute.resolve(raw) != nil, "\(raw) must still resolve") }
+    }
+
+    @Test func advancedSettingsLandingMatchesOnlyAdvancedAnchors() {
+        for anchor in ["agents.generation.overrides", "agents.generation.temperature", "agents.deleteData", "agents.delete"] {
+            #expect(AgentAdvancedSettingsLanding.matches(anchor))
+        }
+        for anchor: String? in [nil, "", "agents.configure", "agents.runtime", "agents.model.locked", "settings.chat.topP"] {
+            #expect(!AgentAdvancedSettingsLanding.matches(anchor))
+        }
+    }
+
+    @Test func advancedSearchEntriesAreIndexed() {
+        let ids = Set(SettingsSearchIndex.entries.map(\.id))
+        for id in ["agents.generation.overrides", "agents.deleteData", "agents.delete"] {
+            #expect(ids.contains(id))
+            #expect(AgentAdvancedSettingsLanding.matches(id))
+        }
+    }
 }

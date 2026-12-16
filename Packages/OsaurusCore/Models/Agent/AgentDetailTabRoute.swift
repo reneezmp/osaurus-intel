@@ -40,8 +40,8 @@ public struct AgentDetailTabRoute: Equatable, Sendable {
     /// Current canonical tab raw values, kept in sync with the detail
     /// view's `DetailTab` enum.
     public static let canonicalTabRawValues: Set<String> = [
-        "abilities", "configure", "capabilities", "subagents", "customization", "network",
-        "connections", "channels", "sandbox", "automation", "memory", "database",
+        "abilities", "configure", "capabilities", "subagents", "network",
+        "connections", "channels", "sandbox", "automation", "memory", "database", "advanced",
     ]
 
     /// Resolves a deep-link tab string, including the legacy per-surface
@@ -56,6 +56,12 @@ public struct AgentDetailTabRoute: Equatable, Sendable {
             return AgentDetailTabRoute(tabRawValue: "database", databaseSection: .savedViews)
         case "activity":
             return AgentDetailTabRoute(tabRawValue: "database", databaseSection: .history)
+        // Upstream #3697: the Appearance tab merges into General. Intel's page keeps
+        // its Appearance tab until batch 2, but no caller posts "customization" as a
+        // deep link, so the alias is safe to resolve now. "advanced" is canonical but
+        // has no DetailTab case until batch 2, so the view ignores it for now.
+        case "customization":
+            return AgentDetailTabRoute(tabRawValue: "configure")
         default:
             guard canonicalTabRawValues.contains(raw) else { return nil }
             return AgentDetailTabRoute(tabRawValue: raw)
