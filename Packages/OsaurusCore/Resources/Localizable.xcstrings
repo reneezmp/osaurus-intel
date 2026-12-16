@@ -92330,7 +92330,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld 个插件 %2$@ 需要系统权限"
+            "value" : "%1$lld 个插件需要系统权限"
           }
         },
         "zh-Hant" : {
@@ -143917,7 +143917,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主机为此插件发出了 %d 条一次性警告 %@。"
+            "value" : "宿主为此插件发出了 %1$d 条一次性警告。"
           }
         },
         "zh-Hant" : {
