@@ -110,4 +110,5 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **BJ.** Settings, Computer Use, Staying in control: "Max Steps per Run" (default 50). Set 10, quit, reopen: it stays. Typing 100 isn't clamped mid-typing. Same on Browser Use, Runs. Settings search "step limit" finds both.
 - **BK.** On the dev build, limit 10, ask for a long Computer Use task: it stops with a partial result saying what's done and where it is, and the agent continues without starting over. Same with Browser Use.
 - **BL.** Start two Browser Use runs for the same agent: the second waits, then runs. Stopping the waiting one ends it without touching the page.
+- **BM.** Model picker (#3678, next build): hover each small info icon (reasoning effort, an image model's Resolution, Venice options): the card opens inside the picker panel, not clipped, and closes when you move away. Section titles are semibold. In German, the help text is translated.
 
