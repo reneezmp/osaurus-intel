@@ -1,7 +1,7 @@
 {
   "id": "picking-a-model",
   "title": "Picking a Model",
-  "summary": "Choose where your AI runs and which AI writes your answers.",
+  "summary": "Choose which AI writes your answers.",
   "icon": "cpu",
   "minutes": 3,
   "accomplishment": "You know how to pick the right model.",
@@ -26,25 +26,11 @@
     {
       "id": "provider",
       "title": "Choose where the AI runs",
-      "body": "**Local** models run on this Mac. They're private, work offline and cost nothing per message, but your Mac's memory limits how big they can be. **Osaurus Cloud** and services you connect run bigger models online, so they can be smarter, but your messages leave this Mac.",
+      "body": "**Osaurus Cloud** and the services you connect run their models online, so they can be very capable, but your messages leave this Mac to be answered. This version of Osaurus doesn't run models on your Mac itself.",
       "go": "chat",
       "highlight": "lessons.modelPicker.provider",
       "reveal": "modelPicker",
       "notes": [
-        {
-          "when": {
-            "any": [
-              {
-                "model": "local"
-              },
-              {
-                "model": "foundation"
-              }
-            ]
-          },
-          "tone": "info",
-          "text": "This chat runs on this Mac, so your messages never leave it."
-        },
         {
           "when": {
             "model": "osaurusCloud"
@@ -73,38 +59,10 @@
     {
       "id": "model",
       "title": "Choose the model",
-      "body": "A model is the AI that writes the answers. Bigger models usually give better answers but take longer, and on this Mac they need more memory. Smaller ones are quick and fine for simple questions. If you're not sure, start with the one Osaurus picked and change it later.",
+      "body": "A model is the AI that writes the answers. Bigger models usually give better answers but take longer. Smaller ones are quick and fine for simple questions. If you're not sure, start with the one Osaurus picked and change it later.",
       "go": "chat",
       "highlight": "lessons.modelPicker.model",
-      "reveal": "modelPicker",
-      "notes": [
-        {
-          "when": {
-            "model": "smallLocal"
-          },
-          "tone": "info",
-          "text": "This model is small, so it's quick but can miss details. A bigger one gives better answers on longer tasks.",
-          "offer": "largestLocal"
-        },
-        {
-          "when": {
-            "model": "foundation"
-          },
-          "tone": "info",
-          "text": "This is Apple's built-in model. It's private and quick, but small, so it can miss details on longer tasks.",
-          "offer": "osaurusCloud"
-        }
-      ]
-    },
-    {
-      "id": "download",
-      "title": "Download a model for this Mac",
-      "body": "A model on this Mac works offline and keeps everything private. In **Models**, the **Recommended** sort puts the best fit for your Mac first. Click **Download** on one, or skip this step to keep using the cloud.",
-      "go": "models",
-      "highlight": "lessons.recommendedModel",
-      "completeWhen": {
-        "has": "localModels"
-      }
+      "reveal": "modelPicker"
     },
     {
       "id": "switch",

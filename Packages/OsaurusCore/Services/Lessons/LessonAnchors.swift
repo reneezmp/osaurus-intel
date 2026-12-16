@@ -20,7 +20,6 @@ enum LessonAnchors {
         "lessons.modelPicker.provider",
         "lessons.modelPicker.model",
         "lessons.modelPicker.effort",
-        "lessons.recommendedModel",
         "lessons.createSchedule",
     ]
 

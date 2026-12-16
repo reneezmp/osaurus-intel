@@ -44,29 +44,6 @@
           "weights": { "scheduling-work": 2, "choosing-effort": 1 }
         }
       ]
-    },
-    {
-      "id": "where",
-      "title": "Where should your AI run?",
-      "detail": "You can change this at any time.",
-      "multiple": false,
-      "options": [
-        {
-          "id": "mac",
-          "title": "On this Mac, so nothing leaves it",
-          "weights": { "picking-a-model": 2 }
-        },
-        {
-          "id": "cloud",
-          "title": "Online, for larger and faster models",
-          "weights": { "picking-a-model": 1 }
-        },
-        {
-          "id": "unsure",
-          "title": "I'm not sure yet",
-          "weights": { "picking-a-model": 1 }
-        }
-      ]
     }
   ]
 }

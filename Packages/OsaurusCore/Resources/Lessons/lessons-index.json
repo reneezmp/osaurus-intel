@@ -5,7 +5,7 @@
     {
       "id": "interview",
       "title": "Get a Learning Plan",
-      "detail": "Answer three quick questions and we'll pick lessons for you.",
+      "detail": "Answer two quick questions and we'll pick lessons for you.",
       "icon": "list.bullet.clipboard",
       "interview": true
     },
@@ -37,7 +37,6 @@
   ],
   "milestones": [
     { "id": "first-chat", "title": "Sent your first message", "icon": "bubble.left", "when": { "has": "chats" } },
-    { "id": "local-model", "title": "Downloaded a model to this Mac", "icon": "arrow.down.circle", "when": { "has": "localModels" } },
     { "id": "first-agent", "title": "Made your own agent", "icon": "person.crop.circle", "when": { "has": "customAgents" } },
     { "id": "automation", "title": "Set work to run on its own", "icon": "clock.arrow.circlepath", "when": { "has": "automations" } }
   ]
