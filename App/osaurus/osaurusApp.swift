@@ -368,6 +368,9 @@ private extension osaurusApp {
                 Text(verbatim: LCached("Chat Layout Tour"))
             }
 
+            // Seasonal (Dec 1 to Jan 2) and only for users with enough history.
+            WrappedHelpMenuItem()
+
             Divider()
 
             Button {

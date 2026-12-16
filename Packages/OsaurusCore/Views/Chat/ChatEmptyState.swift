@@ -125,7 +125,20 @@ struct ChatEmptyState: View {
                 .frame(maxWidth: .infinity, minHeight: geometry.size.height)
             }
         }
+        // Seasonal snow behind the greeting (December 1 to January 2 only;
+        // nothing is created out of season). It lives and dies with this
+        // empty state, so it stops as soon as the chat has messages.
+        .background {
+            if WrappedSeason.isInSeason {
+                WrappedChatSnowfall(isActive: true, isColorful: !theme.isDark)
+            }
+        }
         .onAppear {
+            if WrappedSeason.isInSeason {
+                // The Wrapped chip under the greeting waits on this check
+                // (cached after the first run; stats are built off the main thread).
+                Task { await WrappedAvailability.shared.eligible() }
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 withAnimation(theme.animationSlow()) {
                     hasAppeared = true
@@ -176,6 +189,16 @@ struct ChatEmptyState: View {
                     .opacity(hasAppeared ? 1 : 0)
                     .offset(y: hasAppeared ? 0 : 15)
                     .animation(theme.springAnimation().delay(0.17), value: hasAppeared)
+
+                // Seasonal: the way into Osaurus Wrapped. Hides itself out of
+                // season and for users without enough history.
+                if WrappedSeason.isInSeason && activeRelayAgent == nil && activeDiscoveredAgent == nil {
+                    WrappedGreetingChip()
+                        .padding(.top, 4)
+                        .opacity(hasAppeared ? 1 : 0)
+                        .offset(y: hasAppeared ? 0 : 12)
+                        .animation(theme.springAnimation().delay(0.22), value: hasAppeared)
+                }
             }
 
             if !effectiveQuickActions.isEmpty {
