@@ -99451,7 +99451,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Передовой"
+            "value" : "Дополнительно"
           }
         },
         "zh-Hans" : {
@@ -126247,20 +126247,20 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete All Data…"
+            "state" : "translated",
+            "value" : "Alle Daten löschen…"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete All Data…"
+            "state" : "translated",
+            "value" : "모든 데이터 삭제…"
           }
         },
         "ru" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Delete All Data…"
+            "state" : "translated",
+            "value" : "Удалить все данные…"
           }
         },
         "zh-Hans" : {
