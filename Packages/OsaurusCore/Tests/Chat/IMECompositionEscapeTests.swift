@@ -24,7 +24,9 @@ struct IMECompositionEscapeTests {
             contentRect: NSRect(x: 0, y: 0, width: 320, height: 120),
             styleMask: [.titled, .closable],
             backing: .buffered,
-            defer: true
+            // NSEvent resolves its owner by window number. A deferred
+            // offscreen window has number -1 and yields a nil event.window.
+            defer: false
         )
         panel.isReleasedWhenClosed = false
         let container = NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 120))
@@ -39,21 +41,74 @@ struct IMECompositionEscapeTests {
         window.close()
     }
 
-    private func makeEscapeKeyDownEvent(for window: NSWindow) throws -> NSEvent {
+    private func makeEscapeKeyDownEvent(
+        for window: NSWindow, repeating: Bool = false, modifiers: NSEvent.ModifierFlags = []
+    ) throws -> NSEvent {
         try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
                 location: .zero,
-                modifierFlags: [],
+                modifierFlags: modifiers,
                 timestamp: 0,
                 windowNumber: window.windowNumber,
                 context: nil,
                 characters: "\u{1b}",
                 charactersIgnoringModifiers: "\u{1b}",
-                isARepeat: false,
+                isARepeat: repeating,
                 keyCode: 53
             )
         )
+    }
+
+    /// Upstream #3788 (`escapeDismissesOneInteractionThenStopsOnlyTheVisibleTurn`),
+    /// on Intel's stages: Escape never closes the window, and Stop is the last step.
+    @Test func escapeDismissesOneInteractionThenStopsOnlyTheVisibleTurn() async throws {
+        try await ChatHistoryTestStorage.run {
+            let state = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
+            let editor = CustomNSTextView(usingTextLayoutManager: false)
+            let panel = makeChatPanel(hosting: editor)
+            let other = makeChatPanel(hosting: NSView())
+            defer {
+                state.cleanup()
+                teardown(other)
+                teardown(panel)
+            }
+            let key = try makeEscapeKeyDownEvent(for: panel)
+            let unrelated = try makeEscapeKeyDownEvent(for: other)
+            let held = try makeEscapeKeyDownEvent(for: panel, repeating: true)
+            let modified = try makeEscapeKeyDownEvent(for: panel, modifiers: .option)
+            try #require(key.window === panel)
+            try #require(unrelated.window === other)
+            let tab = state.activeTabId
+            let session = state.session
+            session.turns.append(ChatTurn(role: .user, content: "in progress"))
+            session.isStreaming = true
+            session.input = "draft"
+            #expect(panel.makeFirstResponder(editor))
+            editor.setMarkedText(
+                "変換", selectedRange: NSRange(location: 0, length: 2),
+                replacementRange: NSRange(location: NSNotFound, length: 0))
+            #expect(ChatView.routeEscape(key, in: panel, state: state) === key)
+            editor.unmarkText()
+            editor.handlesEscapeLocally = true
+            #expect(ChatView.routeEscape(key, in: panel, state: state) === key)
+            editor.handlesEscapeLocally = false
+            #expect(ChatView.routeEscape(unrelated, in: panel, state: state) === unrelated)
+            #expect(ChatView.routeEscape(modified, in: panel, state: state) === modified)
+            state.showFindBar()
+            #expect(ChatView.routeEscape(key, in: panel, state: state) == nil)
+            #expect(!state.isFindBarVisible)
+            #expect(ChatView.routeEscape(held, in: panel, state: state) == nil)
+            #expect(session.isStreaming)
+            #expect(ChatView.routeEscape(key, in: panel, state: state) == nil)
+            #expect(!session.isStreaming)
+            #expect(session.turns.last?.terminalStopReason == "cancelled")
+            // Idle Escape is consumed and never closes the window or changes tabs.
+            #expect(ChatView.routeEscape(key, in: panel, state: state) == nil)
+            #expect(state.activeTabId == tab)
+            #expect(session.input == "draft")
+            #expect(session.turns.count == 2)
+        }
     }
 
     // MARK: - NSWindow.hasActiveIMEComposition

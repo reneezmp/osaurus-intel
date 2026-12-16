@@ -146,3 +146,14 @@ extension NSWindow {
         return false
     }
 }
+
+extension NSEvent {
+    var hasShortcutModifiers: Bool {
+        !modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+    }
+
+    /// Escape with no modifier (upstream #3788).
+    var isPlainEscape: Bool {
+        type == .keyDown && keyCode == 53 && !hasShortcutModifiers
+    }
+}

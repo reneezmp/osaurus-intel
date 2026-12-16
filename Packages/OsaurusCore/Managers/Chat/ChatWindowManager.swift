@@ -1877,6 +1877,11 @@ private struct ChatFullScreenHeaderView: View {
 final class IntelChatWindow: NSWindow {
     weak var chatWindowState: ChatWindowState?
 
+    /// The view routes Escape (`ChatView.routeEscape`). An unhandled cancel
+    /// (including one passed through to an input method) must never close
+    /// the window (upstream #3788).
+    override func cancelOperation(_ sender: Any?) {}
+
     override func performClose(_ sender: Any?) {
         if let state = chatWindowState, state.closeActiveTabIfPossible() {
             return
