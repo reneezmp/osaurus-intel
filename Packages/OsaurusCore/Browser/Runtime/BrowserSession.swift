@@ -1046,6 +1046,68 @@ final class BrowserSession: NSObject, WKNavigationDelegate, WKUIDelegate {
         return (out.result, nil)
     }
 
+    // MARK: - Page process (#3737)
+
+    /// Reload-once-per-interval rule for a page whose web process quit. A page
+    /// that keeps crashing it is reloaded once per interval, not in a loop.
+    struct ProcessRecoveryPolicy: Equatable {
+        enum Action: Equatable {
+            /// Reload the page.
+            case reload
+            /// Crashed again inside the interval, or nothing was loaded: leave blank.
+            case leaveBlank
+        }
+
+        static let interval: TimeInterval = 30
+        private(set) var lastReload: Date?
+
+        mutating func decide(hasURL: Bool, now: Date) -> Action {
+            guard hasURL else { return .leaveBlank }
+            if let last = lastReload, now.timeIntervalSince(last) < Self.interval {
+                return .leaveBlank
+            }
+            lastReload = now
+            return .reload
+        }
+    }
+
+    private var processRecovery = ProcessRecoveryPolicy()
+
+    /// WebKit's page process quit (out of memory, a crash). The view is blank
+    /// until something loads, so reload once and tell the model either way:
+    /// through the pending `navigate` when one waits on this load, else in
+    /// `lastDialog` (read with `browser_handle_dialog status`). `reload` is a
+    /// seam so tests need no real page.
+    @discardableResult
+    func recoverFromProcessTermination(
+        hasURL: Bool,
+        now: Date = Date(),
+        reload: () -> Void
+    ) -> ProcessRecoveryPolicy.Action {
+        let action = processRecovery.decide(hasURL: hasURL, now: now)
+        let message: String
+        switch action {
+        case .reload:
+            message = "The page stopped responding (its web process quit) and was reloaded."
+            reload()
+        case .leaveBlank:
+            message =
+                "The page stopped responding (its web process quit), so it was left blank. "
+                + "Navigate to it again, or get there another way."
+        }
+        lastDialog = [
+            "kind": "web_process_terminated", "message": message,
+            "timestamp": now.timeIntervalSince1970,
+        ]
+        // A navigate waiting on the dead process would otherwise run to its timeout.
+        resumeNavigation(with: BrowserNavigationBlocked(reason: message))
+        return action
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        recoverFromProcessTermination(hasURL: webView.url != nil) { webView.reload() }
+    }
+
     // MARK: - Properties
 
     var currentURL: String? { webView?.url?.absoluteString }

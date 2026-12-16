@@ -167,15 +167,30 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
     ) async throws -> SubagentResult {
         let toolCallId = scope.toolCallId
         let agentId = scope.agentId
-        // Pin the session against the idle reaper for the whole run (approval
-        // cards can park a run long enough to look idle).
-        await MainActor.run { BrowserSessionManager.shared.beginRun(for: agentId) }
+        // One run drives an agent's page at a time (#3737): later runs of the
+        // same agent wait their turn, in order. The lease also pins the
+        // session against the idle reaper (approval cards can park a run long
+        // enough to look idle). The step clock starts after the wait.
+        let lease = await BrowserSessionManager.shared.acquireRun(
+            for: agentId,
+            isInterrupted: { interrupt.isInterrupted }
+        )
+        guard let lease else {
+            if interrupt.isInterrupted {
+                throw SubagentError.userDenied("Browser Use was stopped by the user.")
+            }
+            throw SubagentError.executionFailed(
+                message: "Browser Use was cancelled with the parent run.",
+                retryable: false
+            )
+        }
         // Confirm cards drain off the shared prompt queue; clear any pending
-        // prompts for this run when it ends so a card never outlives its run.
+        // prompts for this run when it ends so a card never outlives its run,
+        // and only then let the next queued run take the browser.
         defer {
             Task { @MainActor in
-                BrowserSessionManager.shared.endRun(for: agentId)
                 ComputerUsePromptQueue.shared.cancelAll(forToolCallId: toolCallId)
+                BrowserSessionManager.shared.releaseRun(lease, for: agentId)
             }
         }
 

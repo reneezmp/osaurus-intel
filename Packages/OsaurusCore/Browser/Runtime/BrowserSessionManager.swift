@@ -72,6 +72,50 @@ public final class BrowserSessionManager {
         }
     }
 
+    // MARK: - One run at a time (#3737)
+
+    /// Runs waiting for each agent's browser, in arrival order. The first
+    /// holds it. An agent has one page, so two runs at once would drive it
+    /// against each other.
+    private var runQueues: [UUID: [UUID]] = [:]
+
+    /// Waits until this run has the agent's browser, after the runs that
+    /// asked before it. `onQueued` is called once when it has to wait.
+    /// Returns a lease to pass to `releaseRun`, or nil when the run was
+    /// stopped or cancelled first. The session is pinned while queued too.
+    func acquireRun(
+        for agentId: UUID,
+        onQueued: @MainActor @Sendable () async -> Void = {},
+        isInterrupted: @Sendable () -> Bool = { false }
+    ) async -> UUID? {
+        let lease = UUID()
+        beginRun(for: agentId)
+        runQueues[agentId, default: []].append(lease)
+        if runQueues[agentId]?.first != lease { await onQueued() }
+        while runQueues[agentId]?.first != lease {
+            if Task.isCancelled || isInterrupted() {
+                releaseRun(lease, for: agentId)
+                return nil
+            }
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        return lease
+    }
+
+    /// Ends a run's hold (or its place in the queue); the next run starts.
+    /// A lease released twice is a no-op.
+    func releaseRun(_ lease: UUID, for agentId: UUID) {
+        guard var queue = runQueues[agentId], let index = queue.firstIndex(of: lease) else { return }
+        queue.remove(at: index)
+        runQueues[agentId] = queue.isEmpty ? nil : queue
+        endRun(for: agentId)
+    }
+
+    /// Runs waiting behind the one that has the agent's browser.
+    func queuedRunCount(for agentId: UUID) -> Int {
+        max(0, (runQueues[agentId]?.count ?? 0) - 1)
+    }
+
     private func touch(_ agentId: UUID) {
         lastUsed[agentId] = Date()
         startReaperIfNeeded()
