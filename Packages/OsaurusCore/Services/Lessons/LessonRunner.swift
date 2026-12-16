@@ -53,7 +53,11 @@ final class LessonRunner: ObservableObject {
         case allDone
     }
 
-    static let shared = LessonRunner(catalog: .bundled, store: .shared, host: IntelLessonHost())
+    static let shared: LessonRunner = {
+        let runner = LessonRunner(catalog: .bundled, store: .shared, host: IntelLessonHost())
+        runner.setWindowPresenter(LessonsWindow.shared)
+        return runner
+    }()
 
     let catalog: LessonCatalog
     let store: LessonProgressStore
@@ -166,6 +170,13 @@ final class LessonRunner: ObservableObject {
     }
 
     // MARK: - Window
+
+    /// Wires the Lessons window to the host, which the runner holds
+    /// privately. Only the Intel host drives a window; a test's fake host
+    /// ignores this.
+    func setWindowPresenter(_ presenter: LessonWindowPresenting?) {
+        (host as? IntelLessonHost)?.windowPresenter = presenter
+    }
 
     /// Shows the window on the page it was left on.
     func openWindow(activate: Bool = true) {

@@ -100,15 +100,19 @@ struct LessonRunnerTests {
     }
 
     @Test func aStepAlreadyDone_isSkippedWithoutGoingThere() {
+        // No bundled step checks a standing count (Intel has no local-model
+        // download step), so give the picking lesson's last step one.
+        var catalog = LessonCatalog.bundled
+        catalog.lessons["picking-a-model"]?.steps[2].completeWhen = .has(.customAgents)
+        catalog.lessons["picking-a-model"]?.steps[2].go = .agents
         let host = FakeLessonHost()
-        host.current.counts[.localModels] = 1
-        let runner = runner(host)
+        host.current.counts[.customAgents] = 1
+        let runner = runner(host, catalog: catalog)
         runner.open(lesson: "picking-a-model", source: .index)
         runner.completeStep()
         runner.completeStep()
-        runner.completeStep()
-        #expect(runner.currentStep?.id == "switch", "the download step already holds")
-        #expect(!host.visited.contains(.models), "only the steps left are visited")
+        #expect(runner.currentStep?.id == "switch", "the step that already holds is passed")
+        #expect(!host.visited.contains(.agents), "only the steps left are visited")
     }
 
     @Test func manualStepsFinishOnTheirButton_andTheLastFinishesTheLesson() {
@@ -284,18 +288,16 @@ struct LessonRunnerTests {
 
     @Test func aModelNoteShowsOnlyWhileItHolds_andItsOfferSwitchesOnlyWhenPressed() throws {
         let host = FakeLessonHost()
-        host.models = [.largestLocal: "Big Local"]
-        host.current.model = .init(id: "s", displayName: "S", kinds: [.local, .smallLocal])
+        host.models = [.osaurusCloud: "Osaurus Cloud"]
+        host.current.model = nil
         let runner = runner(host)
         runner.open(lesson: "picking-a-model", source: .index)
-        runner.completeStep()
-        runner.completeStep()
         let step = try #require(runner.currentStep)
-        #expect(step.id == "model")
-        #expect(runner.notes(for: step).map(\.offer) == [.largestLocal])
+        #expect(step.id == "picker")
+        #expect(runner.notes(for: step).map(\.offer) == [.osaurusCloud])
         #expect(host.selected.isEmpty)
-        runner.selectModel(.largestLocal)
-        #expect(host.selected == [.largestLocal])
+        runner.selectModel(.osaurusCloud)
+        #expect(host.selected == [.osaurusCloud])
 
         host.current.model = .init(id: "big", displayName: "Big", kinds: [.remote, .osaurusCloud])
         runner.refresh()
@@ -324,7 +326,6 @@ struct LessonRunnerTests {
         runner.choose(experience.options[0], in: experience)
         runner.choose(experience.options[2], in: experience)
         #expect(runner.progress.answers[experience.id] == [experience.options[2].id], "one answer")
-        runner.nextQuestion()
         runner.nextQuestion()
         #expect(runner.page == .plan)
         #expect(runner.progress.interviewCompletedAt != nil)
@@ -524,10 +525,10 @@ struct LessonRunnerTests {
     @Test func everyPlanStartsWithAModelAndItsEffort() {
         #expect(plan([:]) == ["picking-a-model", "choosing-effort"], "skipping every question still teaches the basics")
         #expect(
-            plan(["goal": ["answers"], "experience": ["new"], "where": ["mac"]])
+            plan(["goal": ["answers"], "experience": ["new"]])
                 == ["picking-a-model", "choosing-effort", "start-a-chat"])
         #expect(
-            plan(["goal": ["answers", "automate", "model"], "experience": ["daily"], "where": ["cloud"]])
+            plan(["goal": ["answers", "automate", "model"], "experience": ["daily"]])
                 == ["picking-a-model", "choosing-effort", "scheduling-work", "start-a-chat"])
         let finished = LessonPlan.recommend(
             answers: ["goal": ["answers"]], catalog: .bundled, completed: ["picking-a-model"])

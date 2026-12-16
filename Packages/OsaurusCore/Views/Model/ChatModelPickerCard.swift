@@ -691,13 +691,15 @@ struct ChatModelPickerCard: View {
         DispatchQueue.main.async { onSizeChange(size) }
     }
 
-    private func heading(_ title: String, info: String? = nil) -> some View {
+    /// `lessonAnchor` marks the heading for a Lessons step (upstream #3650).
+    private func heading(_ title: String, info: String? = nil, lessonAnchor anchor: String? = nil) -> some View {
         PickerCardHeading(title: title, info: info) { EmptyView() }
+            .lessonAnchor(anchor, radius: 4)
     }
 
     private var providerColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading(L("Provider"))
+            heading(L("Provider"), lessonAnchor: "lessons.modelPicker.provider")
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: ChatPickerLayout.rowSpacing) {
@@ -734,7 +736,7 @@ struct ChatModelPickerCard: View {
 
     private var modelColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
-            heading(L("Model"))
+            heading(L("Model"), lessonAnchor: "lessons.modelPicker.model")
             if (provider?.models.count ?? 0) > 10 {
                 TextField(L("Find a model"), text: $search)
                     .textFieldStyle(.roundedBorder)
@@ -842,10 +844,12 @@ struct ChatModelPickerCard: View {
         // A lone titled section names the column itself instead of nesting
         // under a generic heading.
         let promotedTitle = snapshot.sections.count == 1 ? snapshot.sections.first?.title : nil
+        let effortIsPromoted = promotedTitle != nil && snapshot.sections.first?.id == snapshot.effortSectionID
         return VStack(alignment: .leading, spacing: 8) {
             heading(
                 promotedTitle ?? L("Model options"),
-                info: promotedTitle != nil ? snapshot.sections.first?.info : nil)
+                info: promotedTitle != nil ? snapshot.sections.first?.info : nil,
+                lessonAnchor: effortIsPromoted ? "lessons.modelPicker.effort" : nil)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: ChatPickerLayout.sectionSpacing) {
@@ -870,6 +874,8 @@ struct ChatModelPickerCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if showsTitle, let title = section.title {
                 PickerCardSectionTitle(title: title, info: section.info, bold: true) { EmptyView() }
+                    .lessonAnchor(
+                        section.id == snapshot.effortSectionID ? "lessons.modelPicker.effort" : nil, radius: 4)
             }
             VStack(spacing: ChatPickerLayout.rowSpacing) {
                 ForEach(section.rows) { row in

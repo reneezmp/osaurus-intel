@@ -151,6 +151,8 @@ public enum ThemedAlertScope: Hashable, Sendable {
     case notchOverlay
     /// Alert scoped to a specific tool permission dialog
     case toolPermission(UUID)
+    /// Alert scoped to the Lessons window (upstream #3650)
+    case lessons
     /// Fallback scope for unspecified contexts
     case unspecified
 }

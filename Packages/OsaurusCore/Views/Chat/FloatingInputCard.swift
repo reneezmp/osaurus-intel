@@ -563,6 +563,9 @@ struct FloatingInputCard: View {
                 )
             } else {
                 inputCard
+                // Lessons point at the composer (upstream #3650). The anchor
+                // is its own view; the card observes nothing for it.
+                .lessonAnchor("lessons.composer", radius: 20)
                 // Float the slash / "@" menus above the card instead of
                 // stacking them in the layout, so opening one never shifts the
                 // selector row or the transcript (upstream #3017). The `.top`
@@ -644,6 +647,15 @@ struct FloatingInputCard: View {
                     lastVoiceActivityTime = Date()
                     startVoiceInput()
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .lessonOpenModelPicker)) { notification in
+                // Show Me on a lesson step inside the model picker (upstream
+                // #3650). A notification, so the card observes no lesson
+                // store; only the window the lesson is in answers.
+                guard let target = notification.object as? UUID, target == windowId,
+                    lockedAgentModel == nil || isHarnessAgent
+                else { return }
+                openModelPicker()
             }
             .onReceive(NotificationCenter.default.publisher(for: .voiceConfigurationChanged)) { _ in
                 // Reload voice config when settings change
@@ -2465,6 +2477,7 @@ extension FloatingInputCard {
                 builtInModelChipLabel
             }
         }
+        .lessonAnchor("lessons.modelPicker", radius: .infinity)
         .accessibilityValue(Text(verbatim: details))
         .help(harnessChipHelp ?? (details.isEmpty ? LCached("Model ready") : details))
         .anchoredCard(isPresented: modelPickerBinding, size: modelPicker.cardSize, accessibilityLabel: L("Model picker")) {

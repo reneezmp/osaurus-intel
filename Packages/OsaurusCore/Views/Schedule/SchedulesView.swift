@@ -239,6 +239,7 @@ struct SchedulesView: View {
             HeaderPrimaryButton("Create Schedule", icon: "plus") {
                 isCreating = true
             }
+            .lessonAnchor("lessons.createSchedule", radius: 8)
         }
     }
 
