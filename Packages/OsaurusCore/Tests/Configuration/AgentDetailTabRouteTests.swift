@@ -89,7 +89,7 @@ struct AgentDetailTabRouteTests {
     @Test func everySavedRawStillResolves() {
         let saved = [
             "abilities", "configure", "capabilities", "subagents", "customization", "network",
-            "connections", "channels", "sandbox", "automation", "memory", "database",
+            "connections", "channels", "sandbox", "automation", "memory", "database", "advanced",
             "home", "schema", "data", "views", "activity",
         ]
         for raw in saved { #expect(AgentDetailTabRoute.resolve(raw) != nil, "\(raw) must still resolve") }
@@ -110,5 +110,30 @@ struct AgentDetailTabRouteTests {
             #expect(ids.contains(id))
             #expect(AgentAdvancedSettingsLanding.matches(id))
         }
+    }
+
+    /// Batch 2 (#3697): the page itself. Source scan, since `DetailTab` is private to the view.
+    @Test func agentPageHasAdvancedTabAndNoAppearanceTab() throws {
+        let view = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Views/Agent/AgentsView.swift")
+        let source = try String(contentsOf: view, encoding: .utf8)
+        #expect(source.contains("case advanced\n"))
+        #expect(!source.contains("case customization"))
+        #expect(!source.contains("customizationTabContent"))
+        // Every route's raw value maps to a DetailTab case; the retired one is aliased.
+        for raw in AgentDetailTabRoute.canonicalTabRawValues where raw != "advanced" {
+            #expect(AgentDetailTabRoute.resolve(raw)?.tabRawValue == raw)
+        }
+        #expect(AgentDetailTabRoute.resolve("advanced")?.tabRawValue == "advanced")
+        // Landing: the page opens the tab and the controls carry the anchors.
+        #expect(source.contains("AgentAdvancedSettingsLanding.matches(settingsLandingPending)"))
+        #expect(source.contains("selectedTab = .builtIn(.advanced)"))
+        for anchor in ["agents.generation.overrides", "agents.deleteData", "agents.delete"] {
+            #expect(source.contains("\"\(anchor)\""))
+        }
+        // General now carries Appearance's sections.
+        #expect(source.contains("        avatarSection\n        emptyStateSection\n        themeSection\n"))
+        #expect(!source.contains("showAdvancedSettings"))
     }
 }

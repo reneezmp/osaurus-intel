@@ -2,9 +2,9 @@
 //  AgentAdvancedSettingsLanding.swift
 //  osaurus
 //
-//  Upstream #3697 (batch 1, routes only): which settings-search anchors belong
-//  to an agent's Advanced tab. Not wired into the view yet; batch 2 uses it to
-//  open that tab before scrolling/glowing the anchor.
+//  Upstream #3697: which settings-search anchors belong to an agent's Advanced
+//  tab. `AgentsView` uses it to open an agent and select that tab before the
+//  page scrolls to and glows the anchor.
 //
 
 enum AgentAdvancedSettingsLanding {

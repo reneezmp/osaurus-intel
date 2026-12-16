@@ -56,10 +56,7 @@ public struct AgentDetailTabRoute: Equatable, Sendable {
             return AgentDetailTabRoute(tabRawValue: "database", databaseSection: .savedViews)
         case "activity":
             return AgentDetailTabRoute(tabRawValue: "database", databaseSection: .history)
-        // Upstream #3697: the Appearance tab merges into General. Intel's page keeps
-        // its Appearance tab until batch 2, but no caller posts "customization" as a
-        // deep link, so the alias is safe to resolve now. "advanced" is canonical but
-        // has no DetailTab case until batch 2, so the view ignores it for now.
+        // Upstream #3697: the Appearance tab merged into General (`configure`).
         case "customization":
             return AgentDetailTabRoute(tabRawValue: "configure")
         default:

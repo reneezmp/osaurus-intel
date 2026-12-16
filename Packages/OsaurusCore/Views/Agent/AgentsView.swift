@@ -52,6 +52,9 @@ struct AgentsView: View {
     /// doesn't re-fire the auto-select.
     let deeplinkAgentId: UUID?
 
+    /// Settings-search landing target; Advanced-tab anchors open an agent (#3697).
+    @Environment(\.settingsLandingPending) private var settingsLandingPending
+
     @State private var selectedAgent: Agent?
     @State private var selectedRemoteAgentId: UUID?
     @State private var isCreating = false
@@ -229,10 +232,14 @@ struct AgentsView: View {
                 hasAppeared = true
             }
             consumeDeeplinkIfPossible()
+            routeSettingsLanding(settingsLandingPending)
             // The wizard parks itself here when it sends the user to another
             // tab. Coming back rebuilds this view, so the publisher has
             // already fired by now and the value has to be read directly.
             resumeParkedSetupIfNeeded()
+        }
+        .onChange(of: settingsLandingPending) { pending in
+            routeSettingsLanding(pending)
         }
         .onChange(of: agentManager.agents) { _ in
             // Agent list may load asynchronously after the view appears.
@@ -478,6 +485,17 @@ struct AgentsView: View {
             selectedRemoteAgentId = nil
             selectedAgent = agent
         }
+    }
+
+    /// Settings-search landing: an Advanced-tab result opens the current (or
+    /// first custom) agent, whose detail view then selects its Advanced tab and
+    /// scrolls to the anchor (upstream #3697).
+    private func routeSettingsLanding(_ pending: String?) {
+        guard AgentAdvancedSettingsLanding.matches(pending), selectedAgent == nil,
+            let target = customAgents.first
+        else { return }
+        selectedRemoteAgentId = nil
+        withAnimation(Self.navTransition) { selectedAgent = target }
     }
 
     // MARK: - Actions
@@ -898,7 +916,6 @@ private enum DetailTab: String, CaseIterable {
     /// Intel's subagent surface explains the available Claude Code route and
     /// the upstream helpers that require newer hardware/runtime support.
     case subagents
-    case customization
     case network
     /// Host-side peer grants. Intel keeps the route visible while the secure pairing stack is ported.
     case connections
@@ -910,6 +927,9 @@ private enum DetailTab: String, CaseIterable {
     /// Grouped private-database surface matching upstream (`DatabaseWorkspaceView`:
     /// Overview / Tables / Saved Views / History). The built-in agent gets an explanation.
     case database
+    /// Upstream #3697: generation overrides, feature switches and the Danger Zone
+    /// (Delete All Data / Delete Agent). Appearance merged into `configure`.
+    case advanced
     /// Agent DB feature (spec §5.5 / §7). Visible only when
     /// `Agent.settings.dbEnabled == true`; the tab strip filters
     /// these out via `Self.allTabsForAgent`. Order in the strip
@@ -949,7 +969,6 @@ private enum DetailTab: String, CaseIterable {
         case .abilities: return "Overview"
         case .capabilities: return "Tools"
         case .subagents: return "Subagents"
-        case .customization: return "Appearance"
         case .network: return "Network"
         case .connections: return "Remote Connections"
         case .channels: return "Channels"
@@ -957,6 +976,7 @@ private enum DetailTab: String, CaseIterable {
         case .automation: return "Automation"
         case .memory: return "Memory"
         case .database: return "Database"
+        case .advanced: return "Advanced"
         case .home: return "Home"
         case .schema: return "Schema"
         case .data: return "Data"
@@ -971,7 +991,6 @@ private enum DetailTab: String, CaseIterable {
         case .abilities: return "switch.2"
         case .capabilities: return "wrench.and.screwdriver"
         case .subagents: return "person.2.wave.2"
-        case .customization: return "paintpalette.fill"
         case .network: return "network"
         case .connections: return "person.badge.key"
         case .channels: return "bubble.left.and.bubble.right"
@@ -979,6 +998,7 @@ private enum DetailTab: String, CaseIterable {
         case .automation: return "clock.badge.checkmark"
         case .memory: return "brain.head.profile"
         case .database: return "cylinder.split.1x2"
+        case .advanced: return "slider.horizontal.3"
         case .home: return "house"
         case .schema: return "tablecells"
         case .data: return "square.grid.3x1.below.line.grid.1x2"
@@ -989,11 +1009,10 @@ private enum DetailTab: String, CaseIterable {
 
     var helperText: String {
         switch self {
-        case .configure: return "Identity, model, and behavior overrides."
+        case .configure: return "Identity, model, behavior, avatar, empty state, and theme."
         case .abilities: return "Everything this agent can do on this Mac."
         case .capabilities: return "Pick which tools this agent can use."
         case .subagents: return "Delegated work and external agent runtimes available to this agent."
-        case .customization: return "Avatar, empty state, and visual theme."
         case .network: return "Bonjour discovery and relay tunnel."
         case .connections: return "Peers granted access to this agent — usage and revocation."
         case .channels: return "Where this agent replies on connected channels — and where it may start messages of its own."
@@ -1001,6 +1020,7 @@ private enum DetailTab: String, CaseIterable {
         case .automation: return "Schedules and file watchers for autonomous behavior."
         case .memory: return "Conversation history, pinned facts, and episode summaries."
         case .database: return "Everything this agent stores — browse tables, saved views, and history."
+        case .advanced: return "Generation overrides, feature switches, and deleting data or the agent."
         case .home:
             return "Dashboard of pinned views — the agent's own home screen."
         case .schema:
@@ -1021,6 +1041,7 @@ private enum DetailTabGroup: String, CaseIterable {
     case connections
     case automation
     case memory
+    case advanced
 
     var label: String {
         switch self {
@@ -1029,6 +1050,7 @@ private enum DetailTabGroup: String, CaseIterable {
         case .connections: return "Connections"
         case .automation: return "Automation"
         case .memory: return "Memory"
+        case .advanced: return "Advanced"
         }
     }
 
@@ -1039,16 +1061,18 @@ private enum DetailTabGroup: String, CaseIterable {
         case .connections: return "network"
         case .automation: return "clock.badge.checkmark"
         case .memory: return "brain.head.profile"
+        case .advanced: return "slider.horizontal.3"
         }
     }
 
     var builtInTabs: [DetailTab] {
         switch self {
-        case .general: return [.configure, .customization]
+        case .general: return [.configure]
         case .abilities: return [.abilities, .capabilities, .subagents, .sandbox]
         case .connections: return [.network, .connections, .channels]
         case .automation: return [.automation]
         case .memory: return [.memory, .database]
+        case .advanced: return [.advanced]
         }
     }
 
@@ -1202,11 +1226,10 @@ struct AgentDetailView: View {
     /// Drives the share-agent sheet (cross-device deeplink invite flow).
     @State private var showingShareSheet: Bool = false
 
-    /// Local UI state: which tabs the user has dropped into the "Advanced" disclosure
-    /// of the Configure tab. Persists only for the lifetime of this view (intentional —
-    /// the disclosure defaults to collapsed each time the agent is opened so the
-    /// primary settings always greet the user first).
-    @State private var showAdvancedSettings: Bool = false
+    /// Settings-search landing target (upstream #3697): Advanced-tab anchors open
+    /// that tab, then the page scrolls to the control.
+    @Environment(\.settingsLandingPending) private var settingsLandingPending
+    @State private var landingAnchors: Set<String> = []
 
     // MARK: - UI State
 
@@ -1387,14 +1410,32 @@ struct AgentDetailView: View {
             .environment(\.theme, themeManager.currentTheme)
             .id(selectedTab)
         default:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    scrollableTabContent
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        scrollableTabContent
+                    }
+                    .padding(24)
+                    .id(selectedTab)
                 }
-                .padding(24)
-                .id(selectedTab)
+                .animation(nil, value: selectedTab)
+                // Settings-search landing (upstream #3697): scroll to the
+                // anchored control once it has rendered on this tab.
+                .onPreferenceChange(SettingsLandingAnchorsKey.self) { anchors in
+                    landingAnchors = anchors
+                    scrollToLanding(settingsLandingPending, proxy: proxy)
+                }
+                .onChange(of: settingsLandingPending) { id in
+                    scrollToLanding(id, proxy: proxy)
+                }
             }
-            .animation(nil, value: selectedTab)
+        }
+    }
+
+    private func scrollToLanding(_ id: String?, proxy: ScrollViewProxy) {
+        guard let id, landingAnchors.contains(id) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
         }
     }
 
@@ -1440,6 +1481,9 @@ struct AgentDetailView: View {
             loadMemoryData()
             loadAgentSecrets()
             selectedModel = currentAgent.defaultModel
+            if AgentAdvancedSettingsLanding.matches(settingsLandingPending) {
+                selectedTab = .builtIn(.advanced)
+            }
             refreshDetailCaches()
             DispatchQueue.main.async {
                 isInitialLoadComplete = true
@@ -1448,6 +1492,11 @@ struct AgentDetailView: View {
         }
         .onChange(of: agent.id) { _ in
             refreshDetailCaches()
+        }
+        .onChange(of: settingsLandingPending) { pending in
+            if AgentAdvancedSettingsLanding.matches(pending) {
+                selectedTab = .builtIn(.advanced)
+            }
         }
         // Re-price the Abilities readout whenever a budget input changes: the
         // local toggles, the saved agent, the capability revision or the
@@ -1826,12 +1875,37 @@ struct AgentDetailView: View {
                         help: "Share Agent",
                         action: { showingShareSheet = true }
                     )
-                    AgentDetailHeaderActionButton(
-                        icon: "trash",
-                        tint: theme.errorColor,
-                        help: "Delete",
-                        action: { showDeleteConfirm = true }
-                    )
+                    // Upstream #3697: Delete All Data / Delete Agent live in a
+                    // ⋯ menu, with their existing confirmations.
+                    Menu {
+                        Button(role: .destructive) {
+                            presentDeleteAllData()
+                        } label: {
+                            Label {
+                                Text("Delete All Data…", bundle: .module)
+                            } icon: {
+                                Image(systemName: "eraser")
+                            }
+                        }
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            Label {
+                                Text("Delete Agent…", bundle: .module)
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(theme.secondaryText)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(theme.secondaryText.opacity(0.12)))
+                    }
+                    .themedMenu()
+                    .frame(width: 28)
+                    .localizedHelp("More")
                 }
             }
         )
@@ -1894,8 +1968,8 @@ struct AgentDetailView: View {
         switch tab {
         case .builtIn(let dt):
             switch dt {
-            case .configure, .abilities, .capabilities, .subagents, .customization, .network, .connections,
-                .channels, .sandbox, .database, .home, .schema, .data, .views, .activity:
+            case .configure, .abilities, .capabilities, .subagents, .network, .connections,
+                .channels, .sandbox, .database, .advanced, .home, .schema, .data, .views, .activity:
                 return nil
             case .automation:
                 let count = linkedSchedules.count + linkedWatchers.count
@@ -2095,7 +2169,7 @@ struct AgentDetailView: View {
                 case .memory:
                     let count = chatSessions.count
                     return count > 0 ? count : nil
-                case .general, .abilities, .connections:
+                case .general, .abilities, .connections, .advanced:
                     return nil
                 }
             }()
@@ -2155,8 +2229,21 @@ struct AgentDetailView: View {
         if agent.id != Agent.defaultId {
             scheduleSection
         }
-        advancedSettingsDisclosure
-        deleteAllDataSection
+        // Upstream #3697: Appearance merged into General.
+        avatarSection
+        emptyStateSection
+        themeSection
+    }
+
+    /// Upstream #3697 Advanced tab: generation overrides and the feature
+    /// switches that used to sit in General's Advanced disclosure, then the
+    /// Danger Zone (also reachable from the header's ⋯ menu).
+    @ViewBuilder
+    private var advancedTabContent: some View {
+        tabHelperText(DetailTab.advanced.helperText)
+        generationOverridesSection
+        disableTogglesSection
+        dangerZoneSection
     }
 
     /// Routed by `selectedTab` from the body. Capabilities is rendered
@@ -2171,8 +2258,8 @@ struct AgentDetailView: View {
             abilitiesOverviewContent
         case .builtIn(.subagents):
             subagentsTabContent
-        case .builtIn(.customization):
-            customizationTabContent
+        case .builtIn(.advanced):
+            advancedTabContent
         case .builtIn(.network):
             networkTabContent
         case .builtIn(.connections):
@@ -2321,68 +2408,6 @@ struct AgentDetailView: View {
             .onChange(of: name) { _ in debouncedSave() }
             .onChange(of: description) { _ in debouncedSave() }
         }
-    }
-
-    private var advancedSettingsDisclosure: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    showAdvancedSettings.toggle()
-                }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(theme.tertiaryText)
-                        .rotationEffect(.degrees(showAdvancedSettings ? 90 : 0))
-
-                    Image(systemName: "wrench.adjustable")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(theme.secondaryText)
-
-                    Text("Advanced Settings", bundle: .module)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(theme.primaryText)
-
-                    Text(advancedSummary)
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.tertiaryText)
-
-                    Spacer()
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.cardBackground.opacity(0.6))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.cardBorder.opacity(0.5), lineWidth: 1)
-                        )
-                )
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if showAdvancedSettings {
-                VStack(alignment: .leading, spacing: 16) {
-                    generationOverridesSection
-                    disableTogglesSection
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-    }
-
-    /// Tiny one-line summary shown next to "Advanced Settings" so users can see at
-    /// a glance whether anything in there is overridden. Quick Actions and Theme
-    /// moved to the Customization tab and are no longer reachable from here.
-    private var advancedSummary: String {
-        var parts: [String] = []
-        if !temperature.isEmpty || !maxTokens.isEmpty || generationSettings != nil { parts.append("generation") }
-        if disableTools { parts.append("tools off") }
-        if disableMemory { parts.append("memory off") }
-        return parts.isEmpty ? L("Defaults") : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -2875,14 +2900,6 @@ struct AgentDetailView: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground.opacity(0.7)))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1))
-    }
-
-    @ViewBuilder
-    private var customizationTabContent: some View {
-        tabHelperText(DetailTab.customization.helperText)
-        avatarSection
-        emptyStateSection
-        themeSection
     }
 
     /// Customization → Empty State. Provides user-authored Greeting, Message,
@@ -3780,9 +3797,8 @@ struct AgentDetailView: View {
         }
     }
 
-    /// Power-user generation overrides. Tucked inside the Advanced disclosure so
-    /// the Configure tab leads with model + capabilities + system prompt for the
-    /// 90% case.
+    /// Power-user generation overrides, on the Advanced tab (upstream #3697) so
+    /// General leads with identity + model + system prompt for the 90% case.
     private var generationOverridesSection: some View {
         AgentDetailSection(title: L("Generation Overrides"), icon: "slider.horizontal.3") {
             // Upstream #3233 / #3246: an explicit Save (so half-typed text never
@@ -3802,6 +3818,7 @@ struct AgentDetailView: View {
                 }
             )
         }
+        .settingsLandingAnchor("agents.generation.overrides")
     }
 
     // MARK: - Voice
@@ -5816,33 +5833,29 @@ struct AgentDetailView: View {
         }
     }
 
-    /// Danger-zone card at the end of the General tab (upstream #2355). Lets
-    /// the user wipe the agent's accumulated data (chats, facts, episodes)
-    /// without deleting the agent itself.
-    private var deleteAllDataSection: some View {
-        AgentDetailSection(title: L("Delete All Data"), icon: "trash") {
-            Text("Remove this agent's chats and memory. The agent itself stays.", bundle: .module)
-                .font(.system(size: 11))
-                .foregroundColor(theme.tertiaryText)
-
-            Button {
+    /// Danger Zone on the Advanced tab (upstream #2355 / #3697). Both actions
+    /// reuse the ⋯ menu's confirmations: `presentDeleteAllData` is the only
+    /// place data is deleted (through `AgentDataWiper`), and Delete Agent opens
+    /// the existing `showDeleteConfirm` alert.
+    private var dangerZoneSection: some View {
+        SettingsDestructiveZone {
+            SettingsDestructiveRow(
+                title: "Delete All Data",
+                description: "Remove this agent's chats and memory. The agent itself stays.",
+                actionTitle: "Delete Data…",
+                severity: .warning,
+                anchorId: "agents.deleteData"
+            ) {
                 presentDeleteAllData()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11, weight: .medium))
-                    Text("Delete Data…", bundle: .module)
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .foregroundColor(theme.errorColor)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.errorColor.opacity(0.1))
-                )
             }
-            .buttonStyle(PlainButtonStyle())
+            SettingsDestructiveRow(
+                title: "Delete Agent",
+                description: "Remove this agent and any sandbox resources it uses. This can't be undone.",
+                actionTitle: "Delete Agent…",
+                anchorId: "agents.delete"
+            ) {
+                showDeleteConfirm = true
+            }
         }
     }
 

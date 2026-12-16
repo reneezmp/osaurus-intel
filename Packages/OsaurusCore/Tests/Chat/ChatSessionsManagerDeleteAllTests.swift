@@ -67,7 +67,14 @@ struct ChatSessionsManagerDeleteAllTests {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Views/Agent/AgentsView.swift")
         let source = try String(contentsOf: view, encoding: .utf8)
-        #expect(source.contains("deleteAllDataSection"))
+        // #3697: the Danger Zone moved from General to the Advanced tab, and the
+        // header's ⋯ menu reaches the same confirmation. Both call the single
+        // `presentDeleteAllData()`; there is no second data-deleting path.
+        #expect(source.contains("dangerZoneSection"))
+        #expect(!source.contains("deleteAllDataSection"))
+        #expect(source.components(separatedBy: "func presentDeleteAllData(").count == 2)
+        #expect(source.components(separatedBy: "presentDeleteAllData()").count == 4)  // def + menu + card
+        #expect(source.contains("anchorId: \"agents.deleteData\""))
         #expect(!source.contains("agentDataSection"))
         #expect(!source.contains("deleteNamespaceData"))
         // The card still covers what the removed one deleted: chats, pinned
