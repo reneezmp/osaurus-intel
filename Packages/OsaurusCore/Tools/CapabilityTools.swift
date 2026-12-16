@@ -767,26 +767,63 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
 
     // MARK: Search / list
 
+    /// Catalog skills shown beside search hits at most (upstream #3761).
+    static let catalogSuggestionLimit = 3
+
     private func search(query: String, catalog: CapabilityCatalog) async -> String {
         let hits = await CapabilitySearch.search(query, in: catalog)
-        guard !hits.isEmpty else {
-            return ToolEnvelope.success(
-                tool: name,
-                result: [
-                    "kind": "capabilities_search",
-                    "results": [[String: Any]](),
-                    "message":
-                        "No enabled capability matches \"\(query)\". Work with the tools you have, "
-                        + "or tell the user this capability is not enabled for this agent.",
-                ])
+        // Not-installed catalog skills, only for a run with a person present
+        // and the catalog switch on. They are suggestions: nothing is added
+        // until `add_skill` is called and the person approves its card.
+        let agentId = ChatExecutionContext.currentAgentId
+        let suggestions: [SkillCatalogEntry] = await MainActor.run {
+            guard SkillAddTool.suggestionsAllowed(agentId: agentId) else { return [] }
+            return SkillCatalogService.shared.suggestions(
+                for: [query], limit: Self.catalogSuggestionLimit)
         }
-        return ToolEnvelope.success(
-            tool: name,
-            result: [
+        var catalogRows: [[String: Any]] = []
+        if !suggestions.isEmpty {
+            catalogRows = suggestions.map {
+                ["id": $0.id, "description": $0.summary, "status": "not installed (from the skill catalog)"]
+            }
+            // `add_skill` is on demand: make it callable now, like a load.
+            await CapabilityLoadBuffer.current?.add([SkillAddTool.toolName])
+            if let sessionId = ChatExecutionContext.currentSessionId {
+                await SessionToolStateStore.shared.appendLoadedTools(
+                    sessionId, names: [SkillAddTool.toolName], fallbackPreflight: nil,
+                    fallbackAlwaysLoadedNames: nil)
+            }
+        }
+        let catalogNote =
+            catalogRows.isEmpty
+            ? ""
+            : " Catalog skills marked \"not installed\" can be added with "
+                + "`\(SkillAddTool.toolName)` (the user approves each add)."
+
+        guard !hits.isEmpty else {
+            var result: [String: Any] = [
                 "kind": "capabilities_search",
-                "results": hits.map { ["id": $0.id, "description": $0.description] },
-                "message": "Load with capabilities({\"ids\": [\"<id>\"]}).",
-            ])
+                "results": [[String: Any]](),
+                "message":
+                    "No enabled capability matches \"\(query)\". Work with the tools you have, "
+                    + "or tell the user this capability is not enabled for this agent." + catalogNote,
+            ]
+            if !catalogRows.isEmpty {
+                result["catalog"] = catalogRows
+                result["loaded_tools"] = [SkillAddTool.toolName]
+            }
+            return ToolEnvelope.success(tool: name, result: result)
+        }
+        var result: [String: Any] = [
+            "kind": "capabilities_search",
+            "results": hits.map { ["id": $0.id, "description": $0.description] },
+            "message": "Load with capabilities({\"ids\": [\"<id>\"]})." + catalogNote,
+        ]
+        if !catalogRows.isEmpty {
+            result["catalog"] = catalogRows
+            result["loaded_tools"] = [SkillAddTool.toolName]
+        }
+        return ToolEnvelope.success(tool: name, result: result)
     }
 
     private func list(catalog: CapabilityCatalog, page: Int) -> String {

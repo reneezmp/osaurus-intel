@@ -119,6 +119,7 @@ struct SkillsView: View {
                     ScrollView {
                         LazyVStack(spacing: 12) {
                             availabilityHint
+                            SkillCatalogSuggestionsRow()
 
                             let shown = filteredSkills
                             if shown.isEmpty {
@@ -839,3 +840,45 @@ private struct SkillRow: View {
         SkillsView()
     }
 #endif
+
+
+// MARK: - Catalog suggestions (upstream #3761, Intel: signed catalog)
+
+/// The switch that lets agents find skills in the signed Osaurus catalog and
+/// ask to add them. Hidden until this build carries the catalog's signing key.
+/// Off by default; an add always asks first.
+private struct SkillCatalogSuggestionsRow: View {
+    @ObservedObject private var catalog = SkillCatalogService.shared
+    @ObservedObject private var themeManager = ThemeManager.shared
+    private var theme: ThemeProtocol { themeManager.currentTheme }
+
+    var body: some View {
+        if catalog.isConfigured {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Let Agents Suggest Skills", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(theme.primaryText)
+                    Text(
+                        "Agents can find skills in the Osaurus catalog and ask to add one. Nothing is added until you approve it, and each skill is checked against the catalog's signed copy first.",
+                        bundle: .module
+                    )
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Toggle("", isOn: $catalog.agentSuggestionsEnabled)
+                    .labelsHidden()
+                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(theme.secondaryBackground.opacity(0.6))
+            )
+            .task { await catalog.refresh() }
+        }
+    }
+}
