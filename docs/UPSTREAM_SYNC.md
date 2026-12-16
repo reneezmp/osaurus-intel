@@ -5643,6 +5643,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 91) — 2026-12-16
+
+Built from `dc1fd31ce`: build 90 plus the #3748 picker re-render fix (audit "Batch 9 notes"). Full suite 7952 passed. Archive `Osaurus-Intel-RC-1.0.64-91-2026-12-16.zip` (SHA-256 `857dee5f…087226`). Test list `ROSY_BUILD_88_SHORT_LIST.md` A–BG. Next build number > 91.
+
 ### Rosy candidate 1.0.64 (build 90) — 2026-12-16
 
 Built from `6b2218bbe`: build 89 plus batch 8 (#3791 Privacy Filter boundaries, #3792 passive approval panel, #3801 Accessibility grant, #3788 Esc routing (idle Esc no longer closes the chat window), #3790 zh-Hans part; see the audit's "Batch 8" section). Full suite 7949 passed. Archive `Osaurus-Intel-RC-1.0.64-90-2026-12-16.zip` (SHA-256 `3617daaf…378f5c`). Test list `ROSY_BUILD_88_SHORT_LIST.md` A–BF. Next build number > 90.

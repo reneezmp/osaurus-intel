@@ -74,7 +74,7 @@ Action Bar note (#3695, done): readers must use `Agent.actionBarQuickActions(def
 
 - **Done 2026-12-15** #3625 `ee97a5e0c`: Max Tool Attempts ceiling 50 → 200 (Intel clamps 1...50 in `ChatSettingsView` l.366, l.583). S.
 - **Done 2026-12-15** #3707 `923ef4d68`: sticky reasoning defaults, portable options across models, levels from the router's `/models`; fixes stale "Thinking Off" next to a chosen effort. M-L.
-- #3748 `ffa92c467`: Osaurus Cloud prices, Wallet & Credits redesign; the picker stops re-evaluating the whole composer (may help Rosy's Core m3).
+- **Done 2026-12-16 (performance part only)** #3748 `ffa92c467`: Osaurus Cloud prices, Wallet & Credits redesign; the picker stops re-evaluating the whole composer (may help Rosy's Core m3).
 - **Done 2026-12-15** #3778 `951ab9666`: show the router's `display_name`. S.
 - **Done 2026-12-15** #3655 `c4395608a`: faster streaming reveal (drains in 240 ms, not about 1 s). Constants in `Utils/StreamingDeltaProcessor.swift`. S.
 - #3704 `060d66206`: Max Steps per Run for Computer/Browser Use, resumable partial results. L.
@@ -166,3 +166,7 @@ Merged at `6eec0ddfa`; full suite 7932 passed (2 known issues), no live hits.
 - **#3790** (`d3a99a377`, Intel part) zh-Hans: only two keys exist on Intel (plural-suffix placeholders). The privacy usage-description change was not applied: Intel's English `InfoPlist.xcstrings` text is still the older wording, so the zh would disagree with en.
 - **W-item, not ported: #3795** (`61b361192`) working folder across restore. Intel's `Folder/ChatFolderState.swift` is a 179-line fork file without `FolderAccessIssue`, `ToolExecutionScope`, `waitForAccess`, `ChatFolderBinding`; a port is a ~20-file rewrite. Intel already waits for the restore on send with a timeout (#3590). Take it only if Rosy shows the folder dropping after a restore.
 - Not relevant on Intel: #3762, #3784, #3796, `fa8f5f7b6`, #3785 (vmlx), the Models sharing pass, #3800 (sidebar focus ring, 1.x sidebar), Sync (`67535d822`, `d1cea3cef`), `6c045bbc2` iPhone workflows.
+
+## Batch 9 notes (2026-12-16): #3748 performance part
+
+`dc1fd31ce`. `FloatingInputCard` holds picker state in a `ModelPickerPresentation` (`ObservableObject` with `isPresented`, `cardSize`, `items`) kept in `@State` and NOT observed by the card; a private `ModelPickerObservationScope` observes it and `FavoriteModelsStore` and wraps only the model chip, so opening, resizing or refreshing the picker re-renders the chip, not the composer. The closed card doesn't build the options column. `snapshot()`/`resize()` write only on change; Intel's `ModelPickerItemCache` (in `IntelManagerConformers.swift`; upstream's `Managers/Model/ModelPickerItemCache.swift` is excluded, and editing it breaks the test build) gained `publish(_:)` that skips unchanged lists. Source guard `composerHoldsPickerStateWithoutObservingIt` fails if `showModelPicker`, `cachedPickerItems`, `modelPickerCardSize` or `chatModelFavorites` return as card state. Skipped: Cloud prices, Wallet & Credits, credits chip, encryption links, and upstream's `refreshNativeMTPState` batching (a separate composer re-render saving, worth taking if Rosy still feels slow).
