@@ -22,10 +22,17 @@ import SwiftUI
 /// `customContent` alert, so the per-window `ThemedAlertHost` renders it
 /// exactly like every other modal.
 struct ConfigApprovalModal: View {
-    /// The window's alert scope, passed explicitly by the mounting chat
-    /// view. The scope environment doesn't reach this overlay level (see
-    /// the note in `ThemedAlertHost`), so it can't be read from there.
-    let scope: ThemedAlertScope
+    /// The mounting chat window, passed explicitly: the alert scope
+    /// environment doesn't reach this overlay level (see the note in
+    /// `ThemedAlertHost`), so it can't be read from there.
+    let windowId: UUID
+    /// The window's active chat. A change re-routes, so an approval waiting
+    /// on a background tab appears when that tab is picked (#3721).
+    let activeSessionId: UUID?
+
+    private var scope: ThemedAlertScope { .chat(windowId) }
+
+    @ObservedObject private var windows = ChatWindowManager.shared
 
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var queue = ConfigApprovalQueue.shared
@@ -51,16 +58,16 @@ struct ConfigApprovalModal: View {
                 }
             }
             // Single-value form: Ventura (macOS 13) has no two-value `onChange`.
-            .onChange(of: queue.pending.first?.id) { _ in
-                syncPresentation()
-            }
+            .onChange(of: queue.pending.map(\.id)) { _ in syncPresentation() }
+            .onChange(of: activeSessionId) { _ in syncPresentation() }
+            .onChange(of: windows.lastFocusedWindowId) { _ in syncPresentation() }
     }
 
     /// Keep the themed alert in step with the head of the queue: dismiss a
     /// stale presentation (the request resolved elsewhere — Apply/Cancel in
     /// another window, timeout, turn cancellation) and present the next.
     private func syncPresentation() {
-        let request = queue.pending.first
+        let request = queue.head(forWindow: windowId)
         guard request?.id != presentedId else { return }
         if let stale = presentedId {
             ThemedAlertCenter.shared.dismiss(scope: scope, id: stale)

@@ -3,9 +3,10 @@
 //  osaurus
 //
 //  The dedicated approval surface for `osaurus_config` applies. Every
-//  attended apply parks a `ConfigApprovalRequest` here; the chat views
-//  render it as an inline plan-review card and the user's tap resolves
-//  the suspended tool call. When no chat
+//  attended apply parks a `ConfigApprovalRequest` here; the window holding
+//  the chat that asked renders it as a plan-review dialog (#3721: other
+//  windows get the attention toast) and the user's tap resolves the
+//  suspended tool call. When no chat
 //  surface is mounted (e.g. an App Intents flow with no window),
 //  `ConfigApprovalService` falls back to the generic modal panel so the
 //  apply is still gated — never silently approved.
@@ -30,12 +31,18 @@ public struct ConfigApprovalRequest: Identifiable, Sendable, Equatable {
     /// `GET /config/approvals` for the phone to answer (MOBILE_PROTOCOL
     /// §16.3). Plans raised in a Mac chat never leave the Mac.
     public let fromPairedPhone: Bool
+    /// The chat whose turn asked. Only that chat's window shows the card;
+    /// nil (no chat) shows it in the last focused window.
+    public let sessionId: UUID?
 
-    public init(id: UUID = UUID(), plan: ConfigPlan, prune: Bool, fromPairedPhone: Bool = false) {
+    public init(
+        id: UUID = UUID(), plan: ConfigPlan, prune: Bool, fromPairedPhone: Bool = false, sessionId: UUID? = nil
+    ) {
         self.id = id
         self.plan = plan
         self.prune = prune
         self.fromPairedPhone = fromPairedPhone
+        self.sessionId = sessionId
     }
 }
 
@@ -73,6 +80,11 @@ public final class ConfigApprovalQueue: ObservableObject {
     public func surfaceDidUnmount() { mountedSurfaces = max(0, mountedSurfaces - 1) }
     public var hasMountedSurface: Bool { mountedSurfaces > 0 }
 
+    /// The first pending request window `windowId` should show now.
+    func head(forWindow windowId: UUID) -> ConfigApprovalRequest? {
+        pending.first { ChatWindowManager.shared.promptHostWindowId(forSessionId: $0.sessionId) == windowId }
+    }
+
     // MARK: - Approval
 
     /// Park an approval and suspend until the user (or teardown /
@@ -84,7 +96,9 @@ public final class ConfigApprovalQueue: ObservableObject {
         fromPairedPhone: Bool = false,
         timeout: Duration = .seconds(120)
     ) async -> ConfigApprovalOutcome {
-        let request = ConfigApprovalRequest(plan: plan, prune: prune, fromPairedPhone: fromPairedPhone)
+        let request = ConfigApprovalRequest(
+            plan: plan, prune: prune, fromPairedPhone: fromPairedPhone,
+            sessionId: PromptHostRouting.currentChatSessionId)
         return await withTaskCancellationHandler {
             await withCheckedContinuation {
                 (continuation: CheckedContinuation<ConfigApprovalOutcome, Never>) in

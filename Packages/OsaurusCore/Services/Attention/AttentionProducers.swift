@@ -27,7 +27,7 @@ enum AttentionProducers {
     ) -> AttentionItem {
         let agentId = ChatExecutionContext.currentAgentId
         let agentName = agentId.flatMap { AgentManager.shared.agent(for: $0)?.name }
-        let sessionId = ChatExecutionContext.currentSessionId.flatMap(UUID.init(uuidString:))
+        let sessionId = PromptHostRouting.currentChatSessionId
         return AttentionItem(
             id: id,
             kind: kind,

@@ -1162,6 +1162,17 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         return BackgroundTaskManager.shared.liveTask(forSessionId: sessionId)?.chatSession
     }
 
+    /// Every open window's active chat and held chats, for `PromptHostRouting`.
+    var promptRoutingWindows: [PromptHostRouting.Window] {
+        windowStates.map { id, state in
+            PromptHostRouting.Window(
+                id: id,
+                activeSessionId: state.session.sessionId,
+                heldSessionIds: Set(state.tabSessions.compactMap(\.sessionId))
+            )
+        }
+    }
+
     /// The window whose tabs include `sessionId`, if any.
     func findWindow(bySessionId sessionId: UUID) -> UUID? {
         windowStates.first { $0.value.tabSessions.contains { $0.sessionId == sessionId } }?.key

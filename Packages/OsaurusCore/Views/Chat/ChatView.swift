@@ -5388,7 +5388,10 @@ struct ChatView: View {
             // Upstream's declarative-config plan modal: the one review surface
             // for `osaurus_config` applies (stage 4 replaced Intel's own
             // `IntelConfigPlanApprovalCard` / `orchestrator_config`).
-            .overlay { ConfigApprovalModal(scope: .chat(windowState.windowId)) }
+            // #3721: only the window of the chat that asked shows it.
+            .overlay {
+                ConfigApprovalModal(windowId: windowState.windowId, activeSessionId: windowState.session.sessionId)
+            }
             // Chat ▸ Focus Message Field (⌘L) and Edit ▸ Find ▸ Find Next /
             // Previous (upstream #3597).
             .onChange(of: windowState.composerFocusRequestID) { _ in
@@ -5471,7 +5474,11 @@ struct ChatView: View {
             // Upstream: desktop-subagent confirmations (AppleScript scripts,
             // later Computer Use actions). Process-wide queue, so a loop with
             // no ChatSession handle can park a request here.
-            ComputerUseConfirmOverlay()
+            // #3721: only in the window of the chat that asked.
+            ComputerUseConfirmOverlay(
+                hostWindowId: windowState.windowId,
+                activeSessionId: windowState.session.sessionId
+            )
         }
         .animation(theme.springAnimation(), value: current?.id)
     }

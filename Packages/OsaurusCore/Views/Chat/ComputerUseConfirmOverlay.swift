@@ -28,15 +28,33 @@ struct ComputerUseConfirmOverlay: View {
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
+    /// The mounting chat window and its active chat: only the window of the
+    /// chat that asked shows a card (#3721). Nil shows every pending card.
+    var hostWindowId: UUID?
+    var activeSessionId: UUID?
+
+    init(hostWindowId: UUID? = nil, activeSessionId: UUID? = nil) {
+        self.hostWindowId = hostWindowId
+        self.activeSessionId = activeSessionId
+    }
+
+    private func isHosted(_ owner: UUID?) -> Bool {
+        guard let hostWindowId else { return true }
+        return ChatWindowManager.shared.promptHostWindowId(forSessionId: owner) == hostWindowId
+    }
+
+    private var hostedRequest: ConfirmRequest? { queue.pending.first { isHosted($0.sessionId) } }
+    private var hostedConsent: CloudVisionConsentRequest? { queue.pendingConsent.first { isHosted($0.sessionId) } }
+
     var body: some View {
         ZStack {
-            if let request = queue.pending.first {
+            if let request = hostedRequest {
                 bottomCard { confirmCard(for: request) }
-            } else if let consent = queue.pendingConsent.first {
+            } else if let consent = hostedConsent {
                 bottomCard { consentCard(for: consent) }
             }
         }
-        .onChange(of: queue.pending.first?.id) { _ in  // Ventura: single-value onChange
+        .onChange(of: hostedRequest?.id) { _ in  // Ventura: single-value onChange
             payloadExpanded = false
             approveRemaining = false
         }
@@ -45,10 +63,10 @@ struct ComputerUseConfirmOverlay: View {
         // background dispatch) fails fast with a typed reason instead.
         .onAppear { queue.registerPresenter() }
         .onDisappear { queue.unregisterPresenter() }
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: queue.pending.first?.id)
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: hostedRequest?.id)
         .animation(
             .spring(response: 0.3, dampingFraction: 0.85),
-            value: queue.pendingConsent.first?.id
+            value: hostedConsent?.id
         )
     }
 
