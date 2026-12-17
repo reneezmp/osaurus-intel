@@ -206,6 +206,38 @@ actor OsaurusCloudMediaClient {
         return nil
     }
 
+    /// The chat path sends only what the person typed, so an edit or a
+    /// transparent background asked for in words never reaches the request's
+    /// fields. Osaurus Cloud's endpoint can honour neither, and answering
+    /// them with a fresh, billed, unrelated opaque image is the failure Rosy
+    /// 93 (BX) hit. Matched on the prompt text, conservatively: only wording
+    /// that names a prior image or a transparent/removed background.
+    static func unsupportedCloudPrompt(_ prompt: String) -> String? {
+        let text = prompt.lowercased()
+        func matches(_ pattern: String) -> Bool {
+            text.range(of: pattern, options: .regularExpression) != nil
+        }
+        let editPatterns = [
+            #"\b(previous|prior|last|earlier|preceding)\s+(image|picture|photo|render|generation)\b"#,
+            #"\b(edit|modify|change|alter|tweak|adjust|redo|retouch|update|fix)\s+(the|this|that|my|your)\s+(same\s+)?(image|picture|photo|render|result)\b"#,
+            #"\b(same|that|this)\s+(image|picture|photo)\s+(but|with|again)\b"#,
+            #"\bkeep\s+everything\s+else\s+(the\s+)?same\b"#,
+        ]
+        if editPatterns.contains(where: matches) {
+            return "Osaurus Cloud image generation does not accept input images yet, so a previous image can't be edited."
+        }
+        let backgroundPatterns = [
+            #"\btransparent\s+(background|bg|png|backdrop)\b"#,
+            #"\b(background|bg|backdrop)\s+(that\s+is\s+|to\s+be\s+|should\s+be\s+|is\s+)?transparent\b"#,
+            #"\b(no|without\s+a|without\s+any|without\s+the|remove\s+the|remove\s+its|remove\s+any)\s+(background|backdrop)\b"#,
+            #"\balpha\s+(channel|background)\b"#,
+        ]
+        if backgroundPatterns.contains(where: matches) {
+            return "Osaurus Cloud image generation does not support a transparent background yet."
+        }
+        return nil
+    }
+
     func generateImage(_ request: MediaImageGenerationRequest) async throws -> [GeneratedMedia] {
         if let reason = Self.unsupportedCloudFields(request) {
             throw MediaGenerationError.unsupported(reason)

@@ -137,6 +137,15 @@ final class ImageSubagentKind: SubagentKind, @unchecked Sendable {
             throw SubagentError.unavailable(
                 reason + " No image was generated. Tell the user instead of generating a different image.")
         }
+        // The model often passes only a prompt ("make the apple green"), so
+        // the fields above are empty; the wording still names an edit or a
+        // transparent background Osaurus Cloud can't honour (Rosy 93, BX).
+        if model.target.backend == .osaurusCloud,
+            let reason = OsaurusCloudMediaClient.unsupportedCloudPrompt(params.prompt)
+        {
+            throw SubagentError.unavailable(
+                reason + " No image was generated. Tell the user instead of generating a different image.")
+        }
     }
 
     // MARK: - Permission

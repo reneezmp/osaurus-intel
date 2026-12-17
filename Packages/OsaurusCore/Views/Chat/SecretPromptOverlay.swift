@@ -22,6 +22,7 @@ public final class SecretPromptState: ObservableObject {
     let agentId: String
     private let completion: (String?) -> Void
     private var resolved = false
+    var isResolved: Bool { resolved }
     /// The Approvals tab row for this request (`W-attention-center`).
     var attentionId: UUID?
 

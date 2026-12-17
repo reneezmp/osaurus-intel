@@ -586,6 +586,12 @@ struct ChatContentView: View {
                         )
                     }
                     }
+                    // In-chat prompt cards (clarify, secret, Computer Use
+                    // confirm), scoped to this chat column. `ChatView` built
+                    // this layer but this view never mounted it, so a question
+                    // showed only in Approvals and the sidebar (Rosy 93, BZ/AA).
+                    promptOverlayLayer
+                        .onAppear { observedSession.promptQueue.pruneResolved() }
                 }
                 // Pin the chat column to the WINDOW's height (GeometryReader) and clip,
                 // so a mis-measure can never push content past the window. The thread

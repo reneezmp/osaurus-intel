@@ -55,6 +55,16 @@ public enum PromptItem: Identifiable {
         }
     }
 
+    /// Whether the state was already answered or cancelled, so showing its
+    /// card again would present a question nobody is waiting on.
+    @MainActor
+    var isResolved: Bool {
+        switch self {
+        case .secret(let s): return s.isResolved
+        case .clarify(let c): return c.isResolved
+        }
+    }
+
     /// Cancel the underlying state so any awaiting continuation /
     /// callback resolves. Idempotent — both `SecretPromptState.cancel()`
     /// and `ClarifyPromptState.cancel()` guard on a `resolved` flag.
@@ -153,6 +163,22 @@ public final class PromptQueue: ObservableObject {
         }
     }
 
+    /// Whether `state` is the mounted prompt or waits in this queue. The
+    /// overlay's teardown safety net asks this before cancelling: the chat
+    /// view is rebuilt on a tab or window change while the question is still
+    /// pending, and the rebuilt view mounts the same state again.
+    public func holds(_ state: ClarifyPromptState) -> Bool {
+        let id = ObjectIdentifier(state)
+        return current?.id == id || pending.contains { $0.id == id }
+    }
+
+    /// Drop prompts that were already answered or cancelled (a teardown
+    /// cancel can leave the card queued), so a dead question is never shown.
+    public func pruneResolved() {
+        pending.removeAll { $0.isResolved }
+        if let cur = current, cur.isResolved { advance() }
+    }
+
     /// Cancel and drop specific prompts, leaving the rest queued.
     public func dismiss(_ ids: Set<ObjectIdentifier>) {
         for item in pending where ids.contains(item.id) { item.cancel() }
@@ -199,6 +225,7 @@ public final class ClarifyPromptState: ObservableObject {
     private let onCancel: () -> Void
     private let onUserCancel: () -> Void
     private var resolved = false
+    var isResolved: Bool { resolved }
     /// The Approvals tab row for this question (`W-attention-center`).
     var attentionId: UUID?
 

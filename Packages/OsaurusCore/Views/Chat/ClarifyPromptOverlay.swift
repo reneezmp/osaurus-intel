@@ -30,6 +30,10 @@ import SwiftUI
 
 struct ClarifyPromptOverlay: View {
     let state: ClarifyPromptState
+    /// True while the owning chat's queue still holds the question. The chat
+    /// view is rebuilt on a tab or window change with the question pending;
+    /// the rebuilt view mounts it again, so the teardown must not cancel it.
+    var isStillQueued: () -> Bool = { false }
     let onDismiss: () -> Void
 
     var body: some View {
@@ -39,8 +43,14 @@ struct ClarifyPromptOverlay: View {
         .onDisappear {
             // Safety net: matches `SecretPromptOverlay` so the queue
             // never gets stuck when SwiftUI tears the view down for
-            // unrelated reasons (window close, session switch).
-            state.cancel()
+            // unrelated reasons (window close, session switch). Deferred one
+            // turn so a rebuilt chat view that mounts the same question
+            // (tab switch) is seen before deciding (Rosy 93, BZ).
+            let state = state
+            let isStillQueued = isStillQueued
+            DispatchQueue.main.async {
+                if !isStillQueued() { state.cancel() }
+            }
         }
     }
 

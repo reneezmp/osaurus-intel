@@ -55,8 +55,10 @@ struct IntelMediaKindServices: Sendable {
                 request, approvedQuote: quote, interrupt: interrupt, progress: progress)
         },
         requestApproval: { toolName, description, argumentsJSON in
+            // Billing: asked on every call, no grant offered (Rosy 93, BX).
             await ToolPermissionPromptService.requestApproval(
-                toolName: toolName, description: description, argumentsJSON: argumentsJSON)
+                toolName: toolName, description: description, argumentsJSON: argumentsJSON,
+                perCallApprovalOnly: true)
         },
         promote: { media, description, chatSessionId in
             await IntelMediaToolSupport.promoteToChatArtifact(

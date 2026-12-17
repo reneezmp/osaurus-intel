@@ -334,8 +334,11 @@ enum ToolPermissionPromptService {
         case .allowOnce:
             return .allowOnce
         case .allowForRun:
-            return .allowForRun
+            return perCallApprovalOnly ? .allowOnce : .allowForRun
         case .alwaysAllow:
+            // A per-call card (billing, deletions) offers no "Always Allow";
+            // a forged or stale answer is only this one approval, as upstream.
+            if perCallApprovalOnly { return .allowOnce }
             ToolRegistry.shared.setPolicy(.auto, for: toolName)
             return .alwaysAllow
         case .alwaysAllowForAgent, .neverAskForAgent:

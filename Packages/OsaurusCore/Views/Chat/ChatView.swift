@@ -257,6 +257,9 @@ final class ChatSession: ObservableObject {
     /// duration, …), reset to the model's defaults on selection
     /// (upstream, `W-media-generation`).
     @Published var imageComposerSettings = ImageComposerSettings()
+    /// The billing card and coordinator for chat-path media turns; tests
+    /// replace it so nothing is billed or sent.
+    var mediaServices: ChatMediaServices = .live
     /// The model the user picked in this chat. A manual pick outranks the
     /// agent default for as long as it remains a valid option, so model
     /// discovery finishing later can't swap it out (upstream ChatSession).
@@ -5490,7 +5493,10 @@ struct ChatView: View {
                         session.promptQueue.advance()
                     }
                 case .clarify(let c):
-                    ClarifyPromptOverlay(state: c) {
+                    ClarifyPromptOverlay(
+                        state: c,
+                        isStillQueued: { [weak session] in session?.promptQueue.holds(c) ?? false }
+                    ) {
                         session.promptQueue.advance()
                     }
                 case .none:
@@ -6791,7 +6797,42 @@ private enum PairingClient {
 /// Venice): approval with the provider, privacy and price, then the
 /// coordinator, then the result attached to the assistant turn. Upstream's
 /// local (MLX) image branch is not here; Intel never lists local media models.
+/// The two side effects of a chat-path media turn: the billing approval card
+/// and the coordinator call. Injected so tests can capture them (no network,
+/// no spending); `live` is the real card and coordinator.
+struct ChatMediaServices: Sendable {
+    var requestApproval: @MainActor @Sendable (_ toolName: String, _ description: String, _ argumentsJSON: String) async -> Bool
+    var generateImage: @Sendable (MediaImageGenerationRequest) async throws -> [GeneratedMedia]
+
+    static let live = ChatMediaServices(
+        requestApproval: { toolName, description, argumentsJSON in
+            // Billing is asked on every call: the card offers neither
+            // "Allow for This Task" nor "Always Allow", so no earlier Allow
+            // can cover a later generation (Rosy 93, BX).
+            await ToolPermissionPromptService.requestApproval(
+                toolName: toolName, description: description, argumentsJSON: argumentsJSON,
+                perCallApprovalOnly: true)
+        },
+        generateImage: { try await MediaGenerationCoordinator.shared.generateImage($0) }
+    )
+}
+
 extension ChatSession {
+    /// Why a chat-path image request to `model` must be refused before the
+    /// approval card and billing, or nil. Osaurus Cloud's image endpoint has
+    /// no input-image or background field, so an edit or a transparent
+    /// background (asked for in words, or set in the composer) would be
+    /// answered with an unrelated, billed opaque image (Rosy 93, BX).
+    static func mediaChatRefusal(
+        prompt: String, settings: ImageComposerSettings, model: MediaModelInfo, hasSourceImages: Bool
+    ) -> String? {
+        guard model.target.backend == .osaurusCloud else { return nil }
+        // The composer has no background/task fields on Intel: only words.
+        return OsaurusCloudMediaClient.unsupportedCloudFields(
+            hasSourceImages: hasSourceImages, task: nil, background: nil)
+            ?? OsaurusCloudMediaClient.unsupportedCloudPrompt(prompt)
+    }
+
     /// Upstream `ImageComposerRequestBuilder.prompt`: the typed text plus any
     /// large paste the composer stored as a document attachment.
     static func mediaPrompt(text: String, attachments: [Attachment]) throws -> String {
@@ -6840,6 +6881,13 @@ extension ChatSession {
             rebuildVisibleBlocks()
             return
         }
+        if let reason = Self.mediaChatRefusal(
+            prompt: prompt, settings: settings, model: model, hasSourceImages: false)
+        {
+            turn.content = "\(L("Image generation was not started and nothing was billed.")) \(reason)"
+            rebuildVisibleBlocks()
+            return
+        }
         if let limit = model.constraints.promptCharacterLimit, prompt.count > limit {
             turn.content = String(format: L("The image prompt exceeds this model's %d character limit."), limit)
             rebuildVisibleBlocks()
@@ -6881,12 +6929,11 @@ extension ChatSession {
             approvalValues["aspect_ratio"] = settings.aspectRatio
             approvalValues["resolution"] = settings.resolution
             approvalValues["quality"] = settings.quality
-            let approved = await ToolPermissionPromptService.requestApproval(
-                toolName: "image",
-                description:
-                    "Generate a billable remote image. Review the provider, privacy policy, "
+            let approved = await mediaServices.requestApproval(
+                "image",
+                "Generate a billable remote image. Review the provider, privacy policy, "
                     + "estimated minimum price, and selected options.",
-                argumentsJSON: SubagentApprovalArguments.enrichedJSON(from: "{}", values: approvalValues)
+                SubagentApprovalArguments.enrichedJSON(from: "{}", values: approvalValues)
             )
             guard approved else {
                 turn.content = L("Remote image generation cancelled before billing.")
@@ -6894,7 +6941,7 @@ extension ChatSession {
                 return
             }
             noteRunProgress(.discrete)
-            let generated = try await MediaGenerationCoordinator.shared.generateImage(request)
+            let generated = try await mediaServices.generateImage(request)
             guard !generated.isEmpty else {
                 throw MediaGenerationError.invalidResponse
             }
@@ -6996,10 +7043,10 @@ extension ChatSession {
             approvalValues["resolution"] = settings.resolution
             approvalValues["aspect_ratio"] = settings.aspectRatio
             approvalValues["audio"] = settings.audio
-            let approved = await ToolPermissionPromptService.requestApproval(
-                toolName: "video",
-                description: VideoTool.toolDescription,
-                argumentsJSON: SubagentApprovalArguments.enrichedJSON(from: "{}", values: approvalValues)
+            let approved = await mediaServices.requestApproval(
+                "video",
+                VideoTool.toolDescription,
+                SubagentApprovalArguments.enrichedJSON(from: "{}", values: approvalValues)
             )
             guard approved else {
                 turn.content = L("Video generation cancelled before queueing.")
