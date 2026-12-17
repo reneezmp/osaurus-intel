@@ -1247,18 +1247,25 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
         update(agent)
     }
 
+    /// The model a chat with this agent starts on. Order: the agent's own
+    /// model, then the global default (the Default agent's model, which is
+    /// what Settings > Model Defaults and the Default agent's picker write),
+    /// then the legacy `chat.json` default, then the built-in last resort.
+    ///
+    /// Intel fix (Rosy build 93): a custom agent set to "Default (from global
+    /// settings)" skipped the Default agent's model and read only the legacy
+    /// chat.json value (or the built-in "deepseek-v4-pro"). Neither is in the
+    /// picker for someone whose default is on their own provider, so the
+    /// picker fell back to its first Osaurus Cloud model. Upstream's order
+    /// puts the legacy value first; Intel puts the Default agent's model
+    /// first because nothing on Intel writes the legacy value any more.
     func effectiveModel(for agentId: UUID) -> String? {
-        if agentId == Agent.defaultId,
-            let model = DefaultAgentConfigurationStore.load().defaultModel?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-            !model.isEmpty
-        {
-            return model
-        }
-        if let agent = resolvedAgent(agentId), let model = agent.defaultModel, !model.isEmpty {
-            return model
-        }
-        return ChatConfigurationStore.load().defaultModel ?? defaultModel
+        Self.resolveEffectiveModel(
+            agentModel: resolvedAgent(agentId)?.defaultModel,
+            globalDefault: DefaultAgentConfigurationStore.load().defaultModel,
+            legacyDefault: ChatConfigurationStore.load().defaultModel,
+            builtIn: defaultModel
+        )
     }
 
     /// Agent-instance overload (upstream #3121): pass a pre-fetched `Agent`
@@ -1266,17 +1273,28 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
     /// `@Published` array read it costs per call. Same result as
     /// `effectiveModel(for: agent.id)` for a record that is in `agents`.
     func effectiveModel(for agent: Agent) -> String? {
-        if agent.id == Agent.defaultId,
-            let model = DefaultAgentConfigurationStore.load().defaultModel?
-                .trimmingCharacters(in: .whitespacesAndNewlines),
-            !model.isEmpty
-        {
-            return model
+        Self.resolveEffectiveModel(
+            agentModel: agent.id == Agent.defaultId ? nil : agent.defaultModel,
+            globalDefault: DefaultAgentConfigurationStore.load().defaultModel,
+            legacyDefault: ChatConfigurationStore.load().defaultModel,
+            builtIn: defaultModel
+        )
+    }
+
+    /// Pure resolution order for `effectiveModel`; blank values count as unset.
+    /// Reads and writes nothing, so a missing model never rewrites a setting.
+    static func resolveEffectiveModel(
+        agentModel: String?,
+        globalDefault: String?,
+        legacyDefault: String?,
+        builtIn: String
+    ) -> String {
+        for candidate in [agentModel, globalDefault, legacyDefault] {
+            if let trimmed = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
+                return trimmed
+            }
         }
-        if agent.id != Agent.defaultId, let model = agent.defaultModel, !model.isEmpty {
-            return model
-        }
-        return ChatConfigurationStore.load().defaultModel ?? defaultModel
+        return builtIn
     }
 
     func effectiveTemperature(for agentId: UUID) -> Double? {
