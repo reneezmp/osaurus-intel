@@ -1424,6 +1424,13 @@ struct AgentDetailView: View {
                     }
                     .padding(24)
                     .id(selectedTab)
+                    // The anchor views call this from their own onAppear, so the
+                    // scroll happens once the control exists inside THIS
+                    // ScrollView (CI, Rosy builds 93/94).
+                    .environment(
+                        \.settingsLandingReveal,
+                        { id in revealLanding(id, proxy: proxy) }
+                    )
                 }
                 .animation(nil, value: selectedTab)
                 // Settings-search landing (upstream #3697): scroll to the
@@ -1444,6 +1451,10 @@ struct AgentDetailView: View {
     /// the same pass, so the first scroll after opening Advanced never ran.
     private func scrollToLanding(_ id: String?, anchors: Set<String>, proxy: ScrollViewProxy) {
         guard let id = SettingsLandingScroll.target(pending: id, rendered: anchors) else { return }
+        revealLanding(id, proxy: proxy)
+    }
+
+    private func revealLanding(_ id: String, proxy: ScrollViewProxy) {
         // The detail page slides in on a spring (~0.6 s) and the first scroll
         // landed mid-transition, before the content had its final size, so it
         // did nothing. Retry while the landing is still pending (BU).

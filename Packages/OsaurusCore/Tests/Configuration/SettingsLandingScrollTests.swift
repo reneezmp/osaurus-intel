@@ -76,4 +76,25 @@ struct SettingsLandingScrollTests {
         #expect(text.contains("ManagementStateManager.shared.openAgentId = id"))
         #expect(text.contains("openAgentId: ManagementStateManager.shared.openAgentId"))
     }
+
+    /// CI (Rosy builds 93/94): the Advanced tab's anchors must reveal themselves
+    /// from their own onAppear through a closure installed INSIDE the page's
+    /// ScrollViewReader, next to the content that holds the anchors.
+    @Test func agentAdvancedAnchorsRevealThroughTheProxiedScrollView() throws {
+        let agents = try Self.source("Views/Agent/AgentsView.swift")
+        let reader = try #require(agents.range(of: "ScrollViewReader { proxy in\n                ScrollView {\n                    VStack(alignment: .leading, spacing: 16) {\n                        scrollableTabContent"))
+        let tail = String(agents[reader.lowerBound...].prefix(1200))
+        #expect(tail.contains("\\.settingsLandingReveal"))
+        #expect(tail.contains("revealLanding(id, proxy: proxy)"))
+        // The Advanced tab (with the Danger Zone) is rendered by that content.
+        #expect(agents.contains("dangerZoneSection\n    }"))
+        #expect(agents.contains("anchorId: \"agents.delete\""))
+
+        let coordinator = try Self.source("Views/Management/SettingsHighlightCoordinator.swift")
+        #expect(coordinator.contains(".onAppear { if isPending { reveal?(anchorId) } }"))
+        #expect(coordinator.contains("coordinator.pending == anchorId"))
+        // The anchor registered by the destructive row is the shared modifier.
+        let kit = try Self.source("Views/Settings/Shared/SettingsKit.swift")
+        #expect(kit.contains(".settingsLandingAnchor(anchorId)"))
+    }
 }

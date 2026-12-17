@@ -97,16 +97,39 @@ struct SettingsLandingAnchorsKey: PreferenceKey {
     }
 }
 
+/// Handed down by a page whose scroll view mounts after the landing is
+/// requested (the agent detail page). The anchor view itself calls it when it
+/// appears, so scrolling never depends on a preference callback or on an
+/// environment value captured before the page existed (Rosy builds 93/94, CI).
+private struct SettingsLandingRevealKey: EnvironmentKey {
+    static let defaultValue: (@MainActor (String) -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var settingsLandingReveal: (@MainActor (String) -> Void)? {
+        get { self[SettingsLandingRevealKey.self] }
+        set { self[SettingsLandingRevealKey.self] = newValue }
+    }
+}
+
 private struct SettingsLandingAnchorModifier: ViewModifier {
     let anchorId: String
     @Environment(\.settingsLandingPending) private var pending
+    @Environment(\.settingsLandingReveal) private var reveal
+    /// Read directly as well: the environment copy can lag on a page that is
+    /// created after the request, which left the glow off.
+    @ObservedObject private var coordinator = SettingsHighlightCoordinator.shared
+
+    private var isPending: Bool { pending == anchorId || coordinator.pending == anchorId }
 
     func body(content: Content) -> some View {
         content
             .id(anchorId)
             // `preference(key:value:)` would hide anchors nested inside this one (#3478).
             .transformPreference(SettingsLandingAnchorsKey.self) { $0.insert(anchorId) }
-            .settingsSearchHighlight(pending == anchorId)
+            .settingsSearchHighlight(isPending)
+            .onAppear { if isPending { reveal?(anchorId) } }
+            .onChange(of: isPending) { now in if now { reveal?(anchorId) } }
     }
 }
 
