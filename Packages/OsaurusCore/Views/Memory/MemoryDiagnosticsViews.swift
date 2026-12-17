@@ -453,9 +453,7 @@ extension MemoryView {
 
     func enableMemory(for agent: Agent) {
         guard !agent.isBuiltIn else { return }
-        var updated = agent
-        updated.disableMemory = false
-        agentManager.update(updated)
+        agentManager.setMemoryEnabled(true, for: agent.id)
         showToast(L("Memory enabled for \(agent.displayName)"))
     }
 

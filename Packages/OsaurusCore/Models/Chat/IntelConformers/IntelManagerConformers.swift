@@ -355,7 +355,12 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             let roundTrip = (try? JSONSerialization.jsonObject(with: roundTripData)) as? [String: Any],
             var updated = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any]
         else { return encoded }
-        let unknown = unknownFields(in: existingObject, comparedTo: roundTrip)
+        var unknown = unknownFields(in: existingObject, comparedTo: roundTrip)
+        // Upstream's positive switches are migration-only aliases that win over
+        // the negative keys on decode: keeping one from the old file would undo
+        // the switch the user just flipped.
+        unknown.removeValue(forKey: "toolsEnabled")
+        unknown.removeValue(forKey: "memoryEnabled")
         guard !unknown.isEmpty else { return encoded }
         merge(unknown, into: &updated)
         return (try? JSONSerialization.data(withJSONObject: updated, options: [.prettyPrinted, .sortedKeys]))
@@ -1367,6 +1372,23 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
     static func loadPersisted(id: UUID) throws -> Agent {
         let url = OsaurusPaths.agents().appendingPathComponent("\(id.uuidString).json")
         return try isoDecoder.decode(Agent.self, from: Data(contentsOf: url))
+    }
+
+    /// The Memory switch (Agent page and Diagnostics' Enable): the one writer of
+    /// `disableMemory`, which recording and Diagnostics both read. ON stores
+    /// nil, like a new agent.
+    func setMemoryEnabled(_ enabled: Bool, for agentId: UUID) {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn,
+            agent.memoryEnabled != enabled || agent.disableMemory == false
+        else { return }
+        agent.memoryEnabled = enabled
+        update(agent)
+    }
+
+    func setToolsEnabled(_ enabled: Bool, for agentId: UUID) {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn, agent.toolsEnabled != enabled else { return }
+        agent.toolsEnabled = enabled
+        update(agent)
     }
 
     func effectiveMemoryDisabled(for agentId: UUID) -> Bool {

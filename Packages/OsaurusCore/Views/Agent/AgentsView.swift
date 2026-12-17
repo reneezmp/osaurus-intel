@@ -1524,6 +1524,15 @@ struct AgentDetailView: View {
         .onChange(of: currentAgent.generationSettings) { value in
             if generationSettings != value { generationSettings = value }
         }
+        // Tools / Memory can change outside this form (Diagnostics' Enable, the
+        // setup wizard, the phone): follow them so the switch shows the stored
+        // state the recorder reads.
+        .onChange(of: currentAgent.disableTools) { value in
+            if (value ?? false) != disableTools { disableTools = value ?? false }
+        }
+        .onChange(of: currentAgent.disableMemory) { value in
+            if (value ?? false) != disableMemory { disableMemory = value ?? false }
+        }
         .onChange(of: loadedPluginsRefreshNonce) { _ in
             refreshDetailCaches()
         }
@@ -2419,20 +2428,14 @@ struct AgentDetailView: View {
                     title: "Tools",
                     description: "Let the agent use its assigned tools and Knowledge collections.",
                     icon: "wrench.and.screwdriver",
-                    isOn: Binding(
-                        get: { !disableTools },
-                        set: { disableTools = !$0; debouncedSave() }
-                    ),
+                    isOn: toolsSwitch,
                     destination: .capabilities
                 )
                 abilityToggleRow(
                     title: "Memory",
                     description: "Pull relevant memories into prompts and save new ones as you chat.",
                     icon: "brain.head.profile",
-                    isOn: Binding(
-                        get: { !disableMemory },
-                        set: { disableMemory = !$0; debouncedSave() }
-                    ),
+                    isOn: memorySwitch,
                     destination: .memory
                 )
             }
@@ -3814,7 +3817,10 @@ struct AgentDetailView: View {
                     temperature = values.temperature.map { String($0) } ?? ""
                     maxTokens = values.maxTokens.map { String($0) } ?? ""
                     generationSettings = values.settings
-                    saveAgent()
+                    // Pass the values: reading the @State just written, from inside
+                    // this child's closure, can still see the old copy (upstream
+                    // #3233 passes them for the same reason).
+                    saveAgent(generationValues: values)
                 }
             )
         }
@@ -3837,18 +3843,42 @@ struct AgentDetailView: View {
 
     // MARK: - Tool Selection
 
+    /// Tools switch: reads the stored record, writes it straight to the manager
+    /// (the Orchestrator has no stored flag, so it keeps the local mirror).
+    private var toolsSwitch: Binding<Bool> {
+        Binding(
+            get: { agent.isBuiltIn ? !disableTools : currentAgent.toolsEnabled },
+            set: { enabled in
+                disableTools = !enabled
+                if agent.isBuiltIn { debouncedSave() } else { agentManager.setToolsEnabled(enabled, for: agent.id) }
+            }
+        )
+    }
+
+    /// Memory switch: one source of truth with what recording and Diagnostics
+    /// read (`Agent.disableMemory`), written immediately.
+    private var memorySwitch: Binding<Bool> {
+        Binding(
+            get: { agent.isBuiltIn ? !disableMemory : currentAgent.memoryEnabled },
+            set: { enabled in
+                disableMemory = !enabled
+                if agent.isBuiltIn { debouncedSave() } else { agentManager.setMemoryEnabled(enabled, for: agent.id) }
+            }
+        )
+    }
+
     private var disableTogglesSection: some View {
         AgentDetailSection(title: "Features", icon: "switch.2") {
             VStack(alignment: .leading, spacing: 10) {
                 featureToggleRow(
                     title: "Disable Tools",
                     subtitle: "No tools or pre-flight context will be sent to the model.",
-                    isOn: $disableTools
+                    isOn: toolsSwitch
                 )
                 featureToggleRow(
                     title: "Disable Memory",
                     subtitle: "Memory will not be injected into prompts or recorded.",
-                    isOn: $disableMemory
+                    isOn: memorySwitch
                 )
                 databaseFeatureRow
                 if agent.id != Agent.defaultId {
@@ -6082,8 +6112,20 @@ struct AgentDetailView: View {
         }
     }
 
+    /// What a save writes for the generation fields: the editor's validated
+    /// values when it just saved, else the live record's own (never the local
+    /// text mirrors, which a chat-side "Make default" can leave behind).
+    nonisolated static func generationFields(
+        current: Agent, applying values: AgentGenerationDraft.Values?
+    ) -> AgentGenerationDraft.Values {
+        values
+            ?? .init(
+                temperature: current.temperature, maxTokens: current.maxTokens,
+                settings: current.generationSettings)
+    }
+
     @MainActor
-    private func saveAgent() {
+    private func saveAgent(generationValues: AgentGenerationDraft.Values? = nil) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { return }
 
@@ -6097,6 +6139,7 @@ struct AgentDetailView: View {
         }()
 
         let current = currentAgent
+        let generation = Self.generationFields(current: current, applying: generationValues)
         // The capability picker writes `manualToolNames` and
         // `toolSelectionMode` directly via `AgentManager.update*` calls (so they
         // save instantly without going through this debounced path). We therefore
@@ -6114,9 +6157,9 @@ struct AgentDetailView: View {
             defaultModel: current.defaultModel,
             // Lock Model saves straight to the manager too (#3423).
             modelLocked: current.modelLocked,
-            temperature: Float(temperature),
-            maxTokens: Int(maxTokens),
-            generationSettings: generationSettings,
+            temperature: generation.temperature,
+            maxTokens: generation.maxTokens,
+            generationSettings: generation.settings,
             chatQuickActions: chatQuickActions,
             chatQuickActionsHidden: chatQuickActionsHidden,
             chatGreeting: {
@@ -6144,8 +6187,10 @@ struct AgentDetailView: View {
             bonjourEnabled: current.bonjourEnabled,
             toolSelectionMode: current.toolSelectionMode,
             manualToolNames: current.manualToolNames,
-            disableTools: disableTools ? true : nil,
-            disableMemory: disableMemory ? true : nil,
+            // The Tools/Memory switches write the manager directly; carry the
+            // live values so a stale local mirror can't turn them back.
+            disableTools: current.isBuiltIn ? (disableTools ? true : nil) : current.disableTools,
+            disableMemory: current.isBuiltIn ? (disableMemory ? true : nil) : current.disableMemory,
             avatar: avatar,
             customAvatarFilename: current.customAvatarFilename,
             autoSpeak: autoSpeak ? true : nil,
