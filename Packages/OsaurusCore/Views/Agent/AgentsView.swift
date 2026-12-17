@@ -2877,7 +2877,7 @@ struct AgentDetailView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(theme.primaryText)
                     Text(
-                        "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared.",
+                        "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared, and a project's knowledge stays available to every agent in that project.",
                         bundle: .module
                     )
                     .font(.system(size: 11))

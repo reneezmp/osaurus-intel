@@ -60015,36 +60015,36 @@
         }
       }
     },
-    "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared." : {
+    "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared, and a project's knowledge stays available to every agent in that project." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Geteilt“ lässt den Agenten den Speicher aller Agenten durchsuchen. „Nur dieser Agent“ beschränkt Abruf und Suche auf das, was dieser Agent selbst gespeichert hat. Dein Identitätsprofil bleibt geteilt."
+            "value" : "„Geteilt“ lässt den Agenten das Gedächtnis aller Agenten durchsuchen. „Nur dieser Agent“ beschränkt Abruf und Suche auf das, was dieser Agent selbst gespeichert hat. Dein Identitätsprofil bleibt geteilt, und das Wissen eines Projekts bleibt für alle Agenten in diesem Projekt verfügbar."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“共享”允许该智能体搜索所有智能体的记忆。“仅此智能体”将回忆和搜索限制在该智能体自己保存的内容。你的身份资料仍然共享。"
+            "value" : "“共享”允许智能体搜索所有智能体的记忆。“仅此智能体”将回忆和搜索限制为此智能体自己保存的内容。你的身份资料仍然共享，项目的知识库仍可供该项目中的所有智能体使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「共用」允許此智能體搜尋所有智能體的記憶。「僅此智能體」會將回憶與搜尋限制在此智能體自己儲存的內容。你的身份資料仍然共用。"
+            "value" : "「共享」允許智能體搜尋所有智能體的記憶。「僅此智能體」將回憶和搜尋限制為此智能體自己保存的內容。你的身分資料仍然共享，專案的知識庫仍可供該專案中的所有智能體使用。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘공유’는 에이전트가 모든 에이전트의 메모리를 검색하게 해요. ‘이 에이전트만’은 회상과 검색을 이 에이전트가 직접 저장한 내용으로 제한해요. 신원 프로필은 계속 공유돼요."
+            "value" : "공유는 에이전트가 모든 에이전트의 메모리를 검색하게 합니다. 이 에이전트만은 회상과 검색을 이 에이전트가 직접 저장한 내용으로 제한합니다. 신원 프로필은 계속 공유되며, 프로젝트의 지식은 해당 프로젝트의 모든 에이전트가 계속 사용할 수 있습니다."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Общая» позволяет агенту искать в памяти всех агентов. «Только этот агент» ограничивает вспоминание и поиск тем, что этот агент сохранил сам. Ваш профиль идентификации остаётся общим."
+            "value" : "«Общая» позволяет агенту искать в памяти всех агентов. «Только этот агент» ограничивает вспоминание и поиск тем, что сохранил сам агент. Профиль личности остаётся общим, а знания проекта остаются доступны всем агентам этого проекта."
           }
         }
       }
