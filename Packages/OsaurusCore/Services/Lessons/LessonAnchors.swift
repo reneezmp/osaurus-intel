@@ -23,6 +23,11 @@ enum LessonAnchors {
         "lessons.createSchedule",
     ]
 
+    /// Lesson anchors drawn inside the Settings window, and the tab each is on.
+    /// Show Me brings that window forward (Rosy build 93: it had gone behind
+    /// the chat window and the first click seemed to do nothing).
+    static let settingsTab: [String: String] = ["lessons.createSchedule": "schedules"]
+
     /// Settings-search anchors lessons point at. Intel's lessons use none.
     static let settings: Set<String> = []
 

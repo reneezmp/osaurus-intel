@@ -322,7 +322,16 @@ final class IntelLessonHost: LessonHost {
 
     var isWindowInFront: Bool { windowPresenter?.isInFront ?? false }
 
-    func focusMainWindow() { navigation.openChat() }
+    func focusMainWindow() {
+        // A target inside Settings: bring that window forward, not the chat one.
+        if let heldAnchor, let raw = LessonAnchors.settingsTab[heldAnchor],
+            let tab = ManagementTab(rawValue: raw)
+        {
+            navigation.openSettings(tab)
+        } else {
+            navigation.openChat()
+        }
+    }
 
     func openModelPicker() {
         guard let windowId = navigation.chatWindowId() else { return }

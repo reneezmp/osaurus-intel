@@ -160,6 +160,22 @@ struct IntelLessonHostTests {
         }
     }
 
+    @Test func showMeBringsSettingsForwardForATargetThereElseTheChatWindow() {
+        let log = Log()
+        let host = IntelLessonHost(sources: sources(), navigation: navigation(log))
+        host.focusMainWindow()
+        host.highlight("lessons.composer")
+        host.focusMainWindow()
+        host.highlight("lessons.createSchedule")
+        host.focusMainWindow()
+        host.highlight(nil)
+        #expect(log.events == ["chat", "chat", "settings:schedules"])
+        for (anchor, raw) in LessonAnchors.settingsTab {
+            #expect(LessonAnchors.lessonOnly.contains(anchor))
+            #expect(ManagementTab(rawValue: raw)?.isAvailableOnIntel == true)
+        }
+    }
+
     @Test func showingTheModelPickerPostsToTheChatWindow() {
         let log = Log()
         let host = IntelLessonHost(sources: sources(), navigation: navigation(log))
