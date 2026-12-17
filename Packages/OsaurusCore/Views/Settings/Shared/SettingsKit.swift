@@ -211,13 +211,11 @@ struct SettingsGroupFooter: View {
 struct SettingsPage<Header: View, Content: View>: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     private var theme: ThemeProtocol { themeManager.currentTheme }
-    @Environment(\.settingsLandingPending) private var pendingLanding
 
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
     @State private var hasAppeared = false
-    @State private var renderedAnchors: Set<String> = []
 
     init(@ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
         self.header = header()
@@ -240,16 +238,7 @@ struct SettingsPage<Header: View, Content: View>: View {
                     .frame(maxWidth: .infinity)
                 }
                 .opacity(hasAppeared ? 1 : 0)
-                .onPreferenceChange(SettingsLandingAnchorsKey.self) { anchors in
-                    renderedAnchors = anchors
-                    scrollToLanding(pendingLanding, proxy: proxy)
-                }
-                .onChange(of: pendingLanding) { id in
-                    scrollToLanding(id, proxy: proxy)
-                }
-                .onAppear {
-                    scrollToLanding(pendingLanding, proxy: proxy)
-                }
+                .settingsLandingScroll(proxy: proxy)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -257,19 +246,6 @@ struct SettingsPage<Header: View, Content: View>: View {
         .onAppear {
             withAnimation(.easeOut(duration: 0.25).delay(0.05)) {
                 hasAppeared = true
-            }
-        }
-    }
-
-    /// Scrolls a landed search target into view. The control glows itself via
-    /// `settingsLandingAnchor`; this only positions it. Ids not rendered on
-    /// this page (other tabs' anchors) are no-ops.
-    private func scrollToLanding(_ id: String?, proxy: ScrollViewProxy) {
-        guard let id, renderedAnchors.contains(id) else { return }
-        // Defer a beat so a freshly expanded disclosure / tab has laid out.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            withAnimation(.easeInOut(duration: 0.3)) {
-                proxy.scrollTo(id, anchor: .center)
             }
         }
     }

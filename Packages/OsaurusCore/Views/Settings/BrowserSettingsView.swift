@@ -38,19 +38,24 @@ struct BrowserSettingsView: View {
             headerView
                 .managerHeaderEntrance(hasAppeared: hasAppeared)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    aboutCard
-                    enableCard
-                        .settingsLandingAnchor("browser.enable")
-                    consentCard
-                    sessionsCard
-                        .settingsLandingAnchor("browser.sessions")
-                    runsCard
+            // Settings-search landing needs a ScrollViewReader: without one,
+            // "Max Steps per Run" glowed but never scrolled into view.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        aboutCard
+                        enableCard
+                            .settingsLandingAnchor("browser.enable")
+                        consentCard
+                        sessionsCard
+                            .settingsLandingAnchor("browser.sessions")
+                        runsCard
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
+                .settingsLandingScroll(proxy: proxy)
             }
             .opacity(hasAppeared ? 1 : 0)
         }

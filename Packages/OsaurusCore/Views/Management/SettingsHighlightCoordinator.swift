@@ -109,3 +109,52 @@ private struct SettingsLandingAnchorModifier: ViewModifier {
             .settingsSearchHighlight(pending == anchorId)
     }
 }
+
+// MARK: - Landing scroll
+
+/// Decides whether a pending landing id can be scrolled to. The id must be one
+/// a control on this page actually rendered; ids of other tabs are no-ops.
+/// Callers must pass the anchors from the preference callback itself: reading
+/// a `@State` copy that the same callback just assigned returns the old (empty)
+/// set until the next render, which is why landing never scrolled on pages that
+/// mount after the search result is chosen (Rosy build 92, BO/BJ).
+enum SettingsLandingScroll {
+    static func target(pending: String?, rendered: Set<String>) -> String? {
+        guard let pending, rendered.contains(pending) else { return nil }
+        return pending
+    }
+}
+
+private struct SettingsLandingScrollModifier: ViewModifier {
+    let proxy: ScrollViewProxy
+    @Environment(\.settingsLandingPending) private var pending
+    @State private var rendered: Set<String> = []
+
+    func body(content: Content) -> some View {
+        content
+            .onPreferenceChange(SettingsLandingAnchorsKey.self) { anchors in
+                rendered = anchors
+                scroll(pending, rendered: anchors)
+            }
+            .onChange(of: pending) { id in scroll(id, rendered: rendered) }
+            .onAppear { scroll(pending, rendered: rendered) }
+    }
+
+    private func scroll(_ id: String?, rendered: Set<String>) {
+        guard let target = SettingsLandingScroll.target(pending: id, rendered: rendered) else { return }
+        // Defer a beat so a freshly switched tab / expanded disclosure has laid out.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                proxy.scrollTo(target, anchor: .center)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Scrolls the enclosing `ScrollViewReader` to the pending settings-search
+    /// landing anchor once a control with that id has rendered.
+    func settingsLandingScroll(proxy: ScrollViewProxy) -> some View {
+        modifier(SettingsLandingScrollModifier(proxy: proxy))
+    }
+}

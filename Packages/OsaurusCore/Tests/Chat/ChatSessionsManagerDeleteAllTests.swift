@@ -117,4 +117,46 @@ struct ChatSessionsManagerDeleteAllTests {
             manager.delete(id: b1.id)
         }
     }
+
+    /// Rosy build 92: after Delete All Data the deleted chats stayed open as
+    /// tabs. Inactive tabs showing them close; the active tab resets to a new
+    /// chat; other agents' tabs are left alone.
+    @Test
+    func deleteAll_closesTabsAndResetsTheActiveChatShowingDeletedSessions() async throws {
+        try await ChatHistoryTestStorage.run {
+            let manager = ChatSessionsManager.shared
+            let agentA = UUID()
+            let agentB = UUID()
+            let a1 = ChatSessionData(
+                title: "A1", turns: [ChatTurnData(id: UUID(), role: .user, content: "a1", createdAt: Date())],
+                agentId: agentA)
+            let a2 = ChatSessionData(
+                title: "A2", turns: [ChatTurnData(id: UUID(), role: .user, content: "a2", createdAt: Date())],
+                agentId: agentA)
+            let b1 = ChatSessionData(
+                title: "B1", turns: [ChatTurnData(id: UUID(), role: .user, content: "b1", createdAt: Date())],
+                agentId: agentB)
+            for s in [a1, a2, b1] { manager.save(s) }
+            ChatSessionsManager.flushPendingWrites()
+
+            let window = ChatWindowState(windowId: UUID(), agentId: agentA)
+            defer { window.cleanup() }
+            window.openSessionInNewTab(a1)
+            window.openSessionInNewTab(b1)
+            window.openSessionInNewTab(a2)  // active
+            #expect(window.session.sessionId == a2.id)
+            #expect(window.tabs.contains { $0.session.sessionId == a1.id })
+
+            await ChatWindowManager.shared.withRegisteredWindowStateForTestingAsync(window) {
+                await manager.deleteAll(for: agentA)
+            }
+
+            #expect(!window.tabs.contains { $0.session.sessionId == a1.id }, "inactive tab closed")
+            #expect(!window.tabs.contains { $0.session.sessionId == a2.id }, "active tab no longer shows it")
+            #expect(window.session.sessionId != a2.id)
+            #expect(window.tabs.contains { $0.session.sessionId == b1.id }, "other agent's tab stays")
+
+            manager.delete(id: b1.id)
+        }
+    }
 }

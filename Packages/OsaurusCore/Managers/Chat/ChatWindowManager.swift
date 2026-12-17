@@ -1130,15 +1130,32 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
     /// move each window off the chat (a save from one would resurrect the
     /// row), delete, refresh every sidebar.
     func deleteSession(id: UUID) {
-        if let liveTask = BackgroundTaskManager.shared.liveTask(forSessionId: id) {
-            BackgroundTaskManager.shared.cancelTask(liveTask.id)
+        prepareWindowsForSessionDeletion(ids: [id])
+        ChatSessionsManager.shared.delete(id: id)
+        refreshAllSessionLists()
+    }
+
+    /// Cancels registry-owned runs of `ids` and moves every window off them:
+    /// inactive tabs close, the active tab resets to a new chat. Shared by
+    /// `deleteSession` and the agent's Delete All Data.
+    func prepareWindowsForSessionDeletion(ids: [UUID]) {
+        for id in ids { prepareWindowsForSessionDeletion(id: id) }
+    }
+
+    func refreshAllSessionLists() {
+        for state in windowStates.values {
+            state.refreshSessions()
+        }
+    }
+
+    private func prepareWindowsForSessionDeletion(id: UUID) {
+        if let manager = BackgroundTaskManager.sharedIfInitialized,
+            let liveTask = manager.liveTask(forSessionId: id)
+        {
+            manager.cancelTask(liveTask.id)
         }
         for state in windowStates.values {
             state.prepareForSessionDeletion(id: id)
-        }
-        ChatSessionsManager.shared.delete(id: id)
-        for state in windowStates.values {
-            state.refreshSessions()
         }
     }
 
@@ -1368,6 +1385,16 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
             windowStates[state.windowId] = state
             defer { windowStates[state.windowId] = previous }
             return try body()
+        }
+
+        /// Async form, for flows such as `ChatSessionsManager.deleteAll(for:)`.
+        func withRegisteredWindowStateForTestingAsync<T>(
+            _ state: ChatWindowState, _ body: () async throws -> T
+        ) async rethrows -> T {
+            let previous = windowStates[state.windowId]
+            windowStates[state.windowId] = state
+            defer { windowStates[state.windowId] = previous }
+            return try await body()
         }
     #endif
 

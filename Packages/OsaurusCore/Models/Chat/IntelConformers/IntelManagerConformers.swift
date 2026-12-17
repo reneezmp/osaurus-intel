@@ -2136,7 +2136,13 @@ final class ChatSessionsManager: ObservableObject, @unchecked Sendable {
             .filter { $0.agentId == agentId || (agentId == Agent.defaultId && $0.agentId == nil) }
             .map(\.id)
         guard !ids.isEmpty else { return }
+        // Move every open window off these chats first (Rosy build 92: Delete
+        // All Data left the deleted chats open as tabs, and a later save from
+        // one would have resurrected the row). `delete(id:)` alone doesn't
+        // reach the windows; the sidebar's Delete goes through this same hook.
+        ChatWindowManager.shared.prepareWindowsForSessionDeletion(ids: ids)
         for id in ids { delete(id: id) }
+        ChatWindowManager.shared.refreshAllSessionLists()
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             Self.persistQueue.async { continuation.resume() }
         }

@@ -1423,17 +1423,20 @@ struct AgentDetailView: View {
                 // anchored control once it has rendered on this tab.
                 .onPreferenceChange(SettingsLandingAnchorsKey.self) { anchors in
                     landingAnchors = anchors
-                    scrollToLanding(settingsLandingPending, proxy: proxy)
+                    scrollToLanding(settingsLandingPending, anchors: anchors, proxy: proxy)
                 }
                 .onChange(of: settingsLandingPending) { id in
-                    scrollToLanding(id, proxy: proxy)
+                    scrollToLanding(id, anchors: landingAnchors, proxy: proxy)
                 }
             }
         }
     }
 
-    private func scrollToLanding(_ id: String?, proxy: ScrollViewProxy) {
-        guard let id, landingAnchors.contains(id) else { return }
+    /// `anchors` comes from the preference callback itself: `landingAnchors`
+    /// was assigned a line earlier and still reads as the old (empty) set in
+    /// the same pass, so the first scroll after opening Advanced never ran.
+    private func scrollToLanding(_ id: String?, anchors: Set<String>, proxy: ScrollViewProxy) {
+        guard let id = SettingsLandingScroll.target(pending: id, rendered: anchors) else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
         }

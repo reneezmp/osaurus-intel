@@ -73,20 +73,24 @@ struct ComputerUseSettingsView: View {
     /// The Computer Use content: about, setup/permissions, per-agent enable
     /// steps, the consent model, and autonomy controls.
     private var setupTab: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                aboutCard
-                setupCard
-                enableCard
-                    .settingsLandingAnchor("computerUse.enable")
-                consentCard
-                screenContextCard
-                policyCard
-                advancedCard
+        // ScrollViewReader so settings-search landing can scroll to Max Steps.
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    aboutCard
+                    setupCard
+                    enableCard
+                        .settingsLandingAnchor("computerUse.enable")
+                    consentCard
+                    screenContextCard
+                    policyCard
+                    advancedCard
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+            .settingsLandingScroll(proxy: proxy)
         }
     }
 

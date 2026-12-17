@@ -61,6 +61,7 @@ final class LessonCoach: ObservableObject {
 
     private func hold(_ id: String?) {
         held = id
+        if id == nil { LessonsWindow.shared.targetReleased() }
         pulsed = nil
         revealUntil = nil
         timer?.invalidate()
@@ -139,6 +140,10 @@ final class LessonCoach: ObservableObject {
             pulses: pulsed != target.anchorId
         )
         pulsed = target.anchorId
+        // Keep the Lessons window off the control it points at.
+        LessonsWindow.shared.keepClear(
+            of: window.convertToScreen(target.convert(bounds, to: nil)),
+            anchorId: target.anchorId, targetWindow: window)
         if !isTargetVisible { isTargetVisible = true }
     }
 
