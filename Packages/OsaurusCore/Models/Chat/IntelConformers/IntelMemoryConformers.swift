@@ -29,6 +29,69 @@ final class MemorySearchService: @unchecked Sendable {
             MemoryLogger.database.warning("Intel memory DB open failed: \(error)")
         }
         await EmbeddingClient.shared.prewarm(for: cfg)
+        // Rows written before the model existed (it is never downloaded
+        // automatically) or by another embedder have no usable vector, so
+        // only their words could ever find them (Rosy build 92, item B).
+        Task.detached(priority: .utility) { _ = await MemorySearchService.shared.backfillEmbeddings() }
+    }
+
+    private let backfillLock = NSLock()
+    private var backfilling = false
+
+    private func beginBackfill() -> Bool {
+        backfillLock.lock()
+        defer { backfillLock.unlock() }
+        if backfilling { return false }
+        backfilling = true
+        return true
+    }
+
+    private func endBackfill() {
+        backfillLock.lock()
+        defer { backfillLock.unlock() }
+        backfilling = false
+    }
+
+    /// Embed the rows that have no vector from the CURRENT embedder: active
+    /// pinned facts and episodes (all, up to `limitPerKind`) and the newest
+    /// transcript turns. Safe to call often: one run at a time, a no-op when
+    /// memory is off, the provider is not the on-device model, or the model is
+    /// not available (it never downloads one), bounded per call. Returns how many rows were indexed.
+    /// Upstream rebuilds its index on a profile change
+    /// (`EmbeddingIndexMaintenance`); Intel had no counterpart.
+    @discardableResult
+    func backfillEmbeddings(limitPerKind: Int = 300, transcriptLimit: Int = 200) async -> Int {
+        let cfg = MemoryConfigurationStore.load()
+        // On-device only: a bulk re-embed of old chats must never become a
+        // surprise upload to a cloud embedding endpoint.
+        guard cfg.enabled, cfg.embeddingProvider == "staticLocal", MemoryDatabase.shared.isOpen,
+            let provider = EmbeddingClient.shared.activeIdentifier(for: cfg)
+        else { return 0 }
+        guard beginBackfill() else { return 0 }
+        defer { endBackfill() }
+        let db = MemoryDatabase.shared
+        let facts = (try? db.pinnedFactsNeedingEmbedding(provider: provider, limit: limitPerKind)) ?? []
+        let episodes = (try? db.episodesNeedingEmbedding(provider: provider, limit: limitPerKind)) ?? []
+        let turns = (try? db.transcriptNeedingEmbedding(provider: provider, limit: transcriptLimit)) ?? []
+        guard !(facts.isEmpty && episodes.isEmpty && turns.isEmpty) else { return 0 }
+        // The embedder may be unavailable (model not downloaded, cloud
+        // unreachable): one probe, and stop instead of failing per row.
+        guard case .vector = await embedQuery("memory index check", config: cfg) else { return 0 }
+        var indexed = 0
+        for fact in facts {
+            await indexPinnedFact(fact)
+            indexed += 1
+        }
+        for episode in episodes {
+            await indexEpisode(episode)
+            indexed += 1
+        }
+        for turn in turns {
+            await indexTranscriptTurn(turn)
+            indexed += 1
+        }
+        MemoryLogger.database.info("Intel embedding backfill indexed \(indexed) row(s)")
+        return indexed
     }
 
     /// Embed a freshly-inserted transcript turn and persist its vector (matched
@@ -421,8 +484,16 @@ final class MemorySearchService: @unchecked Sendable {
                         role: turn.role, content: turn.content, createdAt: turn.createdAt),
                     text: turn.content, vectorScore: hit.vectorScore, sourceId: nil))
         }
-        return MemoryFusedRanker.evaluate(
+        var evaluated = MemoryFusedRanker.evaluate(
             hits: hits, query: query, signals: signals, mode: mode, floors: floors)
+        // Current facts win over older episodes and turns that still state a
+        // replaced value (item D). Gate off = no filtering at all.
+        if mode != .off, let namespace,
+            let pairs = try? MemoryDatabase.shared.supersededFactPairs(agentId: namespace)
+        {
+            MemoryFusedRanker.suppressSuperseded(&evaluated, pairs: pairs, signals: signals)
+        }
+        return evaluated
     }
 
     /// Usage feeds the consolidator's promotion/decay (upstream's).

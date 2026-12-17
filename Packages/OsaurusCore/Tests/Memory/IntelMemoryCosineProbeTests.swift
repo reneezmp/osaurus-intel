@@ -35,6 +35,9 @@ struct IntelMemoryCosineProbeTests {
         Pair(related: true, lane: "fact", query: "What do I drink in the morning?", text: "The user drinks black coffee every morning."),
         Pair(related: true, lane: "fact", query: "Suggest the next upgrade for the home lab", text: "The user's home lab runs on a ZimaBoard named Tidewater."),
         Pair(related: true, lane: "fact", query: "Draft an invitation to my book club", text: "The user's book club meets on the first Thursday of the month."),
+        // Rosy build 92 item B: "boat" vs "sailboat", no shared word.
+        Pair(related: true, lane: "fact", query: "what's my boat called?", text: "The user's sailboat is named Peregrine Dusk."),
+        Pair(related: true, lane: "fact", query: "what's my boat called?", text: "- [2026-12-16] The user's sailboat is named Peregrine Dusk."),
         // Related, no shared words.
         Pair(related: true, lane: "fact", query: "What pet do I have?", text: "The user adopted a tabby cat called Biscuit."),
         Pair(related: true, lane: "fact", query: "What car do I drive?", text: "The user owns a green Volvo estate."),

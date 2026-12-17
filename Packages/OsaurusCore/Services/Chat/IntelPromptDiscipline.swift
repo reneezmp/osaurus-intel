@@ -71,6 +71,36 @@ enum IntelPromptDiscipline {
             text: SystemPromptTemplates.untrustedContentGuidance)
     }
 
+    /// Tools a model can improvise a "notes" write with when it cannot save
+    /// to memory: the folder picker, the file tools and the shell.
+    static let noteImprovisationToolNames: Set<String> = [
+        "prompt_working_folder", "file_write", "file_edit", "shell_run",
+    ]
+
+    /// Intel adaptation (Rosy build 92, "Recall off"): without `remember` in
+    /// the schema (Memory Recall off, or Memory off) a model asked to
+    /// "remember that ..." reached for `prompt_working_folder` to write a
+    /// notes file. Upstream has no such section; `remember` is simply absent
+    /// there too. Only rendered when something could be misused for it.
+    static func memorySaveOffSection(
+        toolNames: Set<String>, toolsOff: Bool, memoryOff: Bool
+    ) -> Section? {
+        guard !toolsOff, !toolNames.contains("remember"),
+            !toolNames.isDisjoint(with: noteImprovisationToolNames)
+        else { return nil }
+        let why =
+            memoryOff
+            ? "Memory is turned off"
+            : "Memory Recall is turned off for this agent"
+        let text = """
+
+
+            ## Saving to memory
+            You cannot save anything to long-term memory in this chat (\(why)). If the user asks you             to remember something, say briefly that memory is off and they can turn it on (Settings,             Memory; or this agent's Memory Recall switch). Do not save it in a file, a notes document             or a folder, and do not ask for a folder, unless the user asks for a file. Use what they             said in this conversation.
+            """
+        return Section(id: "memorySaveOff", label: "Saving to Memory", text: text)
+    }
+
     /// Upstream `SystemPromptComposer.agentLoopToolNames` (Intel's
     /// `ToolRegistry.agentLoopToolNames` also holds time and calculate).
     static let agentLoopToolNames: Set<String> = [

@@ -1593,6 +1593,53 @@ public final class MemoryDatabase: @unchecked Sendable {
         return info
     }
 
+    /// One retired fact and the fact that replaced it: what recall needs to
+    /// keep old episodes and transcript turns from outvoting the update.
+    public struct SupersededFactPair: Sendable, Equatable {
+        public let oldContent: String
+        public let newContent: String
+        /// `yyyy-MM-dd` the replacing fact became true.
+        public let validFrom: String
+
+        public init(oldContent: String, newContent: String, validFrom: String) {
+            self.oldContent = oldContent
+            self.newContent = newContent
+            self.validFrom = validFrom
+        }
+    }
+
+    /// Superseded facts of one namespace with their replacements, newest
+    /// replacement first. Read-only; bounded.
+    public func supersededFactPairs(agentId: String, limit: Int = 100) throws -> [SupersededFactPair] {
+        var pairs: [SupersededFactPair] = []
+        try prepareAndExecute(
+            """
+            SELECT old.content, new.content, COALESCE(nk.valid_from, substr(new.created_at, 1, 10))
+            FROM pinned_fact_keys ok
+            JOIN pinned_facts old ON old.id = ok.fact_id
+            JOIN pinned_facts new ON new.id = ok.superseded_by
+            LEFT JOIN pinned_fact_keys nk ON nk.fact_id = new.id
+            WHERE ok.superseded_by IS NOT NULL AND old.agent_id = ?1
+            ORDER BY ok.superseded_at DESC
+            LIMIT ?2
+            """,
+            bind: { stmt in
+                Self.bindText(stmt, index: 1, value: agentId)
+                sqlite3_bind_int(stmt, 2, Int32(max(1, limit)))
+            },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW {
+                    pairs.append(
+                        SupersededFactPair(
+                            oldContent: String(cString: sqlite3_column_text(stmt, 0)),
+                            newContent: String(cString: sqlite3_column_text(stmt, 1)),
+                            validFrom: String(cString: sqlite3_column_text(stmt, 2))))
+                }
+            }
+        )
+        return pairs
+    }
+
     public func evictPinnedFacts(belowSalience floor: Double, idleDays: Int) throws -> Int {
         var evicted = 0
         try prepareAndExecute(
@@ -2614,6 +2661,70 @@ public final class MemoryDatabase: @unchecked Sendable {
             Self.bindText(stmt, index: 3, value: provider)
             Self.bindText(stmt, index: 4, value: factId)
         }
+    }
+
+    // MARK: Rows without a current vector (Intel embedding backfill)
+
+    /// Active pinned facts with no vector, or one from another embedder
+    /// (`provider` is `EmbeddingClient.activeIdentifier`). Best salience first.
+    public func pinnedFactsNeedingEmbedding(provider: String, limit: Int) throws -> [PinnedFact] {
+        var out: [PinnedFact] = []
+        try prepareAndExecute(
+            """
+            SELECT \(Self.pinnedColumns) FROM pinned_facts
+            WHERE status = 'active' AND (embedding IS NULL OR COALESCE(embedding_provider, '') != ?1)
+            ORDER BY salience DESC, last_used DESC LIMIT ?2
+            """,
+            bind: { stmt in
+                Self.bindText(stmt, index: 1, value: provider)
+                sqlite3_bind_int(stmt, 2, Int32(max(1, limit)))
+            },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW { out.append(Self.readPinnedFact(stmt)) }
+            }
+        )
+        return out
+    }
+
+    /// Active episodes with no vector, or one from another embedder. Newest first.
+    public func episodesNeedingEmbedding(provider: String, limit: Int) throws -> [Episode] {
+        var out: [Episode] = []
+        try prepareAndExecute(
+            """
+            SELECT \(Self.episodeColumns) FROM episodes
+            WHERE status = 'active' AND (embedding IS NULL OR COALESCE(embedding_provider, '') != ?1)
+            ORDER BY conversation_at DESC LIMIT ?2
+            """,
+            bind: { stmt in
+                Self.bindText(stmt, index: 1, value: provider)
+                sqlite3_bind_int(stmt, 2, Int32(max(1, limit)))
+            },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW { out.append(Self.readEpisode(stmt)) }
+            }
+        )
+        return out
+    }
+
+    /// Transcript turns with no vector, or one from another embedder. Newest first.
+    public func transcriptNeedingEmbedding(provider: String, limit: Int) throws -> [TranscriptTurn] {
+        var out: [TranscriptTurn] = []
+        try prepareAndExecute(
+            """
+            SELECT id, agent_id, conversation_id, chunk_index, role, content, token_count, title, created_at
+            FROM transcript
+            WHERE embedding IS NULL OR COALESCE(embedding_provider, '') != ?1
+            ORDER BY created_at DESC LIMIT ?2
+            """,
+            bind: { stmt in
+                Self.bindText(stmt, index: 1, value: provider)
+                sqlite3_bind_int(stmt, 2, Int32(max(1, limit)))
+            },
+            process: { stmt in
+                while sqlite3_step(stmt) == SQLITE_ROW { out.append(Self.readTranscriptTurn(stmt)) }
+            }
+        )
+        return out
     }
 
     /// Load transcript turns that have a stored embedding (optionally scoped to

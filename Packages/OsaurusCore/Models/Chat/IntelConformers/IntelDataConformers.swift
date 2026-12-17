@@ -3350,6 +3350,15 @@ final class SystemPromptComposer: @unchecked Sendable {
                 PromptSection(
                     id: "sandboxUnavailable", label: "Sandbox", text: IntelSandboxPrompt.unavailable, tint: .gray))
         }
+        // Rosy build 92: with no `remember` tool, say so instead of letting the
+        // model improvise a notes file through the folder picker.
+        if let off = IntelPromptDiscipline.memorySaveOffSection(
+            toolNames: resolvedNames, toolsOff: toolsDisabled || agentToolsDisabled,
+            memoryOff: s.memoryDisabled || !MemoryConfigurationStore.load().enabled)
+        {
+            prompt += off.text
+            sections.append(PromptSection(id: off.id, label: off.label, text: off.text, tint: .gray))
+        }
         // Upstream #3710: the lean path skips `IntelPromptDiscipline.sections`
         // but still gets the untrusted-content guidance (the non-lean path
         // gets it from that list, right after Risk-Aware Actions).

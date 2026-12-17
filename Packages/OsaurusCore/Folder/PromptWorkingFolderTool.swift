@@ -51,7 +51,8 @@ final class PromptWorkingFolderTool: OsaurusTool, @unchecked Sendable {
         + "Use it instead of asking in prose when file_read, file_write, file_edit, file_search or "
         + "shell_run are missing from your tools. It opens the folder picker; once the user "
         + "chooses, the folder is attached to this chat, the file tools become available, and "
-        + "your run continues automatically. Pass a short `reason` the user will see in the "
+        + "your run continues automatically. Never use it to save something the user asked you "
+        + "to remember (that is memory, not a file). Pass a short `reason` the user will see in the "
         + "picker. If the user cancels, deliver the content directly in your answer rather than "
         + "asking again."
 

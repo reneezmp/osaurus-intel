@@ -2105,6 +2105,8 @@ private struct MemorySettingsTabContent: View {
             do {
                 try await EmbeddingClient.shared.downloadStaticModel()
                 await MainActor.run { modelReady = true }
+                // Index what was saved before the model existed (item B, build 92).
+                Task.detached(priority: .utility) { _ = await MemorySearchService.shared.backfillEmbeddings() }
             } catch {
                 await MainActor.run { downloadError = error.localizedDescription }
             }

@@ -46,6 +46,9 @@ public struct MemoryRecallCandidate: Sendable, Codable, Equatable {
         case overBudget
         /// Near-identical to a line the agent lane already showed.
         case duplicate
+        /// An older episode or turn that still states a value a newer pinned
+        /// fact replaced (Rosy build 92, item D).
+        case superseded
     }
 
     /// Why the outcome is what it is.
@@ -58,6 +61,7 @@ public struct MemoryRecallCandidate: Sendable, Codable, Equatable {
         case belowFloors
         case overBudget
         case duplicate
+        case superseded
     }
 
     public let lane: Lane
@@ -319,6 +323,58 @@ enum MemoryFusedRanker {
                 candidates[index].reason = .duplicate
             }
         }
+    }
+
+    /// Rosy build 92, item D: after "my gym is now Basalt" a new chat once
+    /// answered the old "Ironwood", because an episode or transcript turn
+    /// from before the update still said so and was recalled beside the
+    /// current fact. The pinned lane already hides superseded facts; this
+    /// does the same for the other two lanes. An episode or turn is dropped
+    /// when it is dated on or before the update, names a distinctive word of
+    /// the OLD value that the new value lacks, and does not mention the new
+    /// value (a line that records the change itself stays). Not applied when
+    /// the user asks about history (literal or temporal signal), or to the
+    /// pinned lane.
+    static func suppressSuperseded(
+        _ candidates: inout [MemoryRecallCandidate],
+        pairs: [MemoryDatabase.SupersededFactPair],
+        signals: MemoryRelevanceGate.Signals
+    ) {
+        guard !pairs.isEmpty, !signals.literalRecall, !signals.temporal else { return }
+        struct Stale {
+            let oldOnly: Set<String>
+            let newOnly: Set<String>
+            let since: String
+        }
+        let stale: [Stale] = pairs.compactMap { pair in
+            let old = Set(MemoryLexicalRelevance.tokens(pair.oldContent))
+            let new = Set(MemoryLexicalRelevance.tokens(pair.newContent))
+            let oldOnly = old.subtracting(new).filter { $0.count >= 4 && !FTSQueryTerms.stopwords.contains($0) }
+            guard !oldOnly.isEmpty else { return nil }
+            return Stale(
+                oldOnly: oldOnly, newOnly: new.subtracting(old).filter { $0.count >= 3 }, since: pair.validFrom)
+        }
+        guard !stale.isEmpty else { return }
+        for index in candidates.indices
+        where candidates[index].lane != .pinned && candidates[index].outcome == .injected {
+            guard let day = lineDay(candidates[index].line) else { continue }
+            let tokens = Set(MemoryLexicalRelevance.tokens(candidates[index].line))
+            let isStale = stale.contains { s in
+                day <= s.since && !tokens.isDisjoint(with: s.oldOnly) && tokens.isDisjoint(with: s.newOnly)
+            }
+            if isStale {
+                candidates[index].outcome = .superseded
+                candidates[index].reason = .superseded
+            }
+        }
+    }
+
+    /// The `yyyy-MM-dd` a dated line starts with ("- [2026-12-01] ...").
+    static func lineDay(_ line: String) -> String? {
+        guard let open = line.firstIndex(of: "[") else { return nil }
+        let rest = line[line.index(after: open)...]
+        guard rest.count >= 10 else { return nil }
+        return PinnedFactKey.isoDay(String(rest.prefix(10)))
     }
 
     /// Pack injected candidates in fused order under `budgetChars`; whatever
