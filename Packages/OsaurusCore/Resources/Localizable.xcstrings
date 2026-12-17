@@ -238311,6 +238311,40 @@
           }
         }
       }
+    },
+    "Image generation was not started and nothing was billed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bildgenerierung wurde nicht gestartet und es wurde nichts berechnet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像生成未启动，未产生任何费用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖像生成未啟動，未產生任何費用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지 생성이 시작되지 않았으며 요금이 청구되지 않았습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Генерация изображения не запущена, плата не списана."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
