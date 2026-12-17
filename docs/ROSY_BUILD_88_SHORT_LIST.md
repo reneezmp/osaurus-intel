@@ -126,7 +126,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 
 ## Build 92 results (Rosy, 2026-12-16, computer use)
 
-Tested by a Claude session on Rosy (MacBook10,1). **The report says macOS Sonoma 14.8.9, not Ventura**: nothing below confirms Ventura behaviour (to be confirmed with Renée). 26 pass, 6 fail, 15 partial, 23 not run (of 70).
+Tested by a Claude session on Rosy (MacBook10,1). **Rosy now runs macOS Sonoma 14.8.9 via OCLP** (Renée, 2026-12-16), so nothing below confirms Ventura behaviour. Ventura support stays (deployment target macOS 13); Ventura-only behaviour is covered by the source guards. 26 pass, 6 fail, 15 partial, 23 not run (of 70).
 
 **Failures**
 - **Z.** Per-agent Generation Overrides don't save: Context Window Cap and Reasoning effort revert to Inherit on reopening the Advanced tab; the agent file isn't rewritten. Orchestrator Max Output Tokens does save. Blocks L and AW. (Possibly a regression from the #3697 move into the Advanced tab: check.)
