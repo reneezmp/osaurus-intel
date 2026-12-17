@@ -164,3 +164,15 @@ Tested by a Claude session on Rosy (MacBook10,1). **Rosy now runs macOS Sonoma 1
 - **CC (B retest).** Settings › Memory: is the on-device model downloaded? If not, download it. Then "what's my boat called?" recalls the pinned sailboat fact. (Cause: facts saved before the model existed had no vector, so only exact words matched; the app now backfills vectors on-device at start and after the model download, never uploads, never downloads by itself.)
 - **CD (D retest).** Gym Ironwood, later Basalt; in a new chat ask "which gym do I go to?" 5 times: always Basalt. "Where did I train before?" still finds the history.
 - **CE (E retest).** Memory Recall off: "remember that my locker is 42" gets "memory is off", no folder picker. Recall on: it saves.
+
+## Build 93 results (Rosy, Sonoma via OCLP, 2026-12-17, computer use)
+
+BS–CE: 7 pass, 5 partial, 1 fail.
+- **Pass:** BS (generation settings save, file has `context_length_cap`/`reasoning_effort`), BV, BW, BY (Stop no longer replays the query), CA, CC (boat → Peregrine Dusk after downloading the on-device model; a fact saved after the model existed), CE. Also AU, AV pass; AW partial (toast says "Light" where the setting is "Low").
+- **BX fail (money).** Osaurus Cloud Nano Banana 3: "…transparent background" in the prompt was not refused (approval panel shown, denied). After one approved plain generation, "edit the previous image…" ran **without an approval panel**, ignored the first image and was billed 1,495 credits. The batch-1 refusal only covered the `image` tool.
+- **BT partial + regression.** Abilities ▸ Memory and Diagnostics agree now, but the Advanced tab's "Disable Memory"/"Disable Tools" switches are **inverted** (show ON while enabled; clicking Disable Memory turned memory off and wrote `disableMemory: true`). From `38d2aa220`.
+- **BU partial.** Max Steps (Computer Use) lands and glows. "Delete Agent" still lands at the top of Advanced with no scroll, and opens the **first** agent (Ispiricuti), not the open one.
+- **BZ partial.** Esc clears the badge, but the question **card never appears in the chat** (only "Needs your input", a toast, and Settings ▸ Approvals). AA's configurator question did the same.
+- **CB partial** (colours stable; locked card and balance tile not checked). **CD partial** (5/5 Basalt; "where did I train before?" took 30 s / 12+ steps, ~2.2K credits, never named Ironwood).
+- **Other:** Lessons resumes across relaunch; "Show Me" doesn't bring the Settings window forward; Advanced fields sometimes hide the first typed character; QA agent new chats start on Abliterated Large Flash (the global default? to confirm with Renée); no Wrapped Help item (not eligible).
+- **Memory is user-wide, not per agent (by design, same as upstream).** `search_memory` takes an optional `agent_id` and otherwise searches all agents' pinned facts, episodes and transcripts, so a test agent with no tools reached personal notes from other agents' chats. Knowledge collections (vault) are scoped per agent grant (`KnowledgeToolScope.resolve`). A per-agent memory scope would be an Intel addition: Renée to decide.
