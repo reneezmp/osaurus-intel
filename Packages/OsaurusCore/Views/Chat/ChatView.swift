@@ -594,10 +594,14 @@ final class ChatSession: ObservableObject {
             promptQueue.$current
         )
         .sink { [weak self] isStreaming, sessionId, clarify, promptItem in
+            // The sidebar's "Needs your input" must agree with the card the
+            // person can answer: a clarify flag with no card mounted (the
+            // card was cancelled or its chat was replaced) is not a wait.
+            _ = clarify
             self?.publishActivityState(
                 sessionId: sessionId,
                 working: isStreaming,
-                waiting: promptItem != nil || clarify != nil
+                waiting: Self.isWaitingOnVisibleCard(promptItem: promptItem)
             )
         }
 
@@ -846,6 +850,11 @@ final class ChatSession: ObservableObject {
     /// persisted session id. Waiting (a mounted clarify/secret card or a
     /// pending clarify answer) outranks working; neither means the entry is
     /// removed. Upstream `publishActivityState`.
+    /// The sidebar badge's rule: waiting means a prompt card is queued.
+    static func isWaitingOnVisibleCard(promptItem: PromptItem?) -> Bool {
+        promptItem != nil
+    }
+
     private func publishActivityState(sessionId: UUID?, working: Bool, waiting: Bool) {
         let status: SessionActivityMonitor.Status? =
             waiting ? .waitingForInput : (working ? .working : nil)
@@ -933,7 +942,11 @@ final class ChatSession: ObservableObject {
                         options: payload.options,
                         allowMultiple: payload.allowMultiple,
                         onSubmit: { [weak self] answer in self?.send(answer) },
-                        onUserCancel: { [weak self] in self?.appendClarifyQuestionTrace(payload) }
+                        onUserCancel: { [weak self] in
+                            self?.appendClarifyQuestionTrace(payload)
+                            // The card is gone; so is the wait (Rosy build 92).
+                            self?.awaitingClarify = nil
+                        }
                     )
                 )
             )
@@ -2123,6 +2136,7 @@ final class ChatSession: ObservableObject {
         lastCompletionSummary = nil
         lastCompletionWasBlocked = false
         promptQueue.drainAll()
+        awaitingClarify = nil
         let oldSid = expectedTodoSessionId
         Task { await AgentTodoStore.shared.clear(for: oldSid) }
         // Keep current agentId - don't reset when creating new chat within same agent
@@ -2604,6 +2618,14 @@ final class ChatSession: ObservableObject {
     func load(from data: ChatSessionData) {
         stashDraft()
         stop()
+        // A question card (and its waiting flag) belongs to the chat it was
+        // asked in; loading another chat into this session must not carry
+        // either over, or the sidebar shows "Needs your input" for a chat
+        // with no card (Rosy build 92). Reloading the same chat keeps them.
+        if sessionId != data.id {
+            promptQueue.drainAll()
+            awaitingClarify = nil
+        }
         sessionId = data.id
         title = data.title
         // Existing session already has a title — don't regenerate one.
@@ -4715,6 +4737,8 @@ final class ChatSession: ObservableObject {
                                         },
                                         onUserCancel: { [weak self] in
                                             self?.appendClarifyQuestionTrace(payload)
+                                            // The card is gone; so is the wait.
+                                            self?.awaitingClarify = nil
                                         }
                                     )
                                     self.promptQueue.enqueue(.clarify(clarifyState))
