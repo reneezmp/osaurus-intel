@@ -13,8 +13,8 @@ import UniformTypeIdentifiers
 // clash is Intel-specific (the Intel build compiles a different file
 // set into one module).
 func agentColorFor(_ name: String) -> Color {
-    let hue = Double(abs(name.hashValue % 360)) / 360.0
-    return Color(hue: hue, saturation: 0.6, brightness: 0.8)
+    // Stable across launches (`hashValue` is randomised per process).
+    return Color(hue: StableHue.hue(for: name), saturation: 0.6, brightness: 0.8)
 }
 
 private func formatModelName(_ model: String) -> String {

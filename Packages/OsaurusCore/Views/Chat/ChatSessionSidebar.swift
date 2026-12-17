@@ -1041,8 +1041,8 @@ private struct SessionRow: View {
     private var agentColor: Color {
         guard let agent = agent, !agent.isBuiltIn else { return theme.secondaryText }
         // Generate a consistent hue from the agent ID
-        let hash = agent.id.hashValue
-        let hue = Double(abs(hash) % 360) / 360.0
+        // Not `hashValue`: it is randomised per launch, so the colour moved.
+        let hue = StableHue.hue(for: agent.id.uuidString)
         return Color(hue: hue, saturation: 0.6, brightness: 0.8)
     }
 
