@@ -292,6 +292,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
     let isDark: Bool
     let backgroundColor: NSColor
     let cursorColor: NSColor
+    let textColor: NSColor
     let accentColor: NSColor
     let followsThemeAppearance: Bool
 
@@ -301,6 +302,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             followsThemeAppearance: followsThemeAppearance,
             backgroundColor: backgroundColor,
             cursorColor: cursorColor,
+            textColor: textColor,
             accentColor: accentColor
         )
     }
@@ -320,6 +322,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             isDark: isDark,
             backgroundColor: backgroundColor,
             cursorColor: cursorColor,
+            textColor: textColor,
             accentColor: accentColor
         )
         context.coordinator.apply(to: nsView)
@@ -330,6 +333,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
         private var isDark: Bool
         private var backgroundColor: NSColor
         private var cursorColor: NSColor
+        private var textColor: NSColor
         private var accentColor: NSColor
         private let followsThemeAppearance: Bool
         private weak var hostView: HostingProbeView?
@@ -339,18 +343,21 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             followsThemeAppearance: Bool,
             backgroundColor: NSColor,
             cursorColor: NSColor,
+            textColor: NSColor,
             accentColor: NSColor
         ) {
             self.isDark = isDark
             self.followsThemeAppearance = followsThemeAppearance
             self.backgroundColor = backgroundColor
             self.cursorColor = cursorColor
+            self.textColor = textColor
             self.accentColor = accentColor
         }
 
         func install(on hostView: HostingProbeView) {
             self.hostView = hostView
             hostView.cursorColor = cursorColor
+            hostView.textColor = textColor
             NotificationCenter.default.addObserver(
                 hostView,
                 selector: #selector(HostingProbeView.textDidBeginEditing(_:)),
@@ -363,13 +370,16 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             isDark: Bool,
             backgroundColor: NSColor,
             cursorColor: NSColor,
+            textColor: NSColor,
             accentColor: NSColor
         ) {
             self.isDark = isDark
             self.backgroundColor = backgroundColor
             self.cursorColor = cursorColor
+            self.textColor = textColor
             self.accentColor = accentColor
             hostView?.cursorColor = cursorColor
+            hostView?.textColor = textColor
         }
 
         func apply(to hostView: HostingProbeView) {
@@ -407,9 +417,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
 
         private func applyFieldEditor(in window: NSWindow) {
             guard let editor = window.fieldEditor(false, for: nil) as? NSTextView else { return }
-            editor.insertionPointColor = cursorColor
-            editor.textColor = .labelColor
-            editor.needsDisplay = true
+            IntelFieldEditorStyle.apply(to: editor, textColor: textColor, cursorColor: cursorColor)
         }
 
         private func applyAccent(to view: NSView?) {
@@ -440,21 +448,50 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
     final class HostingProbeView: NSView {
         var onWindowChanged: (() -> Void)?
         var cursorColor: NSColor = .textColor
+        var textColor: NSColor = .textColor
+        private var firstResponderObservation: NSKeyValueObservation?
 
+        /// `NSText.didBeginEditingNotification` is posted on the first CHANGE,
+        /// after the first typed glyph was already inserted with the field
+        /// editor's stale typing attributes (dark on a dark theme, CL). Style
+        /// the field editor the moment it becomes first responder instead.
         @objc func textDidBeginEditing(_ notification: Notification) {
             guard
                 let editor = notification.object as? NSTextView,
                 editor.window === window
             else { return }
-            editor.insertionPointColor = cursorColor
-            editor.textColor = .labelColor
-            editor.needsDisplay = true
+            IntelFieldEditorStyle.apply(to: editor, textColor: textColor, cursorColor: cursorColor)
         }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            firstResponderObservation = nil
+            if let window {
+                firstResponderObservation = window.observe(\.firstResponder, options: [.new]) {
+                    [weak self] window, _ in
+                    guard let self, let editor = window.firstResponder as? NSTextView, editor.isFieldEditor
+                    else { return }
+                    IntelFieldEditorStyle.apply(
+                        to: editor, textColor: self.textColor, cursorColor: self.cursorColor)
+                }
+            }
             onWindowChanged?()
         }
+    }
+}
+
+/// Text and caret colours for the shared field editor. Setting only
+/// `textColor` leaves `typingAttributes` stale, so the first typed glyph kept
+/// the previous (appearance default) colour; set both.
+enum IntelFieldEditorStyle {
+    @MainActor
+    static func apply(to editor: NSTextView, textColor: NSColor, cursorColor: NSColor) {
+        editor.insertionPointColor = cursorColor
+        editor.textColor = textColor
+        var attributes = editor.typingAttributes
+        attributes[.foregroundColor] = textColor
+        editor.typingAttributes = attributes
+        editor.needsDisplay = true
     }
 }
 
@@ -647,6 +684,7 @@ extension View {
                 isDark: theme.isDark,
                 backgroundColor: NSColor(theme.primaryBackground),
                 cursorColor: NSColor(theme.cursorColor),
+                textColor: NSColor(theme.primaryText),
                 accentColor: NSColor(theme.accentColor),
                 followsThemeAppearance: followsThemeAppearance
             )
