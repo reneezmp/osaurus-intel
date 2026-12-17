@@ -144,7 +144,12 @@ struct AgentGenerationReasoningChoices: Equatable, Sendable {
     static var thinkingOffLabel: String { L("Thinking off") }
 
     static func effortLabel(_ effort: String) -> String {
-        isOffEffort(effort) ? L("Off") : ModelReasoningCapabilities.displayLabel(forEffort: effort)
+        if isOffEffort(effort) { return L("Off") }
+        // The editor and every profile rail call the `low` level "Low"; the
+        // catalog's ChatGPT-style name "Light" made the toast name a setting
+        // the person never saw (Rosy build 93, AW).
+        if effort.lowercased() == "low" { return L("Low") }
+        return ModelReasoningCapabilities.displayLabel(forEffort: effort)
     }
 
     func validate(settings: AgentGenerationSettings) throws {

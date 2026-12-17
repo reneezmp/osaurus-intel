@@ -93,6 +93,15 @@ struct ReasoningStickyDefaultsTests {
         #expect(thinking.clearedLabels.count == 1)
     }
 
+    @Test("a cleared low effort is named Low, as the setting is labelled")
+    func clearedLowIsNamedLow() {
+        let rail = Choices(efforts: Self.efforts(["medium", "high"]), supportsThinking: false)
+        let cleared = rail.translate(.init(reasoningEffort: "low"))
+        #expect(cleared.clearedLabels == [L("Low")])
+        let notice = cleared.clearedNotice(agentName: "A", modelName: "M")
+        #expect(notice?.message.contains("Light") == false)
+    }
+
     // MARK: Family ids
 
     @Test("the DeepSeek V4.1 family accepts the hyphenated id")
