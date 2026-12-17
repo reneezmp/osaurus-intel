@@ -55,4 +55,5 @@ Name in the report only tests that are in your commits: before writing it, `grep
 - Intel-specific type locations (2026-12-15): the compiled `ChatCompletionRequest` is in `Networking/HTTPHandler.swift` (upstream's `Models/API/OpenAIAPI.swift` is excluded); reasoning settings travel in `modelOptions`. Float fields need an explicit `Double($0)` conversion, and tests compare against `Double(Float(x))`.
 - Worktree agents can start on upstream `main` instead of `intel-fork` (seen twice on 2026-12-15): check `git log --oneline -1` first and `git reset --hard intel-fork` if needed.
 - Never wrap `gate_pty.sh` in `timeout` or give it a short tool timeout (2026-12-15): it can wait several minutes for the machine-wide gate lock, and a kill leaves an empty log. Run it in the background with no timeout.
+- Never stop a gate with `pkill -f swift-test` / `pkill swift` or any machine-wide pattern (2026-12-17): other agents' gates share the machine and get killed too (they show exit 143). Stop only your own run, by the PID of the process you started (or TaskStop on your background task).
 
