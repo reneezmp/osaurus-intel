@@ -28,6 +28,21 @@ enum MemoryScopeResolver {
         return agentId.uuidString
     }
 
+    /// Whether a stored row belongs to the restricted agent. nil `restricted`
+    /// means a shared agent: everything passes, as before. For a scoped agent
+    /// only a row tagged with exactly its id counts (UUID case ignored): rows
+    /// with an empty or missing agent id, another agent's id, the Default
+    /// agent's id or a `project-<uuid>` namespace are not its own. Queries
+    /// already filter in SQL; this is the second, independent check applied
+    /// to what a read returns.
+    static func owns(rowAgentId: String?, restrictedTo restricted: String?) -> Bool {
+        guard let restricted else { return true }
+        guard let row = rowAgentId?.trimmingCharacters(in: .whitespacesAndNewlines), !row.isEmpty else {
+            return false
+        }
+        return row.caseInsensitiveCompare(restricted) == .orderedSame
+    }
+
     /// Reads the agent's saved scope. Only custom agents carry one: the
     /// built-in Default agent is never written to disk, so it stays shared.
     static func restrictedAgentId(for agentId: UUID?) -> String? {

@@ -336,4 +336,60 @@ struct AgentMemoryScopeReadTests {
             #expect(otherText.contains(Self.tokenA) && otherText.contains(Self.tokenB))
         }
     }
+
+    // MARK: Rows that are not the agent's own (2026-12-17, Rosy build 94 item CN)
+
+    /// A row tagged with no owner (empty id), the Default agent's id, a
+    /// `project-<uuid>` namespace and a foreign agent, in every table the
+    /// tool and recall read. NULL cannot be stored (`agent_id TEXT NOT NULL`).
+    private func seedUnowned(_ other: Agent, token: String) throws {
+        let unowned = ["", "   ", Agent.defaultId.uuidString, MemoryNamespace.project(UUID()).key, other.id.uuidString]
+        for id in unowned { try seed(id, token: token) }
+    }
+
+    @Test func rowsWithNoOwnerDefaultOrProjectIdsNeverReachAScopedSearch() async throws {
+        try await withMemory { scoped, other in
+            try seed(scoped.id.uuidString, token: Self.tokenA)
+            try seedUnowned(other, token: Self.tokenB)
+            for scope in Self.scopes {
+                let result = try await search(scoped.id, #"{"scope":"\#(scope)","query":"sailboat"}"#)
+                #expect(result.contains(Self.tokenA), "\(scope): own row missing")
+                #expect(!result.contains(Self.tokenB), "\(scope): an unowned row leaked")
+            }
+        }
+    }
+
+    @Test func sharedSearchStillSeesUnownedRows() async throws {
+        try await withMemory { _, other in
+            try seedUnowned(other, token: Self.tokenB)
+            for scope in Self.scopes {
+                let result = try await search(other.id, #"{"scope":"\#(scope)","query":"sailboat"}"#)
+                #expect(result.contains(Self.tokenB), "\(scope)")
+            }
+        }
+    }
+
+    @Test func recallAndPreviewOfAScopedAgentSkipUnownedRows() async throws {
+        try await withMemory { scoped, other in
+            try seed(scoped.id.uuidString, token: Self.tokenA)
+            try seedUnowned(other, token: Self.tokenB)
+            let text = await recall(scoped, "What is the name of my sailboat?")
+            #expect(text.contains(Self.tokenA) && !text.contains(Self.tokenB))
+            let preview = String(
+                describing: await MemoryContextAssembler.assembleContext(agentId: scoped.id.uuidString) ?? "")
+            #expect(preview.contains(Self.tokenA) && !preview.contains(Self.tokenB))
+        }
+    }
+
+    @Test func ownershipComparisonIgnoresUUIDCaseButNothingElse() {
+        let id = UUID().uuidString
+        #expect(MemoryScopeResolver.owns(rowAgentId: id.lowercased(), restrictedTo: id))
+        #expect(MemoryScopeResolver.owns(rowAgentId: id, restrictedTo: id))
+        #expect(!MemoryScopeResolver.owns(rowAgentId: nil, restrictedTo: id))
+        #expect(!MemoryScopeResolver.owns(rowAgentId: "", restrictedTo: id))
+        #expect(!MemoryScopeResolver.owns(rowAgentId: Agent.defaultId.uuidString, restrictedTo: id))
+        #expect(!MemoryScopeResolver.owns(rowAgentId: "project-\(id)", restrictedTo: id))
+        // Shared agents (no restriction) keep everything.
+        #expect(MemoryScopeResolver.owns(rowAgentId: nil, restrictedTo: nil))
+    }
 }

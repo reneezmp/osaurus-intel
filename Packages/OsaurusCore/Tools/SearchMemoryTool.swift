@@ -173,20 +173,19 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
 
         // "This agent only" (Intel): the calling agent's id replaces whatever
         // the model passed, so a foreign `agent_id` cannot widen the search.
-        let agentId =
-            MemoryScopeResolver.restrictedAgentId(for: ChatExecutionContext.currentAgentId)
-            ?? (args["agent_id"] as? String)
+        let restricted = MemoryScopeResolver.restrictedAgentId(for: ChatExecutionContext.currentAgentId)
+        let agentId = restricted ?? (args["agent_id"] as? String)
         let topK = max(1, min(50, ArgumentCoercion.int(args["top_k"]) ?? 10))
 
         let text: String
         switch scope {
         case "pinned":
-            text = await searchPinned(query: query, agentId: agentId, topK: topK)
+            text = await searchPinned(query: query, agentId: agentId, restricted: restricted, topK: topK)
         case "episodes":
-            text = await searchEpisodes(query: query, agentId: agentId, topK: topK)
+            text = await searchEpisodes(query: query, agentId: agentId, restricted: restricted, topK: topK)
         case "transcript":
             let days = max(1, min(3650, ArgumentCoercion.int(args["days"]) ?? 365))
-            text = await searchTranscript(query: query, agentId: agentId, days: days, topK: topK)
+            text = await searchTranscript(query: query, agentId: agentId, restricted: restricted, days: days, topK: topK)
         default:
             return ToolEnvelope.failure(
                 kind: .invalidArgs,
@@ -197,12 +196,14 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
         return ToolEnvelope.success(tool: name, text: text)
     }
 
-    private func searchPinned(query: String, agentId: String?, topK: Int) async -> String {
+    private func searchPinned(query: String, agentId: String?, restricted: String?, topK: Int) async -> String {
+        // "This agent only": the queries filter by agent id, and the result is
+        // checked again so a row that is not the agent's own can never be shown.
         let facts = await MemorySearchService.shared.searchPinnedFacts(
             query: query,
             agentId: agentId,
             topK: topK
-        )
+        ).filter { MemoryScopeResolver.owns(rowAgentId: $0.agentId, restrictedTo: restricted) }
         if facts.isEmpty { return "No pinned facts match '\(query)'." }
         // Dated like recall's lines (#3693): the day the fact became true
         // when it has a key, else the day it was stored.
@@ -216,12 +217,12 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
         return out
     }
 
-    private func searchEpisodes(query: String, agentId: String?, topK: Int) async -> String {
+    private func searchEpisodes(query: String, agentId: String?, restricted: String?, topK: Int) async -> String {
         let episodes = await MemorySearchService.shared.searchEpisodes(
             query: query,
             agentId: agentId,
             topK: topK
-        )
+        ).filter { MemoryScopeResolver.owns(rowAgentId: $0.agentId, restrictedTo: restricted) }
         if episodes.isEmpty { return "No episodes match '\(query)'." }
         var out = "Found \(episodes.count) episode(s):\n\n"
         for ep in episodes {
@@ -237,13 +238,13 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
         return out
     }
 
-    private func searchTranscript(query: String, agentId: String?, days: Int, topK: Int) async -> String {
+    private func searchTranscript(query: String, agentId: String?, restricted: String?, days: Int, topK: Int) async -> String {
         let turns = await MemorySearchService.shared.searchTranscript(
             query: query,
             agentId: agentId,
             days: days,
             topK: topK
-        )
+        ).filter { MemoryScopeResolver.owns(rowAgentId: $0.agentId, restrictedTo: restricted) }
         if turns.isEmpty {
             return "No transcript turns match '\(query)' in the last \(days) days."
         }

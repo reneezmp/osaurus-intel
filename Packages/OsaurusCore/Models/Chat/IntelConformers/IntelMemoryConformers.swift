@@ -203,6 +203,19 @@ final class MemorySearchService: @unchecked Sendable {
         query: String, agentId: String? = nil, days: Int = 365, topK: Int = 10,
         embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<TranscriptTurn>] {
+        // "This agent only": re-check ownership of whatever the queries returned.
+        let restricted = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId)
+        let hits = await searchTranscriptScoredUnchecked(
+            query: query, agentId: agentId, days: days, topK: topK,
+            embedding: embedding, unionText: unionText)
+        guard restricted != nil else { return hits }
+        return hits.filter { MemoryScopeResolver.owns(rowAgentId: $0.item.agentId, restrictedTo: restricted) }
+    }
+
+    private func searchTranscriptScoredUnchecked(
+        query: String, agentId: String? = nil, days: Int = 365, topK: Int = 10,
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
+    ) async -> [MemoryScoredHit<TranscriptTurn>] {
         let cfg = MemoryConfigurationStore.load()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, topK > 0 else { return [] }
@@ -294,6 +307,19 @@ final class MemorySearchService: @unchecked Sendable {
         query: String, agentId: String? = nil, days: Int = 365, topK: Int = 4,
         embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<Episode>] {
+        // "This agent only": re-check ownership of whatever the queries returned.
+        let restricted = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId)
+        let hits = await searchEpisodesScoredUnchecked(
+            query: query, agentId: agentId, days: days, topK: topK,
+            embedding: embedding, unionText: unionText)
+        guard restricted != nil else { return hits }
+        return hits.filter { MemoryScopeResolver.owns(rowAgentId: $0.item.agentId, restrictedTo: restricted) }
+    }
+
+    private func searchEpisodesScoredUnchecked(
+        query: String, agentId: String? = nil, days: Int = 365, topK: Int = 4,
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
+    ) async -> [MemoryScoredHit<Episode>] {
         let cfg = MemoryConfigurationStore.load()
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, topK > 0 else { return [] }
@@ -334,6 +360,19 @@ final class MemorySearchService: @unchecked Sendable {
     }
 
     func searchPinnedFactsScored(
+        query: String, agentId: String? = nil, topK: Int = 6,
+        embedding: QueryEmbedding = .compute, unionText: Bool = false
+    ) async -> [MemoryScoredHit<PinnedFact>] {
+        // "This agent only": re-check ownership of whatever the queries returned.
+        let restricted = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId)
+        let hits = await searchPinnedFactsScoredUnchecked(
+            query: query, agentId: agentId, topK: topK,
+            embedding: embedding, unionText: unionText)
+        guard restricted != nil else { return hits }
+        return hits.filter { MemoryScopeResolver.owns(rowAgentId: $0.item.agentId, restrictedTo: restricted) }
+    }
+
+    private func searchPinnedFactsScoredUnchecked(
         query: String, agentId: String? = nil, topK: Int = 6,
         embedding: QueryEmbedding = .compute, unionText: Bool = false
     ) async -> [MemoryScoredHit<PinnedFact>] {

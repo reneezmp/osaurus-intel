@@ -398,7 +398,9 @@ public actor MemoryConsolidator {
             }()
             var hits = 0
             for (index, shingles) in episodeShingles.enumerated() {
-                if ownerScoped, recentEpisodes[index].agentId != fact.agentId { continue }
+                if ownerScoped,
+                    !MemoryScopeResolver.owns(rowAgentId: recentEpisodes[index].agentId, restrictedTo: fact.agentId)
+                { continue }
                 if TextSimilarity.jaccardTokenized(factShingles, shingles) >= Self.promotionShingleThreshold {
                     hits += 1
                 }

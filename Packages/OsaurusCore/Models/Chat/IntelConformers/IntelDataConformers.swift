@@ -1119,7 +1119,8 @@ final class MemoryContextAssembler: @unchecked Sendable {
         // query available here; see limitation note above).
         // A scoped agent ("This agent only") previews its own rows.
         let scopedAgent = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId)
-        let pinned = (try? db.loadPinnedFacts(agentId: scopedAgent, limit: 6)) ?? []
+        let pinned = ((try? db.loadPinnedFacts(agentId: scopedAgent, limit: 6)) ?? [])
+            .filter { MemoryScopeResolver.owns(rowAgentId: $0.agentId, restrictedTo: scopedAgent) }
         let pinnedLines = Self.budgetedLines(
             pinned.map { "- \($0.content.trimmingCharacters(in: .whitespacesAndNewlines).prefix(220))" },
             budget: &charBudget)
@@ -1130,7 +1131,8 @@ final class MemoryContextAssembler: @unchecked Sendable {
         // Layer 3: Episodes — approximated by recency ordering (same
         // reasoning as Layer 2).
         let days = cfg.episodeRetentionDays > 0 ? cfg.episodeRetentionDays : 3650
-        let episodes = (try? db.loadEpisodes(agentId: scopedAgent, days: days, limit: 4)) ?? []
+        let episodes = ((try? db.loadEpisodes(agentId: scopedAgent, days: days, limit: 4)) ?? [])
+            .filter { MemoryScopeResolver.owns(rowAgentId: $0.agentId, restrictedTo: scopedAgent) }
         let episodeLines = Self.budgetedLines(
             episodes.map {
                 "- [\($0.conversationAt.prefix(10))] \($0.summary.trimmingCharacters(in: .whitespacesAndNewlines).prefix(220))"
