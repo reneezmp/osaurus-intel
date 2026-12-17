@@ -5643,7 +5643,11 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
-### Rosy candidate 1.0.64 (build 92)
+### Rosy candidate 1.0.64 (build 93)
+
+Cut 2026-12-16 from `73c003b32` (code `23cb06c06`): build 92 plus the fixes from its Rosy run (Advanced-tab saves, Memory switch, search landing, Lessons window, Delete All Data tabs, Osaurus Cloud image refusals, Stop replay, clarify badge, picker, cosmetics, memory backfill and superseded values). Archive `Osaurus-Intel-RC-1.0.64-93-2026-12-16.zip`, SHA-256 `d78a6470…6edfad`. Full suite 8188 passed. Test list: `ROSY_BUILD_88_SHORT_LIST.md` items BS–CE first. Next build number > 93.
+
+## Rosy candidate 1.0.64 (build 92)
 
 Cut 2026-12-16 from `80a378fe6` after round 2 of the optional 1.x picks (#3761 skills catalog, off until a signed index and key are published; #3795; #3697 agent page; Wrapped; trimmed Lessons). Archive `Osaurus-Intel-RC-1.0.64-92-2026-12-16.zip`, SHA-256 `3ae20fe7…4337b1`. Full suite 8133 passed. Test list: `ROSY_BUILD_88_SHORT_LIST.md` items A–BR. Next build number > 92.
 
