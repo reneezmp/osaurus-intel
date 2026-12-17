@@ -1117,7 +1117,9 @@ final class MemoryContextAssembler: @unchecked Sendable {
 
         // Layer 2: Pinned facts — approximated by salience ordering (no
         // query available here; see limitation note above).
-        let pinned = (try? db.loadPinnedFacts(agentId: nil, limit: 6)) ?? []
+        // A scoped agent ("This agent only") previews its own rows.
+        let scopedAgent = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId)
+        let pinned = (try? db.loadPinnedFacts(agentId: scopedAgent, limit: 6)) ?? []
         let pinnedLines = Self.budgetedLines(
             pinned.map { "- \($0.content.trimmingCharacters(in: .whitespacesAndNewlines).prefix(220))" },
             budget: &charBudget)
@@ -1128,7 +1130,7 @@ final class MemoryContextAssembler: @unchecked Sendable {
         // Layer 3: Episodes — approximated by recency ordering (same
         // reasoning as Layer 2).
         let days = cfg.episodeRetentionDays > 0 ? cfg.episodeRetentionDays : 3650
-        let episodes = (try? db.loadEpisodes(agentId: nil, days: days, limit: 4)) ?? []
+        let episodes = (try? db.loadEpisodes(agentId: scopedAgent, days: days, limit: 4)) ?? []
         let episodeLines = Self.budgetedLines(
             episodes.map {
                 "- [\($0.conversationAt.prefix(10))] \($0.summary.trimmingCharacters(in: .whitespacesAndNewlines).prefix(220))"
@@ -3793,6 +3795,9 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
     /// Memory switch. `searchMemoryEnabled` alone is not enough, because a
     /// write must not happen where memory is off.
     var rememberEnabled: Bool = false
+    /// Memory scope "This agent only": changes the `search_memory` schema, so
+    /// it is part of the gate signature.
+    var memoryScopedToAgent: Bool = false
     var disabledOptionalTools: Set<String>
     var appleAppToolNames: Set<String>
     var folderToolNames: Set<String>
@@ -3869,6 +3874,7 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
             searchMemoryEnabled: settings?.searchMemoryEnabled ?? false,
             rememberEnabled: (settings?.searchMemoryEnabled ?? false)
                 && !manager.effectiveMemoryDisabled(for: id),
+            memoryScopedToAgent: MemoryScopeResolver.restrictedAgentId(for: id) != nil,
             disabledOptionalTools: disabledOptional,
             appleAppToolNames: AppleApp.toolNames(for: manager.effectiveAppleApps(for: id)),
             folderToolNames: Set(FolderToolManager.shared.folderToolNames),
@@ -3891,7 +3897,8 @@ struct IntelAgentConfigSnapshot: @unchecked Sendable {
         let flags: [Bool] = [
             agentToolsDisabled, selfSchedulingEnabled, webSearchEnabled, databaseEnabled, speakEnabled,
             imageEnabled, videoEnabled, appleScriptEnabled, browserUseEnabled, renderChartEnabled,
-            searchMemoryEnabled, rememberEnabled, sandbox != nil, sandboxUnsupported, workingFolderReadOnly,
+            searchMemoryEnabled, rememberEnabled, memoryScopedToAgent, sandbox != nil, sandboxUnsupported,
+            workingFolderReadOnly,
             ChatExecutionContext.inheritedFolderRestriction?.ownerAgentIds.contains {
                 ToolRegistry.agentHasReadOnlyWorkingFolder($0)
             } == true,

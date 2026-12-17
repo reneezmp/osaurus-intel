@@ -800,6 +800,7 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             manualToolNames: agent.manualToolNames,
             disableTools: agent.disableTools,
             disableMemory: agent.disableMemory,
+            memoryScope: agent.memoryScope,
             avatar: agent.avatar,
             autoSpeak: agent.autoSpeak,
             ttsVoice: agent.ttsVoice,
@@ -1382,6 +1383,15 @@ public final class AgentManager: ObservableObject, @unchecked Sendable {
             agent.memoryEnabled != enabled || agent.disableMemory == false
         else { return }
         agent.memoryEnabled = enabled
+        update(agent)
+    }
+
+    /// The Memory scope picker: nil (shared) is stored as no key at all.
+    func setMemoryScope(_ scope: AgentMemoryScope, for agentId: UUID) {
+        guard var agent = agent(for: agentId), !agent.isBuiltIn else { return }
+        let stored: AgentMemoryScope? = scope == .shared ? nil : scope
+        guard agent.memoryScope != stored else { return }
+        agent.memoryScope = stored
         update(agent)
     }
 

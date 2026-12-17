@@ -1724,6 +1724,11 @@ final class ToolRegistry: ObservableObject {
     /// The spec a given agent sees. `sandbox_exec` advertises its
     /// `background` flag only to agents whose own switch is on.
     func sandboxAwareSpec(_ tool: OsaurusTool, agentId: UUID?) -> Tool {
+        // An agent set to Memory scope "This agent only" is not offered the
+        // cross-agent `agent_id` argument (the tool also ignores it).
+        if tool is SearchMemoryTool, MemoryScopeResolver.restrictedAgentId(for: agentId) != nil {
+            return SearchMemoryTool.scopedAgentSpec()
+        }
         guard tool is SandboxExecTool else { return tool.asOpenAITool() }
         let background = agentId.flatMap { SandboxToolGate.config(for: $0) }?.backgroundProcessEnabled == true
         return SandboxExecTool(backgroundEnabled: background).asOpenAITool()

@@ -1015,6 +1015,15 @@ public enum SettingsSearchIndex {
             disambiguation: "Per custom agent: deletes the agent itself."
         ),
         .init(
+            id: "agents.memory.scope", tab: .agents, section: "Abilities", title: "Memory Scope",
+            keywords: [
+                "memory scope", "agent only memory", "shared memory", "private memory", "separate memory",
+                "isolate memory", "per agent memory", "memory between agents", "search memory scope",
+            ],
+            disambiguation:
+                "Per custom agent (Abilities, under the Memory switch): Shared lets the agent search every agent's memory; This agent only limits recall and search to what that agent saved itself. Your Identity profile (Memory) stays shared."
+        ),
+        .init(
             id: "agents.runtime", tab: .agents, section: "Runtime", title: "Runs on",
             keywords: [
                 "runtime", "agent runtime", "harness", "external harness", "claude code", "pi", "pi rpc",

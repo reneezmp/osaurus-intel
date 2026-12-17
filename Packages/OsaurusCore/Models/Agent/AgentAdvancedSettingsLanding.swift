@@ -34,3 +34,8 @@ enum AgentFeatureSwitchMapping {
     static func disableIsOn(featureEnabled: Bool) -> Bool { !featureEnabled }
     static func featureEnabled(disableIsOn: Bool) -> Bool { !disableIsOn }
 }
+
+/// Settings-search anchors that live on an agent's Abilities tab (Memory Scope).
+enum AgentAbilitiesSettingsLanding {
+    static func matches(_ anchor: String?) -> Bool { anchor == "agents.memory.scope" }
+}

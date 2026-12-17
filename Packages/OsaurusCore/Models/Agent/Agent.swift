@@ -186,6 +186,11 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
     public var disableTools: Bool?
     /// When true, memory is neither injected into prompts nor recorded for this agent
     public var disableMemory: Bool?
+    /// How far this agent's memory reaches (Intel addition, 2026-12-17). Nil
+    /// and `.shared` are today's behavior; `.thisAgentOnly` limits recall and
+    /// `search_memory` to rows this agent wrote. Read through
+    /// `MemoryScopeResolver`.
+    public var memoryScope: AgentMemoryScope?
     /// Optional mascot avatar identifier. nil falls back
     /// to the agent name's first letter monogram in the UI
     public var avatar: String?
@@ -263,6 +268,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         manualToolNames: [String]? = nil,
         disableTools: Bool? = nil,
         disableMemory: Bool? = nil,
+        memoryScope: AgentMemoryScope? = nil,
         avatar: String? = nil,
         customAvatarFilename: String? = nil,
         autoSpeak: Bool? = nil,
@@ -305,6 +311,7 @@ public struct Agent: Codable, Identifiable, Sendable, Equatable {
         self.manualToolNames = manualToolNames
         self.disableTools = disableTools
         self.disableMemory = disableMemory
+        self.memoryScope = memoryScope
         self.avatar = avatar
         self.customAvatarFilename = customAvatarFilename
         self.autoSpeak = autoSpeak
@@ -542,6 +549,8 @@ extension Agent {
         } else {
             disableMemory = try c.decodeIfPresent(Bool.self, forKey: .disableMemory)
         }
+        // A value from a newer build must not make the agent unloadable: read it as shared.
+        memoryScope = (try? c.decodeIfPresent(AgentMemoryScope.self, forKey: .memoryScope)) ?? nil
         avatar = try c.decodeIfPresent(String.self, forKey: .avatar)
         customAvatarFilename = try c.decodeIfPresent(String.self, forKey: .customAvatarFilename)
         autoSpeak = try c.decodeIfPresent(Bool.self, forKey: .autoSpeak)

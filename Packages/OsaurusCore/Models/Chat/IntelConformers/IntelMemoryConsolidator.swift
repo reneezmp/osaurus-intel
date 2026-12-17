@@ -385,10 +385,23 @@ public actor MemoryConsolidator {
         }
 
         var promoted = 0
+        var scopedOwners: [String: Bool] = [:]
         for fact in pinned {
             let factShingles = TextSimilarity.shingleSet(fact.content)
-            let hits = episodeShingles.reduce(0) { count, sh in
-                count + (TextSimilarity.jaccardTokenized(factShingles, sh) >= Self.promotionShingleThreshold ? 1 : 0)
+            // A fact of an agent set to Memory scope "This agent only" is
+            // rewarded only by that agent's own episodes, so another agent's
+            // chats never move its ranking.
+            let ownerScoped = scopedOwners[fact.agentId] ?? {
+                let scoped = MemoryScopeResolver.restrictedAgentId(forNamespace: fact.agentId) != nil
+                scopedOwners[fact.agentId] = scoped
+                return scoped
+            }()
+            var hits = 0
+            for (index, shingles) in episodeShingles.enumerated() {
+                if ownerScoped, recentEpisodes[index].agentId != fact.agentId { continue }
+                if TextSimilarity.jaccardTokenized(factShingles, shingles) >= Self.promotionShingleThreshold {
+                    hits += 1
+                }
             }
             guard hits >= MemoryConfiguration.pinnedPromotionThreshold else { continue }
             let boosted = min(1.0, fact.salience + Self.promotionSalienceBoost)

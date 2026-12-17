@@ -31,10 +31,10 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
         + "conversation excerpts. Use this only when the user references "
         + "something the current chat does not contain."
 
-    let parameters: JSONValue? = .object([
-        "type": .string("object"),
-        "additionalProperties": .bool(false),
-        "properties": .object([
+    let parameters: JSONValue? = SearchMemoryTool.makeParameters(offersAgentId: true)
+
+    private static func makeParameters(offersAgentId: Bool) -> JSONValue {
+        var properties: [String: JSONValue] = [
             "scope": .object([
                 "type": .string("string"),
                 "enum": .array([
@@ -48,12 +48,6 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
                 "type": .string("string"),
                 "description": .string("Natural-language query."),
             ]),
-            "agent_id": .object([
-                "type": .string("string"),
-                "description": .string(
-                    "Optional: restrict to a specific agent ID. Omit to search across all agents."
-                ),
-            ]),
             "days": .object([
                 "type": .string("integer"),
                 "description": .string("For transcript: limit to last N days (default 365)."),
@@ -62,9 +56,37 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
                 "type": .string("integer"),
                 "description": .string("Maximum results to return (default 10, max 50)."),
             ]),
-        ]),
-        "required": .array([.string("scope"), .string("query")]),
-    ])
+        ]
+        if offersAgentId {
+            properties["agent_id"] = .object([
+                "type": .string("string"),
+                "description": .string(
+                    "Optional: restrict to a specific agent ID. Omit to search across all agents."
+                ),
+            ])
+        }
+        return .object([
+            "type": .string("object"),
+            "additionalProperties": .bool(false),
+            "properties": .object(properties),
+            "required": .array([.string("scope"), .string("query")]),
+        ])
+    }
+
+    /// The schema an agent set to "This agent only" sees: no `agent_id`, and a
+    /// description that does not mention other agents. Execution enforces the
+    /// scope whatever a model sends (`restrictedAgentId`).
+    static func scopedAgentSpec() -> Tool {
+        let base = SearchMemoryTool()
+        return Tool(
+            type: "function",
+            function: ToolFunction(
+                name: base.name,
+                description: base.description,
+                parameters: makeParameters(offersAgentId: false)
+            )
+        )
+    }
 
     private static let allScopes: Set<String> = ["pinned", "episodes", "transcript"]
     private static let scopeListPipe = "pinned|episodes|transcript"
@@ -149,7 +171,11 @@ final class SearchMemoryTool: OsaurusTool, @unchecked Sendable {
             )
         }
 
-        let agentId = args["agent_id"] as? String
+        // "This agent only" (Intel): the calling agent's id replaces whatever
+        // the model passed, so a foreign `agent_id` cannot widen the search.
+        let agentId =
+            MemoryScopeResolver.restrictedAgentId(for: ChatExecutionContext.currentAgentId)
+            ?? (args["agent_id"] as? String)
         let topK = max(1, min(50, ArgumentCoercion.int(args["top_k"]) ?? 10))
 
         let text: String

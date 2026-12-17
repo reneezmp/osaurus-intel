@@ -494,7 +494,8 @@ struct AgentsView: View {
     /// first custom) agent, whose detail view then selects its Advanced tab and
     /// scrolls to the anchor (upstream #3697).
     private func routeSettingsLanding(_ pending: String?) {
-        guard AgentAdvancedSettingsLanding.matches(pending), selectedAgent == nil,
+        guard AgentAdvancedSettingsLanding.matches(pending) || AgentAbilitiesSettingsLanding.matches(pending),
+            selectedAgent == nil,
             let target = AgentAdvancedSettingsLanding.targetAgent(
                 openAgentId: ManagementStateManager.shared.openAgentId,
                 customAgents: customAgents
@@ -1498,6 +1499,8 @@ struct AgentDetailView: View {
             selectedModel = currentAgent.defaultModel
             if AgentAdvancedSettingsLanding.matches(settingsLandingPending) {
                 selectedTab = .builtIn(.advanced)
+            } else if AgentAbilitiesSettingsLanding.matches(settingsLandingPending) {
+                selectedTab = .builtIn(.abilities)
             }
             refreshDetailCaches()
             DispatchQueue.main.async {
@@ -1511,6 +1514,8 @@ struct AgentDetailView: View {
         .onChange(of: settingsLandingPending) { pending in
             if AgentAdvancedSettingsLanding.matches(pending) {
                 selectedTab = .builtIn(.advanced)
+            } else if AgentAbilitiesSettingsLanding.matches(pending) {
+                selectedTab = .builtIn(.abilities)
             }
         }
         // Re-price the Abilities readout whenever a budget input changes: the
@@ -2453,6 +2458,9 @@ struct AgentDetailView: View {
                     isOn: memorySwitch,
                     destination: .memory
                 )
+                if agent.id != Agent.defaultId {
+                    memoryScopeRow
+                }
             }
         }
 
@@ -2847,6 +2855,54 @@ struct AgentDetailView: View {
             Toggle("", isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1))
+    }
+
+    /// Intel addition: how far this agent's memory reaches. Shared (the
+    /// default, and what nil means) is today's behavior; "This agent only"
+    /// limits recall and `search_memory` to rows this agent wrote.
+    private var memoryScopeRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(theme.accentColor)
+                    .frame(width: 34, height: 34)
+                    .background(RoundedRectangle(cornerRadius: 9).fill(theme.accentColor.opacity(0.10)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Memory Scope", bundle: .module)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(theme.primaryText)
+                    Text(
+                        "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared.",
+                        bundle: .module
+                    )
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.tertiaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            ThemedSegmentedPicker(
+                selection: Binding(
+                    get: { currentAgent.memoryScope ?? .shared },
+                    set: { scope in
+                        agentManager.setMemoryScope(scope, for: agent.id)
+                        showSaveIndicator()
+                    }
+                ),
+                options: [
+                    (value: AgentMemoryScope.shared, title: "Shared (all agents)"),
+                    (value: AgentMemoryScope.thisAgentOnly, title: "This agent only"),
+                ],
+                fontSize: 11
+            )
+            .environment(\.theme, theme)
+            .frame(maxWidth: 340)
+            .disabled(!memorySwitch.wrappedValue)
+            .settingsLandingAnchor("agents.memory.scope")
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground))
@@ -6223,6 +6279,7 @@ struct AgentDetailView: View {
             // live values so a stale local mirror can't turn them back.
             disableTools: current.isBuiltIn ? (disableTools ? true : nil) : current.disableTools,
             disableMemory: current.isBuiltIn ? (disableMemory ? true : nil) : current.disableMemory,
+            memoryScope: current.memoryScope,
             avatar: avatar,
             customAvatarFilename: current.customAvatarFilename,
             autoSpeak: autoSpeak ? true : nil,

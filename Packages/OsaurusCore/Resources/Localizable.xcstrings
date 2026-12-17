@@ -36625,6 +36625,40 @@
         }
       }
     },
+    "Memory Scope" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicherbereich"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记忆范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶範圍"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리 범위"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Область памяти"
+          }
+        }
+      }
+    },
     "Memory Search Model" : {
       "localizations" : {
         "de" : {
@@ -59850,6 +59884,40 @@
         }
       }
     },
+    "Shared (all agents)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilt (alle Agenten)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享（所有智能体）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共用（所有智能體）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공유 (모든 에이전트)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Общая (все агенты)"
+          }
+        }
+      }
+    },
     "Shared Themes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -59943,6 +60011,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此專案的每個聊天共享"
+          }
+        }
+      }
+    },
+    "Shared lets the agent search every agent's memory. This agent only limits recall and search to what this agent saved itself. Your Identity profile stays shared." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Geteilt“ lässt den Agenten den Speicher aller Agenten durchsuchen. „Nur dieser Agent“ beschränkt Abruf und Suche auf das, was dieser Agent selbst gespeichert hat. Dein Identitätsprofil bleibt geteilt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“共享”允许该智能体搜索所有智能体的记忆。“仅此智能体”将回忆和搜索限制在该智能体自己保存的内容。你的身份资料仍然共享。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「共用」允許此智能體搜尋所有智能體的記憶。「僅此智能體」會將回憶與搜尋限制在此智能體自己儲存的內容。你的身份資料仍然共用。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘공유’는 에이전트가 모든 에이전트의 메모리를 검색하게 해요. ‘이 에이전트만’은 회상과 검색을 이 에이전트가 직접 저장한 내용으로 제한해요. 신원 프로필은 계속 공유돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Общая» позволяет агенту искать в памяти всех агентов. «Только этот агент» ограничивает вспоминание и поиск тем, что этот агент сохранил сам. Ваш профиль идентификации остаётся общим."
           }
         }
       }
@@ -67431,6 +67533,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此代理鎖定的模型不可用。請修復它，或在代理設定中更改。"
+          }
+        }
+      }
+    },
+    "This agent only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur dieser Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅此智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅此智能體"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트만"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только этот агент"
           }
         }
       }

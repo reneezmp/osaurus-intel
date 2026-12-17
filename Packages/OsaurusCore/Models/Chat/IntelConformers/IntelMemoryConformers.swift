@@ -516,6 +516,10 @@ final class MemorySearchService: @unchecked Sendable {
         guard cfg.enabled else { return nil }
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return nil }
+        // Memory scope "This agent only" (Intel): the shared `project-<uuid>`
+        // lane mixes what every agent in the project learned, so a scoped
+        // agent recalls its own lane only. Identity stays user-level.
+        let projectId = MemoryScopeResolver.restrictedAgentId(forNamespace: agentId) == nil ? projectId : nil
 
         let totalCharBudget = max(200, budgetTokens) * MemoryConfiguration.charsPerToken
         var charBudget = totalCharBudget
