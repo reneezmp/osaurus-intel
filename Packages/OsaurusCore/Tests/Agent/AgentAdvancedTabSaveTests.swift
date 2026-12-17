@@ -133,4 +133,29 @@ struct AgentAdvancedTabSaveTests {
         #expect(reloaded.memoryEnabled)
         #expect(reloaded.toolsEnabled)
     }
+
+    // MARK: "Disable ..." switch labels (Rosy build 93, BT regression)
+
+    @Test
+    func disableSwitchesMeanTheirLabel() {
+        // "Disable Memory" ON  <=>  memory disabled.
+        #expect(AgentFeatureSwitchMapping.disableIsOn(featureEnabled: true) == false)
+        #expect(AgentFeatureSwitchMapping.disableIsOn(featureEnabled: false) == true)
+        // Flipping "Disable X" ON turns the feature OFF, and the reverse.
+        #expect(AgentFeatureSwitchMapping.featureEnabled(disableIsOn: true) == false)
+        #expect(AgentFeatureSwitchMapping.featureEnabled(disableIsOn: false) == true)
+    }
+
+    @Test
+    func advancedRowsUseTheInvertedBindings() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Views/Agent/AgentsView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        #expect(source.contains("isOn: disableToolsSwitch"))
+        #expect(source.contains("isOn: disableMemorySwitch"))
+        // The "enabled" bindings still serve the Abilities tab only.
+        #expect(source.contains("isOn: toolsSwitch,"))
+        #expect(source.contains("isOn: memorySwitch,"))
+    }
 }

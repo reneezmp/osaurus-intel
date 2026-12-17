@@ -14,3 +14,10 @@ enum AgentAdvancedSettingsLanding {
             || anchor == "agents.delete"
     }
 }
+
+/// The Advanced tab shows "Disable Tools" / "Disable Memory": a switch that is
+/// ON when the feature is OFF. The stored/Abilities meaning is "enabled".
+enum AgentFeatureSwitchMapping {
+    static func disableIsOn(featureEnabled: Bool) -> Bool { !featureEnabled }
+    static func featureEnabled(disableIsOn: Bool) -> Bool { !disableIsOn }
+}

@@ -3870,18 +3870,35 @@ struct AgentDetailView: View {
         )
     }
 
+    /// The Advanced tab's switches are labelled "Disable ...": ON means the
+    /// feature is OFF. `toolsSwitch`/`memorySwitch` mean "enabled" (Abilities),
+    /// so these invert them (Rosy build 93, BT regression).
+    private var disableToolsSwitch: Binding<Bool> {
+        Binding(
+            get: { AgentFeatureSwitchMapping.disableIsOn(featureEnabled: toolsSwitch.wrappedValue) },
+            set: { toolsSwitch.wrappedValue = AgentFeatureSwitchMapping.featureEnabled(disableIsOn: $0) }
+        )
+    }
+
+    private var disableMemorySwitch: Binding<Bool> {
+        Binding(
+            get: { AgentFeatureSwitchMapping.disableIsOn(featureEnabled: memorySwitch.wrappedValue) },
+            set: { memorySwitch.wrappedValue = AgentFeatureSwitchMapping.featureEnabled(disableIsOn: $0) }
+        )
+    }
+
     private var disableTogglesSection: some View {
         AgentDetailSection(title: "Features", icon: "switch.2") {
             VStack(alignment: .leading, spacing: 10) {
                 featureToggleRow(
                     title: "Disable Tools",
                     subtitle: "No tools or pre-flight context will be sent to the model.",
-                    isOn: toolsSwitch
+                    isOn: disableToolsSwitch
                 )
                 featureToggleRow(
                     title: "Disable Memory",
                     subtitle: "Memory will not be injected into prompts or recorded.",
-                    isOn: memorySwitch
+                    isOn: disableMemorySwitch
                 )
                 databaseFeatureRow
                 if agent.id != Agent.defaultId {
