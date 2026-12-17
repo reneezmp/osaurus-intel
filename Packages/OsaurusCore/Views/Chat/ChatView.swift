@@ -3161,6 +3161,11 @@ final class ChatSession: ObservableObject {
         // Finalize ledger outcomes before trimming so the classification sees
         // the run's turns intact (the trim guard already preserves billed ones).
         finalizeRouterBillingOutcomes()
+        // A Stop (or error) mid-tool must leave the call answered, or the next
+        // send makes the model run it again. Not on a clean finish.
+        if stopRequested || lastStreamError != nil {
+            Self.closeUnfinishedToolCalls(in: &turns, cancelledByUser: stopRequested)
+        }
         trimTrailingEmptyAssistantTurn()
         consolidateAssistantTurns()
         rebuildVisibleBlocks()
