@@ -63,9 +63,15 @@ struct IntelChatWindowLayoutTests {
             session.isStreaming = true
             #expect(SessionActivityMonitor.shared.status(for: id) == .working)
 
+            // The badge follows the mounted card; the flag alone is not a wait.
             session.awaitingClarify = ClarifyPayload(question: "Which one?")
+            #expect(SessionActivityMonitor.shared.status(for: id) == .working)
+            session.awaitingClarify = nil
+            session.handleRunEndingToolResult(
+                name: "clarify", arguments: "{\"question\":\"Which one?\"}", result: "{\"ok\":true}")
             #expect(SessionActivityMonitor.shared.status(for: id) == .waitingForInput)
 
+            session.promptQueue.drainAll()
             session.awaitingClarify = nil
             session.isStreaming = false
             #expect(SessionActivityMonitor.shared.status(for: id) == nil)
