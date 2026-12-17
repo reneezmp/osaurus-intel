@@ -13,8 +13,8 @@
 //  Pinned here, with a capturing transport (no network, no spending):
 //  - Osaurus Cloud refuses edits and transparent backgrounds on the chat path
 //    BEFORE the approval card and the coordinator call;
-//  - every chat-path generation asks again, and a billing card cannot grant
-//    "Always Allow" / "Allow for This Task".
+//  - every chat-path generation asks again, whatever grant exists (the card
+//    is upstream's, grant buttons included).
 //
 
 import Foundation
@@ -134,27 +134,33 @@ struct IntelCloudChatMediaGuardTests {
                 hasSourceImages: false) == nil)
     }
 
-    @Test func aBillingCardOffersNoGrant() async {
-        ToolPermissionPromptService.resetForTesting()
-        defer { ToolPermissionPromptService.resetForTesting() }
-        for resolution in [
-            ToolPermissionPromptService.PromptResolution.alwaysAllow, .allowForRun,
-        ] {
-            let ids = IDBox()
-            let task = ToolPermissionPromptService.$presentationOverrideForTests.withValue({ id, _, _ in
-                ids.set(id)
-            }) {
-                Task { @MainActor in
-                    await ToolPermissionPromptService.requestApprovalOutcome(
-                        toolName: "image", description: "Generate", argumentsJSON: "{}",
-                        perCallApprovalOnly: true)
+    /// Upstream's card offers Allow, Allow for This Task and Always Allow, and
+    /// a grant behaves as upstream's: it is returned as such (Always Allow
+    /// sets the `image` tool's policy). It never skips the billing prompt,
+    /// which every chat and tool call asks again (see the tests above and
+    /// `liveBillingCardAlwaysShowsDespiteAnyGrant`).
+    @Test func aBillingCardKeepsUpstreamsGrantOutcomes() async throws {
+        try await ChatHistoryTestStorage.run {
+            ToolPermissionPromptService.resetForTesting()
+            defer { ToolPermissionPromptService.resetForTesting() }
+            defer { ToolRegistry.shared.clearPolicy(for: "image") }
+            let expected: [(ToolPermissionPromptService.PromptResolution, ToolPermissionPromptService.ApprovalOutcome)] =
+                [(.alwaysAllow, .alwaysAllow), (.allowForRun, .allowForRun), (.allowOnce, .allowOnce)]
+            for (resolution, outcome) in expected {
+                let ids = IDBox()
+                let task = ToolPermissionPromptService.$presentationOverrideForTests.withValue({ id, _, _ in
+                    ids.set(id)
+                }) {
+                    Task { @MainActor in
+                        await ToolPermissionPromptService.requestApprovalOutcome(
+                            toolName: "image", description: "Generate", argumentsJSON: "{}")
+                    }
                 }
+                for _ in 0 ..< 400 where ids.value == nil { try? await Task.sleep(for: .milliseconds(5)) }
+                guard let id = ids.value else { Issue.record("card not presented"); return }
+                ToolPermissionPromptService.resolveForTesting(id: id, outcome: resolution)
+                #expect(await task.value == outcome)
             }
-            for _ in 0 ..< 400 where ids.value == nil { try? await Task.sleep(for: .milliseconds(5)) }
-            guard let id = ids.value else { Issue.record("card not presented"); return }
-            ToolPermissionPromptService.resolveForTesting(id: id, outcome: resolution)
-            // Whatever the card answered, only this one call is approved.
-            #expect(await task.value == .allowOnce)
         }
     }
 }

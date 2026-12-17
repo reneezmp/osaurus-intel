@@ -6806,12 +6806,11 @@ struct ChatMediaServices: Sendable {
 
     static let live = ChatMediaServices(
         requestApproval: { toolName, description, argumentsJSON in
-            // Billing is asked on every call: the card offers neither
-            // "Allow for This Task" nor "Always Allow", so no earlier Allow
-            // can cover a later generation (Rosy 93, BX).
+            // Upstream's card: Allow, Allow for This Task, Always Allow. The
+            // billing prompt itself is asked on every call; a grant only
+            // covers the `image` tool's own gate (Rosy 93, BX).
             await ToolPermissionPromptService.requestApproval(
-                toolName: toolName, description: description, argumentsJSON: argumentsJSON,
-                perCallApprovalOnly: true)
+                toolName: toolName, description: description, argumentsJSON: argumentsJSON)
         },
         generateImage: { try await MediaGenerationCoordinator.shared.generateImage($0) }
     )
