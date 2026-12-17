@@ -614,8 +614,13 @@ actor MediaGenerationCoordinator {
 
     private func validateImageRequest(_ request: MediaImageGenerationRequest) async throws {
         guard request.target.isValid else { throw MediaGenerationError.invalidTarget }
-        guard !request.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw MediaGenerationError.invalidRequest("A prompt is required.")
+        // Upstream #3703: an upscale needs no prompt, only a source image.
+        let normalizedTask = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let isUpscaleTask = normalizedTask == "upscale"
+        if !isUpscaleTask {
+            guard !request.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw MediaGenerationError.invalidRequest("A prompt is required.")
+            }
         }
         let maximumCount = request.target.backend == .local ? 8 : 4
         guard (1 ... maximumCount).contains(request.count) else {
@@ -649,6 +654,50 @@ actor MediaGenerationCoordinator {
             supported: model.constraints.qualities,
             label: "quality"
         )
+        try Self.validateOption(
+            request.background,
+            supported: model.constraints.backgrounds,
+            label: "background"
+        )
+        try Self.validateOption(
+            request.task,
+            supported: model.constraints.tasks,
+            label: "task"
+        )
+        try Self.validateOption(
+            request.thinkingLevel,
+            supported: model.constraints.thinkingLevels,
+            label: "thinking level"
+        )
+        if isUpscaleTask {
+            guard model.constraints.supportsUpscale else {
+                throw MediaGenerationError.invalidRequest(
+                    "The selected model does not support upscaling."
+                )
+            }
+            guard !request.sourceImages.isEmpty else {
+                throw MediaGenerationError.invalidRequest("Upscaling requires a source image.")
+            }
+        }
+        if !request.sourceImages.isEmpty {
+            guard model.constraints.supportsImageEdit || isUpscaleTask else {
+                throw MediaGenerationError.invalidRequest(
+                    "The selected model does not support image editing."
+                )
+            }
+            if let maxSources = model.constraints.maxSourceImages, request.sourceImages.count > maxSources {
+                throw MediaGenerationError.invalidRequest(
+                    "The selected model supports at most \(maxSources) source images."
+                )
+            }
+        }
+        if normalizedTask == "svg_layering" || normalizedTask == "svglayering",
+            request.background?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "transparent"
+        {
+            throw MediaGenerationError.invalidRequest(
+                "Transparent background cannot be combined with Layered SVG mode."
+            )
+        }
         if let steps = request.steps, let max = model.constraints.maxSteps, steps > max {
             throw MediaGenerationError.invalidRequest(
                 "Steps exceed the selected model's maximum of \(max)."

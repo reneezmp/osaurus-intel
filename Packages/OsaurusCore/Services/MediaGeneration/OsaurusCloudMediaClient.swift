@@ -180,7 +180,36 @@ actor OsaurusCloudMediaClient {
         }
     }
 
+    /// The wire fields `/v1/media/images/generations` has no place for: a
+    /// source image, a mode other than plain generation, an explicit
+    /// background. Upstream's `CloudImageGenerationBody` drops them silently
+    /// (only its Gemini client sends them); Intel refuses before billing so a
+    /// follow-up "edit the previous image" or a transparent background is
+    /// never answered with an unrelated, billed opaque image (Rosy 92, AH, BB).
+    static func unsupportedCloudFields(_ request: MediaImageGenerationRequest) -> String? {
+        unsupportedCloudFields(
+            hasSourceImages: !request.sourceImages.isEmpty, task: request.task, background: request.background)
+    }
+
+    static func unsupportedCloudFields(hasSourceImages: Bool, task: String?, background: String?) -> String? {
+        if hasSourceImages {
+            return "Osaurus Cloud image generation does not accept input images yet, so this image can't be edited."
+        }
+        let task = task?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let task, !task.isEmpty, task != "generate" {
+            return "Osaurus Cloud image generation does not support the \(task) mode."
+        }
+        let background = background?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let background, !background.isEmpty, background != "auto" {
+            return "Osaurus Cloud image generation does not support a \(background) background yet."
+        }
+        return nil
+    }
+
     func generateImage(_ request: MediaImageGenerationRequest) async throws -> [GeneratedMedia] {
+        if let reason = Self.unsupportedCloudFields(request) {
+            throw MediaGenerationError.unsupported(reason)
+        }
         let idempotencyKey = UUID().uuidString.lowercased()
         let response: CloudImageGenerationResponse
         do {
