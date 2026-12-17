@@ -15,6 +15,17 @@ enum AgentAdvancedSettingsLanding {
     }
 }
 
+extension AgentAdvancedSettingsLanding {
+    /// The agent an Advanced-tab landing opens: the one that was open when the
+    /// search began (when it is still a custom agent), else the first custom one.
+    static func targetAgent(openAgentId: UUID?, customAgents: [Agent]) -> Agent? {
+        if let openAgentId, let open = customAgents.first(where: { $0.id == openAgentId }) {
+            return open
+        }
+        return customAgents.first
+    }
+}
+
 /// The Advanced tab shows "Disable Tools" / "Disable Memory": a switch that is
 /// ON when the feature is OFF. The stored/Abilities meaning is "enabled".
 enum AgentFeatureSwitchMapping {

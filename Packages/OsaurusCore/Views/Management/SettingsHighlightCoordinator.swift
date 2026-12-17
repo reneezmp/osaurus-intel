@@ -119,6 +119,9 @@ private struct SettingsLandingAnchorModifier: ViewModifier {
 /// set until the next render, which is why landing never scrolled on pages that
 /// mount after the search result is chosen (Rosy build 92, BO/BJ).
 enum SettingsLandingScroll {
+    /// Scroll attempts for a page that animates in (the agent detail page).
+    static let retryDelays: [Double] = [0.15, 0.7, 1.3]
+
     static func target(pending: String?, rendered: Set<String>) -> String? {
         guard let pending, rendered.contains(pending) else { return nil }
         return pending

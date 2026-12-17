@@ -56,6 +56,12 @@ public final class ManagementStateManager: ObservableObject {
     /// Persists the last selected tab within the current app session.
     @Published public var selectedTab: ManagementTab = .settings
 
+    /// The agent whose detail page is open on the Agents tab (nil on the grid).
+    /// A settings search replaces the tab with results, which tears the page
+    /// down, so a landing on the agent's Advanced tab reads it from here
+    /// (Rosy build 93, BU).
+    @Published public var openAgentId: UUID?
+
     // MARK: - Minimum Window Size
 
     /// The size below which the settings layout stops working: the sidebar

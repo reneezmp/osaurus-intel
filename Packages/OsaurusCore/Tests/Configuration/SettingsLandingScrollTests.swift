@@ -54,4 +54,26 @@ struct SettingsLandingScrollTests {
         #expect(!text.contains("guard let id, landingAnchors.contains(id)"))
         #expect(AgentAdvancedSettingsLanding.matches("agents.delete"))
     }
+
+    // MARK: Build 93 BU: landing on the open agent, scroll retries
+
+    @Test func landingTargetsTheOpenAgentElseTheFirst() {
+        let first = Agent(name: "First")
+        let second = Agent(name: "Second")
+        let list = [first, second]
+        #expect(AgentAdvancedSettingsLanding.targetAgent(openAgentId: second.id, customAgents: list)?.id == second.id)
+        #expect(AgentAdvancedSettingsLanding.targetAgent(openAgentId: nil, customAgents: list)?.id == first.id)
+        // A deleted or built-in (not in the custom list) agent falls back to the first.
+        #expect(AgentAdvancedSettingsLanding.targetAgent(openAgentId: UUID(), customAgents: list)?.id == first.id)
+        #expect(AgentAdvancedSettingsLanding.targetAgent(openAgentId: nil, customAgents: []) == nil)
+    }
+
+    @Test func agentLandingRetriesAfterTheSlideInAndRemembersTheOpenAgent() throws {
+        #expect(SettingsLandingScroll.retryDelays.count >= 3)
+        #expect(SettingsLandingScroll.retryDelays.last ?? 0 > 0.6)
+        let text = try Self.source("Views/Agent/AgentsView.swift")
+        #expect(text.contains("SettingsLandingScroll.retryDelays"))
+        #expect(text.contains("ManagementStateManager.shared.openAgentId = id"))
+        #expect(text.contains("openAgentId: ManagementStateManager.shared.openAgentId"))
+    }
 }

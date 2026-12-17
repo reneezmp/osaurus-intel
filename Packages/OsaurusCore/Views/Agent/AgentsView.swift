@@ -241,6 +241,9 @@ struct AgentsView: View {
         .onChange(of: settingsLandingPending) { pending in
             routeSettingsLanding(pending)
         }
+        .onChange(of: selectedAgent?.id) { id in
+            ManagementStateManager.shared.openAgentId = id
+        }
         .onChange(of: agentManager.agents) { _ in
             // Agent list may load asynchronously after the view appears.
             consumeDeeplinkIfPossible()
@@ -492,7 +495,10 @@ struct AgentsView: View {
     /// scrolls to the anchor (upstream #3697).
     private func routeSettingsLanding(_ pending: String?) {
         guard AgentAdvancedSettingsLanding.matches(pending), selectedAgent == nil,
-            let target = customAgents.first
+            let target = AgentAdvancedSettingsLanding.targetAgent(
+                openAgentId: ManagementStateManager.shared.openAgentId,
+                customAgents: customAgents
+            )
         else { return }
         selectedRemoteAgentId = nil
         withAnimation(Self.navTransition) { selectedAgent = target }
@@ -1437,8 +1443,14 @@ struct AgentDetailView: View {
     /// the same pass, so the first scroll after opening Advanced never ran.
     private func scrollToLanding(_ id: String?, anchors: Set<String>, proxy: ScrollViewProxy) {
         guard let id = SettingsLandingScroll.target(pending: id, rendered: anchors) else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
+        // The detail page slides in on a spring (~0.6 s) and the first scroll
+        // landed mid-transition, before the content had its final size, so it
+        // did nothing. Retry while the landing is still pending (BU).
+        for delay in SettingsLandingScroll.retryDelays {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard SettingsHighlightCoordinator.shared.pending == id else { return }
+                withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
+            }
         }
     }
 
