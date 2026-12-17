@@ -7,6 +7,8 @@
 //  page scrolls to and glows the anchor.
 //
 
+import Foundation
+
 enum AgentAdvancedSettingsLanding {
     static func matches(_ anchor: String?) -> Bool {
         guard let anchor else { return false }
