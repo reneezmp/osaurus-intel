@@ -2010,7 +2010,10 @@ extension FloatingInputCard {
 
     private var activeProfileOptions: [ModelOptionDefinition] {
         guard let model = selectedModel else { return [] }
-        let options = ModelProfileRegistry.options(for: model)
+        // Osaurus Cloud can't carry a background or an input image, so those
+        // options are not offered on its image models.
+        let options = ModelProfileRegistry.options(
+            for: model, viaOsaurusCloud: IntelCodexCLIModels.isOsaurusRouterModel(model))
         // Upstream #3115: Gemini levels only on routes that forward them.
         guard IntelGeminiReasoningRoute.offersEffort(forModelId: model) else {
             return options.filter { $0.id != "reasoningEffort" }

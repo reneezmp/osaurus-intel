@@ -354,6 +354,20 @@ enum ModelProfileRegistry {
         return profile(for: modelId)?.options ?? []
     }
 
+    /// Image options the Osaurus Cloud request cannot carry: it sends the
+    /// prompt, aspect ratio, resolution and quality, but no background and no
+    /// input image, so Background and the Mode that needs a source image
+    /// (Upscale, Layered SVG) would be accepted and silently ignored
+    /// (Rosy build 92).
+    static let osaurusCloudUnsupportedImageOptionIds: Set<String> = ["imageBackground", "imageTask"]
+
+    /// The picker's options for a model, minus the ones its route cannot honour.
+    static func options(for modelId: String, viaOsaurusCloud: Bool) -> [ModelOptionDefinition] {
+        let all = options(for: modelId)
+        guard viaOsaurusCloud else { return all }
+        return all.filter { !osaurusCloudUnsupportedImageOptionIds.contains($0.id) }
+    }
+
     static func normalizedOptions(
         for modelId: String,
         persisted: [String: ModelOptionValue]?
