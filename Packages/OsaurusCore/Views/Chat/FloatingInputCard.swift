@@ -2227,6 +2227,15 @@ extension FloatingInputCard {
         return pickerItems.first { $0.id == id }
     }
 
+    /// The model's display name for user-facing text: the picker item's own
+    /// name, else the id without its provider prefix.
+    nonisolated static func modelDisplayName(_ id: String, in items: [ModelPickerItem]) -> String {
+        if let name = items.first(where: { $0.id == id })?.displayName, !name.isEmpty { return name }
+        guard let slash = id.lastIndex(of: "/") else { return id }
+        let tail = String(id[id.index(after: slash)...])
+        return tail.isEmpty ? id : tail
+    }
+
     private var isSelectedModelDeprecated: Bool {
         guard let id = selectedModel else { return false }
         return ModelManager.replacementForDeprecatedModel(id) != nil
@@ -2953,7 +2962,9 @@ extension FloatingInputCard {
                 label = L("Make default for \(name)")
                 help = L("New \(name) chats start with \(choice).")
             case .model:
-                let name = modelPicker.items.first { $0.id == model }?.displayName ?? model
+                // The picker's snapshot is empty while only the locked chip's
+                // options card is open, which showed the raw id (Rosy build 92).
+                let name = Self.modelDisplayName(model, in: pickerItems + modelPicker.items)
                 label = L("Make default for \(name)")
                 help = L("Chats on \(name) start with \(choice) unless their agent sets its own reasoning.")
             }

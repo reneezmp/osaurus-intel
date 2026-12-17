@@ -32,3 +32,15 @@ struct IntelOsaurusCloudImageOptionsTests {
         #expect(source.contains("viaOsaurusCloud: IntelCodexCLIModels.isOsaurusRouterModel(model)"))
     }
 }
+
+struct IntelModelDisplayNameTests {
+    @Test func prefersTheItemsDisplayName() {
+        let items = [ModelPickerItem(id: "osaurus/deepseek-v4-1-flash", displayName: "DeepSeek V4.1 Flash", source: .local)]
+        #expect(FloatingInputCard.modelDisplayName("osaurus/deepseek-v4-1-flash", in: items) == "DeepSeek V4.1 Flash")
+    }
+
+    @Test func fallsBackToTheIdWithoutItsProviderPrefix() {
+        #expect(FloatingInputCard.modelDisplayName("osaurus/deepseek-v4-1-flash", in: []) == "deepseek-v4-1-flash")
+        #expect(FloatingInputCard.modelDisplayName("plain", in: []) == "plain")
+    }
+}
