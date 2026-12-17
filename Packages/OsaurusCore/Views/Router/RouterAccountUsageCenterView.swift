@@ -523,33 +523,38 @@ struct RouterAccountUsageCenterView: View {
     }
 
     private func metricTile(title: String, value: String, detail: String, icon: String, color: Color) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(color)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(color.opacity(0.13)))
-
-            VStack(alignment: .leading, spacing: 4) {
+        // The icon sits beside the title, not beside the value: next to a
+        // 24 pt balance it left the value about 110 pt, which cut off any
+        // balance past a few digits (Rosy build 92). The value now has the
+        // tile's whole width and shrinks further before it clips.
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(color)
+                    .frame(width: 24, height: 24)
+                    .background(Circle().fill(color.opacity(0.13)))
                 Text(LocalizedStringKey(title), bundle: .module)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                Text(verbatim: value)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundColor(theme.primaryText)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                    .monospacedDigit()
-                Text(LocalizedStringKey(detail), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.tertiaryText)
-                    .lineLimit(1)
+                Spacer(minLength: 0)
             }
-
-            Spacer(minLength: 0)
+            Text(verbatim: value)
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .foregroundColor(theme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(LocalizedStringKey(detail), bundle: .module)
+                .font(.system(size: 11))
+                .foregroundColor(theme.tertiaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .padding(14)
-        .frame(minHeight: 112, alignment: .topLeading)
+        .frame(minHeight: 96, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(theme.cardBackground)
