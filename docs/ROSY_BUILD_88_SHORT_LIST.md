@@ -123,3 +123,27 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **BQ.** Wrapped (in season until Jan 2, or launch with `OSAURUS_WRAPPED_FORCE_SEASON=1`): snow on an empty new chat, stops once the chat has messages, off with Reduce Motion or when the window isn't key. Greeting chip opens the story; arrows, space and Esc work; backdrops load; slide pacing is fine on the m3; no zero stats shown. "Save Image" writes a PNG. Help menu shows "Your 2026 Wrapped…" only in season and when eligible (30 active days unless forced). After Jan 2 without the variable: nothing appears.
 - **BR.** Lessons: Help ▸ Lessons… opens the window beside the chat (looks right on Ventura, light and dark). "Start a Chat": Show Me rings the composer, and the ring follows resizing. "Picking a Model": opens the picker and rings Provider, then Model. "Choosing Effort": ring on the Effort section. "Scheduling Work": goes to Schedules, rings Create Schedule; creating one completes the step. Interview: 2 questions, then a plan. Existing install: no newcomer line in the empty state. Quit with the window open, relaunch: it stays closed. Idle CPU stays low while a ring is shown.
 
+
+## Build 92 results (Rosy, 2026-12-16, computer use)
+
+Tested by a Claude session on Rosy (MacBook10,1). **The report says macOS Sonoma 14.8.9, not Ventura**: nothing below confirms Ventura behaviour (to be confirmed with Renée). 26 pass, 6 fail, 15 partial, 23 not run (of 70).
+
+**Failures**
+- **Z.** Per-agent Generation Overrides don't save: Context Window Cap and Reasoning effort revert to Inherit on reopening the Advanced tab; the agent file isn't rewritten. Orchestrator Max Output Tokens does save. Blocks L and AW. (Possibly a regression from the #3697 move into the Advanced tab: check.)
+- **BO.** Settings search "Delete Agent" opens the agent at the top of Advanced, no scroll or highlight. Same for BJ: search finds Max Steps but doesn't scroll to it.
+- **B.** "what's my boat called?" misses the pinned fact "sailboat is named Peregrine Dusk" (2 of 2); "sailboat" works. Likely below the 0.25 static floor (potion-base-8M synonym gap).
+- **D (intermittent).** After "my gym is now Basalt", a new chat once answered the old "Ironwood" (old chat turns still stored); a retry answered Basalt.
+- **AH.** A follow-up "edit the previous image" generated a new unrelated photo; the approval panel listed no input image (Osaurus Cloud, Nano Banana 3).
+- **BB.** Transparent background had no effect (no alpha); the approval panel didn't list a background setting (Osaurus Cloud).
+
+**Other findings**
+- A new agent shows Memory ON but Diagnostics says "off (this agent)"; the switch doesn't fix it, Diagnostics "Enable" does.
+- Accessibility "Not Granted" while System Settings shows it on (stale grant from an older signature; remove and re-add).
+- After Stop on a huge DB query, the next message in that chat re-ran it.
+- "Needs your input" in the sidebar with no question card shown.
+- Deleted chats stay open as tabs after Delete All Data.
+- With Memory Recall off, "remember that…" opens a folder picker to write a notes file.
+- Lessons window covers Create Schedule and its ring.
+- Cosmetic: avatar colours change between launches; locked-model card shows a raw model id; Router balance cut off.
+
+**Partial or needing Renée:** BI (no Copy on user messages seen), BM (no tooltip with computer-use hover), BQ snow/Help item, BR rings. Not run: I, L, P, R, T, U, V, W, AA, AB, AF, AI, AN, AO, AP, AU, AW, AZ, BC, BD, BH, BK, BL. Leftovers on Rosy: QA agent "QA Test", `~/rosy-qa-test`, and the pre-test backup `~/osaurus-data-backup-2026-12-16-pretest` (holds credentials; delete when no longer needed).
