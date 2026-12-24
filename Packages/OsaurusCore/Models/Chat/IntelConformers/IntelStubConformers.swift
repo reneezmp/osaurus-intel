@@ -2707,14 +2707,18 @@ final class ToolRegistry: ObservableObject {
 
     /// Uninstall only (never disable, reload, update or quit): forget the
     /// saved switch and policy of the removed plugin's tools, so a later tool
-    /// of the same name inherits nothing. For a name another plugin or MCP
-    /// server still provides, only an "Allowed" is dropped.
+    /// of the same name inherits nothing. For a name a built-in, another
+    /// plugin or an MCP server still provides, only an "Allowed" is dropped:
+    /// a Deny or Ask may have been meant for that tool.
     func forgetSettings(forUninstalledTools names: Set<String>, stillProvided: Set<String>) {
         var changed = false
         for name in names {
             let shared = stillProvided.contains(name) || mcpToolNames.contains(name)
             if !shared, disabledToolNames.remove(name) != nil { changed = true }
-            if !shared || _policies[name] == .auto, _policies.removeValue(forKey: name) != nil { changed = true }
+            let keepsRestrictions = shared || builtInToolNames.contains(name)
+            if !keepsRestrictions || _policies[name] == .auto, _policies.removeValue(forKey: name) != nil {
+                changed = true
+            }
         }
         guard changed else { return }
         objectWillChange.send()

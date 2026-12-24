@@ -199,6 +199,21 @@ struct IntelBuiltInToolSwitchTests {
         }
     }
 
+    @Test("Uninstall keeps a Deny or Ask on a built-in's name, but never an Allowed")
+    func uninstallKeepsRestrictionsOnBuiltIns() async throws {
+        try await withRoot {
+            let own = "plugin_tool_\(Self.suffix())"
+            for policy in [ToolPermissionPolicy.deny, .ask, .auto] {
+                let registry = ToolRegistry()
+                registry.setPolicy(policy, for: Self.builtIn)
+                registry.setPolicy(policy, for: own)
+                registry.forgetSettings(forUninstalledTools: [Self.builtIn, own], stillProvided: [])
+                #expect(registry.configuredPolicy(for: Self.builtIn) == (policy == .auto ? nil : policy))
+                #expect(registry.configuredPolicy(for: own) == nil)
+            }
+        }
+    }
+
     @Test("Deny still blocks a built-in")
     func denyStillBlocksBuiltIn() async throws {
         try await withRoot {

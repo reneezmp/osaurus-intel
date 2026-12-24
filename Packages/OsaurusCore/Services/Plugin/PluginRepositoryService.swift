@@ -258,9 +258,10 @@ final class PluginRepositoryService: ObservableObject {
                 .filter { $0.plugin.id != uninstalledPluginId }
                 .flatMap { $0.tools.map(\.name) })
         ToolRegistry.shared.forgetSettings(forUninstalledTools: names, stillProvided: stillProvided)
+        let keepsRestrictions = stillProvided.union(ToolRegistry.shared.builtInToolNames)
         for agent in AgentManager.shared.agents where !agent.isBuiltIn {
             var updated = agent
-            for name in names where !stillProvided.contains(name) || agent.settings.toolPolicies[name] == .auto {
+            for name in names where !keepsRestrictions.contains(name) || agent.settings.toolPolicies[name] == .auto {
                 updated.settings.toolPolicies.removeValue(forKey: name)
             }
             if updated.settings.toolPolicies != agent.settings.toolPolicies {
