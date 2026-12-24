@@ -699,6 +699,22 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
             )
         }
 
+        // A catalog skill isn't installed, so it can't be loaded: point the
+        // model at `add_skill` instead of "no such capability".
+        let catalogIds = await notInstalledCatalogIds(in: unknown)
+        if !catalogIds.isEmpty, toolNames.isEmpty, skillNames.isEmpty {
+            await offerAddSkill()
+            return ToolEnvelope.failure(
+                kind: .invalidArgs,
+                message: "Not installed yet: \(catalogIds.joined(separator: ", ")). Call "
+                    + "`\(SkillAddTool.toolName)` with the id as `skill`; the user approves it, and its "
+                    + "result contains the instructions. Don't load it with `\(name)`.",
+                field: "ids",
+                tool: name,
+                retryable: false
+            )
+        }
+
         guard !toolNames.isEmpty || !skillNames.isEmpty else {
             var suggestions: [String] = []
             for id in unknown {
@@ -765,6 +781,31 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
         return ToolEnvelope.success(tool: name, result: result)
     }
 
+    // MARK: Skill catalog
+
+    /// `add_skill` is on demand: make it callable now, like a load.
+    private func offerAddSkill() async {
+        await CapabilityLoadBuffer.current?.add([SkillAddTool.toolName])
+        if let sessionId = ChatExecutionContext.currentSessionId {
+            await SessionToolStateStore.shared.appendLoadedTools(
+                sessionId, names: [SkillAddTool.toolName], fallbackPreflight: nil,
+                fallbackAlwaysLoadedNames: nil)
+        }
+    }
+
+    /// The ids that name a catalog skill this run may add, with or without
+    /// the `skill/` prefix.
+    private func notInstalledCatalogIds(in unknown: [String]) async -> [String] {
+        guard !unknown.isEmpty else { return [] }
+        let agentId = ChatExecutionContext.currentAgentId
+        return await MainActor.run {
+            guard SkillAddTool.suggestionsAllowed(agentId: agentId) else { return [] }
+            return unknown.compactMap {
+                SkillAddTool.catalogSkill(id: $0)?.id ?? SkillAddTool.catalogSkill(id: Self.split($0).value)?.id
+            }
+        }
+    }
+
     // MARK: Search / list
 
     /// Catalog skills shown beside search hits at most (upstream #3761).
@@ -786,13 +827,7 @@ final class CapabilitiesTool: OsaurusTool, @unchecked Sendable {
             catalogRows = suggestions.map {
                 ["id": $0.id, "description": $0.summary, "status": "not installed (from the skill catalog)"]
             }
-            // `add_skill` is on demand: make it callable now, like a load.
-            await CapabilityLoadBuffer.current?.add([SkillAddTool.toolName])
-            if let sessionId = ChatExecutionContext.currentSessionId {
-                await SessionToolStateStore.shared.appendLoadedTools(
-                    sessionId, names: [SkillAddTool.toolName], fallbackPreflight: nil,
-                    fallbackAlwaysLoadedNames: nil)
-            }
+            await offerAddSkill()
         }
         let catalogNote =
             catalogRows.isEmpty

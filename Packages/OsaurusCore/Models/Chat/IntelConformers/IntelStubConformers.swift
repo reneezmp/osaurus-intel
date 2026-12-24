@@ -2350,6 +2350,13 @@ final class ToolRegistry: ObservableObject {
             }
             return nil
         }
+        if Self.onDemandBuiltInToolNames.contains(name) {
+            // Never in an agent's saved tool list, so the list can't be the
+            // grant: `add_skill` checks the catalog switch itself, and both
+            // ask for approval first. An approved call was refused here for
+            // every agent with a saved list (Rosy build 97).
+            return nil
+        }
         if name == Self.speakToolName {
             // The Speak Tool switch is the grant (not the allowlist).
             guard AgentManager.shared.effectiveSpeakEnabled(for: agentId) else {

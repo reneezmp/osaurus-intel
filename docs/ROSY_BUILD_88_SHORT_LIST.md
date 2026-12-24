@@ -84,7 +84,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **AL.** Agent with Database on: ask for a deliberately huge query (for example a recursive CTE counting to a billion), then press Stop. It stops within a second or two, and the next `db_query` works.
 - **AM.** Ask for several `db_*` steps in one reply (create a table, insert, select): they run in that order.
 - **AN.** With approvals on, `spawn_agent` a worker that needs an approval card; leave the card for longer than the worker's time budget, then approve. The worker continues instead of being cancelled.
-- **AO.** Reject one tool call in a batch of several: the run continues and reports the rejection, and the skipped calls don't end the run as the cause.
+- **AO.** Reject one tool call in a batch of several: calls already allowed have run, the later ones are skipped ("Skipped: an earlier tool call in this batch was rejected"), and the run stops with a line naming the call you declined, not a skipped one. (Corrected 2026-12-24: a person's denial ends the run by design, as upstream, see `AgentToolLoop.shouldStopAfterToolOutcome`.)
 
 ## Batch 5, small wins (#3655, #3778, #3777, #3625, #3709)
 - **AP.** Streaming replies appear smoothly and finish revealing right after the model stops (no second-long catch-up), and Rosy's CPU doesn't spike more than before.
@@ -254,7 +254,11 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - Waiting for Renée: CW plugin half, P, skill catalog Approve, AI (Markdown half), AN, AO, BL, BH, BK, BD.
 - **T pass** (second try, 48K cap on the test agent, 0 credits): compacted at message 14 ("~37k tokens reclaimed"), complete summary, no "truncated summary" error, and the next reply still knew the code word from the first message.
 - **How to run T:** the first try never compacted in 25 messages: deepseek-flash has an 891K-token window and old tool results are pruned, so the count stayed at 26-42K. To test T, set a small cap on the test agent first: Advanced, Generation Overrides, Context Window Cap, Custom 48000, then **"Save generation defaults" at the bottom of that section** (leaving the tab without it drops the edit; same upstream). Use long replies, not file reads.
+- **CR fail on Allow** (with Renée): the agent found Writing Plans, then `add_skill` failed with "This tool is not assigned to the active agent". Fixed, see CY. Build 95 had only tested Deny.
+- **AO pass** (with Renée): first call written, second denied, third skipped without a card, and the closing line names the denied call. The skipped row reads "Failed: File write" like the denied one.
+- **P not run to the end:** export with a passphrase works, but importing the bundle back into the same agent only offers "Replaces your existing agent and its database", so it was discarded. Test the no-doubling rule with a throwaway agent or a template instead.
 
 ## Fixes after build 97 (next build)
 
 - **CX (Save generation defaults).** Generation Overrides ends with a filled "Save generation defaults" button and a bordered "Reset to inherited", as upstream; they were plain text and easy to miss. Custom value, Save, leave the tab and come back: the value is kept.
+- **CY (catalog skills, Allow).** Switch "Let Agents Suggest Skills" on, use an agent **whose tool list has been opened or edited** (QA Test), ask it to search the skill catalog for a planning skill, click Allow: the skill installs and the agent uses it in the same reply. Asking again doesn't offer it a second time. Cause: `add_skill` and `update_skill` are never in an agent's saved tool list, and `runtimeCapabilityDenial` refused the approved call. **When adding a built-in that isn't in every tool list, give it a branch there and test it with an agent that has `manualToolNames`.** Also: asking `capabilities` to load a not-installed catalog skill now points at `add_skill`.

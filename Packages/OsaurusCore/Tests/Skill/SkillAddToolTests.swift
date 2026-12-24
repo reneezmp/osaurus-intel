@@ -255,6 +255,57 @@ struct SkillAddToolTests {
         }
     }
 
+    // MARK: - Agents with a saved tool list
+
+    /// Rosy build 97: Allow was clicked, then the registry refused the call
+    /// because `add_skill` is never in an agent's saved tool list.
+    @Test @MainActor
+    func approvedAddRunsForAnAgentWithASavedToolList() async throws {
+        let agent = Agent(name: "Saved List", manualToolNames: ["web_search"])
+        AgentManager.shared.add(agent)
+        defer { Task { _ = await AgentManager.shared.delete(id: agent.id) } }
+        #expect(AgentManager.shared.effectiveEnabledToolNames(for: agent.id) == ["web_search"])
+
+        try await Self.withListedSkill { entry, transport, _ in
+            let result = try await ChatExecutionContext.$currentAgentId.withValue(agent.id) {
+                try await ToolRegistry.shared.execute(name: SkillAddTool.toolName, argumentsJSON: Self.args(entry))
+            }
+            #expect(!ToolEnvelope.isError(result), "\(result)")
+            #expect(result.contains("Compare each invoice total"))
+            #expect(Self.fileRequests(transport) == 1)
+        }
+        // The catalog switch still decides.
+        try await Self.withListedSkill(suggestionsOn: false) { entry, transport, _ in
+            let result = try await ChatExecutionContext.$currentAgentId.withValue(agent.id) {
+                try await ToolRegistry.shared.execute(name: SkillAddTool.toolName, argumentsJSON: Self.args(entry))
+            }
+            #expect(ToolEnvelope.isError(result))
+            #expect(Self.fileRequests(transport) == 0)
+        }
+        // `update_skill` reaches its own checks too, not the list's refusal.
+        let update = try await ChatExecutionContext.$currentAgentId.withValue(agent.id) {
+            try await ToolRegistry.shared.execute(
+                name: "update_skill", argumentsJSON: #"{"skill":"No Such Skill","edits":[{"find":"a","replace":"b"}]}"#)
+        }
+        #expect(ToolEnvelope.isError(update))
+        #expect(!update.contains("not assigned"))
+    }
+
+    @Test @MainActor
+    func loadingACatalogSkillPointsAtAddSkill() async throws {
+        try await Self.withListedSkill { entry, transport, _ in
+            let load = CapabilitiesTool(catalogProvider: { _ in .empty })
+            for id in [entry.id, "skill/\(entry.id)"] {
+                let result = try await ChatExecutionContext.$currentAgentId.withValue(Self.agentId) {
+                    try await load.execute(argumentsJSON: #"{"ids":["\#(id)"]}"#)
+                }
+                #expect(ToolEnvelope.isError(result))
+                #expect(result.contains("`add_skill`"))
+            }
+            #expect(Self.fileRequests(transport) == 0)
+        }
+    }
+
     // MARK: - capabilities search
 
     @Test @MainActor
