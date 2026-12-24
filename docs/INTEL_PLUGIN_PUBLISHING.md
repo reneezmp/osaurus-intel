@@ -179,3 +179,23 @@ To change the catalog:
 Listed: `interview-me`, `spec-driven-development`, `documentation-and-adrs` (addyosmani/agent-skills), `writing-plans`, `verification-before-completion` (obra/superpowers), all MIT. Two mention sibling skills that aren't listed (`executing-plans`, `test-driven-development`); those references just don't resolve. Left out: Anthropic's document skills (scripts or not open-licensed), `doc-coauthoring` and Vercel's `writing-guidelines` (no licence confirmed), mattpocock's (extra files).
 
 Opening the Skills page fetches the index even with the switch off; the switch starts off.
+
+## Tool names that belong to Osaurus (2026-12-24)
+
+Upstream lets a plugin replace a built-in tool of the same name and only logs
+it. Intel refuses that tool (Renée's decision, after `renee.rag`'s
+`search_memory` silently replaced memory search and hung for 120 s). Keep this
+difference when porting registry changes.
+
+- Reserved: every launch built-in, the folder tools and the sandbox tools,
+  registered yet or not (`ToolRegistry.isReservedToolName`). Applies to plugin,
+  MCP and sandbox plugin tools; the plugin's other tools load as usual.
+- **Before publishing a plugin, check its tool names against that list.** A
+  plugin whose tools are all refused loads with nothing to offer.
+- Exception: `time-intel` may replace `get_current_time`, because it was already
+  published with it (`publishedBuiltInReplacements`; pending Renée's decision).
+- Saved policies are stored by bare name, so one set for a plugin's tool before
+  this change now applies to the built-in of that name.
+- Known gap: the `osaurus tools` CLI (install, uninstall, reload) posts
+  `com.dinoki.osaurus.control.toolsReload`, which the running Intel app doesn't
+  listen for, and a CLI uninstall doesn't clear the plugin's saved settings.
