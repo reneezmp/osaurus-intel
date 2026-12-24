@@ -265,6 +265,11 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **CX (Save generation defaults).** Generation Overrides ends with a filled "Save generation defaults" button and a bordered "Reset to inherited", as upstream; they were plain text and easy to miss. Custom value, Save, leave the tab and come back: the value is kept.
 - **CY (catalog skills, Allow).** Switch "Let Agents Suggest Skills" on, use an agent **whose tool list has been opened or edited** (QA Test), ask it to search the skill catalog for a planning skill, click Allow: the skill installs and the agent uses it in the same reply. Asking again doesn't offer it a second time. Cause: `add_skill` and `update_skill` are never in an agent's saved tool list, and `runtimeCapabilityDenial` refused the approved call. **When adding a built-in that isn't in every tool list, give it a branch there and test it with an agent that has `manualToolNames`.** Also: asking `capabilities` to load a not-installed catalog skill now points at `add_skill`.
 
+## Build 98 results (Rosy, Sonoma via OCLP, 2026-12-24)
+
+- **CX pass:** the Save button is visible, and a saved 48000 cap survives leaving the tab.
+- **CY pass, and CR with it** (Allow clicked by Renée): Writing Plans installed from the catalog, used in the same reply, listed on the Skills page; a second chat offers it as installed, with no second card.
+
 ## Fixes after build 98 (next build)
 
 - **CZ (Subagents page text).** Agent, Abilities, Subagents no longer says "Computer Use is unavailable on this Intel build" with an "Unavailable" badge (outdated since Computer Use and `spawn_agent` were ported; it made the Rosy tester skip AN). It says where the switches are: Abilities, Overview.
