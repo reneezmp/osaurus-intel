@@ -5643,6 +5643,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 96)
+
+Cut 2026-12-24 from `80282f00b` (full suite 8259, hosted scroll tests run with the display on): build 95 plus settings search landing on grouped rows and slow pages, a search-focus safeguard, and built-in tools no longer hidden by a leftover per-tool "off" (as upstream). Same checks as build 95, all passed. SHA-256 `9ccaf615883c3dd7473d4aed5e41d4d05e8e845b57c8470ea7f89ae207ac7116`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CO/CT/CS first.
+
 ### Rosy candidate 1.0.64 (build 95)
 
 Cut 2026-12-24 from `a1f7b647a` (full suite 8243): build 94 plus its Rosy fixes (search landing on the agent page, first typed character, memory-scope ownership check) and the signed skill catalog switched on. Version, x86_64, minos 13.0, Sparkle key, signature before and after unzip, symlinks, bundled CLI and catalog trust file all checked. SHA-256 `3de4efab474ea77bd034049143af37a170eb57afc841f403c4539462c9fd4e55`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CO–CR first.

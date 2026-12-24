@@ -57,3 +57,6 @@ Name in the report only tests that are in your commits: before writing it, `grep
 - Never wrap `gate_pty.sh` in `timeout` or give it a short tool timeout (2026-12-15): it can wait several minutes for the machine-wide gate lock, and a kill leaves an empty log. Run it in the background with no timeout.
 - Never stop a gate with `pkill -f swift-test` / `pkill swift` or any machine-wide pattern (2026-12-17): other agents' gates share the machine and get killed too (they show exit 143). Stop only your own run, by the PID of the process you started (or TaskStop on your background task).
 
+## Hosted UI tests need the display on
+
+`SettingsLandingHostedTests` hosts the real Settings view offscreen and reads the scroll offset. SwiftUI never performs `scrollTo` while the display is asleep, so those tests **skip** then, and the suite still says "passed". On a locked Mac the display goes dark again within seconds. Hold it on for the whole run (`caffeinate -u -d -t 900 &`, then the gate) and check that the log shows them passed, not skipped. A landing fix without them running is unproven: three earlier ones had only logic tests and all failed on Rosy.
