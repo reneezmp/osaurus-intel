@@ -1,6 +1,8 @@
 # Rosy build 88 short list (cut 2026-12-15), superseded by builds 89–94
 
-**Test build 96.** Build 96 = 95 plus the fixes from its Rosy run: CO (search landing, cause proven), CT (search focus, unproven), CS (built-in tools hidden by a leftover "off"). Archive `Osaurus-Intel-RC-1.0.64-96-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,623,925 bytes, SHA-256 `9ccaf615883c3dd7473d4aed5e41d4d05e8e845b57c8470ea7f89ae207ac7116`, from `80282f00b` (full suite 8259). Test CO, CT, CS, then CQ, then the items never run.
+**Test build 97.** Build 97 = 96 plus the fixes from its Rosy run: CU (Open Settings, right agent), CV (declined tools), CW (plugins can't replace built-in tools). Archive `Osaurus-Intel-RC-1.0.64-97-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,642,432 bytes, SHA-256 `4d155da83af5fbf4aa4c7842c3520215481d6f14c03323a7f67f5e5211552bca`, from `8f6223510` (full suite 8268, on the same code). Test CU, CV, CW, then the items waiting for Renée.
+
+**Build 96.** Build 96 = 95 plus the fixes from its Rosy run: CO (search landing, cause proven), CT (search focus, unproven), CS (built-in tools hidden by a leftover "off"). Archive `Osaurus-Intel-RC-1.0.64-96-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,623,925 bytes, SHA-256 `9ccaf615883c3dd7473d4aed5e41d4d05e8e845b57c8470ea7f89ae207ac7116`, from `80282f00b` (full suite 8259). Test CO, CT, CS, then CQ, then the items never run.
 
 **Build 95.** Build 95 = 94 plus the fixes from the build 94 Rosy run (CO–CQ) and the skill catalog switched on (CR). Archive `Osaurus-Intel-RC-1.0.64-95-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,590,117 bytes, SHA-256 `3de4efab474ea77bd034049143af37a170eb57afc841f403c4539462c9fd4e55`, from `a1f7b647a` (full suite 8243). Test CO–CR first, then the items never run.
 
@@ -239,7 +241,7 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **Credits:** with the Core Model on Renée's own deepseek-flash, one short Memory-on chat used no Osaurus Cloud credits (about 12 before). Run total 84.
 - **P** needs Renée: the export (agent, Memory tab, Database, Export Bundle) asks for a passphrase. **AI** Markdown half not checked. **AN, AO, BL, T** not run.
 
-## Fixes after build 96 (next build)
+## Fixes after build 96 (in build 97)
 
 - **CU (Open Settings, right agent).** Open Settings from one agent's sidebar menu, close it on that agent's Abilities page, then right-click another agent, Open Settings: the second agent's page shows. Again with the window left open, and with text left in the settings search (it clears). Then go back to the grid and switch tabs: the agent page doesn't reopen by itself. `showManagementWindow` ignored the agent on a reused window; now upstream's one-shot `pendingAgentDetailId`.
 - **CV (declined tools).** Deny a `file_write` card: the row says "Failed: File write" in red, not "Wrote a file" with a green tick. An allowed one still says "Wrote a file". Intel's denial is plain text (`⛔️ … was not run`), which `ToolEnvelope.isError` doesn't match; drawing code must use `ToolEnvelope.readsAsFailed`.

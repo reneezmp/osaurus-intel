@@ -5643,6 +5643,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 97)
+
+Cut 2026-12-24 from `8f6223510` (full suite 8268, display on): build 96 plus Open Settings showing the right agent in a reused window (upstream's `pendingAgentDetailId`), declined tool calls drawn as failed, and plugin/MCP tools refused when their name belongs to a built-in (differs from upstream, see `INTEL_PLUGIN_PUBLISHING.md`). Same checks as build 96, all passed. SHA-256 `4d155da83af5fbf4aa4c7842c3520215481d6f14c03323a7f67f5e5211552bca`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CU/CV/CW first.
+
 ### Rosy candidate 1.0.64 (build 96)
 
 Cut 2026-12-24 from `80282f00b` (full suite 8259, hosted scroll tests run with the display on): build 95 plus settings search landing on grouped rows and slow pages, a search-focus safeguard, and built-in tools no longer hidden by a leftover per-tool "off" (as upstream). Same checks as build 95, all passed. SHA-256 `9ccaf615883c3dd7473d4aed5e41d4d05e8e845b57c8470ea7f89ae207ac7116`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CO/CT/CS first.
