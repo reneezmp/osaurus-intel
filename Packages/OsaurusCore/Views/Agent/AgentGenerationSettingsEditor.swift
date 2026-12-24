@@ -102,14 +102,12 @@ struct AgentGenerationSettingsEditor: View {
                     draft = AgentGenerationDraft()
                     save()
                 }
-                .buttonStyle(.plain)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(theme.secondaryText)
+                .buttonStyle(SecondaryButtonStyle(size: .compact))
                 Spacer()
+                // A real button, as upstream: as plain text it was missed on
+                // Rosy, and leaving the tab without saving drops the edits.
                 Button(L("Save generation defaults"), action: save)
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
+                    .buttonStyle(PrimaryButtonStyle(size: .compact))
             }
         }
         .onAppear {
