@@ -1672,6 +1672,8 @@ Azure-deployment onboarding flow; ~zero value for Intel's cloud-DeepSeek path).
 > as *metadata* in the About panel + release notes, sourced from a single
 > constant: `IntelBuildInfo.upstreamBase` / `upstreamCommit`. Keep that constant
 > in lockstep with the two values above.
+> 2026-12-24: now 0.25.34 / `4a79f1ef`, the last Classic release. Nothing to
+> port: after `29367dda` it only changes upstream's CI cache (#3674).
 
 ## Sync 0.19.15 → 0.20.0 (2026-06-14, Session 6)
 
