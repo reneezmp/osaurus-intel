@@ -207,6 +207,8 @@ private extension ManagementView {
             get: { stateManager.selectedTab.rawValue },
             set: { newValue in
                 if let tab = ManagementTab(rawValue: newValue) {
+                    // Picking a tab drops a search landing still on its way.
+                    highlightCoordinator.cancel()
                     stateManager.selectedTab = tab
                 }
             }
@@ -368,7 +370,8 @@ private extension ManagementView {
     func handleSearchChange(to newValue: String) {
         // Cross-tab results replace the content pane while searching, so no
         // tab switch is needed (upstream #49 replaced the old jump to General).
-        _ = newValue
+        // A new search drops the previous result's landing.
+        if !newValue.isEmpty { highlightCoordinator.cancel() }
     }
 }
 

@@ -91,7 +91,8 @@ struct SettingsLandingScrollTests {
         #expect(agents.contains("anchorId: \"agents.delete\""))
 
         let coordinator = try Self.source("Views/Management/SettingsHighlightCoordinator.swift")
-        #expect(coordinator.contains(".onAppear { if isPending { reveal?(anchorId) } }"))
+        #expect(coordinator.contains(".onAppear { if isPending { land() } }"))
+        #expect(coordinator.contains("reveal?(anchorId)"))
         #expect(coordinator.contains("coordinator.pending == anchorId"))
         // The anchor registered by the destructive row is the shared modifier.
         let kit = try Self.source("Views/Settings/Shared/SettingsKit.swift")

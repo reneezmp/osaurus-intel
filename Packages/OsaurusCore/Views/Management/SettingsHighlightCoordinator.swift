@@ -4,10 +4,12 @@
 //
 //  Global settings search (upstream #49): after a search result navigates to its
 //  tab, this coordinator publishes the target control's anchor id so the tab
-//  can scroll to it and the control can glow. The pending id auto-clears after
-//  a short window so the glow is a one-time landing cue.
+//  can scroll to it and the control can glow. The pending id stays armed until
+//  the control appears, then auto-clears after a short window so the glow is a
+//  one-time landing cue.
 //
 
+import AppKit
 import SwiftUI
 
 @MainActor
@@ -21,19 +23,73 @@ final class SettingsHighlightCoordinator: ObservableObject {
     /// the Lessons views.
     @Published private(set) var held: String?
 
-    private var clearTask: Task<Void, Never>?
+    /// Bumped by every `request`, so a control already on screen reacts to
+    /// being asked for again while it is still pending.
+    @Published private(set) var requestCount = 0
 
-    private init() {}
+    /// How long the glow and scroll last once the control is on screen.
+    static let glowSeconds: Double = 3.2
+    /// Longest a landing waits for its control. A slow Mac can take longer
+    /// than the glow to build a page; one that never appears must not fire
+    /// much later.
+    static var arrivalLimitSeconds: Double = 15
+
+    private var clearTask: Task<Void, Never>?
+    private var hasArrived = false
+    /// Set when the person scrolls after arrival: no further programmatic
+    /// scrolling for this landing.
+    private var userScrolled = false
+    private var scrollObserver: NSObjectProtocol?
+
+    private init() {
+        scrollObserver = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didLiveScrollNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.noteUserScroll() }
+        }
+    }
 
     /// Request a landing highlight for `anchorId`. Re-requesting the same id
     /// re-arms the glow (so selecting the same result twice flashes again).
     func request(_ anchorId: String) {
-        clearTask?.cancel()
+        hasArrived = false
+        userScrolled = false
         // Drop then re-set so an identical id still publishes a change.
         pending = nil
         pending = anchorId
+        requestCount += 1
+        clear(anchorId, after: Self.arrivalLimitSeconds)
+    }
+
+    /// The control for `anchorId` is on screen: the glow window starts now.
+    func arrived(_ anchorId: String) {
+        guard pending == anchorId, held != anchorId, !hasArrived else { return }
+        hasArrived = true
+        clear(anchorId, after: Self.glowSeconds)
+    }
+
+    /// Whether a page may still scroll to `anchorId`.
+    func mayScroll(to anchorId: String) -> Bool {
+        pending == anchorId && !userScrolled
+    }
+
+    /// Drops a search landing (the person picked another tab or started a new
+    /// search). A lesson's held ring stays.
+    func cancel() {
+        guard pending != nil, held == nil || pending != held else { return }
+        clearTask?.cancel()
+        clearTask = nil
+        pending = nil
+    }
+
+    private func noteUserScroll() {
+        if hasArrived, pending != nil { userScrolled = true }
+    }
+
+    private func clear(_ anchorId: String, after seconds: Double) {
+        clearTask?.cancel()
         clearTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 3_200_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
             if self?.pending == anchorId { self?.pending = nil }
         }
@@ -44,6 +100,7 @@ final class SettingsHighlightCoordinator: ObservableObject {
     func hold(_ anchorId: String) {
         clearTask?.cancel()
         clearTask = nil
+        userScrolled = false
         pending = nil
         pending = anchorId
         held = anchorId
@@ -75,9 +132,9 @@ extension EnvironmentValues {
 
 extension View {
     /// Marks a settings control as the scroll target + glow recipient for the
-    /// landing anchor `id`. Pairs `.id(id)` (so a `ScrollViewReader` can reach
-    /// it) with a glow that fires while this id is the pending landing target.
-    /// A `nil` id is a no-op, so untagged controls are unaffected.
+    /// landing anchor `id`. Pairs a scroll target (so a `ScrollViewReader` can
+    /// reach it) with a glow that fires while this id is the pending landing
+    /// target. A `nil` id is a no-op, so untagged controls are unaffected.
     @ViewBuilder
     func settingsLandingAnchor(_ id: String?) -> some View {
         if let id {
@@ -122,14 +179,23 @@ private struct SettingsLandingAnchorModifier: ViewModifier {
 
     private var isPending: Bool { pending == anchorId || coordinator.pending == anchorId }
 
+    private func land() {
+        coordinator.arrived(anchorId)
+        reveal?(anchorId)
+    }
+
     func body(content: Content) -> some View {
         content
-            .id(anchorId)
+            // Not `content.id(anchorId)`: on a `SettingsGroup` row (split by
+            // `_VariadicView`) the outer id is swallowed by the row's `ForEach`
+            // and `scrollTo` finds nothing (CO, Rosy builds 92-95).
+            .background(Color.clear.id(anchorId))
             // `preference(key:value:)` would hide anchors nested inside this one (#3478).
             .transformPreference(SettingsLandingAnchorsKey.self) { $0.insert(anchorId) }
             .settingsSearchHighlight(isPending)
-            .onAppear { if isPending { reveal?(anchorId) } }
-            .onChange(of: isPending) { now in if now { reveal?(anchorId) } }
+            .onAppear { if isPending { land() } }
+            .onChange(of: isPending) { now in if now { land() } }
+            .onChange(of: coordinator.requestCount) { _ in if isPending { land() } }
     }
 }
 
@@ -170,6 +236,7 @@ private struct SettingsLandingScrollModifier: ViewModifier {
         guard let target = SettingsLandingScroll.target(pending: id, rendered: rendered) else { return }
         // Defer a beat so a freshly switched tab / expanded disclosure has laid out.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            guard SettingsHighlightCoordinator.shared.mayScroll(to: target) else { return }
             withAnimation(.easeInOut(duration: 0.3)) {
                 proxy.scrollTo(target, anchor: .center)
             }

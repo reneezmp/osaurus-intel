@@ -1457,10 +1457,11 @@ struct AgentDetailView: View {
     private func revealLanding(_ id: String, proxy: ScrollViewProxy) {
         // The detail page slides in on a spring (~0.6 s) and the first scroll
         // landed mid-transition, before the content had its final size, so it
-        // did nothing. Retry while the landing is still pending (BU).
+        // did nothing. Retry while the landing is still pending (BU) and the
+        // person hasn't scrolled away.
         for delay in SettingsLandingScroll.retryDelays {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                guard SettingsHighlightCoordinator.shared.pending == id else { return }
+                guard SettingsHighlightCoordinator.shared.mayScroll(to: id) else { return }
                 withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
@@ -2036,7 +2037,13 @@ struct AgentDetailView: View {
     private var tabBar: some View {
         AgentDetailGroupedTabStrip(
             groups: tabGroups,
-            selection: $selectedTab,
+            selection: Binding(
+                get: { selectedTab },
+                set: {
+                    SettingsHighlightCoordinator.shared.cancel()
+                    selectedTab = $0
+                }
+            ),
             trailingAccessory:
                 isAbilitiesGroupSelected
                 ? AnyView(
