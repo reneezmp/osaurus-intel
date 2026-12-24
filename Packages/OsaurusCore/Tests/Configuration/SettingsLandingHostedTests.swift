@@ -177,6 +177,33 @@ struct SettingsLandingHostedTests {
         }
     }
 
+    // MARK: Opening one agent's settings
+
+    /// The Settings window is reused: "Open Settings" on another agent must
+    /// show that agent, not the page left open (Rosy builds 95/96).
+    @Test func openSettingsOnAnOpenWindowShowsTheAskedForAgent() async throws {
+        try await withSettings { settings in
+            let state = ManagementStateManager.shared
+            let agents = AgentManager.shared.agents.filter { $0.name.hasPrefix("Landing ") }
+            try #require(agents.count == 2)
+            state.openAgentId = nil
+            for agent in [agents[0], agents[1], agents[0]] {
+                state.pendingAgentDetailId = agent.id
+                state.selectedTab = .agents
+                await settings.wait { state.openAgentId == agent.id }
+                #expect(state.openAgentId == agent.id)
+                #expect(state.pendingAgentDetailId == nil)
+            }
+            // One-shot: coming back to the tab later doesn't open it again.
+            state.selectedTab = .chat
+            await settings.pump(0.5)
+            state.openAgentId = nil
+            state.selectedTab = .agents
+            await settings.pump(1)
+            #expect(state.openAgentId == nil)
+        }
+    }
+
     // MARK: Coordinator lifetime
 
     @Test func cancelDropsASearchLandingButNotALessonsRing() {

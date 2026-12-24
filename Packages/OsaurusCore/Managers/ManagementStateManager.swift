@@ -137,6 +137,12 @@ public final class ManagementStateManager: ObservableObject {
     /// `ModelDownloadView` observes this and resets it to nil after applying.
     @Published public var pendingModelDetailId: String?
 
+    /// One-shot request to open an agent's detail page on the Agents tab
+    /// (upstream). `AgentsView` resets it to nil after applying. It lives here
+    /// because the Settings window is reused: a value passed to its first view
+    /// never reached a window that was already open.
+    @Published public var pendingAgentDetailId: UUID?
+
     /// One-shot request to open the Create Agent sheet on the Agents tab,
     /// from the chat navigator's New Agent button. `AgentsView` observes
     /// this and resets it after applying. Upstream.

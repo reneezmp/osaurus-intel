@@ -45,7 +45,6 @@ struct ManagementView: View {
 
     let deeplinkModelId: String?
     let deeplinkFile: String?
-    let deeplinkAgentId: UUID?
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
@@ -54,8 +53,7 @@ struct ManagementView: View {
     init(
         initialTab: ManagementTab? = nil,
         deeplinkModelId: String? = nil,
-        deeplinkFile: String? = nil,
-        deeplinkAgentId: UUID? = nil
+        deeplinkFile: String? = nil
     ) {
         // Use provided initialTab if any, otherwise fall back to the last selected tab in this session.
         if let tab = initialTab {
@@ -63,7 +61,6 @@ struct ManagementView: View {
         }
         self.deeplinkModelId = deeplinkModelId
         self.deeplinkFile = deeplinkFile
-        self.deeplinkAgentId = deeplinkAgentId
     }
 
     // MARK: Body
@@ -101,6 +98,10 @@ struct ManagementView: View {
             .onAppear(perform: handleAppear)
             .onChange(of: stateManager.selectedTab) { newTab in handleTabChange(to: newTab) }
             .onChange(of: searchText) { newText in handleSearchChange(to: newText) }
+            // A leftover search would cover the agent page being opened.
+            .onChange(of: stateManager.pendingAgentDetailId) { id in
+                if id != nil { searchText = "" }
+            }
             // The pairing deeplink router publishes an invite here when an
             // `osaurus://...?pair=...` URL is opened. Forwarding it through
             // a local @State (`presentingInvite`) gives the sheet a stable
@@ -237,7 +238,7 @@ private extension ManagementView {
         case .connect:
             OsaurusConnectView()
         case .agents:
-            AgentsView(deeplinkAgentId: deeplinkAgentId)
+            AgentsView()
         case .agentRuntimes:
             AgentRuntimesView()
         case .orchestrator:

@@ -45,13 +45,6 @@ struct AgentsView: View {
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
-    /// One-shot deep-link target: when set on construction (e.g. from the chat
-    /// header's gear button), the matching local agent is opened in detail
-    /// view as soon as the tab appears. Consumed exactly once via
-    /// `consumedDeeplinkAgentId` so subsequent navigation back to the grid
-    /// doesn't re-fire the auto-select.
-    let deeplinkAgentId: UUID?
-
     /// Settings-search landing target; Advanced-tab anchors open an agent (#3697).
     @Environment(\.settingsLandingPending) private var settingsLandingPending
 
@@ -65,17 +58,12 @@ struct AgentsView: View {
     @State private var hasAppeared = false
     @State private var successMessage: String?
     @State private var sandboxCleanupNotice: SandboxCleanupNotice?
-    @State private var consumedDeeplinkAgentId: UUID?
     /// What the Set Up Agent wizard is working on: a saved agent (Run
     /// Setup, first-open prompt) or a template draft (Use Template).
     /// Upstream #3172.
     @State private var setupSubject: AgentSetupSubject?
     @ObservedObject private var setupState = SetupStateStore.shared
     @ObservedObject private var managementState = ManagementStateManager.shared
-
-    init(deeplinkAgentId: UUID? = nil) {
-        self.deeplinkAgentId = deeplinkAgentId
-    }
 
     private var customAgents: [Agent] {
         agentManager.agents.filter { !$0.isBuiltIn }
@@ -243,6 +231,9 @@ struct AgentsView: View {
         }
         .onChange(of: selectedAgent?.id) { id in
             ManagementStateManager.shared.openAgentId = id
+        }
+        .onChange(of: managementState.pendingAgentDetailId) { _ in
+            consumeDeeplinkIfPossible()
         }
         .onChange(of: agentManager.agents) { _ in
             // Agent list may load asynchronously after the view appears.
@@ -478,12 +469,11 @@ struct AgentsView: View {
     /// deeplink target (e.g. via the chat header's gear button). Runs at
     /// most once per construction.
     private func consumeDeeplinkIfPossible() {
-        guard let target = deeplinkAgentId,
-            consumedDeeplinkAgentId != target,
+        guard let target = managementState.pendingAgentDetailId,
             let agent = agentManager.agents.first(where: { $0.id == target }),
             !agent.isBuiltIn
         else { return }
-        consumedDeeplinkAgentId = target
+        managementState.pendingAgentDetailId = nil
         withAnimation(Self.navTransition) {
             selectedRemoteAgentId = nil
             selectedAgent = agent

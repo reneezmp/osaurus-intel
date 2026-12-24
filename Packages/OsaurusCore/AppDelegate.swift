@@ -929,6 +929,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         if deeplinkCreateAgent {
             ManagementStateManager.shared.pendingCreateAgent = true
         }
+        // Same for a specific agent's page (upstream).
+        if let deeplinkAgentId, AgentManager.shared.agent(for: deeplinkAgentId)?.isBuiltIn == false {
+            ManagementStateManager.shared.pendingAgentDetailId = deeplinkAgentId
+        }
         NSApp.unhide(nil)
         _ = NSRunningApplication.current.activate(options: .activateIgnoringOtherApps)
 
@@ -956,8 +960,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         }
 
         let root = ManagementView(
-            initialTab: initialTab,
-            deeplinkAgentId: deeplinkAgentId
+            initialTab: initialTab
         )
         .environmentObject(updater)
         // ServerView + IdentityView (Group A/B, M11) declare
