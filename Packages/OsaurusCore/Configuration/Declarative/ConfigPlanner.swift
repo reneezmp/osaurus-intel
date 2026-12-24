@@ -1570,6 +1570,10 @@ enum ConfigPlanner {
                 notes.append("tools.enabled[\(tool)]: no such tool is currently registered — skipped.")
                 continue
             }
+            if !enabled, !registry.canSwitchOff(tool) {
+                notes.append("tools.enabled[\(tool)]: built-in tools have no global switch — skipped.")
+                continue
+            }
             if registry.isGlobalEnabled(tool) != enabled {
                 changes.append("\(tool): \(enabled ? "enable" : "disable")")
             }

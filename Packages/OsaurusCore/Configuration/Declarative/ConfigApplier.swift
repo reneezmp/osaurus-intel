@@ -889,6 +889,7 @@ enum ConfigApplier {
                 skipped.append(tool)
                 continue
             }
+            guard enabled || registry.canSwitchOff(tool) else { continue }
             if registry.isGlobalEnabled(tool) != enabled {
                 registry.setEnabled(enabled, for: tool)
                 changed += 1

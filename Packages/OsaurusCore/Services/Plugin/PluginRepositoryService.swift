@@ -211,6 +211,9 @@ final class PluginRepositoryService: ObservableObject {
             BrowserPluginMigration.migrateIfNeeded()
         }
 
+        // Read before the plugin is gone.
+        let toolNames = declaredToolNames(of: pluginId)
+
         let pluginDir = PluginInstallManager.toolsPluginDirectory(pluginId: pluginId)
         // Recursive directory deletion is synchronous file I/O that can block for
         // seconds on a large plugin or a busy filesystem. Run it off the main
@@ -233,7 +236,37 @@ final class PluginRepositoryService: ObservableObject {
 
         // Reload plugins (unregisters tools from ToolRegistry, posts .toolsListChanged)
         await PluginManager.shared.loadAll()
+        forgetToolSettings(toolNames, uninstalledPluginId: pluginId)
         updateUpdatesCount()
+    }
+
+    /// The tool names a plugin registered, or declares if it never loaded.
+    private func declaredToolNames(of pluginId: String) -> Set<String> {
+        var names = Set(PluginManager.shared.loadedPlugin(for: pluginId)?.tools.map(\.name) ?? [])
+        let failed = PluginManager.shared.failedPlugins[pluginId]?.lastKnownManifest
+        names.formUnion(failed?.capabilities.tools?.map(\.id) ?? [])
+        let listed = plugins.first { $0.pluginId == pluginId }?.capabilities?.tools
+        names.formUnion(listed?.map(\.name) ?? [])
+        return names
+    }
+
+    /// Uninstall forgets the global switch, the policy and every agent's
+    /// per-tool policy for the plugin's tools.
+    private func forgetToolSettings(_ names: Set<String>, uninstalledPluginId: String) {
+        let stillProvided = Set(
+            PluginManager.shared.plugins
+                .filter { $0.plugin.id != uninstalledPluginId }
+                .flatMap { $0.tools.map(\.name) })
+        ToolRegistry.shared.forgetSettings(forUninstalledTools: names, stillProvided: stillProvided)
+        for agent in AgentManager.shared.agents where !agent.isBuiltIn {
+            var updated = agent
+            for name in names where !stillProvided.contains(name) || agent.settings.toolPolicies[name] == .auto {
+                updated.settings.toolPolicies.removeValue(forKey: name)
+            }
+            if updated.settings.toolPolicies != agent.settings.toolPolicies {
+                AgentManager.shared.update(updated)
+            }
+        }
     }
 
     // MARK: - Install / Upgrade Helpers

@@ -1596,6 +1596,12 @@ final class ToolRegistry: ObservableObject {
 
     /// Register (or overwrite) a tool by name. Used by FolderToolManager.
     func register(_ tool: OsaurusTool) {
+        mcpToolNames.remove(tool.name)
+        pluginToolGroups.removeValue(forKey: tool.name)
+        store(tool)
+    }
+
+    private func store(_ tool: OsaurusTool) {
         toolsByName[tool.name] = tool
         ToolWirePropertyOrder.register(toolName: tool.name, order: tool.parameterOrder)
         objectWillChange.send()
@@ -1610,8 +1616,10 @@ final class ToolRegistry: ObservableObject {
     /// (un-excluded) registers each connected remote tool here so the chat
     /// tool-loop + ToolsManagerView + capability picker see them.
     func registerMCPTool(_ tool: OsaurusTool) {
+        keepBuiltIn(named: tool.name)
+        pluginToolGroups.removeValue(forKey: tool.name)
         mcpToolNames.insert(tool.name)
-        register(tool)
+        store(tool)
     }
 
     /// Native (this-fork) plugin tools: toolName -> plugin display name. Lets
@@ -1622,8 +1630,10 @@ final class ToolRegistry: ObservableObject {
     /// Register a native plugin's tool, grouped under `group` (the plugin's
     /// display name) so it shows as a selectable per-plugin capability.
     func registerPluginTool(_ tool: OsaurusTool, group: String) {
+        keepBuiltIn(named: tool.name)
+        mcpToolNames.remove(tool.name)
         pluginToolGroups[tool.name] = group
-        register(tool)
+        store(tool)
     }
 
     /// Tool names belonging to native plugins (for the Tools tab grouping).
@@ -1634,6 +1644,22 @@ final class ToolRegistry: ObservableObject {
     /// Always-loaded first-party tools. Per-agent visibility is filtered while
     /// composing the prompt.
     private(set) var builtInToolNames: Set<String> = []
+
+    /// Built-ins a plugin or MCP tool has replaced, so unregistering the
+    /// replacement brings them back without a restart.
+    private var replacedBuiltIns: [String: OsaurusTool] = [:]
+
+    /// True when the tool registered under `name` is Osaurus's own built-in,
+    /// not a plugin or MCP tool that took over its name. As upstream, the
+    /// saved per-tool switch never turns a built-in off; the per-agent
+    /// switches and the permission policy are what gate it.
+    private func isLiveBuiltIn(_ name: String) -> Bool {
+        builtInToolNames.contains(name) && pluginToolGroups[name] == nil && !mcpToolNames.contains(name)
+    }
+
+    private func keepBuiltIn(named name: String) {
+        if isLiveBuiltIn(name) { replacedBuiltIns[name] = toolsByName[name] }
+    }
 
     /// Built-in sandbox tool names that are registered right now
     /// (W-seatbelt-sandbox stage 3). Empty until an opted-in agent first
@@ -1706,6 +1732,7 @@ final class ToolRegistry: ObservableObject {
         // has not opted in (owner policy: the sandbox only ever restricts).
         let currentAgent = ChatExecutionContext.currentAgentId
         return names.compactMap { name in
+            guard isGlobalEnabled(name) else { return nil }
             if isSandboxTool(name), !SandboxToolGate.allows(name, agentId: currentAgent) { return nil }
             return toolsByName[name].map { sandboxAwareSpec($0, agentId: currentAgent) }
         }
@@ -1748,7 +1775,7 @@ final class ToolRegistry: ObservableObject {
     /// Intel keeps the global switch as `disabledToolNames`, so only
     /// switched-off tools appear in `enabled`.
     func explicitToolSettings() -> (enabled: [String: Bool], policies: [String: ToolPermissionPolicy]) {
-        (Dictionary(uniqueKeysWithValues: disabledToolNames.map { ($0, false) }), _policies)
+        (Dictionary(uniqueKeysWithValues: disabledToolNames.filter { !isGlobalEnabled($0) }.map { ($0, false) }), _policies)
     }
 
     /// Which portable group owns a tool, for the declarative config document:
@@ -1783,21 +1810,27 @@ final class ToolRegistry: ObservableObject {
     }
 
     /// Remove tools by name. Used by FolderToolManager when the folder clears
-    /// and by MCPProviderManager on disconnect.
+    /// and by MCPProviderManager on disconnect. A replaced built-in comes back
+    /// (and stays, however often its name is unregistered).
     func unregister(names: [String]) {
         guard !names.isEmpty else { return }
         for name in names {
-            toolsByName.removeValue(forKey: name)
             mcpToolNames.remove(name)
             pluginToolGroups.removeValue(forKey: name)
+            if let builtIn = replacedBuiltIns[name] {
+                toolsByName[name] = builtIn
+                ToolWirePropertyOrder.register(toolName: name, order: builtIn.parameterOrder)
+            } else {
+                toolsByName.removeValue(forKey: name)
+            }
         }
         objectWillChange.send()
         NotificationCenter.default.post(name: .toolsListChanged, object: nil)
     }
 
-    /// Tool names the user has switched OFF in the Tools tab. Excluded from
-    /// `openAISpecs()` (the model never sees them) and reported by `listTools`.
-    /// Session-scoped; survives a tab reload (register doesn't clear it).
+    /// Tool names the user has switched OFF in the Tools tab, persisted by
+    /// bare name. Read through `isGlobalEnabled`, which ignores an entry whose
+    /// name is now a built-in's.
     private var disabledToolNames: Set<String> = [] {
         didSet { invalidateListTools() }
     }
@@ -1822,10 +1855,7 @@ final class ToolRegistry: ObservableObject {
         return toolsByName.values
             .filter { !Self.onDemandBuiltInToolNames.contains($0.name) }
             .filter { !isSandboxTool($0.name) || SandboxToolGate.allows($0.name, agentId: agentID) }
-            .filter {
-                Self.orchestratorOnlyToolNames.contains($0.name)
-                    || !disabledToolNames.contains($0.name)
-            }
+            .filter { isGlobalEnabled($0.name) }
             .filter { tool in
                 !Self.orchestratorOnlyToolNames.contains(tool.name)
                     || agentID == Agent.defaultId
@@ -1978,7 +2008,7 @@ final class ToolRegistry: ObservableObject {
         return ToolEntry(
             name: tool.name,
             description: tool.description,
-            enabled: !disabledToolNames.contains(tool.name),
+            enabled: isGlobalEnabled(tool.name),
             parameters: tool.parameters
         )
     }
@@ -2003,7 +2033,6 @@ final class ToolRegistry: ObservableObject {
                 detail: L("tool is not registered; install or enable the plugin/provider that owns it")
             )
         }
-        let isEnabled = !disabledToolNames.contains(toolName)
         let builtIn = builtInToolNames.contains(toolName)
         let runtimeManaged = runtimeManagedToolNames.contains(toolName)
         let dynamic = !builtIn && !runtimeManaged
@@ -2015,7 +2044,7 @@ final class ToolRegistry: ObservableObject {
             if !reasons.contains(reason) { reasons.append(reason) }
             details.append(detail)
         }
-        if dynamic, !isEnabled { append(.disabled, L("globally disabled")) }
+        if !isGlobalEnabled(toolName) { append(.disabled, L("globally disabled")) }
         if dynamic, let agentAllowedNames, !agentAllowedNames.contains(toolName) {
             append(.hiddenByAgentScope, L("not enabled for this agent"))
         }
@@ -2138,7 +2167,7 @@ final class ToolRegistry: ObservableObject {
     /// submit a stale tool name. Re-check the live agent/configuration state
     /// here so a tool removed after turn one cannot run silently.
     private func runtimeCapabilityDenial(for name: String) async -> String? {
-        if disabledToolNames.contains(name), !Self.orchestratorOnlyToolNames.contains(name) {
+        if !isGlobalEnabled(name) {
             return ToolEnvelope.failure(
                 kind: .unavailable,
                 message: "This tool is disabled in the Tools settings.",
@@ -2650,7 +2679,7 @@ final class ToolRegistry: ObservableObject {
                 ToolEntry(
                     name: $0.name,
                     description: $0.description,
-                    enabled: !disabledToolNames.contains($0.name),
+                    enabled: isGlobalEnabled($0.name),
                     parameters: $0.parameters
                 )
             }
@@ -2667,9 +2696,31 @@ final class ToolRegistry: ObservableObject {
     }
 
     /// Whether a tool is switched on globally (upstream API; Intel keeps the
-    /// switch as `disabledToolNames`).
+    /// switch as `disabledToolNames`). Always true for a live built-in, even
+    /// when the saved list still names it.
     func isGlobalEnabled(_ name: String) -> Bool {
-        !disabledToolNames.contains(name)
+        isLiveBuiltIn(name) || !disabledToolNames.contains(name)
+    }
+
+    /// False for a built-in: it has no global switch.
+    func canSwitchOff(_ name: String) -> Bool { !isLiveBuiltIn(name) }
+
+    /// Uninstall only (never disable, reload, update or quit): forget the
+    /// saved switch and policy of the removed plugin's tools, so a later tool
+    /// of the same name inherits nothing. For a name another plugin or MCP
+    /// server still provides, only an "Allowed" is dropped.
+    func forgetSettings(forUninstalledTools names: Set<String>, stillProvided: Set<String>) {
+        var changed = false
+        for name in names {
+            let shared = stillProvided.contains(name) || mcpToolNames.contains(name)
+            if !shared, disabledToolNames.remove(name) != nil { changed = true }
+            if !shared || _policies[name] == .auto, _policies.removeValue(forKey: name) != nil { changed = true }
+        }
+        guard changed else { return }
+        objectWillChange.send()
+        persistPolicies()
+        AgentManager.shared.bumpCapabilityRevision()
+        NotificationCenter.default.post(name: .toolsListChanged, object: nil)
     }
 
     /// Toggle a tool on/off globally. Disabled tools are dropped from
@@ -2679,8 +2730,10 @@ final class ToolRegistry: ObservableObject {
         let changed: Bool
         if enabled {
             changed = disabledToolNames.remove(name) != nil
-        } else {
+        } else if canSwitchOff(name) {
             changed = disabledToolNames.insert(name).inserted
+        } else {
+            changed = false
         }
         guard changed else { return }
         objectWillChange.send()
