@@ -55,17 +55,17 @@ struct SkillCatalogTests {
         }
     }
 
-    @Test func bundledTrustHasNoKeyUntilTheOwnerPublishesOne() {
+    @Test func bundledTrustCarriesAUsableKey() throws {
         let bundled = SkillCatalogTrust.load()
-        // The shipped file is a placeholder: no key means the catalog is off.
-        if bundled.minisignPublicKey.isEmpty {
-            #expect(!bundled.isConfigured)
-            #expect(throws: SkillCatalogError.notConfigured) {
-                try bundled.verifiedIndex(data: Data("{}".utf8), signature: "x")
-            }
-        }
+        #expect(bundled.isConfigured)
         #expect(SkillCatalogTrust.isAllowedHost(bundled.indexURL))
         #expect(SkillCatalogTrust.isAllowedHost(bundled.signatureURL))
+        #expect(bundled.signatureURL == bundled.indexURL + ".minisig")
+        // Minisign public key: "Ed" + 8-byte key id + 32-byte Ed25519 key.
+        let raw = try #require(Data(base64Encoded: bundled.minisignPublicKey))
+        #expect(raw.count == 42)
+        #expect(raw.prefix(2) == Data("Ed".utf8))
+        _ = try Curve25519.Signing.PublicKey(rawRepresentation: raw.suffix(32))
     }
 
     @Test func trustAcceptsOnlyHttpsGitHubRawHosts() {
@@ -98,6 +98,130 @@ struct SkillCatalogTests {
         #expect(!SkillCatalogFixture.entry(path: "../escape").isAddable)
         #expect(!SkillCatalogFixture.entry(runsCode: true).isAddable)
         #expect(SkillCatalogFixture.entry().skillFileURL?.host == "raw.githubusercontent.com")
+    }
+
+    // MARK: - The first published index
+
+    /// Copy of the first `skills/skill-catalog.json` in the plugin repo.
+    static let publishedIndex = """
+        {
+          "version": 1,
+          "generatedAt": "2026-12-24",
+          "entries": [
+            {
+              "repo": "addyosmani/agent-skills",
+              "path": "skills/interview-me",
+              "name": "Interview Me",
+              "summary": "Asks one question at a time until what you really want is clear, before any plan or code.",
+              "category": "planning",
+              "publisher": "Addy Osmani",
+              "license": "MIT",
+              "keywords": [
+                "interview",
+                "requirements",
+                "clarify",
+                "questions",
+                "intent"
+              ],
+              "runsCode": false,
+              "commit": "1d32b886c25d189b6dd6a455e76728bcaefb96b0",
+              "sha256": "ace4b675999bb504593d572e0f73f3d7e803ad6fddf318445598c82c11939db2"
+            },
+            {
+              "repo": "addyosmani/agent-skills",
+              "path": "skills/spec-driven-development",
+              "name": "Spec Driven Development",
+              "summary": "Writes a spec before coding, for new projects, features or unclear requirements.",
+              "category": "planning",
+              "publisher": "Addy Osmani",
+              "license": "MIT",
+              "keywords": [
+                "spec",
+                "requirements",
+                "prd",
+                "planning",
+                "design"
+              ],
+              "runsCode": false,
+              "commit": "81d7b7090c63739b3a70d2616d16aabfee51c2ac",
+              "sha256": "fe96f4a4bfe091f82572e8d89c218e02497a6cc0768aa2c1c178206e842ef054"
+            },
+            {
+              "repo": "addyosmani/agent-skills",
+              "path": "skills/documentation-and-adrs",
+              "name": "Documentation And Adrs",
+              "summary": "Records decisions and documentation, and finds docs that no longer match the code.",
+              "category": "documentation",
+              "publisher": "Addy Osmani",
+              "license": "MIT",
+              "keywords": [
+                "documentation",
+                "adr",
+                "decisions",
+                "docs",
+                "architecture"
+              ],
+              "runsCode": false,
+              "commit": "3ae8214c13f7891e167305629e86b9d2e8bf2f3f",
+              "sha256": "e346deb22a9aa12f1983663a8c36b463f6a3ab4281d9005f3a03f86b99e5cad9"
+            },
+            {
+              "repo": "obra/superpowers",
+              "path": "skills/writing-plans",
+              "name": "Writing Plans",
+              "summary": "Turns a spec or requirements into a step-by-step implementation plan before touching code.",
+              "category": "planning",
+              "publisher": "Jesse Vincent (obra)",
+              "license": "MIT",
+              "keywords": [
+                "plan",
+                "implementation",
+                "tasks",
+                "steps",
+                "spec"
+              ],
+              "runsCode": false,
+              "commit": "522986dabe61efd8bee711a6ffe30df679cf6195",
+              "sha256": "8b9dc99f47da6f61983203fe4dc0f47d4ca7bdb75bfe81964b2ccbf3b32e3b3b"
+            },
+            {
+              "repo": "obra/superpowers",
+              "path": "skills/verification-before-completion",
+              "name": "Verification Before Completion",
+              "summary": "Runs checks and shows the evidence before claiming work is done, fixed or passing.",
+              "category": "quality",
+              "publisher": "Jesse Vincent (obra)",
+              "license": "MIT",
+              "keywords": [
+                "verify",
+                "testing",
+                "evidence",
+                "review",
+                "completion"
+              ],
+              "runsCode": false,
+              "commit": "3be5aad3dd2400ef23b15680969f4bcd3b6d7b8b",
+              "sha256": "2befe7fc55bcadaa3d97dd9e8efeb633d2561c0ebe74c5a8b17c4d9e7e4520b3"
+            }
+          ]
+        }
+        """
+
+    @Test func publishedIndexDecodesAndEveryEntryIsAddable() throws {
+        let index = try JSONDecoder().decode(SkillCatalogIndex.self, from: Data(Self.publishedIndex.utf8))
+        #expect(index.version == SkillCatalogIndex.supportedVersion)
+        #expect(index.entries.count == 5)
+        #expect(Set(index.entries.map(\.id)).count == 5)
+        for entry in index.entries {
+            #expect(entry.isAddable, "\(entry.name)")
+            #expect(!entry.runsCode)
+            #expect(entry.license == "MIT")
+            #expect((3 ... 6).contains(entry.keywords.count), "\(entry.name)")
+            // The add-time name check compares these slugs; each SKILL.md is
+            // named after its folder.
+            let folder = String(entry.path.split(separator: "/").last ?? "")
+            #expect(Skill.agentSkillsSlug(for: entry.name) == folder)
+        }
     }
 
     // MARK: - Refresh and cache
@@ -173,6 +297,26 @@ struct SkillCatalogTests {
             #expect(SkillCatalogStore.Settings().agentSuggestions == false)
             #expect(!service.agentSuggestionsEnabled)
             #expect(service.suggestions(for: ["invoice audit"], limit: 3).isEmpty)
+        }
+    }
+
+    @Test @MainActor
+    func configuredBuildStartsWithSuggestionsOff() async throws {
+        let transport = MockSkillCatalogTransport()
+        try await StoragePathsTestLock.shared.run { @MainActor in
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+                "osaurus-skill-catalog-\(UUID().uuidString)")
+            let previousRoot = OsaurusPaths.overrideRoot
+            OsaurusPaths.overrideRoot = root
+            defer {
+                OsaurusPaths.overrideRoot = previousRoot
+                try? FileManager.default.removeItem(at: root)
+            }
+            let service = SkillCatalogService(trust: .load(), transport: transport)
+            #expect(service.isConfigured)
+            #expect(!service.agentSuggestionsEnabled)
+            #expect(service.suggestions(for: ["write a plan"], limit: 3).isEmpty)
+            #expect(transport.requests.isEmpty)
         }
     }
 
