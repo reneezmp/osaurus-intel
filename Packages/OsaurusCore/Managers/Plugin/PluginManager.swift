@@ -2488,7 +2488,7 @@ public final class PluginManager: ObservableObject {
     /// Unregisters a loaded plugin's tools and skills and shuts it down
     /// (upstream's unload steps).
     private func unload(_ loaded: LoadedPlugin) async {
-        ToolRegistry.shared.unregister(names: loaded.tools.map { $0.name })
+        ToolRegistry.shared.unregisterExtensionTools(names: loaded.tools.map { $0.name })
         if !loaded.skills.isEmpty {
             await SkillManager.shared.unregisterPluginSkills(pluginId: loaded.plugin.id)
         }

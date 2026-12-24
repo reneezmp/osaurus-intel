@@ -1112,6 +1112,12 @@ private struct ProviderCard: View {
                 }
             }
 
+            #if OSAURUS_INTEL
+            if isConnected {
+                RefusedToolsNote(names: state?.refusedToolNames ?? [])
+            }
+            #endif
+
             // Discovered tools list
             if isConnected, let tools = state?.discoveredToolSummaries, !tools.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {

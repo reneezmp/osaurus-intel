@@ -328,6 +328,9 @@ public struct MCPProviderState: Sendable {
     public var discoveredToolCount: Int
     public var discoveredToolNames: [String]
     public var discoveredToolSummaries: [MCPDiscoveredToolSummary]
+    /// Intel: discovered tools not loaded because Osaurus has a tool with
+    /// that name. Meaningful while connected.
+    public var refusedToolNames: [String] = []
     public var lastConnectedAt: Date?
     /// When the manager last auto-reconnected after a stale session during tool execution.
     public var lastAutoReconnectAt: Date?

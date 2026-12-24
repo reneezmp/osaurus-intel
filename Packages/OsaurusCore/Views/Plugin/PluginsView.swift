@@ -696,7 +696,11 @@ struct PluginsView: View {
         var permissionCount = 0
         var missingPerms: [String: [SystemPermission]] = [:]
         for plugin in installedResult {
-            let toolNames = (plugin.capabilities?.tools ?? []).map { $0.name }
+            var toolNames = (plugin.capabilities?.tools ?? []).map { $0.name }
+            #if OSAURUS_INTEL
+            let refused = Set(ToolRegistry.shared.toolNamesNotLoaded(toolNames, pluginId: plugin.pluginId))
+            toolNames.removeAll { refused.contains($0) }
+            #endif
             var missing = Set<SystemPermission>()
             for name in toolNames {
                 if let info = ToolRegistry.shared.policyInfo(for: name) {
@@ -1775,9 +1779,12 @@ private struct PluginDetailView: View {
     /// so the registry detail page is as informative as the native one.
     @ViewBuilder
     private var intelToolDetailsSection: some View {
-        if let tools = loadedPlugin?.plugin.manifest.capabilities.tools, !tools.isEmpty {
+        if let declared = loadedPlugin?.plugin.manifest.capabilities.tools, !declared.isEmpty {
+            let refused = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id), pluginId: plugin.pluginId)
+            let tools = declared.filter { !refused.contains($0.id) }
             detailSection(title: "Tools (\(tools.count))", icon: "wrench.and.screwdriver") {
                 VStack(alignment: .leading, spacing: 10) {
+                    RefusedToolsNote(names: refused)
                     ForEach(tools, id: \.id) { tool in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(tool.id)

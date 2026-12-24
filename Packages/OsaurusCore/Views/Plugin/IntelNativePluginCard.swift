@@ -85,7 +85,7 @@ struct NativePluginCard: View {
             }
 
             HStack(spacing: 14) {
-                Label("\(plugin.toolNames.count)", systemImage: "wrench.and.screwdriver")
+                Label("\(loadedToolNames.count)", systemImage: "wrench.and.screwdriver")
                     .font(.caption).foregroundColor(theme.secondaryText)
                 if isConfigurable {
                     Label(localized: "Settings", systemImage: "gearshape")
@@ -93,12 +93,14 @@ struct NativePluginCard: View {
                 }
             }
 
-            if !plugin.toolNames.isEmpty {
-                Text(plugin.toolNames.joined(separator: ", "))
+            if !loadedToolNames.isEmpty {
+                Text(loadedToolNames.joined(separator: ", "))
                     .font(.caption).foregroundColor(theme.tertiaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            RefusedToolsNote(names: refusedToolNames)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -111,6 +113,15 @@ struct NativePluginCard: View {
         .contentShape(Rectangle())
         .onTapGesture { onSelect() }
         .onHover { isHovered = $0 }
+    }
+
+    private var refusedToolNames: [String] {
+        ToolRegistry.shared.toolNamesNotLoaded(plugin.toolNames, pluginId: plugin.pluginId)
+    }
+
+    private var loadedToolNames: [String] {
+        let refused = Set(refusedToolNames)
+        return plugin.toolNames.filter { !refused.contains($0) }
     }
 
     private func revealInFinder() {
@@ -134,6 +145,7 @@ struct IntelNativePluginDetailView: View {
     @State private var version = ""
     @State private var detailText = ""
     @State private var tools: [PluginManifest.ToolSpec] = []
+    @State private var refusedToolNames: [String] = []
     @State private var secrets: [PluginManifest.SecretSpec] = []
 
     var body: some View {
@@ -187,6 +199,7 @@ struct IntelNativePluginDetailView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(localized: "Tools (\(tools.count))")
                             .font(.headline).foregroundColor(theme.primaryText)
+                        RefusedToolsNote(names: refusedToolNames)
                         ForEach(tools, id: \.id) { tool in
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(tool.id)
@@ -224,7 +237,9 @@ struct IntelNativePluginDetailView: View {
         guard let loaded = PluginManager.shared.loadedPlugin(for: pluginId) else { return }
         let manifest = loaded.plugin.manifest
         name = manifest.name ?? pluginId
-        tools = manifest.capabilities.tools ?? []
+        let declared = manifest.capabilities.tools ?? []
+        refusedToolNames = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id), pluginId: pluginId)
+        tools = declared.filter { !refusedToolNames.contains($0.id) }
         secrets = manifest.secrets ?? []
         version = manifest.version ?? ""
         detailText = manifest.description ?? ""

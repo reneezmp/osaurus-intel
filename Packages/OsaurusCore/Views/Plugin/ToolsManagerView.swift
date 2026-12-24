@@ -421,6 +421,15 @@ struct ToolsManagerView: View {
         guard !Task.isCancelled else { return }
         let rowsByName = Dictionary(uniqueKeysWithValues: diagnostic.rows.map { ($0.toolName, $0) })
 
+        let mcpNames = Set(toolEntries.map(\.name).filter { ToolRegistry.shared.isMCPTool($0) })
+
+        // Tools a built-in kept: never shown under the plugin, which gets a
+        // note instead.
+        let refusedByPlugin = Dictionary(
+            uniqueKeysWithValues: currentPlugins.map {
+                ($0.pluginId, ToolRegistry.shared.toolNamesNotLoaded(fromPlugin: $0.pluginId))
+            })
+
         let (
             installedPluginsResult,
             remoteToolsResult,
@@ -442,7 +451,8 @@ struct ToolsManagerView: View {
                     .filter { $0.isInstalled }
                     .compactMap { plugin -> (plugin: PluginState, tools: [ToolRegistry.ToolEntry])? in
                         let capabilityTools = plugin.capabilities?.tools ?? []
-                        let toolNames = Set(capabilityTools.map { $0.name })
+                        let refused = refusedByPlugin[plugin.pluginId] ?? []
+                        let toolNames = Set(capabilityTools.map { $0.name }).subtracting(refused)
                         var matchedTools = currentToolEntries.filter { toolNames.contains($0.name) }
 
                         if !query.isEmpty {
@@ -462,7 +472,7 @@ struct ToolsManagerView: View {
                             if matchedTools.isEmpty && !pluginMatches && !plugin.hasLoadError { return nil }
                         }
 
-                        if matchedTools.isEmpty && !plugin.hasLoadError { return nil }
+                        if matchedTools.isEmpty && !plugin.hasLoadError && refused.isEmpty { return nil }
 
                         return (plugin, matchedTools)
                     }
@@ -484,7 +494,12 @@ struct ToolsManagerView: View {
                             .filter { $0.isLetter || $0.isNumber || $0 == "_" }
                         let prefix = "\(safeProviderName)_"
 
-                        var matchedTools = currentToolEntries.filter { $0.name.hasPrefix(prefix) }
+                        let refused = currentProviderStates[provider.id]?.refusedToolNames ?? []
+                        // A built-in can share the prefix ("search_memory" for
+                        // a provider "Search"); only list MCP tools.
+                        var matchedTools = currentToolEntries.filter {
+                            $0.name.hasPrefix(prefix) && mcpNames.contains($0.name)
+                        }
 
                         if !query.isEmpty {
                             let providerMatches =
@@ -501,7 +516,7 @@ struct ToolsManagerView: View {
                             if matchedTools.isEmpty && !providerMatches { return nil }
                         }
 
-                        if matchedTools.isEmpty { return nil }
+                        if matchedTools.isEmpty && refused.isEmpty { return nil }
                         return (provider, matchedTools)
                     }
                     .sorted { $0.provider.name < $1.provider.name }
@@ -623,8 +638,11 @@ struct ToolsManagerView: View {
             if tools.isEmpty {
                 // Surface load-error plugins (which have no tools) only when
                 // not narrowing by status, since a status filter can't match
-                // them.
-                if statusFilter == .all && item.plugin.hasLoadError {
+                // them. The same for a plugin with only the "not loaded" note.
+                if statusFilter == .all
+                    && (item.plugin.hasLoadError
+                        || !ToolRegistry.shared.toolNamesNotLoaded(fromPlugin: item.plugin.pluginId).isEmpty)
+                {
                     return (item.plugin, [])
                 }
                 return nil
@@ -637,7 +655,10 @@ struct ToolsManagerView: View {
         guard sourceFilter.matches(.connections) else { return [] }
         return remoteProviderTools.compactMap { item in
             let tools = visibleTools(item.tools, section: .connections)
-            return tools.isEmpty ? nil : (item.provider, tools)
+            let hasNote =
+                statusFilter == .all
+                && providerManager.providerStates[item.provider.id]?.refusedToolNames.isEmpty == false
+            return tools.isEmpty && !hasNote ? nil : (item.provider, tools)
         }
     }
 
@@ -868,6 +889,12 @@ private struct ToolPluginCard: View {
                 .transition(.opacity)
             }
 
+            #if OSAURUS_INTEL
+            if isExpanded {
+                RefusedToolsNote(names: ToolRegistry.shared.toolNamesNotLoaded(fromPlugin: plugin.pluginId))
+            }
+            #endif
+
             if isExpanded && !tools.isEmpty && !plugin.hasLoadError {
                 Divider()
                     .padding(.vertical, 4)
@@ -1016,6 +1043,13 @@ private struct RemoteProviderToolsCard: View {
                 .onHover { isMenuHovering = $0 }
                 .accessibilityLabel(Text("Actions for \(provider.name)", bundle: .module))
             }
+
+            #if OSAURUS_INTEL
+            if isExpanded {
+                RefusedToolsNote(
+                    names: MCPProviderManager.shared.providerStates[provider.id]?.refusedToolNames ?? [])
+            }
+            #endif
 
             if isExpanded && !tools.isEmpty {
                 Divider()

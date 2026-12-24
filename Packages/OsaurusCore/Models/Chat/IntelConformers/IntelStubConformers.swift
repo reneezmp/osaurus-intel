@@ -1614,12 +1614,20 @@ final class ToolRegistry: ObservableObject {
 
     /// Register a remote MCP provider's tool. The real MCPProviderManager
     /// (un-excluded) registers each connected remote tool here so the chat
-    /// tool-loop + ToolsManagerView + capability picker see them.
-    func registerMCPTool(_ tool: OsaurusTool) {
-        keepBuiltIn(named: tool.name)
+    /// tool-loop + ToolsManagerView + capability picker see them. False, and
+    /// nothing changes, when the name belongs to one of Osaurus's own tools
+    /// (a provider "Search" with a tool "memory" is exposed as
+    /// `search_memory`).
+    @discardableResult
+    func registerMCPTool(_ tool: OsaurusTool) -> Bool {
+        guard !isReservedToolName(tool.name) else {
+            NSLog("[Osaurus] MCP tool '%@' not loaded: a built-in tool has this name", tool.name)
+            return false
+        }
         pluginToolGroups.removeValue(forKey: tool.name)
         mcpToolNames.insert(tool.name)
         store(tool)
+        return true
     }
 
     /// Native (this-fork) plugin tools: toolName -> plugin display name. Lets
@@ -1629,11 +1637,63 @@ final class ToolRegistry: ObservableObject {
 
     /// Register a native plugin's tool, grouped under `group` (the plugin's
     /// display name) so it shows as a selectable per-plugin capability.
-    func registerPluginTool(_ tool: OsaurusTool, group: String) {
-        keepBuiltIn(named: tool.name)
+    ///
+    /// False, and nothing changes, when the name belongs to one of Osaurus's
+    /// own tools: unlike upstream, which lets a plugin replace a built-in and
+    /// only logs it, Intel keeps the built-in (2026-12-24). The plugin's
+    /// other tools load as usual.
+    @discardableResult
+    func registerPluginTool(_ tool: OsaurusTool, group: String) -> Bool {
+        if isReservedToolName(tool.name) {
+            guard let pluginId = (tool as? ExternalTool)?.pluginId,
+                Self.mayReplaceBuiltIn(tool.name, pluginId: pluginId)
+            else {
+                NSLog("[Osaurus] '%@': tool '%@' not loaded: a built-in tool has this name", group, tool.name)
+                return false
+            }
+            keepBuiltIn(named: tool.name)
+        }
         mcpToolNames.remove(tool.name)
         pluginToolGroups[tool.name] = group
         store(tool)
+        return true
+    }
+
+    // MARK: Names that belong to Osaurus
+
+    /// Published Intel plugins that already ship a tool under a built-in's
+    /// name. They keep doing so until the owner decides otherwise.
+    nonisolated static let publishedBuiltInReplacements: [String: Set<String>] = [
+        "time-intel": ["get_current_time"]
+    ]
+
+    nonisolated static func mayReplaceBuiltIn(_ name: String, pluginId: String) -> Bool {
+        publishedBuiltInReplacements[pluginId]?.contains(name) == true
+    }
+
+    /// The folder tools' names, whether or not a folder was ever opened.
+    static let reservedFolderToolNames: Set<String> = Set(
+        (FolderToolFactory.buildCoreTools() + FolderToolFactory.buildGitTools()).map(\.name))
+
+    /// True for a name one of Osaurus's own tools has or will have: the
+    /// launch built-ins, the folder tools and the sandbox tools. Checked by
+    /// name, so load order does not matter.
+    func isReservedToolName(_ name: String) -> Bool {
+        builtInToolNames.contains(name)
+            || Self.reservedFolderToolNames.contains(name)
+            || BuiltinSandboxTools.allToolNames.contains(name)
+    }
+
+    /// Which of a plugin's tool names are not loaded because Osaurus has a
+    /// tool with that name.
+    func toolNamesNotLoaded(_ names: [String], pluginId: String) -> [String] {
+        names.filter { isReservedToolName($0) && !Self.mayReplaceBuiltIn($0, pluginId: pluginId) }.sorted()
+    }
+
+    /// The same for an installed, loaded plugin.
+    func toolNamesNotLoaded(fromPlugin pluginId: String) -> [String] {
+        let tools = PluginManager.shared.loadedPlugin(for: pluginId)?.tools.map(\.name) ?? []
+        return toolNamesNotLoaded(tools, pluginId: pluginId)
     }
 
     /// Tool names belonging to native plugins (for the Tools tab grouping).
@@ -1645,16 +1705,16 @@ final class ToolRegistry: ObservableObject {
     /// composing the prompt.
     private(set) var builtInToolNames: Set<String> = []
 
-    /// Built-ins a plugin or MCP tool has replaced, so unregistering the
-    /// replacement brings them back without a restart.
+    /// Built-ins a plugin has replaced (only `publishedBuiltInReplacements`),
+    /// so unregistering the replacement brings them back without a restart.
     private var replacedBuiltIns: [String: OsaurusTool] = [:]
 
     /// True when the tool registered under `name` is Osaurus's own built-in,
-    /// not a plugin or MCP tool that took over its name. As upstream, the
+    /// not a published plugin's replacement. As upstream, the
     /// saved per-tool switch never turns a built-in off; the per-agent
     /// switches and the permission policy are what gate it.
     private func isLiveBuiltIn(_ name: String) -> Bool {
-        builtInToolNames.contains(name) && pluginToolGroups[name] == nil && !mcpToolNames.contains(name)
+        builtInToolNames.contains(name) && pluginToolGroups[name] == nil
     }
 
     private func keepBuiltIn(named name: String) {
@@ -1807,6 +1867,13 @@ final class ToolRegistry: ObservableObject {
         }
         for key in groups.keys { groups[key]?.sort() }
         return groups
+    }
+
+    /// Unload a plugin's tools. Only names a plugin or MCP tool actually
+    /// holds are removed: a name that was refused belongs to a built-in,
+    /// folder or sandbox tool, which must stay.
+    func unregisterExtensionTools(names: [String]) {
+        unregister(names: names.filter { pluginToolGroups[$0] != nil || mcpToolNames.contains($0) })
     }
 
     /// Remove tools by name. Used by FolderToolManager when the folder clears
@@ -2788,8 +2855,10 @@ final class ToolRegistry: ObservableObject {
         if !names.isEmpty { unregister(names: names) }
     }
 
-    /// True when `name` is free or already a sandbox plugin tool.
+    /// True when `name` is free or already a sandbox plugin tool, and is not
+    /// one of Osaurus's own, registered yet or not.
     func canRegisterSandboxPluginTool(named name: String) -> Bool {
+        guard !isReservedToolName(name) else { return false }
         guard let existing = toolsByName[name] else { return true }
         return existing is SandboxPluginTool
     }

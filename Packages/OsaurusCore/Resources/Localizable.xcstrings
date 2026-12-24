@@ -41825,6 +41825,86 @@
         }
       }
     },
+    "Not loaded: %@. Osaurus already has a tool with this name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht geladen: %@. Osaurus hat bereits ein Tool mit diesem Namen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未加载：%@。Osaurus 已有同名工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未載入：%@。Osaurus 已有同名工具。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불러오지 않음: %@. Osaurus에 같은 이름의 도구가 이미 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не загружено: %@. В Osaurus уже есть инструмент с таким именем."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込まれていません: %@。Osaurus には同じ名前のツールがすでにあります。"
+          }
+        }
+      }
+    },
+    "Not loaded: %@. Osaurus already has tools with these names." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht geladen: %@. Osaurus hat bereits Tools mit diesen Namen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未加载：%@。Osaurus 已有这些名称的工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未載入：%@。Osaurus 已有這些名稱的工具。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불러오지 않음: %@. Osaurus에 같은 이름의 도구들이 이미 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не загружено: %@. В Osaurus уже есть инструменты с такими именами."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込まれていません: %@。Osaurus には同じ名前のツールがすでにあります。"
+          }
+        }
+      }
+    },
     "Not reached" : {
       "localizations" : {
         "de" : {

@@ -240,14 +240,18 @@ final class PluginRepositoryService: ObservableObject {
         updateUpdatesCount()
     }
 
-    /// The tool names a plugin registered, or declares if it never loaded.
+    /// The tool names a plugin registered, or declares if it never loaded,
+    /// without the ones a built-in kept.
     private func declaredToolNames(of pluginId: String) -> Set<String> {
         var names = Set(PluginManager.shared.loadedPlugin(for: pluginId)?.tools.map(\.name) ?? [])
         let failed = PluginManager.shared.failedPlugins[pluginId]?.lastKnownManifest
         names.formUnion(failed?.capabilities.tools?.map(\.id) ?? [])
         let listed = plugins.first { $0.pluginId == pluginId }?.capabilities?.tools
         names.formUnion(listed?.map(\.name) ?? [])
-        return names
+        // A name that was never loaded from this plugin belongs to a
+        // built-in: its switch and policies are the person's, keep them.
+        return names.subtracting(
+            ToolRegistry.shared.toolNamesNotLoaded(Array(names), pluginId: pluginId))
     }
 
     /// Uninstall forgets the global switch, the policy and every agent's

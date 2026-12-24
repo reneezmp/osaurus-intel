@@ -1494,6 +1494,7 @@ public final class MCPProviderManager: ObservableObject {
         // collisions, not collisions against native/plugin tools).
         var reservedNames = Set(registeredTools.values.flatMap { $0.map(\.name) })
         var tools: [MCPProviderTool] = []
+        var refusedNames: [String] = []
         let siblingToolNames = mcpTools.map(\.name)
         for mcpTool in mcpTools {
             let tool = MCPProviderTool(
@@ -1503,9 +1504,14 @@ public final class MCPProviderManager: ObservableObject {
                 reservedNames: reservedNames,
                 siblingToolNames: siblingToolNames
             )
+            // A built-in's name stays the built-in's: don't list the tool, and
+            // never touch the built-in's saved switch.
+            guard ToolRegistry.shared.registerMCPTool(tool) else {
+                refusedNames.append(tool.name)
+                continue
+            }
             tools.append(tool)
             reservedNames.insert(tool.name)
-            ToolRegistry.shared.registerMCPTool(tool)
             ToolRegistry.shared.setEnabled(true, for: tool.name)
         }
         registeredTools[providerId] = tools
@@ -1515,6 +1521,7 @@ public final class MCPProviderManager: ObservableObject {
             state.discoveredToolCount = tools.count
             state.discoveredToolNames = tools.map { $0.mcpToolName }
             state.discoveredToolSummaries = tools.map(\.summary)
+            state.refusedToolNames = refusedNames.sorted()
             providerStates[providerId] = state
         }
 
