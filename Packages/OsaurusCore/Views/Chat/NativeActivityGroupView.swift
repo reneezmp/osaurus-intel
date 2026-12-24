@@ -350,7 +350,7 @@ final class NativeActivityGroupView: NSView {
                         // Unresolved: running while the table streams; a
                         // loaded chat's never-resolved call reads neutral.
                         colorKey = isStreaming ? .running : .neutral
-                    } else if ToolEnvelope.isError(call.result ?? "") {
+                    } else if ToolEnvelope.readsAsFailed(call.result ?? "") {
                         colorKey = .error
                     } else {
                         colorKey = .success

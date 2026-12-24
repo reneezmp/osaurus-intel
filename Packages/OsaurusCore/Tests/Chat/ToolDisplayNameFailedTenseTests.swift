@@ -24,6 +24,17 @@ struct ToolDisplayNameFailedTenseTests {
         #expect(title != L("Wrote a file"))
     }
 
+    @Test("a declined or blocked call is drawn as failed (Intel's plain-text denial)")
+    func declinedCallReadsAsFailed() {
+        // The text ChatEngine returns for a declined card.
+        let declined = "⛔️ “file_write” was not run — \(ChatEngine.unapprovedReason)."
+        #expect(ToolEnvelope.readsAsFailed(declined))
+        #expect(
+            ToolEnvelope.readsAsFailed(ToolEnvelope.failure(kind: .userDenied, message: "Declined", tool: "file_write")))
+        #expect(!ToolEnvelope.readsAsFailed(ToolEnvelope.success(tool: "file_write", text: "Wrote notes.md")))
+        #expect(!ToolEnvelope.readsAsFailed("Notes that mention ⛔️ later on"))
+    }
+
     @Test("successful completed call is unchanged")
     func successfulCompletedCallUnchanged() {
         #expect(ToolDisplayName.friendly(for: "file_write", running: false, failed: false) == L("Wrote a file"))

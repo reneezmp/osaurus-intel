@@ -514,6 +514,14 @@ public enum ToolEnvelope {
         return false
     }
 
+    /// Whether a finished call must be drawn as failed. Upstream's denial is a
+    /// typed error envelope; Intel's engine returns plain text
+    /// (`⛔️ "x" was not run`), which `isError` doesn't match, so a declined
+    /// `file_write` read "Wrote a file" with a green tick (Rosy build 96).
+    static func readsAsFailed(_ result: String) -> Bool {
+        isError(result) || result.hasPrefix("⛔️")
+    }
+
     /// True when `result` looks like a success envelope. Symmetric with
     /// `isError`.
     public static func isSuccess(_ result: String) -> Bool {

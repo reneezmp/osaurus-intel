@@ -452,7 +452,7 @@ final class NativeToolCallGroupView: NSView {
     private func statusNSColor(calls: [ToolCallItem], theme: any ThemeProtocol) -> NSColor {
         if calls.contains(where: { $0.result == nil }) {
             return NSColor(theme.accentColor)
-        } else if calls.contains(where: { ($0.result.map(ToolEnvelope.isError) ?? false) }) {
+        } else if calls.contains(where: { ($0.result.map(ToolEnvelope.readsAsFailed) ?? false) }) {
             return NSColor(theme.errorColor)
         } else {
             return NSColor(theme.successColor)
@@ -1470,7 +1470,7 @@ final class NativeToolCallRowView: NSView {
         contentBottomToArgs?.isActive = true
     }
 
-    /// Memoized `ToolEnvelope.isError` verdict. The sniff scans the whole result
+    /// Memoized `ToolEnvelope.readsAsFailed` verdict. The sniff scans the whole result
     /// string, which gets expensive for large tool results, and the status color is
     /// recomputed on every cell (re)configure tick while a response streams. Results
     /// are write-once per call, so the verdict is keyed by (call id, byte length).
@@ -1483,7 +1483,7 @@ final class NativeToolCallRowView: NSView {
         {
             return cached.isError
         }
-        let verdict = ToolEnvelope.isError(result)
+        let verdict = ToolEnvelope.readsAsFailed(result)
         cachedErrorVerdict = (callId, bytes, verdict)
         return verdict
     }

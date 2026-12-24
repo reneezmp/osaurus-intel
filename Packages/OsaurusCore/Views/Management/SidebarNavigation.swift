@@ -623,7 +623,6 @@ private struct SettingsSidebarSearchField: View {
                 .font(.system(size: 12))
                 .foregroundColor(theme.primaryText)
                 .focused($isFocused)
-                .background(SettingsSearchFocusKeeper(hasQuery: !text.isEmpty, isFocused: isFocused))
         }
     }
 
@@ -649,65 +648,6 @@ private struct SettingsSidebarSearchField: View {
                         lineWidth: 1
                     )
             )
-    }
-}
-
-// MARK: - Search focus
-
-/// On Rosy (build 95, macOS 14) the first character typed into the search
-/// dropped keyboard focus as the page swapped to Search Results. The cause has
-/// not been reproduced, so this logs what happened (class names only, never
-/// the query) and puts focus back if nothing else took it.
-private struct SettingsSearchFocusKeeper: NSViewRepresentable {
-    let hasQuery: Bool
-    let isFocused: Bool
-
-    final class Coordinator {
-        var hadQuery = false
-        weak var field: NSTextField?
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> NSView { NSView() }
-
-    func updateNSView(_ view: NSView, context: Context) {
-        let state = context.coordinator
-        if let editor = view.window?.firstResponder as? NSTextView, editor.isFieldEditor,
-            let field = editor.delegate as? NSTextField,
-            field.convert(field.bounds, to: nil).intersects(view.convert(view.bounds, to: nil))
-        {
-            state.field = field
-        }
-        let began = hasQuery && !state.hadQuery
-        state.hadQuery = hasQuery
-        guard began, state.field != nil else { return }
-        // Once right after the page swap, once after it has settled.
-        for delay in [0.0, 0.2] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak view, weak state] in
-                guard let window = view?.window, let field = state?.field else {
-                    NSLog("[Osaurus Intel][SettingsSearch] after first character: field or window gone")
-                    return
-                }
-                Self.restore(field, in: window)
-            }
-        }
-    }
-
-    @MainActor
-    private static func restore(_ field: NSTextField, in window: NSWindow) {
-        if let editor = field.currentEditor(), window.firstResponder === editor { return }
-        let responder = window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
-        NSLog(
-            "[Osaurus Intel][SettingsSearch] focus left after first character: responder=%@ fieldInWindow=%d",
-            responder, field.window === window ? 1 : 0)
-        // Only when nothing holds focus: never steal it from another control.
-        guard window.firstResponder === window, field.window === window else { return }
-        window.makeFirstResponder(field)
-        // Focusing selects everything; keep typing after the first character.
-        if let editor = field.currentEditor() {
-            editor.selectedRange = NSRange(location: (editor.string as NSString).length, length: 0)
-        }
     }
 }
 

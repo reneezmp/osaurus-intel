@@ -3,10 +3,10 @@
 //  osaurusTests
 //
 //  Build 95 Rosy: typing into the freshly focused settings search stopped
-//  after the first character, which swaps the page for Search Results. These
-//  host the real Settings view offscreen and send key events. The focus drop
-//  itself does not happen on the build Mac (macOS 27); `droppedFocus...`
-//  forces it to check the recovery.
+//  after the first character, which swaps the page for Search Results. On
+//  build 96 that proved to be the computer-use tool refusing to type while the
+//  page was busy, not a lost focus. These keep it that way: they host the real
+//  Settings view offscreen and send key events.
 //
 
 import AppKit
@@ -49,14 +49,10 @@ struct SettingsSearchTypingTests {
 
     @Test(arguments: ManagementTab.allCases.filter(\.isAvailableOnIntel))
     func searchKeepsFocusWhileTypingFromTheFirstCharacter(tab: ManagementTab) async throws {
-        try await type(on: tab, dropFocusAfterFirstCharacter: false)
+        try await type(on: tab)
     }
 
-    @Test func droppedFocusComesBackWithTheCaretAfterTheFirstCharacter() async throws {
-        try await type(on: .settings, dropFocusAfterFirstCharacter: true)
-    }
-
-    private func type(on tab: ManagementTab, dropFocusAfterFirstCharacter drop: Bool) async throws {
+    private func type(on tab: ManagementTab) async throws {
         _ = NSApplication.shared
         let previousTab = ManagementStateManager.shared.selectedTab
         ManagementStateManager.shared.selectedTab = tab
@@ -110,7 +106,6 @@ struct SettingsSearchTypingTests {
         for character in "Delete Agent" {
             try key(character, in: window)
             typed.append(character)
-            if drop, typed.count == 1 { window.makeFirstResponder(nil) }
             await pump(typed.count == 1 ? 0.4 : 0.05)
             let editor = window.firstResponder as? NSTextView
             guard editor?.isFieldEditor == true, editor?.string == typed else {
