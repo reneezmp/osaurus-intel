@@ -2715,11 +2715,13 @@ struct AgentDetailView: View {
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-                abilityUnavailableRow(
-                    title: "Native subagents",
-                    description: "Computer Use is unavailable on this Intel build. Subagent delegation, Browser Use, image, video, and AppleScript are configured in this agent's Abilities tab.",
-                    icon: "person.2.wave.2"
+                Text(
+                    "Computer Use, Browser Use, subagents, images, video and AppleScript are set up in this agent's Abilities, under Overview.",
+                    bundle: .module
                 )
+                .font(.system(size: 12))
+                .foregroundColor(theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

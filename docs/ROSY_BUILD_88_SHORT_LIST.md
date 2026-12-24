@@ -77,7 +77,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 ## Batch 3 (#3718, #3709, #3753, #3766, #3669)
 - **AG.** Generate an image with a Gemini (Nano Banana) model. It shows in the chat; quit and reopen, it's still there. The chat file stays small (no multi-MB base64), and the image file sits in `generated-images/`. An older chat with a base64 Gemini image still shows it.
 - **AH.** Ask a Gemini image model to edit the previous image: it receives it (the link round-trips).
-- **AI.** Have an agent fill a PDF form with a checkbox and a radio group, then open the PDF in Preview: the tick and the chosen radio are there. Export a Markdown task list to a document: boxes, not "[ ]". (This was a known x86_64 issue; confirm it on Rosy.)
+- **AI.** Have an agent fill a PDF form with a checkbox and a radio group, then open the PDF in Preview: the tick and the chosen radio are there. Export a Markdown task list to a **.docx or .pdf** (`file_write` makes them itself): ☐ and ☑, not "[ ]". Slides (.pptx) keep the brackets, same upstream. (This was a known x86_64 issue; confirm it on Rosy.)
 - **AJ.** Copy three files in Finder and paste into the chat box: three attachments. Paste a folder: a "Folders can't be attached" toast. Toast text fits on Ventura.
 - **AK.** An agent with a locked model: click the locked model chip. An options-only card lets you change reasoning effort or Thinking; the chip shows "· effort". The model itself can't be changed.
 
@@ -85,7 +85,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 ## Batch 4 (#3660, #3729, #3712)
 - **AL.** Agent with Database on: ask for a deliberately huge query (for example a recursive CTE counting to a billion), then press Stop. It stops within a second or two, and the next `db_query` works.
 - **AM.** Ask for several `db_*` steps in one reply (create a table, insert, select): they run in that order.
-- **AN.** With approvals on, `spawn_agent` a worker that needs an approval card; leave the card for longer than the worker's time budget, then approve. The worker continues instead of being cancelled.
+- **AN.** (Switch: agent, Abilities, Overview, "Delegate to subagents", with a target agent on an admitted cloud model.) With approvals on, `spawn_agent` a worker that needs an approval card; leave the card for longer than the worker's time budget, then approve. The worker continues instead of being cancelled.
 - **AO.** Reject one tool call in a batch of several: calls already allowed have run, the later ones are skipped ("Skipped: an earlier tool call in this batch was rejected"), and the run stops with a line naming the call you declined, not a skipped one. (Corrected 2026-12-24: a person's denial ends the run by design, as upstream, see `AgentToolLoop.shouldStopAfterToolOutcome`.)
 
 ## Batch 5, small wins (#3655, #3778, #3777, #3625, #3709)
@@ -264,3 +264,7 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 
 - **CX (Save generation defaults).** Generation Overrides ends with a filled "Save generation defaults" button and a bordered "Reset to inherited", as upstream; they were plain text and easy to miss. Custom value, Save, leave the tab and come back: the value is kept.
 - **CY (catalog skills, Allow).** Switch "Let Agents Suggest Skills" on, use an agent **whose tool list has been opened or edited** (QA Test), ask it to search the skill catalog for a planning skill, click Allow: the skill installs and the agent uses it in the same reply. Asking again doesn't offer it a second time. Cause: `add_skill` and `update_skill` are never in an agent's saved tool list, and `runtimeCapabilityDenial` refused the approved call. **When adding a built-in that isn't in every tool list, give it a branch there and test it with an agent that has `manualToolNames`.** Also: asking `capabilities` to load a not-installed catalog skill now points at `add_skill`.
+
+## Fixes after build 98 (next build)
+
+- **CZ (Subagents page text).** Agent, Abilities, Subagents no longer says "Computer Use is unavailable on this Intel build" with an "Unavailable" badge (outdated since Computer Use and `spawn_agent` were ported; it made the Rosy tester skip AN). It says where the switches are: Abilities, Overview.

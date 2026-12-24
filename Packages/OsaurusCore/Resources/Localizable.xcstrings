@@ -17647,30 +17647,42 @@
         }
       }
     },
-    "Computer Use is unavailable on this Intel build. Subagent delegation, Browser Use, image, video, and AppleScript are configured in this agent's Abilities tab." : {
+    "Computer Use, Browser Use, subagents, images, video and AppleScript are set up in this agent's Abilities, under Overview." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computer Use ist in diesem Intel-Build nicht verfügbar. Subagent-Delegierung, Browser Use, Bilder, Video und AppleScript werden im Tab „Abilities“ dieses Agenten konfiguriert."
+            "value" : "Computer Use, Browser Use, Subagenten, Bilder, Video und AppleScript werden unter „Abilities“ dieses Agenten in „Übersicht“ eingerichtet."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此 Intel 版本不提供 Computer Use。子智能体委派、Browser Use、图像、视频和 AppleScript 请在该智能体的“能力”标签页中配置。"
+            "value" : "Computer Use、Browser Use、子智能体、图像、视频和 AppleScript 在该智能体的“能力”中的“概览”下设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use、Browser Use、子代理、圖像、影片和 AppleScript 在此代理的「能力」中的「概覽」下設定。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 Intel 빌드에서는 Computer Use를 사용할 수 없어요. 서브에이전트 위임, Browser Use, 이미지, 비디오, AppleScript는 이 에이전트의 Abilities 탭에서 설정해요."
+            "value" : "Computer Use, Browser Use, 서브에이전트, 이미지, 비디오, AppleScript는 이 에이전트의 Abilities 탭, 개요에서 설정해요."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Computer Use недоступен в этой сборке для Intel. Делегирование субагентам, Browser Use, изображения, видео и AppleScript настраиваются на вкладке «Abilities» этого агента."
+            "value" : "Computer Use, Browser Use, субагенты, изображения, видео и AppleScript настраиваются на вкладке «Abilities» этого агента, в разделе «Обзор»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computer Use、Browser Use、サブエージェント、画像、ビデオ、AppleScript は、このエージェントの「Abilities」の「Overview」で設定します。"
           }
         }
       }
