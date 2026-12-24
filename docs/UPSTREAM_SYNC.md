@@ -5643,6 +5643,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 98)
+
+Cut 2026-12-24 from `4bed7958d` (full suite 8270): build 97 plus on-demand built-ins (`add_skill`, `update_skill`) admitted for agents with a saved tool list, and a real Save button in Generation Overrides. Same checks as build 97, all passed. SHA-256 `a1dafad9df8d196feaeea7c7f116671f4176adffe1b5ab76c0ff6378f3a94657`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CX/CY first.
+
 ### Rosy candidate 1.0.64 (build 97)
 
 Cut 2026-12-24 from `8f6223510` (full suite 8268, display on): build 96 plus Open Settings showing the right agent in a reused window (upstream's `pendingAgentDetailId`), declined tool calls drawn as failed, and plugin/MCP tools refused when their name belongs to a built-in (differs from upstream, see `INTEL_PLUGIN_PUBLISHING.md`). Same checks as build 96, all passed. SHA-256 `4d155da83af5fbf4aa4c7842c3520215481d6f14c03323a7f67f5e5211552bca`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CU/CV/CW first.

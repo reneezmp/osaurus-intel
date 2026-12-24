@@ -1,6 +1,8 @@
 # Rosy build 88 short list (cut 2026-12-15), superseded by builds 89–94
 
-**Test build 97.** Build 97 = 96 plus the fixes from its Rosy run: CU (Open Settings, right agent), CV (declined tools), CW (plugins can't replace built-in tools). Archive `Osaurus-Intel-RC-1.0.64-97-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,642,432 bytes, SHA-256 `4d155da83af5fbf4aa4c7842c3520215481d6f14c03323a7f67f5e5211552bca`, from `8f6223510` (full suite 8268, on the same code). Test CU, CV, CW, then the items waiting for Renée.
+**Test build 98.** Build 98 = 97 plus CX (Save generation defaults button) and CY (catalog skills after Allow). Archive `Osaurus-Intel-RC-1.0.64-98-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,642,756 bytes, SHA-256 `a1dafad9df8d196feaeea7c7f116671f4176adffe1b5ab76c0ff6378f3a94657`, from `4bed7958d` (full suite 8270). Test CX, CY, then what's left from 97.
+
+**Build 97.** Build 97 = 96 plus the fixes from its Rosy run: CU (Open Settings, right agent), CV (declined tools), CW (plugins can't replace built-in tools). Archive `Osaurus-Intel-RC-1.0.64-97-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,642,432 bytes, SHA-256 `4d155da83af5fbf4aa4c7842c3520215481d6f14c03323a7f67f5e5211552bca`, from `8f6223510` (full suite 8268, on the same code). Test CU, CV, CW, then the items waiting for Renée.
 
 **Build 96.** Build 96 = 95 plus the fixes from its Rosy run: CO (search landing, cause proven), CT (search focus, unproven), CS (built-in tools hidden by a leftover "off"). Archive `Osaurus-Intel-RC-1.0.64-96-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,623,925 bytes, SHA-256 `9ccaf615883c3dd7473d4aed5e41d4d05e8e845b57c8470ea7f89ae207ac7116`, from `80282f00b` (full suite 8259). Test CO, CT, CS, then CQ, then the items never run.
 
@@ -258,7 +260,7 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **AO pass** (with Renée): first call written, second denied, third skipped without a card, and the closing line names the denied call. The skipped row reads "Failed: File write" like the denied one.
 - **P not run to the end:** export with a passphrase works, but importing the bundle back into the same agent only offers "Replaces your existing agent and its database", so it was discarded. Test the no-doubling rule with a throwaway agent or a template instead.
 
-## Fixes after build 97 (next build)
+## Fixes after build 97 (in build 98)
 
 - **CX (Save generation defaults).** Generation Overrides ends with a filled "Save generation defaults" button and a bordered "Reset to inherited", as upstream; they were plain text and easy to miss. Custom value, Save, leave the tab and come back: the value is kept.
 - **CY (catalog skills, Allow).** Switch "Let Agents Suggest Skills" on, use an agent **whose tool list has been opened or edited** (QA Test), ask it to search the skill catalog for a planning skill, click Allow: the skill installs and the agent uses it in the same reply. Asking again doesn't offer it a second time. Cause: `add_skill` and `update_skill` are never in an agent's saved tool list, and `runtimeCapabilityDenial` refused the approved call. **When adding a built-in that isn't in every tool list, give it a branch there and test it with an agent that has `manualToolNames`.** Also: asking `capabilities` to load a not-installed catalog skill now points at `add_skill`.
