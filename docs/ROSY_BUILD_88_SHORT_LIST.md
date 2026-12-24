@@ -252,7 +252,8 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **CU pass** (all six steps), **CV pass** (red "Failed: File write", no file on disk), **CO recheck pass**, **CW built-in half pass** (`search_memory` finds the fact, no timeout). 0 Osaurus Cloud credits used with the Core Model on deepseek-flash.
 - **Not a bug:** after a Deny or a failed write, the card marked "preview" stays under the red row, so the text the agent wrote isn't lost. Upstream does the same (`FileDiff.streamingPreview`, `isStreaming: false`).
 - Waiting for Renée: CW plugin half, P, skill catalog Approve, AI (Markdown half), AN, AO, BL, BH, BK, BD.
-- **T could not trigger compaction** in 25 messages: deepseek-flash has an 891K-token window and old tool results are pruned, so the count stayed at 26-42K. To test T, set a small cap on the test agent first: Advanced, Generation Overrides, Context Window Cap, Custom 48000, then **"Save generation defaults" at the bottom of that section** (leaving the tab without it drops the edit; same upstream). Use long replies, not file reads.
+- **T pass** (second try, 48K cap on the test agent, 0 credits): compacted at message 14 ("~37k tokens reclaimed"), complete summary, no "truncated summary" error, and the next reply still knew the code word from the first message.
+- **How to run T:** the first try never compacted in 25 messages: deepseek-flash has an 891K-token window and old tool results are pruned, so the count stayed at 26-42K. To test T, set a small cap on the test agent first: Advanced, Generation Overrides, Context Window Cap, Custom 48000, then **"Save generation defaults" at the bottom of that section** (leaving the tab without it drops the edit; same upstream). Use long replies, not file reads.
 
 ## Fixes after build 97 (next build)
 
