@@ -165,3 +165,17 @@ SHA-256 and size, `MinisignVerifier` (and rejection of a changed byte),
 `installVerifiedArtifact` into `Tools/<id>/1.0.0/` with a receipt pinning
 the key and the `current` link. The first run with the real `minisign` is
 Renée's.
+
+## Skill catalog (#3761, first published 2026-12-24)
+
+The Skills page's "Let Agents Suggest Skills" reads a signed index from the plugin repo: `skills/skill-catalog.json` + `skill-catalog.json.minisig` (live since plugin repo commit `e607542`). The app verifies it with the public key in `Packages/OsaurusCore/Resources/SkillCatalog/skill-catalog-trust.json`, the same minisign key as the plugins.
+
+To change the catalog:
+1. Edit `skills/skill-catalog.json` in the plugin repo. Each entry pins the 40-hex `commit` and the SHA-256 of `SKILL.md` at that commit. `name` must be what the app's parser yields (title-cased slug, hence "Documentation And Adrs").
+2. **Open each skill's folder at the pinned commit yourself.** The app downloads only `SKILL.md` and trusts the signed `runsCode` flag; it never sees scripts beside it. Only list folders with `SKILL.md` alone (plus licence/readme) and a permissive licence.
+3. Renée signs, from the osaurus checkout (asks for the key's password): `intel-plugins/publish-skill-catalog.sh ~/Developer/osaurus-intel-plugins`. `DRY_RUN=1` stops before signing; `OFFLINE=1` skips the re-downloads. Any edit needs a new signature.
+4. Commit both files together and push the plugin repo; then compare the live raw files and run `minisign -V` on them.
+
+Listed: `interview-me`, `spec-driven-development`, `documentation-and-adrs` (addyosmani/agent-skills), `writing-plans`, `verification-before-completion` (obra/superpowers), all MIT. Two mention sibling skills that aren't listed (`executing-plans`, `test-driven-development`); those references just don't resolve. Left out: Anthropic's document skills (scripts or not open-licensed), `doc-coauthoring` and Vercel's `writing-guidelines` (no licence confirmed), mattpocock's (extra files).
+
+Opening the Skills page fetches the index even with the switch off; the switch starts off.
