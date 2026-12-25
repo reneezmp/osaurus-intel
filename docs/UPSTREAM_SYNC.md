@@ -5645,6 +5645,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 99)
+
+Cut 2026-12-25 from `8e18eda95` (full suite 8271): build 98 plus composer messages queued during a run, Allow on approval notifications, the first notification waiting for macOS's permission answer, the Subagents page text and the About label. Same checks as build 98, all passed. SHA-256 `d1cd1c90c9c6192761ef68e28cd47dd57387129b5d87ccd296b5d4aee26bbaf7`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, DA/DB first.
+
 ### Rosy candidate 1.0.64 (build 98)
 
 Cut 2026-12-24 from `4bed7958d` (full suite 8270): build 97 plus on-demand built-ins (`add_skill`, `update_skill`) admitted for agents with a saved tool list, and a real Save button in Generation Overrides. Same checks as build 97, all passed. SHA-256 `a1dafad9df8d196feaeea7c7f116671f4176adffe1b5ab76c0ff6378f3a94657`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, CX/CY first.
