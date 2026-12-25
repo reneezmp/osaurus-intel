@@ -215,6 +215,15 @@ struct PluginsView: View {
             return
         }
 
+        // Upstream: a retired plugin has no Browse card to land on, so go to
+        // the settings tab of what replaced it.
+        if !Self.showsInBrowse(plugin) {
+            managementState.pendingPluginDetailId = nil
+            AppDelegate.shared?.showManagementWindow(
+                initialTab: PluginManager.nativeSettingsTab(forSupersededPlugin: pluginId) ?? .tools)
+            return
+        }
+
         if !installedPlugins.contains(where: { $0.pluginId == pluginId }) {
             selectedTab = .browse
         }
@@ -277,9 +286,21 @@ struct PluginsView: View {
 
     /// Intel: installed plugins that failed to load (quarantined included).
     /// The native section lists only loaded plugins, so these get upstream's
-    /// registry card, with its error, Retry and Uninstall.
+    /// registry card, with its error, Retry and Uninstall. So do retired
+    /// plugins, which are never loaded: their card says "Built into Osaurus"
+    /// and keeps Uninstall reachable (upstream's banner).
     private var failedInstalledPlugins: [PluginState] {
-        installedPlugins.filter(\.hasLoadError)
+        installedPlugins.filter { $0.hasLoadError || Self.isRetiredInstall($0) }
+    }
+
+    nonisolated static func isRetiredInstall(_ plugin: PluginState) -> Bool {
+        plugin.isInstalled && PluginManager.supersededPluginIds.contains(plugin.pluginId)
+    }
+
+    /// Upstream: a plugin Osaurus replaced is offered in Browse only while it
+    /// is still installed.
+    nonisolated static func showsInBrowse(_ plugin: PluginState) -> Bool {
+        plugin.isInstalled || !PluginManager.supersededPluginIds.contains(plugin.pluginId)
     }
 
     /// Count for the "Installed" tab badge. On Intel every installed plugin is
@@ -664,7 +685,9 @@ struct PluginsView: View {
 
         let (browseResult, installedResult) =
             await Task.detached(priority: .userInitiated) {
-                let browse = currentPlugins.filter { Self.pluginMatchesQuery($0, query: query) }
+                let browse = currentPlugins.filter {
+                    Self.pluginMatchesQuery($0, query: query) && Self.showsInBrowse($0)
+                }
                 let installed =
                     currentPlugins
                     .filter { $0.isInstalled && Self.pluginMatchesQuery($0, query: query) }
@@ -698,7 +721,7 @@ struct PluginsView: View {
         for plugin in installedResult {
             var toolNames = (plugin.capabilities?.tools ?? []).map { $0.name }
             #if OSAURUS_INTEL
-            let refused = Set(ToolRegistry.shared.toolNamesNotLoaded(toolNames, pluginId: plugin.pluginId))
+            let refused = Set(ToolRegistry.shared.toolNamesNotLoaded(toolNames))
             toolNames.removeAll { refused.contains($0) }
             #endif
             var missing = Set<SystemPermission>()
@@ -839,7 +862,25 @@ private struct PluginCard: View {
                 }
 
                 // Description
-                if let description = plugin.pluginDescription {
+                if PluginsView.isRetiredInstall(plugin) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label {
+                            Text("Built into Osaurus", bundle: .module)
+                        } icon: {
+                            Image(systemName: "checkmark.seal.fill")
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(theme.accentColor)
+                        Text(
+                            "This plugin's functionality is now built into Osaurus. Its tools are no longer loaded. You can uninstall this plugin.",
+                            bundle: .module
+                        )
+                        .font(.system(size: 12))
+                        .foregroundColor(theme.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else if let description = plugin.pluginDescription {
                     Text(description)
                         .font(.system(size: 12))
                         .foregroundColor(theme.secondaryText)
@@ -1780,7 +1821,7 @@ private struct PluginDetailView: View {
     @ViewBuilder
     private var intelToolDetailsSection: some View {
         if let declared = loadedPlugin?.plugin.manifest.capabilities.tools, !declared.isEmpty {
-            let refused = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id), pluginId: plugin.pluginId)
+            let refused = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id))
             let tools = declared.filter { !refused.contains($0.id) }
             detailSection(title: "Tools (\(tools.count))", icon: "wrench.and.screwdriver") {
                 VStack(alignment: .leading, spacing: 10) {

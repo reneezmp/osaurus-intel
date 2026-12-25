@@ -814,7 +814,7 @@ public enum SettingsSearchIndex {
             id: "approvals.notifications", tab: .approvals, section: "Approvals", title: "How you are notified",
             keywords: [
                 "notifications", "alerts", "desktop notification", "banner", "routing", "in the app",
-                "background", "agent notifications", "questions",
+                "background", "agent notifications", "questions", "notifications are off", "turn on notifications",
             ]),
         // MARK: Tasks (`W-task-queue`)
         .init(

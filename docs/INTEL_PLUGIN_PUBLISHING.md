@@ -50,7 +50,7 @@ Releases up to 1.0.61 (and candidates older than 2g-3) keep installing from
 intel-plugins/publish-signed.sh ~/path/to/osaurus-intel-plugins
 ```
 
-Per plugin (`time`, `hello`, `fetch`, `memo`, `xlsx`, `pptx` by default;
+Per plugin (`hello`, `fetch`, `memo`, `xlsx`, `pptx` by default;
 `PLUGINS="..."` to choose) the script:
 
 1. builds the dylib from `intel-plugins/<name>/` for **x86_64 with a macOS
@@ -90,6 +90,8 @@ and no plugin repo, and it touches nothing outside the scratch build dir.
 - **To release a new plugin version:** bump `version` in
   `intel-plugins/<name>/manifest.json`, run the script (it adds the new
   version entry at the top of the spec), push.
+- The retired `time-intel` isn't published any more (built-in
+  `get_current_time`).
 - The retired `search-intel` isn't published (native Web Search replaced
   it); its old spec entry stays unsigned, so the new installer refuses it.
 - Options: `MINISIGN_KEY`, `MINISIGN_PUB`, `RAW_BASE`, `PLUGINS`,
@@ -192,8 +194,9 @@ difference when porting registry changes.
   MCP and sandbox plugin tools; the plugin's other tools load as usual.
 - **Before publishing a plugin, check its tool names against that list.** A
   plugin whose tools are all refused loads with nothing to offer.
-- Exception: `time-intel` may replace `get_current_time`, because it was already
-  published with it (`publishedBuiltInReplacements`; pending Renée's decision).
+- No exceptions. `time-intel` had one for `get_current_time` until it was retired
+  (Renée, 2026-12-25): the built-in does the same and takes a timezone. It is in
+  `PluginManager.supersededPluginIds`, so an installed copy is skipped at load.
 - Saved policies are stored by bare name, so one set for a plugin's tool before
   this change now applies to the built-in of that name.
 - Known gap: the `osaurus tools` CLI (install, uninstall, reload) posts

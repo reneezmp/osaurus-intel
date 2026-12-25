@@ -125,17 +125,17 @@ struct IntelReservedToolNameTests {
         }
     }
 
-    @Test("Only the published time-intel keeps its get_current_time")
-    func publishedReplacement() {
-        let registry = ToolRegistry.shared
-        #expect(registry.toolNamesNotLoaded(["get_current_time"], pluginId: "time-intel").isEmpty)
-        #expect(
-            registry.toolNamesNotLoaded(["get_current_time", "todo"], pluginId: "other")
-                == ["get_current_time", "todo"])
-        #expect(registry.toolNamesNotLoaded(["search_memory"], pluginId: "time-intel") == ["search_memory"])
+    @Test("The clock is a built-in like any other, now that time-intel is retired")
+    func currentTimeIsReserved() async throws {
+        try await withRoot {
+            let registry = ToolRegistry()
+            #expect(registry.toolNamesNotLoaded(["get_current_time", "clock"]) == ["get_current_time"])
+            #expect(!registry.registerPluginTool(ReservedFixtureTool(name: "get_current_time"), group: "Time"))
+            #expect(registry.entry(named: "get_current_time")?.description != pluginMarker)
+        }
     }
 
-    @Test("Our own plugin sources take no built-in name beyond the recorded one")
+    @Test("Our own plugin sources take no built-in name")
     func shippedPluginSources() throws {
         var root = URL(fileURLWithPath: #filePath)
         for _ in 0 ..< 5 { root.deleteLastPathComponent() }
@@ -150,10 +150,10 @@ struct IntelReservedToolNameTests {
             checked += 1
             let names = (manifest.capabilities.tools ?? []).map(\.id)
             #expect(
-                ToolRegistry.shared.toolNamesNotLoaded(names, pluginId: manifest.plugin_id) == [],
+                ToolRegistry.shared.toolNamesNotLoaded(names) == [],
                 "\(manifest.plugin_id)")
         }
-        #expect(checked >= 6)
+        #expect(checked >= 5)
     }
 
     @Test("A sandbox plugin cannot take a sandbox built-in's name before it is registered")

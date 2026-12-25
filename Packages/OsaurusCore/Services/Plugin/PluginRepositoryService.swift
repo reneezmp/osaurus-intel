@@ -251,7 +251,7 @@ final class PluginRepositoryService: ObservableObject {
         // A name that was never loaded from this plugin belongs to a
         // built-in: its switch and policies are the person's, keep them.
         return names.subtracting(
-            ToolRegistry.shared.toolNamesNotLoaded(Array(names), pluginId: pluginId))
+            ToolRegistry.shared.toolNamesNotLoaded(Array(names)))
     }
 
     /// Uninstall forgets the global switch, the policy and every agent's

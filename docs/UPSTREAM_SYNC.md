@@ -8003,3 +8003,16 @@ Deviations: **default OFF** (upstream defaults ON; Intel keeps OFF because the s
 **Picker probe decision (Renée, 2026-12-03): keep upstream.** Opening the model picker runs `claude --version` and `claude auth status` per Claude Code runtime, at most every 30 s per runtime (no prompt sent). This relaxes the earlier Intel rule "only the user's own actions start or probe a runtime"; opening the picker counts as the user's action. `HarnessUITests` guard allow-lists the probe file. If ever reverted: drop "hide uninstalled" and "Not signed in". Deferred: `run_workflow` / Architect bridge; tool-card details and tool-call-id header (Intel shows a harness tool call only as a pending name). Tests in the commit; full suite 7643 passed, rebased gate 1012 passed. Tests never start the real `claude`. Rosy: `ROSY_BUILD_84_SHORT_LIST.md` AC-AJ.
 
 Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView.runtimeSection`, a Runs on picker for the Default agent through `AgentManager.updateRuntime(_:for: Agent.defaultId)`, mirroring the agent editor. Upstream has no such section (runtime only from the chat picker); keep it on future syncs of that file.
+
+### Retired plugins and the notifications note (Intel) — 2026-12-25
+
+- `time-intel` is retired (Renée): `PluginManager.supersededPluginIds` skips an
+  installed copy, and no plugin may take a built-in's name any more
+  (`publishedBuiltInReplacements` is gone). Removed from the plugin repo's
+  index; see `INTEL_PLUGIN_PUBLISHING.md`.
+- **Gap found:** Intel's Installed tab lists only loaded or failed plugins, so an
+  installed *retired* plugin vanished with no way to uninstall it (also
+  `search-intel` and upstream's Apple app plugins). It now gets upstream's
+  registry card with "Built into Osaurus", and Browse hides retired plugins that
+  aren't installed, as upstream.
+- Approvals shows a note when macOS blocks Osaurus's banners (Intel only).

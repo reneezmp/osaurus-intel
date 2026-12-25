@@ -14,6 +14,7 @@
 //  configuration, network exposure or Computer Use (`AttentionBatch`).
 //
 
+import AppKit
 import SwiftUI
 
 struct ApprovalsView: View {
@@ -25,6 +26,12 @@ struct ApprovalsView: View {
     @State private var hasAppeared = false
     @State private var batchPlan: AttentionBatchPlan?
     @State private var preferences = NotificationPreferencesStore.snapshot()
+    @State private var bannersAreOff = false
+
+    /// The note shows only while some alert is meant to reach the desktop.
+    static func showsBannersOffNote(bannersAreOff: Bool, preferences: NotificationPreferences) -> Bool {
+        bannersAreOff && NotificationCategory.allCases.contains { preferences.isOn($0, .desktop) }
+    }
 
     private var livePlan: AttentionBatchPlan { AttentionBatch.plan(from: center.pending) }
 
@@ -44,6 +51,9 @@ struct ApprovalsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if Self.showsBannersOffNote(bannersAreOff: bannersAreOff, preferences: preferences) {
+                        bannersOffNote
+                    }
                     waitingSection
                     recentSection
                     routingSection
@@ -61,6 +71,11 @@ struct ApprovalsView: View {
             preferences = NotificationPreferencesStore.snapshot()
             withAnimation(.easeOut(duration: 0.25).delay(0.05)) { hasAppeared = true }
         }
+        .task { bannersAreOff = await NotificationService.shared.bannersAreOff() }
+        // Back from System Settings.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { bannersAreOff = await NotificationService.shared.bannersAreOff() }
+        }
         .sheet(
             isPresented: Binding(get: { batchPlan != nil }, set: { if !$0 { batchPlan = nil } })
         ) {
@@ -69,6 +84,35 @@ struct ApprovalsView: View {
                     .intelSheetChrome()
             }
         }
+    }
+
+    // MARK: - macOS notifications are off
+
+    private var bannersOffNote: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: "bell.slash.fill")
+                .foregroundColor(theme.warningColor)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(localized: "Notifications are off for Osaurus")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(theme.primaryText)
+                Text(localized: "macOS isn't showing them, so you may not notice when an agent is waiting for you.")
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button {
+                if let url = NotificationService.systemSettingsURL(bundleId: Bundle.main.bundleIdentifier) {
+                    NSWorkspace.shared.open(url)
+                }
+            } label: {
+                Text(localized: "Open System Settings")
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 10).fill(theme.warningColor.opacity(0.1)))
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: - Waiting

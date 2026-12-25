@@ -7,7 +7,7 @@
 #
 #   intel-plugins/publish-signed.sh ~/Developer/osaurus-intel-plugins
 #
-# For each plugin (default: time hello fetch memo xlsx pptx) it:
+# For each plugin (default: hello fetch memo xlsx pptx) it:
 #   1. builds the dylib from this repo's intel-plugins/<name>/ sources for
 #      x86_64 with a macOS 13.0 minimum (Rosy runs Ventura) and ad-hoc signs it.
 #      A folder with a Package.swift (xlsx, pptx) is built with SwiftPM
@@ -38,7 +38,7 @@
 #   MINISIGN_KEY   secret key   (default ~/.minisign/osaurus-intel-plugins.key)
 #   MINISIGN_PUB   public key   (default ~/.minisign/osaurus-intel-plugins.pub)
 #   RAW_BASE       download base (default https://raw.githubusercontent.com/reneezmp/osaurus-intel-plugins/main)
-#   PLUGINS        plugin folders to publish (default "time hello fetch memo xlsx pptx")
+#   PLUGINS        plugin folders to publish (default "hello fetch memo xlsx pptx")
 #   MIN_MACOS      deployment target (default 13.0)
 #   BUILD_ONLY     1 = dry run described above (the repo argument is optional)
 #   OUT_DIR        where BUILD_ONLY leaves the zips (default $TMPDIR/osaurus-intel-plugins-dryrun)
@@ -58,7 +58,7 @@ OUT_DIR="${OUT_DIR:-${TMPDIR:-/tmp}/osaurus-intel-plugins-dryrun}"
 MINISIGN_KEY="${MINISIGN_KEY:-$HOME/.minisign/osaurus-intel-plugins.key}"
 MINISIGN_PUB="${MINISIGN_PUB:-$HOME/.minisign/osaurus-intel-plugins.pub}"
 RAW_BASE="${RAW_BASE:-https://raw.githubusercontent.com/reneezmp/osaurus-intel-plugins/main}"
-PLUGINS="${PLUGINS:-time hello fetch memo xlsx pptx}"
+PLUGINS="${PLUGINS:-hello fetch memo xlsx pptx}"
 MIN_MACOS="${MIN_MACOS:-13.0}"
 
 fail() { echo "✗ $*" >&2; exit 1; }

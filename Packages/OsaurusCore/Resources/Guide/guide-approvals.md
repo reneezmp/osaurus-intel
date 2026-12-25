@@ -53,7 +53,7 @@ It decides by what the item is and by the tool's name, and when unsure it keeps 
 At the bottom of the page, **How you are notified** has a switch for each kind of alert (Approvals, Questions from Agents, Agent Notifications) and each place (In the app, Desktop); all are on by default.
 
 - **In the app** is a toast with an **Open Approvals** button. A tool approval already has its own permission window, and a notice has nothing to answer, so neither gets a toast.
-- **Desktop** is a macOS notification. **Only Notify on Desktop When Osaurus Is in the Background** (on by default) skips it while the app is in front and already showing the card.
+- **Desktop** is a macOS notification. If macOS has them switched off for Osaurus, the top of the page says so, with a button to System Settings. **Only Notify on Desktop When Osaurus Is in the Background** (on by default) skips it while the app is in front and already showing the card.
 - A notification carries a title and the tool's name, never its arguments. Its buttons are narrow: **Deny**, and **Allow** only for an ordinary tool call that Approve the Rest would also cover. Everything else (configuration plans, Computer Use, secrets, forms, questions, tools that ask every time, anything that could spend) just opens Osaurus. Clicking a notification opens the chat or the Approvals page; swiping away a notice dismisses it, but a blocking request stays answerable in the app.
 
 ## What this does not do

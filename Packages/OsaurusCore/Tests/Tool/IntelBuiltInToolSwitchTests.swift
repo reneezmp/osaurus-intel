@@ -6,8 +6,8 @@
 //  switched off and the plugin uninstalled, and chats never got the built-in
 //  `search_memory` again. As upstream, the saved per-tool switch never turns
 //  off a built-in; uninstalling a plugin forgets its tools' saved settings.
-//  Only a published plugin in `publishedBuiltInReplacements` (`time-intel`)
-//  still replaces a built-in, and uninstalling it brings the built-in back.
+//  No plugin replaces a built-in (`time-intel`, the last exception, retired
+//  2026-12-25).
 //  Temp storage roots only.
 //
 
@@ -29,9 +29,6 @@ struct SwitchFixtureTool: OsaurusTool {
 struct IntelBuiltInToolSwitchTests {
     private static let builtIn = "search_memory"
     private static let disabledMessage = "disabled in the Tools settings"
-    /// The one built-in a published plugin still replaces, and that plugin.
-    private static let replaced = "get_current_time"
-    private static let replacer = "time-intel"
 
     private func withRoot(_ body: @escaping @Sendable @MainActor () async throws -> Void) async throws {
         try await StoragePathsTestLock.shared.run {
@@ -116,44 +113,34 @@ struct IntelBuiltInToolSwitchTests {
         }
     }
 
-    @Test("Uninstalling a plugin forgets its tools' settings and brings a replaced built-in back")
-    func uninstallForgetsAndRestores() async throws {
+    @Test("Uninstalling a plugin forgets its tools' settings")
+    func uninstallForgets() async throws {
         try await withRoot {
             let registry = ToolRegistry.shared
             let own = "rag_tool_\(Self.suffix())"
-            let loaded = try Self.loadedPlugin(id: Self.replacer, toolIds: [Self.replaced, own])
+            let pluginId = "test.forget.\(Self.suffix())"
+            let loaded = try Self.loadedPlugin(id: pluginId, toolIds: [own])
             PluginManager.shared.injectLoadedPluginForTesting(loaded)
-            for tool in loaded.tools { registry.registerPluginTool(tool, group: Self.replacer) }
-            #expect(registry.isPluginTool(Self.replaced))
+            for tool in loaded.tools { registry.registerPluginTool(tool, group: pluginId) }
             var settings = AgentSettings.defaultDisabled
             settings.toolPolicies = [own: .auto, "unrelated_tool": .auto]
             let agent = Agent(name: "Uninstall \(Self.suffix())", settings: settings)
             AgentManager.shared.add(agent)
 
-            registry.setEnabled(false, for: Self.replaced)
             registry.setEnabled(false, for: own)
             registry.setPolicy(.auto, for: own)
-            registry.setPolicy(.auto, for: Self.replaced)
-            #expect(!Self.offered(registry).contains(Self.replaced))
 
-            try await PluginRepositoryService.shared.uninstall(pluginId: Self.replacer)
+            try await PluginRepositoryService.shared.uninstall(pluginId: pluginId)
 
             // Without a restart.
-            #expect(!registry.isPluginTool(Self.replaced))
-            #expect(registry.listTools().contains { $0.name == Self.replaced && $0.enabled })
-            #expect(Self.offered(registry).contains(Self.replaced))
             #expect(!registry.isRegistered(own))
-            #expect(registry.configuredPolicy(for: Self.replaced) == nil)
 
             // After a restart, from the persisted file.
             let restarted = ToolRegistry()
-            #expect(Self.offered(restarted).contains(Self.replaced))
             #expect(restarted.isGlobalEnabled(own))
             #expect(restarted.configuredPolicy(for: own) == nil)
-            #expect(restarted.configuredPolicy(for: Self.replaced) == nil)
             let text = String(decoding: try Data(contentsOf: Self.policiesFile), as: UTF8.self)
             #expect(!text.contains(own))
-            #expect(!text.contains(Self.replaced))
             #expect(AgentManager.shared.agent(for: agent.id)?.settings.toolPolicies == ["unrelated_tool": .auto])
             _ = await AgentManager.shared.delete(id: agent.id)
         }
@@ -199,42 +186,43 @@ struct IntelBuiltInToolSwitchTests {
         }
     }
 
-    @Test("The published plugin's replacement obeys its switch")
-    func overrideObeysSwitch() async throws {
+    @Test("A plugin's own tool obeys its switch")
+    func pluginToolObeysSwitch() async throws {
         try await withRoot {
             let registry = ToolRegistry()
-            let loaded = try Self.loadedPlugin(id: Self.replacer, toolIds: [Self.replaced])
-            let tool = try #require(loaded.tools.first)
+            let own = "plugin_tool_\(Self.suffix())"
+            let tool = SwitchFixtureTool(name: own)
             registry.registerPluginTool(tool, group: "Fixture")
-            registry.setEnabled(false, for: Self.replaced)
-            #expect(!registry.isGlobalEnabled(Self.replaced))
-            #expect(!Self.offered(registry).contains(Self.replaced))
-            #expect(registry.openAISpecs(named: [Self.replaced]).isEmpty)
-            #expect(registry.entry(named: Self.replaced)?.enabled == false)
-            #expect(registry.availability(forTool: Self.replaced).reasonCodes.contains(.disabled))
-            let result = try await registry.execute(name: Self.replaced, argumentsJSON: "{}")
+            registry.setEnabled(false, for: own)
+            #expect(!registry.isGlobalEnabled(own))
+            #expect(!Self.offered(registry).contains(own))
+            #expect(registry.openAISpecs(named: [own]).isEmpty)
+            #expect(registry.entry(named: own)?.enabled == false)
+            #expect(registry.availability(forTool: own).reasonCodes.contains(.disabled))
+            let result = try await registry.execute(name: own, argumentsJSON: "{}")
             #expect(result.contains(Self.disabledMessage))
 
             // The choice survives a restart while the tool is still there.
             let restarted = ToolRegistry()
             restarted.registerPluginTool(tool, group: "Fixture")
-            #expect(!Self.offered(restarted).contains(Self.replaced))
+            #expect(!Self.offered(restarted).contains(own))
         }
     }
 
-    @Test("Unloading (not uninstalling) keeps the user's choices; the built-in returns and stays")
+    @Test("Unloading (not uninstalling) keeps the user's choices and the built-ins")
     func unloadKeepsChoices() async throws {
         try await withRoot {
             let registry = ToolRegistry()
             let own = "plugin_tool_\(Self.suffix())"
-            let loaded = try Self.loadedPlugin(id: Self.replacer, toolIds: [Self.replaced, own])
-            for tool in loaded.tools { registry.registerPluginTool(tool, group: "Fixture") }
+            for name in [Self.builtIn, own] {
+                registry.registerPluginTool(SwitchFixtureTool(name: name), group: "Fixture")
+            }
             registry.setEnabled(false, for: own)
             registry.setPolicy(.deny, for: own)
 
-            registry.unregisterExtensionTools(names: [own, Self.replaced])
-            registry.unregisterExtensionTools(names: [Self.replaced])  // repeats are harmless
-            #expect(Self.offered(registry).contains(Self.replaced))
+            registry.unregisterExtensionTools(names: [own, Self.builtIn])
+            registry.unregisterExtensionTools(names: [Self.builtIn])  // repeats are harmless
+            #expect(Self.offered(registry).contains(Self.builtIn))
             #expect(!registry.isRegistered(own))
 
             let restarted = ToolRegistry()

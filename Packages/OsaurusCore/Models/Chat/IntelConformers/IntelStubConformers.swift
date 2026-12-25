@@ -1645,13 +1645,8 @@ final class ToolRegistry: ObservableObject {
     @discardableResult
     func registerPluginTool(_ tool: OsaurusTool, group: String) -> Bool {
         if isReservedToolName(tool.name) {
-            guard let pluginId = (tool as? ExternalTool)?.pluginId,
-                Self.mayReplaceBuiltIn(tool.name, pluginId: pluginId)
-            else {
-                NSLog("[Osaurus] '%@': tool '%@' not loaded: a built-in tool has this name", group, tool.name)
-                return false
-            }
-            keepBuiltIn(named: tool.name)
+            NSLog("[Osaurus] '%@': tool '%@' not loaded: a built-in tool has this name", group, tool.name)
+            return false
         }
         mcpToolNames.remove(tool.name)
         pluginToolGroups[tool.name] = group
@@ -1660,16 +1655,6 @@ final class ToolRegistry: ObservableObject {
     }
 
     // MARK: Names that belong to Osaurus
-
-    /// Published Intel plugins that already ship a tool under a built-in's
-    /// name. They keep doing so until the owner decides otherwise.
-    nonisolated static let publishedBuiltInReplacements: [String: Set<String>] = [
-        "time-intel": ["get_current_time"]
-    ]
-
-    nonisolated static func mayReplaceBuiltIn(_ name: String, pluginId: String) -> Bool {
-        publishedBuiltInReplacements[pluginId]?.contains(name) == true
-    }
 
     /// The folder tools' names, whether or not a folder was ever opened.
     static let reservedFolderToolNames: Set<String> = Set(
@@ -1686,14 +1671,14 @@ final class ToolRegistry: ObservableObject {
 
     /// Which of a plugin's tool names are not loaded because Osaurus has a
     /// tool with that name.
-    func toolNamesNotLoaded(_ names: [String], pluginId: String) -> [String] {
-        names.filter { isReservedToolName($0) && !Self.mayReplaceBuiltIn($0, pluginId: pluginId) }.sorted()
+    func toolNamesNotLoaded(_ names: [String]) -> [String] {
+        names.filter { isReservedToolName($0) }.sorted()
     }
 
     /// The same for an installed, loaded plugin.
     func toolNamesNotLoaded(fromPlugin pluginId: String) -> [String] {
         let tools = PluginManager.shared.loadedPlugin(for: pluginId)?.tools.map(\.name) ?? []
-        return toolNamesNotLoaded(tools, pluginId: pluginId)
+        return toolNamesNotLoaded(tools)
     }
 
     /// Tool names belonging to native plugins (for the Tools tab grouping).
@@ -1705,21 +1690,11 @@ final class ToolRegistry: ObservableObject {
     /// composing the prompt.
     private(set) var builtInToolNames: Set<String> = []
 
-    /// Built-ins a plugin has replaced (only `publishedBuiltInReplacements`),
-    /// so unregistering the replacement brings them back without a restart.
-    private var replacedBuiltIns: [String: OsaurusTool] = [:]
-
-    /// True when the tool registered under `name` is Osaurus's own built-in,
-    /// not a published plugin's replacement. As upstream, the
-    /// saved per-tool switch never turns a built-in off; the per-agent
-    /// switches and the permission policy are what gate it.
-    private func isLiveBuiltIn(_ name: String) -> Bool {
-        builtInToolNames.contains(name) && pluginToolGroups[name] == nil
-    }
-
-    private func keepBuiltIn(named name: String) {
-        if isLiveBuiltIn(name) { replacedBuiltIns[name] = toolsByName[name] }
-    }
+    /// True for one of Osaurus's own always-loaded tools; no plugin can take
+    /// such a name. As upstream, the saved per-tool switch never turns a
+    /// built-in off; the per-agent switches and the permission policy are
+    /// what gate it.
+    private func isLiveBuiltIn(_ name: String) -> Bool { builtInToolNames.contains(name) }
 
     /// Built-in sandbox tool names that are registered right now
     /// (W-seatbelt-sandbox stage 3). Empty until an opted-in agent first
@@ -1877,19 +1852,13 @@ final class ToolRegistry: ObservableObject {
     }
 
     /// Remove tools by name. Used by FolderToolManager when the folder clears
-    /// and by MCPProviderManager on disconnect. A replaced built-in comes back
-    /// (and stays, however often its name is unregistered).
+    /// and by MCPProviderManager on disconnect.
     func unregister(names: [String]) {
         guard !names.isEmpty else { return }
         for name in names {
             mcpToolNames.remove(name)
             pluginToolGroups.removeValue(forKey: name)
-            if let builtIn = replacedBuiltIns[name] {
-                toolsByName[name] = builtIn
-                ToolWirePropertyOrder.register(toolName: name, order: builtIn.parameterOrder)
-            } else {
-                toolsByName.removeValue(forKey: name)
-            }
+            toolsByName.removeValue(forKey: name)
         }
         objectWillChange.send()
         NotificationCenter.default.post(name: .toolsListChanged, object: nil)

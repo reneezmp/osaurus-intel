@@ -158,7 +158,21 @@ struct IntelPluginCrashLoopTests {
                 == "osaurus.time")
     }
 
-    @Test func retiredIntelSearchPluginIsSuperseded() {
+    @Test func retiredPluginsLeaveBrowseButStayRemovable() {
+        func state(_ id: String, installed: Bool) -> PluginState {
+            PluginState(
+                pluginId: id, name: nil, pluginDescription: nil, authors: nil, license: nil, capabilities: nil,
+                installedVersion: installed ? SemanticVersion.parse("1.0.0") : nil)
+        }
+        #expect(!PluginsView.showsInBrowse(state("time-intel", installed: false)))
+        #expect(PluginsView.showsInBrowse(state("fetch-intel", installed: false)))
+        #expect(PluginsView.showsInBrowse(state("time-intel", installed: true)))
+        #expect(PluginsView.isRetiredInstall(state("time-intel", installed: true)))
+        #expect(!PluginsView.isRetiredInstall(state("time-intel", installed: false)))
+        #expect(!PluginsView.isRetiredInstall(state("fetch-intel", installed: true)))
+    }
+
+    @Test func retiredIntelPluginsAreSuperseded() {
         #expect(PluginManager.supersededPluginIds.contains("search-intel"))
         #expect(PluginManager.nativeSettingsTab(forSupersededPlugin: "search-intel") == .search)
         let tools = URL(fileURLWithPath: "/tmp/x/Tools", isDirectory: true)
@@ -166,10 +180,11 @@ struct IntelPluginCrashLoopTests {
             urls: [
                 tools.appendingPathComponent("search-intel/plugin.dylib"),
                 tools.appendingPathComponent("time-intel/plugin.dylib"),
+                tools.appendingPathComponent("fetch-intel/plugin.dylib"),
             ],
-            failures: ["search-intel": "boom"]
+            failures: ["search-intel": "boom", "time-intel": "boom"]
         )
-        #expect(result.urls.map { $0.deletingLastPathComponent().lastPathComponent } == ["time-intel"])
+        #expect(result.urls.map { $0.deletingLastPathComponent().lastPathComponent } == ["fetch-intel"])
         #expect(result.failures.isEmpty)
     }
 

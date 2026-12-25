@@ -51,6 +51,30 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
         }
     }
 
+    /// True when macOS settings keep Osaurus's banners from showing. "Not asked
+    /// yet" doesn't count: the first notification asks.
+    func bannersAreOff() async -> Bool {
+        guard let center else { return false }
+        let settings = await center.notificationSettings()
+        return Self.bannersAreOff(status: settings.authorizationStatus, style: settings.alertStyle)
+    }
+
+    static func bannersAreOff(status: UNAuthorizationStatus, style: UNAlertStyle) -> Bool {
+        switch status {
+        case .denied: return true
+        case .notDetermined: return false
+        default: return style == .none
+        }
+    }
+
+    /// System Settings ▸ Notifications, on Osaurus's own page when macOS
+    /// supports it (13 and later).
+    static func systemSettingsURL(bundleId: String?) -> URL? {
+        URL(
+            string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
+                + (bundleId.map { "?id=\($0)" } ?? ""))
+    }
+
     /// Remove an attention notification (answered elsewhere, run ended).
     func removeDelivered(identifiers: [String]) {
         guard let center else { return }

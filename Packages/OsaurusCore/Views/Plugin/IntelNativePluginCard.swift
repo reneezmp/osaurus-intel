@@ -116,7 +116,7 @@ struct NativePluginCard: View {
     }
 
     private var refusedToolNames: [String] {
-        ToolRegistry.shared.toolNamesNotLoaded(plugin.toolNames, pluginId: plugin.pluginId)
+        ToolRegistry.shared.toolNamesNotLoaded(plugin.toolNames)
     }
 
     private var loadedToolNames: [String] {
@@ -238,7 +238,7 @@ struct IntelNativePluginDetailView: View {
         let manifest = loaded.plugin.manifest
         name = manifest.name ?? pluginId
         let declared = manifest.capabilities.tools ?? []
-        refusedToolNames = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id), pluginId: pluginId)
+        refusedToolNames = ToolRegistry.shared.toolNamesNotLoaded(declared.map(\.id))
         tools = declared.filter { !refusedToolNames.contains($0.id) }
         secrets = manifest.secrets ?? []
         version = manifest.version ?? ""

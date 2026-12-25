@@ -1615,7 +1615,8 @@ import OsaurusRepository
 public final class PluginManager: ObservableObject {
     public static let shared = PluginManager()
     /// Plugins whose functionality has been absorbed into Osaurus itself
-    /// (upstream's list, plus Intel's retired `search-intel` dylib). Their
+    /// (upstream's list, plus Intel's retired `search-intel` and
+    /// `time-intel` dylibs). Their
     /// dylibs are skipped entirely at the scan stage (see
     /// `excludeSupersededPlugins`): the native implementation owns the tool
     /// names, and never dlopen-ing them removes the ABI probe / config-push
@@ -1628,6 +1629,8 @@ public final class PluginManager: ObservableObject {
         "osaurus.mail", "osaurus.messages", "osaurus.maps", "osaurus.music",
         // Intel: the retired x86_64 search plugin (search provider cascade).
         "search-intel",
+        // Intel: retired 2026-12-25; `get_current_time` is a built-in.
+        "time-intel",
     ]
 
     /// Apple app plugin ids specifically (subset of `supersededPluginIds`),

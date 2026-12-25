@@ -416,4 +416,24 @@ struct NotificationRoutingTests {
         NotificationPreferencesStore.save(prefs)
         #expect(channel.shouldDeliver(item))
     }
+
+    @Test("The Approvals page says when macOS keeps the banners from showing")
+    func bannersOffNote() {
+        #expect(NotificationService.bannersAreOff(status: .denied, style: .none))
+        #expect(NotificationService.bannersAreOff(status: .authorized, style: .none))
+        #expect(!NotificationService.bannersAreOff(status: .authorized, style: .banner))
+        #expect(!NotificationService.bannersAreOff(status: .authorized, style: .alert))
+        // Not asked yet: the first notification asks.
+        #expect(!NotificationService.bannersAreOff(status: .notDetermined, style: .none))
+
+        var prefs = NotificationPreferences.default
+        #expect(ApprovalsView.showsBannersOffNote(bannersAreOff: true, preferences: prefs))
+        #expect(!ApprovalsView.showsBannersOffNote(bannersAreOff: false, preferences: prefs))
+        for category in NotificationCategory.allCases { prefs.set(category, .desktop, false) }
+        #expect(!ApprovalsView.showsBannersOffNote(bannersAreOff: true, preferences: prefs))
+
+        #expect(
+            NotificationService.systemSettingsURL(bundleId: "com.example.app")?.absoluteString
+                == "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.example.app")
+    }
 }
