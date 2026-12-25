@@ -14,7 +14,9 @@
 //      diff a cheap manifest (type + size + mtime) before/after. Pre-images
 //      come from a rolling shadow clone of the root that is re-synced to the
 //      live tree at every capture start and advanced at every capture end,
-//      so each set gets its own exact before bytes.
+//      so each set gets its own exact before bytes. Dependency/build
+//      folders and whatever the root's `.gitignore` files exclude are left
+//      out of both (see `FileHistoryIgnore.swift`).
 //
 //  Crash safety: a capture's pre-state is persisted to `pending/` before the
 //  tool body runs; captures left behind by a crash are finalized on the next
@@ -96,6 +98,9 @@ public actor FileChangeJournal {
         /// Shadow: the shadow's stored manifest is `preManifest` and stays so
         /// until this capture ends, so the pending record leaves it out.
         var preManifestInShadow: Bool? = nil
+        /// Shadow: the ignore files the pre-scan honored, replayed by the
+        /// post-scan. Nil on records written before ignore files were read.
+        var ignoreFiles: FileHistoryIgnoreFiles? = nil
     }
 
     struct CaptureRecord: Codable, Sendable {
@@ -118,6 +123,8 @@ public actor FileChangeJournal {
         public let setId: UUID
         /// Human-readable reasons for roots that could not be snapshotted.
         public let untrackedReasons: [String]
+        /// The host folders among the untracked roots.
+        var untrackedHostFolders: [String] = []
         public var isFullyTracked: Bool { untrackedReasons.isEmpty }
     }
 
@@ -125,9 +132,13 @@ public actor FileChangeJournal {
 
     /// Directory names never tracked by shadow scans: dependency/build
     /// caches whose churn would flood the history, VCS internals, and the
-    /// runtime's own scratch dirs.
+    /// runtime's own scratch dirs. Only names no tool uses for anything
+    /// else; generic ones (`build`, `dist`, `target`) are left to the
+    /// folder's `.gitignore`, since outside a repo they can be real content.
     static let excludedDirectoryNames: Set<String> = [
         ".venv", "node_modules", "__pycache__", ".cache", ".npm", ".git", ".tmp",
+        "Pods", ".build", "DerivedData", ".gradle", ".next", ".tox",
+        ".mypy_cache", ".pytest_cache", ".ruff_cache",
     ]
     /// Roots with more entries than this can't keep a shadow.
     static let maxShadowEntries = 50_000
@@ -268,10 +279,12 @@ public actor FileChangeJournal {
         }
         var roots: [RootCapture] = []
         var reasons: [String] = []
+        var untrackedHostFolders: [String] = []
         for target in Self.dedupe(targets) {
             let capture = prepareRoot(target)
             if capture.mode == .untracked, let reason = capture.untrackedReason {
                 reasons.append(reason)
+                if target.kind == .hostFolder { untrackedHostFolders.append(target.rootId) }
             }
             roots.append(capture)
         }
@@ -292,7 +305,8 @@ public actor FileChangeJournal {
         persistPending(record)
         // The panel pauses reverts while an agent capture is in flight.
         if origin != .userRevert { notify(sessionId) }
-        return CaptureToken(setId: record.id, untrackedReasons: reasons)
+        return CaptureToken(
+            setId: record.id, untrackedReasons: reasons, untrackedHostFolders: untrackedHostFolders)
     }
 
     /// Drop a capture without recording anything (the call never ran).
@@ -302,6 +316,7 @@ public actor FileChangeJournal {
             releaseShadow(kind: root.kind, rootId: root.rootId, post: nil)
         }
         removePending(record)
+        if record.origin != .userRevert { notify(record.sessionId) }
     }
 
     /// Diff every captured root after the call and record the set. Returns
@@ -356,10 +371,11 @@ public actor FileChangeJournal {
             capture.pre = pre
             return capture
         }
-        if let (manifest, stored) = prepareShadow(kind: target.kind, rootId: target.rootId) {
+        if let (manifest, ignoreFiles, stored) = prepareShadow(kind: target.kind, rootId: target.rootId) {
             capture.mode = .shadow
             capture.preManifest = manifest
             capture.preManifestInShadow = stored
+            capture.ignoreFiles = ignoreFiles
             let key = shadowKey(target.kind, target.rootId)
             shadowUsers[key, default: 0] += 1
             return capture
@@ -534,7 +550,7 @@ public actor FileChangeJournal {
     ) -> [FileChangeEntry] {
         guard let pre = capture.preManifest else { return [] }
         let root = hostRoot(capture.kind, capture.rootId)
-        let post = scanManifest(root: root)
+        let post = scan(root: root, pinned: capture.ignoreFiles ?? FileHistoryIgnoreFiles())?.manifest
         defer { releaseShadow(kind: capture.kind, rootId: capture.rootId, post: post) }
         guard let post else {
             Self.log.warning("post-scan exceeded budget for \(capture.kind.rawValue, privacy: .public)")
@@ -576,7 +592,7 @@ public actor FileChangeJournal {
         guard let live = post ?? scanManifest(root: hostRoot(kind, rootId)) else { return }
         let stored = shadowManifests[key] ?? loadShadowManifest(kind: kind, rootId: rootId)
         let drift = Self.touchedPaths(pre: stored ?? [:], post: live)
-        if !drift.isEmpty { syncShadow(kind: kind, rootId: rootId, paths: drift) }
+        if !drift.isEmpty { syncShadow(kind: kind, rootId: rootId, paths: drift, live: live) }
         if stored == nil || !drift.isEmpty || !touchShadowManifest(kind: kind, rootId: rootId) {
             storeShadowManifest(live, kind: kind, rootId: rootId)
         }
@@ -778,13 +794,14 @@ public actor FileChangeJournal {
     }
 
     /// Bring the shadow in line with the live root and return the live
-    /// manifest (the capture's pre-state), and whether the shadow's stored
-    /// manifest now holds it. Nil when over budget.
+    /// manifest (the capture's pre-state), the ignore files it honored, and
+    /// whether the shadow's stored manifest now holds it. Nil when over
+    /// budget.
     private func prepareShadow(
         kind: SandboxWorkspaceRootKind, rootId: String
-    ) -> (manifest: Manifest, stored: Bool)? {
+    ) -> (manifest: Manifest, ignoreFiles: FileHistoryIgnoreFiles, stored: Bool)? {
         let live = hostRoot(kind, rootId)
-        guard let manifest = scanManifest(root: live) else { return nil }
+        guard let (manifest, ignoreFiles) = scan(root: live, pinned: nil) else { return nil }
         let bytes = manifest.values.reduce(Int64(0)) { $0 + $1.size }
         if kind == .hostFolder, bytes > hostShadowByteLimit {
             Self.log.warning(
@@ -809,39 +826,45 @@ public actor FileChangeJournal {
                 // tree (and its manifest) alone. Files this capture touches
                 // that nobody else changed still have exact pre-images; the
                 // tree catches up when the last capture ends.
-                return (manifest, false)
+                return (manifest, ignoreFiles, false)
             }
             let drift = Self.touchedPaths(pre: last, post: manifest)
             if drift.isEmpty, touchShadowManifest(kind: kind, rootId: rootId) {
-                return (manifest, true)
+                return (manifest, ignoreFiles, true)
             }
-            if !drift.isEmpty { syncShadow(kind: kind, rootId: rootId, paths: drift) }
+            if !drift.isEmpty { syncShadow(kind: kind, rootId: rootId, paths: drift, live: manifest) }
         } else {
             do {
                 try? fm.removeItem(at: tree)
                 try fm.createDirectory(
                     at: tree.deletingLastPathComponent(), withIntermediateDirectories: true,
                     attributes: [.posixPermissions: 0o700])
-                try Self.cloneTree(from: live, to: tree)
+                try Self.cloneTree(from: live, to: tree, manifest: manifest)
             } catch {
                 try? fm.removeItem(at: tree)
                 Self.log.error("shadow clone failed: \(error.localizedDescription, privacy: .public)")
                 return nil
             }
         }
-        return (manifest, storeShadowManifest(manifest, kind: kind, rootId: rootId))
+        return (manifest, ignoreFiles, storeShadowManifest(manifest, kind: kind, rootId: rootId))
     }
 
     /// Make the shadow match the live root for `paths`. Parents first for
     /// creation; a removed directory takes its (also-touched) children.
-    private func syncShadow(kind: SandboxWorkspaceRootKind, rootId: String, paths: Set<String>) {
+    /// A path missing from `live` (the scan's manifest) is dropped from the
+    /// shadow even when it is still on disk: it is now excluded or ignored.
+    private func syncShadow(
+        kind: SandboxWorkspaceRootKind, rootId: String, paths: Set<String>, live manifest: Manifest
+    ) {
         let fm = FileManager.default
         let live = hostRoot(kind, rootId)
         let tree = shadowTree(kind, rootId)
         for rel in paths.sorted(by: { Self.depth($0) < Self.depth($1) }) {
             let src = live.appendingPathComponent(rel)
             let dst = tree.appendingPathComponent(rel)
-            let srcType = (try? fm.attributesOfItem(atPath: src.path))?[.type] as? FileAttributeType
+            let srcType =
+                manifest[rel] == nil
+                ? nil : (try? fm.attributesOfItem(atPath: src.path))?[.type] as? FileAttributeType
             let dstType = (try? fm.attributesOfItem(atPath: dst.path))?[.type] as? FileAttributeType
             if srcType == .typeDirectory {
                 if dstType != nil, dstType != .typeDirectory { try? fm.removeItem(at: dst) }
@@ -890,21 +913,15 @@ public actor FileChangeJournal {
         return manifest
     }
 
-    static func cloneTree(from src: URL, to dest: URL) throws {
+    /// Clone exactly the entries of `manifest` (the scan that decided what
+    /// is excluded or ignored) from `src` into `dest`.
+    static func cloneTree(from src: URL, to dest: URL, manifest: Manifest) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: src.path, isDirectory: &isDir), isDir.boolValue,
-            let enumerator = fm.enumerator(atPath: src.path)
-        else { return }
-        while let rel = enumerator.nextObject() as? String {
-            let type = enumerator.fileAttributes?[.type] as? FileAttributeType
-            if isExcluded(relativePath: rel) {
-                if type == .typeDirectory { enumerator.skipDescendants() }
-                continue
-            }
+        // Sorted, a directory comes before everything under it.
+        for rel in manifest.keys.sorted() {
             let target = dest.appendingPathComponent(rel)
-            if type == .typeDirectory {
+            if manifest[rel]?.type == .directory {
                 try fm.createDirectory(at: target, withIntermediateDirectories: true)
             } else {
                 try FileObjectStore.cloneOrCopy(from: src.appendingPathComponent(rel), to: target)
@@ -912,17 +929,30 @@ public actor FileChangeJournal {
         }
     }
 
-    /// Cheap full-tree manifest. Nil when the tree exceeds the entry cap.
+    /// Cheap full-tree manifest honoring the root's ignore files. Nil when
+    /// the tree exceeds the entry cap.
+    func scanManifest(root: URL) -> Manifest? {
+        scan(root: root, pinned: nil)?.manifest
+    }
+
+    /// Full-tree manifest of what a shadow tracks: everything but built-in
+    /// excluded names and paths the ignore files exclude (`pinned` replays
+    /// an earlier scan's ignore files; nil reads them from the tree). Nil
+    /// when the tree exceeds the entry cap.
     ///
     /// Walks with `fts` and reads `stat` directly: every opaque tool call
     /// scans its roots twice, and a `FileManager` enumerator builds an
     /// attribute dictionary per entry. Entries must stay identical to the
     /// `FileManager` attributes earlier launches stored in shadow manifests,
     /// or every file would look changed once.
-    func scanManifest(root: URL) -> Manifest? {
+    func scan(
+        root: URL, pinned: FileHistoryIgnoreFiles?
+    ) -> (manifest: Manifest, ignoreFiles: FileHistoryIgnoreFiles)? {
         let fm = FileManager.default
         var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue else { return [:] }
+        guard fm.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue else {
+            return ([:], pinned ?? FileHistoryIgnoreFiles())
+        }
         let rootPath = root.path
         let stream: UnsafeMutablePointer<FTS>? = rootPath.withCString { path in
             guard let copy = strdup(path) else { return nil }
@@ -930,10 +960,11 @@ public actor FileChangeJournal {
             var argv: [UnsafeMutablePointer<CChar>?] = [copy, nil]
             return fts_open(&argv, FTS_PHYSICAL | FTS_COMFOLLOW | FTS_NOCHDIR, nil)
         }
-        guard let stream else { return [:] }
+        guard let stream else { return ([:], pinned ?? FileHistoryIgnoreFiles()) }
         defer { fts_close(stream) }
         let rootLength = rootPath.utf8.count
         var manifest: Manifest = [:]
+        var ignore = FileHistoryIgnoreWalk(rootPath: rootPath, pinned: pinned)
         while let entry = fts_read(stream) {
             let info = Int32(entry.pointee.fts_info)
             let level = Int(entry.pointee.fts_level)
@@ -942,10 +973,12 @@ public actor FileChangeJournal {
             else { continue }
             let rel = String(cString: full + rootLength + 1)
             let isDirectory = info == FTS_D || info == FTS_DC || info == FTS_DNR
-            // Descendants of an excluded directory are never visited, so
-            // only the entry's own name can exclude it.
+            // Descendants of an excluded or ignored directory are never
+            // visited, so only the entry itself can exclude it.
             let name = rel.lastIndex(of: "/").map { rel[rel.index(after: $0)...] } ?? rel[...]
-            if Self.isExcludedEntry(name: name, level: level) {
+            if Self.isExcludedEntry(name: name, level: level)
+                || ignore.isIgnored(rel, level: level, isDirectory: isDirectory)
+            {
                 if isDirectory { fts_set(stream, entry, FTS_SKIP) }
                 continue
             }
@@ -954,6 +987,7 @@ public actor FileChangeJournal {
                 manifest[rel] = ManifestEntry(type: .symlink, size: 0, mtimeNs: 0, linkTarget: target)
             } else if isDirectory {
                 manifest[rel] = ManifestEntry(type: .directory, size: 0, mtimeNs: 0, linkTarget: nil)
+                ignore.enter(directory: rel, level: level)
             } else if info == FTS_NS || info == FTS_ERR || entry.pointee.fts_statp == nil {
                 manifest[rel] = ManifestEntry(type: .file, size: 0, mtimeNs: 0, linkTarget: nil)
             } else {
@@ -972,10 +1006,11 @@ public actor FileChangeJournal {
             }
             if manifest.count > shadowEntryLimit { return nil }
         }
-        return manifest
+        return (manifest, ignore.files)
     }
 
-    /// `isExcluded` for an entry whose ancestors were already checked.
+    /// Whether a built-in rule excludes an entry whose ancestors were
+    /// already checked.
     static func isExcludedEntry(name: Substring, level: Int) -> Bool {
         if excludedDirectoryNames.contains(String(name)) { return true }
         // Top-level background-job logs are runtime-owned, not user content.
@@ -987,20 +1022,6 @@ public actor FileChangeJournal {
         for (path, entry) in post where pre[path] != entry { touched.insert(path) }
         for path in pre.keys where post[path] == nil { touched.insert(path) }
         return touched
-    }
-
-    static func isExcluded(relativePath: String) -> Bool {
-        let components = relativePath.split(separator: "/")
-        for component in components where excludedDirectoryNames.contains(String(component)) {
-            return true
-        }
-        // Top-level background-job logs are runtime-owned, not user content.
-        if components.count == 1, let name = components.first.map(String.init),
-            name.hasPrefix("bg-"), name.hasSuffix(".log")
-        {
-            return true
-        }
-        return false
     }
 
     static func depth(_ path: String) -> Int {

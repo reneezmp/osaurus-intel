@@ -35,6 +35,9 @@ struct ToolPermissionView: View {
     /// service presents one card at a time; telling the user more are coming
     /// explains why another card appears right after this decision.
     var queuedBehind: Int = 0
+    /// A caller-owned lasting answer shown instead of **Always Allow…**; its
+    /// confirmation calls `onAlwaysAllow`.
+    var standingChoice: ToolPermissionPromptService.StandingChoice? = nil
     /// Where the approved call will run — the isolated sandbox VM, this Mac,
     /// or a remote MCP server. `shell_run` and the `file_*` tools keep one
     /// name in every mode and are routed at execution time, so without this
@@ -62,7 +65,7 @@ struct ToolPermissionView: View {
     }
 
     private enum Confirmation: Identifiable {
-        case everyAgent, thisAgent, neverAsk
+        case everyAgent, thisAgent, neverAsk, standing
         var id: Int { hashValue }
     }
 
@@ -74,6 +77,7 @@ struct ToolPermissionView: View {
         switch confirmation {
         case .neverAsk: return ToolApprovalEducation.neverAskConfirmTitle(agentName: agentChoices?.agentName ?? "")
         case .thisAgent: return L("Always Allow \"\(toolName)\" for \(agentChoices?.agentName ?? "")?")
+        case .standing: return standingChoice?.confirmTitle ?? ""
         default: return L("Always Allow \"\(toolName)\"?")
         }
     }
@@ -83,6 +87,7 @@ struct ToolPermissionView: View {
         switch confirmation {
         case .neverAsk: return ToolApprovalEducation.neverAskConfirmMessage(agentName: name)
         case .thisAgent: return ToolApprovalEducation.alwaysAllowForAgentMessage(agentName: name)
+        case .standing: return standingChoice?.confirmMessage ?? ""
         default:
             return L(
                 "This tool will be automatically allowed to run without prompting in the future. You can change this in the Tools settings."
@@ -91,12 +96,13 @@ struct ToolPermissionView: View {
     }
 
     private var confirmationButton: String {
-        confirmation == .neverAsk ? ToolApprovalEducation.neverAskConfirmButton : L("Always Allow")
+        if confirmation == .standing, let standingChoice { return standingChoice.confirmButton }
+        return confirmation == .neverAsk ? ToolApprovalEducation.neverAskConfirmButton : L("Always Allow")
     }
 
     private func confirmCurrent() {
         switch confirmation {
-        case .everyAgent: onAlwaysAllow()
+        case .everyAgent, .standing: onAlwaysAllow()
         case .thisAgent: agentChoices?.onAlwaysAllowForAgent?()
         case .neverAsk: agentChoices?.onNeverAskForAgent?()
         case nil: break
@@ -361,7 +367,9 @@ struct ToolPermissionView: View {
                     action: onAllow
                 )
             }
-            if !perCallApprovalOnly {
+            if let standingChoice {
+                StandingChoiceButton(title: standingChoice.buttonTitle) { confirmation = .standing }
+            } else if !perCallApprovalOnly {
                 HStack(spacing: 10) {
                     if let onAllowForRun {
                         RunAllowButton(action: onAllowForRun)
@@ -711,6 +719,34 @@ private struct AlwaysAllowButton: View {
         .scaleEffect(isHovered ? 1.02 : 1.0)
         .animation(.easeInOut(duration: 0.15), value: isHovered)
         .onHover { isHovered = $0 }
+    }
+}
+
+/// The caller's lasting answer, in the place (and look) of **Always Allow**.
+private struct StandingChoiceButton: View {
+    /// Already localized.
+    let title: String
+    let action: () -> Void
+
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Label {
+                Text(verbatim: title)
+            } icon: {
+                Image(systemName: "checkmark.circle")
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(isHovered ? theme.primaryText : theme.secondaryText)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Capsule().fill(theme.tertiaryBackground.opacity(isHovered ? 0.8 : 0.5)))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityIdentifier("toolPermission.standingChoice")
     }
 }
 

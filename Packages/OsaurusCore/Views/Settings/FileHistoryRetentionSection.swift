@@ -34,7 +34,7 @@ struct FileHistoryRetentionSection: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 Text(
-                    "Host folders over 256 MB are never mirrored whole; only the files an agent touches are snapshotted.",
+                    "Shell commands skip what the folder's .gitignore excludes and dependency or build folders such as node_modules, Pods and DerivedData. Folders still over 256 MB are never mirrored whole; only targeted files are snapshotted.",
                     bundle: .module
                 )
                 .font(.system(size: 12))
@@ -77,6 +77,8 @@ struct FileHistoryRetentionSection: View {
                     }
                 }
 
+                unsnapshottedFolderRows
+
                 if let storedBytes, storedBytes > 0 {
                     HStack {
                         Button(action: clearHistory) {
@@ -97,6 +99,49 @@ struct FileHistoryRetentionSection: View {
         .task { await refreshUsage() }
         .onReceive(NotificationCenter.default.publisher(for: .fileChangesDidChange)) { _ in
             Task { await refreshUsage() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .unsnapshottedFoldersChanged)) { _ in
+            retention.unsnapshottedFolders = UnsnapshottedFolders.all
+        }
+    }
+
+    @ViewBuilder
+    private var unsnapshottedFolderRows: some View {
+        let description =
+            "Shell commands in these folders run without asking when the folder is too large to snapshot, and their changes can't be reverted. Add a folder with Don't ask again for this folder on the approval card."
+        SettingsRow(
+            title: "Folders Without Snapshots",
+            anchorId: "storage.fileHistory.unsnapshottedFolders"
+        ) {
+            Text(LocalizedStringKey(description), bundle: .module)
+        } trailing: {
+            if retention.unsnapshottedFolders.isEmpty {
+                Text("None", bundle: .module)
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+            }
+        }
+        ForEach(retention.unsnapshottedFolders, id: \.self) { folder in
+            HStack(spacing: 8) {
+                Text(verbatim: folder)
+                    .font(theme.monoFont(size: 11.5))
+                    .foregroundColor(theme.primaryText)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                    .help(folder)
+                Spacer(minLength: 8)
+                Button {
+                    UnsnapshottedFolders.remove(folder)
+                    retention.unsnapshottedFolders = UnsnapshottedFolders.all
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .buttonStyle(SettingsButtonStyle(isDestructive: true))
+                .localizedHelp("Remove")
+                .accessibilityLabel(Text("Remove", bundle: .module))
+            }
         }
     }
 
@@ -142,6 +187,8 @@ struct FileHistoryRetentionSection: View {
         // Intel: `ChatConfiguration` is a class (the shared instance), so
         // the binding is `let`; upstream mutates a value copy.
         let config = ChatConfigurationStore.load()
+        // The folder list changes from approval cards while this page is open.
+        retention.unsnapshottedFolders = config.fileHistoryRetention.unsnapshottedFolders
         config.fileHistoryRetention = retention
         ChatConfigurationStore.save(config)
         let policy = retention

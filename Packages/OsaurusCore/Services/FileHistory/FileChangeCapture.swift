@@ -68,9 +68,9 @@ public enum FileChangeCapture {
             _ kind: SandboxWorkspaceRootKind, _ rootId: String,
             resolve: (String) -> Resolution
         ) {
-            let fallbackPaths = fallback.flatMap { mapAll($0, resolve) }.flatMap {
-                $0.isEmpty ? nil : $0
-            }
+            // Empty: the call names nothing under this root (a read-only
+            // command), which is a complete precise capture.
+            let fallbackPaths = fallback.flatMap { mapAll($0, resolve) }
             guard let declared else {
                 targets.append(.init(kind: kind, rootId: rootId, fallbackPaths: fallbackPaths))
                 return
@@ -206,7 +206,7 @@ public enum FileChangeCapture {
         if !token.isFullyTracked {
             let approved = await approveUntracked(
                 toolName: context.toolName, argumentsJSON: argumentsJSON,
-                reasons: token.untrackedReasons)
+                reasons: token.untrackedReasons, hostFolders: token.untrackedHostFolders)
             guard approved else {
                 await journal.abandonCapture(token)
                 return ToolEnvelope.failure(
@@ -239,26 +239,95 @@ public enum FileChangeCapture {
     @TaskLocal static var untrackedApprovalForTesting: Bool?
 
     /// Ask before running a call whose changes can't be recorded.
-    /// Unattended runs that pre-approved tool prompts proceed (the set is
-    /// still recorded as untracked); runs that deny prompts refuse.
+    /// A host folder the user chose "Don't ask again" for runs without a
+    /// card. Runs that deny prompts refuse.
     ///
-    /// Intel: no headless approve/deny lanes (`autoApproveToolPrompts`,
-    /// `denyUnapprovedToolPrompts`); dispatched runs show Intel's approval
-    /// card like any `.ask` tool. A test process has nobody to answer, so it
-    /// refuses (upstream's headless denial) unless a test binds the answer.
+    /// Intel: no `autoApproveToolPrompts` lane; dispatched runs show Intel's
+    /// approval card like any `.ask` tool. In a test process the prompt
+    /// service itself refuses unless a test presents the card.
     private static func approveUntracked(
-        toolName: String, argumentsJSON: String, reasons: [String]
+        toolName: String, argumentsJSON: String, reasons: [String], hostFolders: [String]
     ) async -> Bool {
+        // The lasting answer covers host folders only; another kind of root
+        // in the call keeps the card per call.
+        let offersStandingChoice = !hostFolders.isEmpty && hostFolders.count == reasons.count
+        if offersStandingChoice, await UnsnapshottedFolders.allows(hostFolders) { return true }
         if let answer = untrackedApprovalForTesting { return answer }
-        if RuntimeEnvironment.isUnderTests { return false }
-        return await ToolPermissionPromptService.requestApproval(
+        if ChatExecutionContext.denyUnapprovedToolPrompts { return false }
+        let description =
+            "This action can't be undone. Osaurus can't snapshot "
+            + reasons.joined(separator: "; ")
+            + ", so changes it makes won't be recoverable from File Changes."
+        guard offersStandingChoice, await ToolPermissionPromptService.requestIsAnsweredOnThisMac else {
+            return await ToolPermissionPromptService.requestApproval(
+                toolName: toolName,
+                description: description,
+                argumentsJSON: argumentsJSON,
+                perCallApprovalOnly: true
+            )
+        }
+        let standingChoice = await UnsnapshottedFolders.standingChoice(hostFolders)
+        let outcome = await ToolPermissionPromptService.requestPolicyApproval(
             toolName: toolName,
-            description:
-                "This action can't be undone. Osaurus can't snapshot "
-                + reasons.joined(separator: "; ")
-                + ", so changes it makes won't be recoverable from File Changes.",
+            description: description,
             argumentsJSON: argumentsJSON,
-            perCallApprovalOnly: true
+            standingChoice: standingChoice,
+            commitApproval: { outcome in
+                if outcome == .alwaysAllow { UnsnapshottedFolders.add(hostFolders) }
+            },
+            revalidate: { await UnsnapshottedFolders.allows(hostFolders) ? .allowOnce : nil }
+        )
+        return outcome != .denied
+    }
+}
+
+extension Notification.Name {
+    /// The "Folders Without Snapshots" list changed (Intel: upstream's
+    /// settings page listens for `.appConfigurationChanged`, which Intel's
+    /// configuration store doesn't post).
+    static let unsnapshottedFoldersChanged = Notification.Name("unsnapshottedFoldersChanged")
+}
+
+/// Host folders whose shell commands run without asking when the folder is
+/// too large to snapshot (their changes are recorded as not tracked). Only
+/// the approval card adds to the list and Settings → General → Advanced →
+/// Data & Storage → File History removes from it.
+@MainActor
+enum UnsnapshottedFolders {
+    static var all: [String] { ChatConfigurationStore.load().fileHistoryRetention.unsnapshottedFolders }
+
+    static func allows(_ folders: [String]) -> Bool {
+        let consented = Set(all)
+        return !folders.isEmpty && folders.allSatisfy(consented.contains)
+    }
+
+    static func add(_ folders: [String]) {
+        update { list in
+            for folder in folders where !list.contains(folder) { list.append(folder) }
+        }
+    }
+
+    static func remove(_ folder: String) {
+        update { $0.removeAll { $0 == folder } }
+    }
+
+    private static func update(_ change: (inout [String]) -> Void) {
+        // Intel: `ChatConfiguration` is a class (the shared instance).
+        let config = ChatConfigurationStore.load()
+        change(&config.fileHistoryRetention.unsnapshottedFolders)
+        ChatConfigurationStore.save(config)
+        NotificationCenter.default.post(name: .unsnapshottedFoldersChanged, object: nil)
+    }
+
+    static func standingChoice(_ folders: [String]) -> ToolPermissionPromptService.StandingChoice {
+        let names = folders.joined(separator: "\n")
+        return .init(
+            buttonTitle: L("Don't ask again for this folder…"),
+            confirmTitle: L("Run Commands in This Folder Without Snapshots?"),
+            confirmMessage: L(
+                "Shell commands in \(names) will run without asking when the folder is too large to snapshot, and their changes can't be reverted from File Changes. You can remove the folder under General → Advanced → Data & Storage → File History."
+            ),
+            confirmButton: L("Don't Ask Again")
         )
     }
 }

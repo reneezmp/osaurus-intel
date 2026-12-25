@@ -1,51 +1,198 @@
+//
+//  KnowledgeIgnoreRules.swift
+//  osaurus
+//
+//  Gitignore-style ignore matching for knowledge indexing. Two sources feed
+//  the same engine: a bundled default set of "never knowledge" patterns
+//  (lockfiles, minified/generated assets, sourcemaps, media, archives) and
+//  the collection folder's own `.gitignore`. This is what lets a
+//  non-technical user drop a repo in and get sensible results without
+//  writing include/exclude globs — those remain the power-user override on
+//  top (see `KnowledgeCollection.includeGlobs`/`excludeGlobs`).
+//
+//  File history's shadow scans parse `.gitignore` files with the same
+//  engine (without the knowledge defaults) and walk with `entryDecision`.
+//
+//  Supported gitignore subset: comments (`#`), blank lines, negation (`!`,
+//  last-match-wins), leading-slash anchoring, trailing-slash directory rules,
+//  and `*` / `**` / `?` wildcards (via `KnowledgeGlob`). NOT supported:
+//  nested per-directory `.gitignore` files in `forFolder` (only the folder
+//  root is read), and character classes (`[a-z]`). Documented so callers
+//  don't assume full git parity.
+//
+
 import Foundation
 
-/// A deliberately small, predictable gitignore subset for collection scans.
 public struct KnowledgeIgnoreRules: Sendable {
-    private let rules: [(patterns: [String], negated: Bool)]
-    private init(_ rules: [(patterns: [String], negated: Bool)]) { self.rules = rules }
+    private struct Rule: Sendable {
+        /// The pattern with anchoring slash and directory-only slash removed.
+        let core: String
+        /// Pattern contains a slash: matched against the whole relative path.
+        /// Otherwise matched against the last path component at any depth.
+        let anchored: Bool
+        /// Trailing-slash rule: matches directories only.
+        let directoryOnly: Bool
+        let negated: Bool
+        let matcher: Matcher
 
-    public func isIgnored(_ path: String) -> Bool {
-        rules.reduce(false) { ignored, rule in
-            rule.patterns.contains(where: { KnowledgeGlob.matchesPattern(path, pattern: $0) }) ? !rule.negated : ignored
+        func matches(_ relPath: String) -> Bool {
+            let subject: Substring
+            if anchored {
+                subject = relPath[...]
+            } else {
+                subject = relPath.lastIndex(of: "/").map { relPath[relPath.index(after: $0)...] } ?? relPath[...]
+            }
+            return matcher.matches(subject)
         }
     }
 
+    /// Common rule shapes compare strings directly; the rest go through a
+    /// compiled `KnowledgeGlob` regex. Shadow scans test every entry of a
+    /// tree twice per shell call, so the fast forms matter.
+    private enum Matcher: Sendable {
+        case literal(String)
+        case suffix(String)
+        case prefix(String)
+        case glob(String)
+
+        init(core: String, anchored: Bool) {
+            let wildcards: Set<Character> = ["*", "?", "\\"]
+            let wildcardCount = core.filter { wildcards.contains($0) }.count
+            if wildcardCount == 0 {
+                self = .literal(core)
+            } else if !anchored, wildcardCount == 1, core.count > 1, core.hasPrefix("*") {
+                self = .suffix(String(core.dropFirst()))
+            } else if !anchored, wildcardCount == 1, core.count > 1, core.hasSuffix("*") {
+                self = .prefix(String(core.dropLast()))
+            } else {
+                self = .glob(core)
+            }
+        }
+
+        func matches(_ subject: Substring) -> Bool {
+            switch self {
+            case .literal(let s): return subject == s
+            case .suffix(let s): return subject.hasSuffix(s)
+            case .prefix(let s): return subject.hasPrefix(s)
+            case .glob(let pattern): return KnowledgeGlob.matchesPattern(String(subject), pattern: pattern)
+            }
+        }
+    }
+
+    private let rules: [Rule]
+
+    private init(rules: [Rule]) {
+        self.rules = rules
+    }
+
+    /// True when `relPath` (collection-relative, `/`-separated) is ignored,
+    /// directly or because a directory above it is. Later rules override
+    /// earlier ones, so a `!pattern` can re-include a path an earlier rule
+    /// excluded — matching git's semantics. Directory-only rules (`build/`)
+    /// match the path itself only when `isDirectory` says it is one.
+    public func isIgnored(_ relPath: String, isDirectory: Bool = false) -> Bool {
+        let path = Self.normalize(relPath)
+        guard !path.isEmpty else { return false }
+        var ancestors: [String] = []
+        var index = path.startIndex
+        while let slash = path[index...].firstIndex(of: "/") {
+            ancestors.append(String(path[..<slash]))
+            index = path.index(after: slash)
+        }
+        var ignored = false
+        for rule in rules {
+            let selfMatch = (!rule.directoryOnly || isDirectory) && rule.matches(path)
+            if selfMatch || ancestors.contains(where: rule.matches) {
+                ignored = !rule.negated
+            }
+        }
+        return ignored
+    }
+
+    /// The decision for one entry on its own, for a walker that prunes
+    /// ignored directories (so ancestors were already checked): true when
+    /// the last matching rule ignores it, false when it re-includes it, nil
+    /// when no rule matches.
+    public func entryDecision(_ relPath: String, isDirectory: Bool) -> Bool? {
+        for rule in rules.reversed() where !rule.directoryOnly || isDirectory {
+            if rule.matches(relPath) { return !rule.negated }
+        }
+        return nil
+    }
+
+    public var isEmpty: Bool { rules.isEmpty }
+
+    private static func normalize(_ path: String) -> String {
+        var p = path.trimmingCharacters(in: .whitespaces)
+        while p.hasPrefix("./") { p.removeFirst(2) }
+        while p.hasPrefix("/") { p.removeFirst() }
+        while p.hasSuffix("/") { p.removeLast() }
+        return p
+    }
+
+    // MARK: - Parsing
+
+    /// Parse gitignore text into rules.
+    public static func parse(_ text: String) -> KnowledgeIgnoreRules {
+        var rules: [Rule] = []
+        for rawLine in text.split(whereSeparator: { $0.isNewline }) {
+            if let rule = parseLine(String(rawLine)) { rules.append(rule) }
+        }
+        return KnowledgeIgnoreRules(rules: rules)
+    }
+
+    /// Combine the built-in defaults with the folder's own `.gitignore`
+    /// (defaults first, so the folder file can re-include via `!`).
     public static func forFolder(_ folder: URL) -> KnowledgeIgnoreRules {
         let text = (try? String(contentsOf: folder.appendingPathComponent(".gitignore"), encoding: .utf8)) ?? ""
         return parse(defaultPatterns + "\n" + text)
     }
 
-    public static func parse(_ text: String) -> KnowledgeIgnoreRules {
-        var rules: [(patterns: [String], negated: Bool)] = []
-        for raw in text.split(whereSeparator: \.isNewline) {
-            var line = raw.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty, !line.hasPrefix("#") else { continue }
-            let negated = line.hasPrefix("!")
-            if negated { line.removeFirst() }
-            let directoryOnly = line.hasSuffix("/")
-            if directoryOnly { line.removeLast() }
-            guard !line.isEmpty else { continue }
-            let anchored = line.hasPrefix("/") || line.contains("/")
-            if line.hasPrefix("/") { line.removeFirst() }
-            let base = anchored ? line : "**/" + line
-            var patterns = directoryOnly ? [] : [base]
-            patterns.append(base + "/**")
-            rules.append((patterns, negated))
+    private static func parseLine(_ raw: String) -> Rule? {
+        var line = raw.trimmingCharacters(in: .whitespaces)
+        guard !line.isEmpty, !line.hasPrefix("#") else { return nil }
+
+        var negated = false
+        if line.hasPrefix("!") {
+            negated = true
+            line.removeFirst()
         }
-        return KnowledgeIgnoreRules(rules)
+        // An escaped leading `#`/`!` is a literal character in git.
+        if line.hasPrefix("\\#") || line.hasPrefix("\\!") { line.removeFirst() }
+
+        var directoryOnly = false
+        if line.hasSuffix("/") {
+            directoryOnly = true
+            line.removeLast()
+        }
+        guard !line.isEmpty else { return nil }
+
+        // A slash anywhere but the trailing position anchors the pattern to
+        // the folder root; otherwise it matches by name at any depth.
+        let anchored = line.contains("/")
+        var core = line
+        while core.hasPrefix("/") { core.removeFirst() }
+        guard !core.isEmpty else { return nil }
+
+        return Rule(
+            core: core, anchored: anchored, directoryOnly: directoryOnly, negated: negated,
+            matcher: Matcher(core: core, anchored: anchored))
     }
 
+    // MARK: - Built-in defaults
+
+    /// Intel: a shorter list than upstream's `defaults`, unchanged by the
+    /// file-history port (it decides what knowledge indexing skips).
     private static let defaultPatterns = """
-    *.lock
-    *.min.js
-    *.min.css
-    *.map
-    *.png
-    *.jpg
-    *.jpeg
-    *.gif
-    *.zip
-    .DS_Store
-    """
+        *.lock
+        *.min.js
+        *.min.css
+        *.map
+        *.png
+        *.jpg
+        *.jpeg
+        *.gif
+        *.zip
+        .DS_Store
+        """
 }

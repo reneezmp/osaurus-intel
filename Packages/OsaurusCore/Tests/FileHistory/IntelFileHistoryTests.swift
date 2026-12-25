@@ -206,6 +206,68 @@ struct IntelFileUndoToolTests {
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("b.txt").path))
     }
 
+    /// The live path: the registry runs the real `shell_run` in a folder over
+    /// the 256 MB cap (a sparse file, so no disk is used), the capture raises
+    /// the card with "Don't ask again for this folder…", and the answer is
+    /// stored so the next call runs without a card.
+    @Test func registryShellRunOffersAndRemembersTheFolderChoice() async throws {
+        let root = try tmpRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let big = root.appendingPathComponent("big.bin")
+        #expect(FileManager.default.createFile(atPath: big.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: big)
+        try handle.truncate(atOffset: UInt64(FileChangeJournal.maxHostShadowBytes) + 1)
+        try handle.close()
+        let folder = root.standardizedFileURL.path
+        let sessionId = "consent-\(UUID().uuidString)"
+
+        try await StoragePathsTestLock.shared.run { @MainActor in
+            ToolPermissionPromptService.resetForTesting()
+            ToolRegistry.shared.register(ShellRunTool(rootPath: root))
+            defer {
+                ToolRegistry.shared.unregister(names: ["shell_run"])
+                ToolPermissionPromptService.resetForTesting()
+                UnsnapshottedFolders.remove(folder)
+                Task { await FileChangeJournal.shared.purgeSession(sessionId) }
+            }
+            let offered = OfferedTitles()
+            let presenter: ToolPermissionPromptService.TestPresenter = { id, _, _ in
+                Task { @MainActor in
+                    offered.append(ToolPermissionPromptService.presentedStandingChoiceForTesting?.buttonTitle)
+                    ToolPermissionPromptService.resolveForTesting(id: id, outcome: .alwaysAllow)
+                }
+            }
+            func shell() async throws -> String {
+                try await ChatExecutionContext.$currentSessionId.withValue(sessionId) {
+                    try await ChatExecutionContext.$currentFolderRoot.withValue(root) {
+                        try await ToolRegistry.shared.execute(
+                            name: "shell_run", argumentsJSON: #"{"command": "touch a.txt; true"}"#)
+                    }
+                }
+            }
+            let first = try await ToolPermissionPromptService.$presentationOverrideForTests.withValue(presenter) {
+                try await shell()
+            }
+            #expect(ToolEnvelope.isSuccess(first), "\(first)")
+            #expect(offered.values == [L("Don't ask again for this folder…")])
+            #expect(UnsnapshottedFolders.all.contains(folder))
+
+            // No presenter: a card would be denied in a test process.
+            let second = try await shell()
+            #expect(ToolEnvelope.isSuccess(second), "\(second)")
+            #expect(offered.values.count == 1)
+            let sets = await FileChangeJournal.shared.changeSets(for: sessionId)
+            #expect(sets.map(\.status) == [.untracked, .untracked])
+        }
+    }
+
+    private final class OfferedTitles: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storage: [String?] = []
+        func append(_ title: String?) { lock.withLock { storage.append(title) } }
+        var values: [String?] { lock.withLock { storage } }
+    }
+
     /// The Intel folder tools opt in to capture with the declared targets
     /// upstream uses, and the history tools are in the folder tool set.
     @Test func folderToolsDeclareTheirTargets() {

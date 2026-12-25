@@ -63,6 +63,23 @@ enum ToolPermissionPromptService {
         let offersNeverAsk: Bool
     }
 
+    /// A caller-owned lasting answer shown in place of **Always Allow…**,
+    /// which would name the tool. Its confirmation resolves `.alwaysAllow`;
+    /// the caller persists what that means. Already-localized text.
+    struct StandingChoice: Sendable, Equatable {
+        let buttonTitle: String
+        let confirmTitle: String
+        let confirmMessage: String
+        let confirmButton: String
+    }
+
+    /// Whether a card raised now is answered on this Mac's panel only (not
+    /// a paired phone or an HTTP caller's run), the one place a
+    /// `StandingChoice` is offered.
+    static var requestIsAnsweredOnThisMac: Bool {
+        !ChatExecutionContext.hasRemoteReviewer && !ChatExecutionContext.isExternalSurface
+    }
+
     /// Re-evaluated immediately before an entry is presented. A non-nil value
     /// resolves the entry without showing a panel — e.g. a sibling spawn
     /// prompt already persisted "Always Allow" while this one was queued.
@@ -97,6 +114,11 @@ enum ToolPermissionPromptService {
         var folderRoot: URL? = nil
         /// #3434: the calling custom agent, when the card may grant to it.
         var agentChoice: AgentApprovalChoice? = nil
+        /// Set only for a caller-owned card answered on this Mac.
+        var standingChoice: StandingChoice? = nil
+        /// Runs before the waiting caller resumes, so a card queued behind
+        /// this one already sees what was stored.
+        var commitResolution: (@MainActor @Sendable (PromptResolution) -> Void)? = nil
     }
 
     private struct PendingPrompt {
@@ -176,6 +198,8 @@ enum ToolPermissionPromptService {
     }
 
     static var presentedPromptIDForTesting: UUID? { slot?.id }
+    /// The presented card's `StandingChoice`, for tests.
+    static var presentedStandingChoiceForTesting: StandingChoice? { presentedRequest?.standingChoice }
     static var queuedPromptCountForTesting: Int { queue.count }
     /// The surface the presented card is showing, so a test can prove the
     /// gate's routing answer reached the prompt.
@@ -382,10 +406,15 @@ enum ToolPermissionPromptService {
     /// `revalidate` runs right before this request would be presented. Return
     /// a resolution to settle it silently (the caller's policy changed while it
     /// waited in the queue), or nil to show the panel.
+    /// `standingChoice` replaces the card's **Always Allow…** copy; it is
+    /// dropped unless the card is answered on this Mac. `commitApproval`
+    /// runs when the card is answered, before the caller resumes.
     static func requestPolicyApproval(
         toolName: String,
         description: String,
         argumentsJSON: String,
+        standingChoice: StandingChoice? = nil,
+        commitApproval: (@MainActor @Sendable (PolicyApprovalOutcome) -> Void)? = nil,
         revalidate: (@Sendable () async -> PolicyApprovalOutcome?)? = nil
     ) async -> PolicyApprovalOutcome {
         if isHeadlessTestProcess { return .denied }
@@ -399,19 +428,32 @@ enum ToolPermissionPromptService {
                 return Self.resolution(for: outcome)
             }
         }
+        let offered = requestIsAnsweredOnThisMac ? standingChoice : nil
+        var commit: (@MainActor @Sendable (PromptResolution) -> Void)?
+        if let commitApproval {
+            commit = { commitApproval(Self.policyOutcome(for: $0)) }
+        }
         let resolution = await enqueue(
             PromptRequest(
                 toolName: toolName,
                 description: description,
                 argumentsJSON: argumentsJSON,
                 knowledgeWritePreview: nil,
-                perCallApprovalOnly: false,
+                // A standing choice replaces every tool-wide grant.
+                perCallApprovalOnly: offered != nil,
                 offersRunLease: false,
                 executionSurface: nil,
-                fromPairedPhone: ChatExecutionContext.hasRemoteReviewer
+                fromPairedPhone: ChatExecutionContext.hasRemoteReviewer,
+                folderRoot: offered == nil ? nil : ChatExecutionContext.currentFolderRoot,
+                standingChoice: offered,
+                commitResolution: commit
             ),
             revalidate: mappedRevalidate
         )
+        return policyOutcome(for: resolution)
+    }
+
+    nonisolated private static func policyOutcome(for resolution: PromptResolution) -> PolicyApprovalOutcome {
         switch resolution {
         case .denied: return .denied
         case .allowOnce, .allowForRun, .alwaysAllowForAgent, .neverAskForAgent: return .allowOnce
@@ -502,6 +544,7 @@ enum ToolPermissionPromptService {
         // AttentionCenter can call back synchronously while we settle the
         // card. Only the owner of the continuation may advance the queue.
         guard let continuation = continuations.removeValue(forKey: id) else { return }
+        pendingRequest(id: id)?.commitResolution?(outcome)
         queue.removeAll { $0.id == id }
         if let current = slot, current.id == id {
             panel?.retire(id: id)
@@ -622,6 +665,7 @@ enum ToolPermissionPromptService {
             knowledgeWritePreview: request.knowledgeWritePreview,
             perCallApprovalOnly: request.perCallApprovalOnly,
             queuedBehind: queuedBehind,
+            standingChoice: request.standingChoice,
             executionSurface: request.executionSurface,
             paths: ToolApprovalPaths.make(
                 argumentsJSON: request.argumentsJSON, folderRoot: request.folderRoot,

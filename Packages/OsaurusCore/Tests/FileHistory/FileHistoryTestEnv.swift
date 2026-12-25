@@ -32,6 +32,7 @@ struct FileHistoryTestEnv {
     static func make(
         provider override: (@Sendable (String, SandboxWorkspaceRootKind) -> URL)? = nil,
         shadowEntryLimit: Int = FileChangeJournal.maxShadowEntries,
+        hostShadowByteLimit: Int64 = FileChangeJournal.maxHostShadowBytes,
         legacyBaselinesRoot: URL? = nil
     ) throws -> FileHistoryTestEnv {
         let fm = FileManager.default
@@ -55,7 +56,8 @@ struct FileHistoryTestEnv {
         }
         let journal = FileChangeJournal(
             database: db, storeRoot: storeRoot, hostRootProvider: provider,
-            legacyBaselinesRoot: legacyBaselinesRoot, shadowEntryLimit: shadowEntryLimit)
+            legacyBaselinesRoot: legacyBaselinesRoot, shadowEntryLimit: shadowEntryLimit,
+            hostShadowByteLimit: hostShadowByteLimit)
         return FileHistoryTestEnv(
             tmp: tmp, db: db, journal: journal, agentsRoot: agentsRoot, agentHome: agentHome,
             sharedRoot: sharedRoot, storeRoot: storeRoot, provider: provider)

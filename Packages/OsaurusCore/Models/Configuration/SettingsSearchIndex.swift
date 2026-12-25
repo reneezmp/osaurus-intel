@@ -418,6 +418,16 @@ public enum SettingsSearchIndex {
                 "file history size", "file history disk", "undo storage", "snapshot storage", "revert storage",
                 "file changes disk usage",
             ]),
+        .init(
+            id: "storage.fileHistory.unsnapshottedFolders", tab: .settings, section: "Advanced",
+            title: "Folders Without Snapshots",
+            keywords: [
+                "too large to snapshot", "can't snapshot", "snapshot approval", "don't ask again for this folder",
+                "untracked folders", "shell approval large folder", "skip snapshot", "gitignore",
+            ],
+            disambiguation:
+                "Folders where shell commands run without the too-large-to-snapshot approval card. Folders are added from that card; remove one here to be asked again."
+        ),
         // Upstream files these under Privacy → Activity Log; Intel has no
         // Privacy tab, so the card lives on Data & Storage (same ids).
         .init(

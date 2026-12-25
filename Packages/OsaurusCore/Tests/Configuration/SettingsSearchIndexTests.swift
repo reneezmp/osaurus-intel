@@ -182,6 +182,9 @@ struct SettingsSearchIndexTests {
 
     @Test("Mobile, Browser Use and Web Search controls are findable")
     func previouslyMissingTabsAreSearchable() {
+        for query in ["Folders Without Snapshots", "too large to snapshot"] {
+            #expect(SettingsSearchIndex.search(query).first?.id == "storage.fileHistory.unsnapshottedFolders")
+        }
         #expect(SettingsSearchIndex.search("pairing code").first?.tab == .connect)
         #expect(SettingsSearchIndex.search("reach from anywhere").first?.id == "settings.connect.reachAnywhere")
         #expect(SettingsSearchIndex.search("browser sessions").contains { $0.id == "browser.sessions" })

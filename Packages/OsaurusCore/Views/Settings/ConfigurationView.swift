@@ -61,6 +61,7 @@ struct ConfigurationView: View {
         "settings.notifications.timeout", "settings.notifications.maxVisible",
         "settings.notifications.maxConcurrentTasks", "storage.encryption", "storage.backup",
         "storage.fileHistory.enabled", "storage.fileHistory.retention", "storage.fileHistory.sizeLimit",
+        "storage.fileHistory.unsnapshottedFolders",
         "privacy.activityLog.retention", "privacy.activityLog.storeContent", "privacy.activityLog.openInsights",
     ]
 
