@@ -287,6 +287,14 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **DC (first notification lost).** The first banner waits for the answer to macOS's permission prompt instead of being dropped, as upstream.
 - **CZ (Subagents page text).** Agent, Abilities, Subagents no longer says "Computer Use is unavailable on this Intel build" with an "Unavailable" badge (outdated since Computer Use and `spawn_agent` were ported; it made the Rosy tester skip AN). It says where the switches are: Abilities, Overview.
 
+## Build 99 results (Rosy, Sonoma via OCLP, 2026-12-25)
+
+- **DA pass, all six:** queued message used once; a message with a file waits for the run's end; × removes it; Send now stops the run and sends; Stop keeps the label and sends nothing; Return with a `file_write` card showing queues the message and leaves the card pending.
+- **DB pass (Renée did the clicks):** the banner's Options offers Allow, Deny and Open. Allow writes the file and Safari stays in front; Deny ends the run with no file; Open brings Osaurus forward, and Safari comes back after Allow on the card.
+- **CZ pass.** Install and About (upstream 0.25.34) pass too.
+- **Seen, not a bug of 99:** in a working folder that had grown too big (app copies), the run stopped at "Osaurus can't snapshot ... too large to snapshot". Use a small folder for tests.
+- **Not run:** CW plugin half (Renée: forget it for now).
+
 ## Fixes after build 99 (in the next build)
 
 - **DD (file cards from the working folder).** `share_artifact` with a `path` works in a chat with a working folder. Before, every path was refused with "escapes the trusted root ... attach a working folder/sandbox first", even a plain filename with the folder chip showing. Cause: Intel's `ToolRegistry.resolveExecutionMode` always answers `.none`; the engine now uses the folder the file tools use (`currentFolderRoot`). **Check:** pick a folder, ask the agent to write a file and share it: a card appears in the chat and opens. Again after quitting and reopening the chat. A file outside the folder is still refused.
