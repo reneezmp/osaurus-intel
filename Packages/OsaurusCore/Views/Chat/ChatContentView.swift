@@ -507,19 +507,8 @@ struct ChatContentView: View {
                             onSend: { [weak observedSession] sentText in
                                 // FloatingInputCard clears the `text` binding (which
                                 // is $observedSession.input) just BEFORE calling
-                                // onSend, so `session.sendCurrent()` would see an
-                                // empty input and silently no-op. Instead, route
-                                // the text it passes us directly through `send(_:
-                                // attachments:)` which is what sendCurrent calls
-                                // internally anyway.
-                                guard let session = observedSession else { return }
-                                let attachments = session.pendingAttachments
-                                session.pendingAttachments = []
-                                let body = sentText ?? ""
-                                guard !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    || !attachments.isEmpty
-                                else { return }
-                                session.send(body, attachments: attachments)
+                                // onSend, so the text has to come from here.
+                                observedSession?.sendFromComposer(sentText ?? "")
                             },
                             onStop: { [weak observedSession] in observedSession?.stop() },
                             focusTrigger: focusTrigger,
@@ -552,6 +541,8 @@ struct ChatContentView: View {
                             canCompactConversation: observedSession.canCompactConversation,
                             autoSpeakAssistant: $observedSession.autoSpeakAssistant,
                             queuedSend: $observedSession.queuedSend,
+                            onSendNow: { [weak observedSession] in observedSession?.sendNowInterrupting() },
+                            onCancelQueued: { [weak observedSession] in observedSession?.cancelQueuedSend() },
                             folderState: observedSession.folderState,
                             isEmptyChat: !observedSession.hasVisibleThreadMessages,
                             onDraftChange: { [weak observedSession] in

@@ -7053,6 +7053,12 @@ avatar-cache failure; no live writes. x86_64 build clean.
 The 11 loop, capability and prompt rows of "Feasibility rows the decline
 filter hid" ([`COV_REAUDIT.md`](COV_REAUDIT.md)).
 
+- **Correction 2026-12-25:** the queue below could not be reached from the
+  chat window until the build after 98: `ChatContentView`'s `onSend` called
+  `ChatSession.send`, which drops text during a run. It now goes through
+  `sendFromComposer`. When porting engine or session behaviour, check that
+  the live Intel view (`ChatContentView`) and engine (`CloudChatEngine`)
+  call it; tests on the session alone don't show that.
 - **Mid-run steering (#1433, with #2653's fixes):** a text-only message
   typed while the agent works used to wait for the run to end. Upstream
   injects it at the next loop iteration; #1433's chat part was marked "eval

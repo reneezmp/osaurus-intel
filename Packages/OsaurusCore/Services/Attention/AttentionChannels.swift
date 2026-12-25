@@ -94,7 +94,16 @@ final class DesktopNotificationChannel: NotificationChannel {
     }
 
     /// Posts and removals; replaced in tests.
-    var poster: (UNNotificationRequest) -> Void = { NotificationService.shared.add($0) }
+    lazy var poster: (UNNotificationRequest) -> Void = { [weak self] request in
+        let attentionId = (request.content.userInfo[DesktopNotificationChannel.userInfoKey] as? String)
+            .flatMap(UUID.init(uuidString:))
+        NotificationService.shared.add(request) {
+            guard let attentionId else { return true }
+            guard let item = AttentionCenter.shared.item(id: attentionId), item.isPending else { return false }
+            // The person may have come back while macOS was asking.
+            return item.kind != .toolApproval || self?.shouldDeliver(item) == true
+        }
+    }
     var remover: ([String]) -> Void = { NotificationService.shared.removeDelivered(identifiers: $0) }
     /// Whether the app is frontmost; replaced in tests.
     var appIsActive: () -> Bool = { NSApp?.isActive ?? false }

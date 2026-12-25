@@ -99,6 +99,54 @@ struct ChatSessionQueuedSendTests {
 
     // MARK: - Streaming integration
 
+    /// Rosy build 98: Return during a run cleared the composer and the
+    /// message was gone, because the view called `send` directly.
+    @Test
+    func composerSendDuringARunQueuesAndIsSentAfterwards() async throws {
+        try await ChatHistoryTestStorage.run {
+            let session = ChatSession()
+            session.chatEngineFactory = { SlowFinishingChatEngine(delayMs: 60) }
+            session.sendFromComposer("first")
+            try await waitUntil(timeout: .seconds(1)) { session.isStreaming }
+
+            session.sendFromComposer("typed while busy")
+            #expect(session.queuedSend?.text == "typed while busy")
+
+            try await waitUntil(timeout: .seconds(3)) { !session.isStreaming && session.queuedSend == nil }
+            #expect(session.turns.filter { $0.role == .user }.map(\.content) == ["first", "typed while busy"])
+        }
+    }
+
+    @Test
+    func composerSendDuringARunKeepsAttachments() async throws {
+        try await ChatHistoryTestStorage.run {
+            let session = ChatSession()
+            session.chatEngineFactory = { SlowFinishingChatEngine(delayMs: 500) }
+            session.sendFromComposer("first")
+            try await waitUntil(timeout: .seconds(1)) { session.isStreaming }
+
+            session.pendingAttachments = [.document(filename: "a.txt", content: "x", fileSize: 1)]
+            session.sendFromComposer("with a file")
+            #expect(session.queuedSend?.attachments.count == 1)
+            #expect(session.pendingAttachments.isEmpty)
+            session.stop()
+        }
+    }
+
+    /// The composer view must go through the queueing path and connect both
+    /// queue buttons; it did neither until build 99.
+    @Test
+    func theComposerIsWiredToTheQueue() throws {
+        let view = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Views/Chat/ChatContentView.swift")
+        let source = try String(contentsOf: view, encoding: .utf8)
+        #expect(source.contains("sendFromComposer("))
+        #expect(source.contains("onSendNow: {"))
+        #expect(source.contains("onCancelQueued: {"))
+        #expect(!source.contains("session.send(body"))
+    }
+
     @Test
     func naturalCompletion_autoFlushesQueuedSend() async throws {
         try await ChatHistoryTestStorage.run {

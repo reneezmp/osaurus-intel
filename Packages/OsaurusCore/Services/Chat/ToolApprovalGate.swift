@@ -56,6 +56,12 @@ struct ToolApprovalGate: Sendable {
         ToolApprovalResolver.cardSkipReason(scope: scope, facts: facts, globalAutoAllow: globalAutoAllow)
     }
 
+    /// Whether the card may be allowed away from the panel: a notification's
+    /// Allow, or "Approve the rest" (`AttentionBatch`, which checks again).
+    /// Same bound as Never Ask, so sends, deletes, spend, secrets, delegation
+    /// and destructive MCP tools stay with the card.
+    var isOrdinaryToolCall: Bool { ToolApprovalSafety.exclusion(for: facts) == nil }
+
     /// The "Don't ask again" target for the card, nil when nothing an agent
     /// can be granted covers this call.
     var agentChoice: ToolPermissionPromptService.AgentApprovalChoice? {

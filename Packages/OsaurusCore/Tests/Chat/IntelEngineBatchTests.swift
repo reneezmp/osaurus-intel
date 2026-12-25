@@ -101,6 +101,41 @@ struct IntelEngineBatchTests {
         #expect(!done.contains { $0.result.contains("Skipped:") || $0.result.contains("was not run") })
     }
 
+    // MARK: - The approval card's notification (Rosy build 98, BD)
+
+    /// The engine must say whether a call is ordinary: without it every
+    /// notification offered only Deny and "Approve the rest" covered nothing.
+    @Test("An ordinary tool's card can be allowed from a notification")
+    func ordinaryCardOffersAllowInTheNotification() async throws {
+        await MainActor.run { ToolRegistry.shared.setPolicy(.ask, for: "get_current_time") }
+        let seen = CategoryLog()
+        let presenter: ToolPermissionPromptService.TestPresenter = { id, _, _ in
+            Task { @MainActor in
+                // The card is listed right after it is presented.
+                for _ in 0 ..< 200 where AttentionCenter.shared.item(id: id) == nil {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+                if let item = AttentionCenter.shared.item(id: id) {
+                    seen.append(DesktopNotificationChannel.category(for: item))
+                }
+                ToolPermissionPromptService.resolveForTesting(id: id, outcome: .allowOnce)
+            }
+        }
+        let result: Result<[String], Error>
+        do {
+            result = .success(
+                try await ToolPermissionPromptService.$presentationOverrideForTests.withValue(presenter) {
+                    try await Self.run([Self.twoCallStream(first: "call_a", second: "call_b"), Self.textStream()]) {
+                        $0.reportsToolStarts = true
+                    }
+                })
+        } catch { result = .failure(error) }
+        await MainActor.run { ToolRegistry.shared.clearPolicy(for: "get_current_time") }
+        let done = try result.get().compactMap(StreamingToolHint.decodeDone)
+        #expect(done.count == 2)
+        #expect(seen.all == [.tool, .tool])
+    }
+
     @Test("The skip envelope is a rejected failure naming the tool")
     func skipEnvelopeShape() {
         let envelope = ChatEngine.skippedAfterRejectionResult(toolName: "file_write")
@@ -154,6 +189,13 @@ struct IntelEngineBatchTests {
         for try await delta in try await engine.streamChat(request: request) { deltas.append(delta) }
         return deltas
     }
+}
+
+private final class CategoryLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var entries: [DesktopNotificationChannel.Category] = []
+    var all: [DesktopNotificationChannel.Category] { lock.withLock { entries } }
+    func append(_ category: DesktopNotificationChannel.Category) { lock.withLock { entries.append(category) } }
 }
 
 private final class FixtureProtocol: URLProtocol, @unchecked Sendable {

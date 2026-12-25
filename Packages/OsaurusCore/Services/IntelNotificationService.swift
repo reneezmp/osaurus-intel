@@ -34,11 +34,20 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate, @un
     }
 
     /// Post a notification built by the attention center's desktop channel.
-    func add(_ request: UNNotificationRequest) {
+    /// The first one waits for the answer to macOS's permission prompt, and
+    /// `isCurrent` is checked after it, so an item answered in the meantime
+    /// isn't posted late (upstream).
+    @MainActor
+    func add(_ request: UNNotificationRequest, isCurrent: @escaping @MainActor () -> Bool = { true }) {
         guard let center else { return }
-        requestAuthorizationIfNeeded()
-        center.add(request) { error in
-            if let error { NSLog("[Osaurus] attention notification failed: \(error.localizedDescription)") }
+        Task { @MainActor in
+            if await center.notificationSettings().authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            }
+            guard isCurrent() else { return }
+            center.add(request) { error in
+                if let error { NSLog("[Osaurus] attention notification failed: \(error.localizedDescription)") }
+            }
         }
     }
 

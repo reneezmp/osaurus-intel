@@ -2839,6 +2839,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                             perCallApprovalOnly: perCallOnly,
                                             executionSurface: await ToolRegistry.shared.executionSurface(
                                                 for: call.name, argumentsJSON: call.arguments),
+                                            ordinaryToolCall: approvalGate.isOrdinaryToolCall,
                                             agentChoice: approvalGate.agentChoice,
                                             revalidate: await approvalGate.revalidation(callId: call.callID)
                                         )
@@ -3633,6 +3634,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         perCallApprovalOnly: perCallOnly,
                                         executionSurface: await ToolRegistry.shared.executionSurface(
                                             for: call.name, argumentsJSON: call.arguments),
+                                        ordinaryToolCall: approvalGate.isOrdinaryToolCall,
                                         agentChoice: approvalGate.agentChoice,
                                         revalidate: await approvalGate.revalidation(callId: callId)
                                     )

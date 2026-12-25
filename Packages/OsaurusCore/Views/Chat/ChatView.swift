@@ -2007,6 +2007,21 @@ final class ChatSession: ObservableObject {
         pendingOneOffSkillId = nil
     }
 
+    /// The composer's Send, button or Return. During a run the message is
+    /// queued (upstream's composer wiring); `send` refuses while a run is
+    /// active, and the composer has already cleared its text by then, so
+    /// calling it directly lost the message (Rosy build 98).
+    func sendFromComposer(_ text: String) {
+        if isStreaming || activeRunId != nil {
+            enqueueSend(text, attachments: pendingAttachments)
+            return
+        }
+        let attachments = pendingAttachments
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty else { return }
+        pendingAttachments = []
+        send(text, attachments: attachments)
+    }
+
     /// Drop the queued send without dispatching it.
     func cancelQueuedSend() {
         queuedSend = nil
