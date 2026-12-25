@@ -277,7 +277,8 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **BL partial.** Run 1 finished (counter 12) after four approvals; run 2 made no progress while run 1 was busy, and Stop ended it cleanly. Not shown: run 2 starting by itself once run 1 ends. "Browser Use got stuck repeating itself" ended two earlier attempts on a trivial local page with deepseek-flash; watch for it with another model before treating it as a bug.
 - **BD partial (Renée did the clicks).** Pass: a card doesn't interrupt typing; Return never approves an unopened card; the card moves to the menu bar icon behind another app, and Allow there works; opening from the banner works. Fail: Return with a card up lost the half-typed message (DA), and the banner offered only Deny (DB). Osaurus notifications were off in System Settings and nothing in the app says so (DC, and an open idea: a hint in Approvals). Not shown: focus going back to the previous app after Allow, because Renée had opened Osaurus from the banner herself.
 - **AI, PDF half pass (2026-12-25):** QA Test filled `qa-form.pdf` (name, newsletter tick, Family radio). The values are in the file, and Preview shows all three, also after closing and reopening. `share_artifact` refused the finished file: a real bug, DD.
-- **Still open:** AN, CW plugin half.
+- **AN pass (2026-12-25, Renée's yes; settings restored after).** With a 60 s limit, the `spawn_agent` card and then the helper's own `file_write` card each waited about 90 s before Allow; the helper was not cancelled, wrote its file and reported back (3 turns, about 171 s). Cost: that one small delegation on `osaurus/deepseek-v4-flash` took about 39 credits (3,863 to 3,824), so say so before rerunning it. The per-subagent time limit has a stepper only (15 s per click).
+- **Still open:** CW plugin half (optional).
 
 ## Fixes after build 98 (in build 99)
 
