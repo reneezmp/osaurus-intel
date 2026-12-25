@@ -3835,6 +3835,12 @@ the tab suites and two further full runs passed. Likely a teardown race in
 test-created sessions; if it recurs, start from the crash report under
 `~/Library/Logs/DiagnosticReports/swiftpm-testing-helper-*.ips`.
 
+**Another one-off test crash (2026-12-25), cause unknown:** a full run died with
+signal 5 (trap) in `SettingsSearchTypingTests.searchKeepsFocusWhileTypingFromTheFirstCharacter`,
+at the start of the `.providers` tab case. macOS wrote no crash report. The test passed
+three times alone and in the next full run (8273 tests), same code. If it
+happens again, investigate it before merging instead of only rerunning.
+
 ### Identity existence memo (upstream #1523) — 2026-10-09
 
 `MasterKey.existsCached()` / `OsaurusIdentity.existsCached()` (upstream

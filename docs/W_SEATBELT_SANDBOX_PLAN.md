@@ -202,6 +202,10 @@ execution (`runtimeCapabilityDenial`), and denies them to external surfaces
   the older callers (`share_artifact`, plugin host); the sandbox uses
   `SandboxToolRegistrar.hostAgentName` (upstream's real logic). Sharing a
   sandbox file with `share_artifact` is therefore not wired yet.
+- `ToolRegistry.resolveExecutionMode` on Intel always returns `.none`, also for
+  a chat with a working folder. Code that needs the chat's folder must read
+  `ChatExecutionContext.currentFolderRoot`, not `currentExecutionMode`
+  (`share_artifact` refused every path until 2026-12-25 because of this).
 
 **Manual checks on Ventura** (profile behaviour on 13 is only confirmed by
 hand; the suite runs on the build Mac): see the stage 3 report steps. Short

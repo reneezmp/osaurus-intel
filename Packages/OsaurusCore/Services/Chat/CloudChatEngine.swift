@@ -550,10 +550,20 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         guard name == "share_artifact", !ToolEnvelope.isError(result) else { return result }
         let sessionId = ChatExecutionContext.currentSessionId.flatMap(UUID.init(uuidString:))
         let agentId = ChatExecutionContext.currentAgentId
-        let mode = ChatExecutionContext.currentExecutionMode ?? .none
+        var mode = ChatExecutionContext.currentExecutionMode ?? .none
+        // Intel's registry resolves every chat to `.none`, so the folder the
+        // file tools really use decides which paths may be shared. Only its
+        // root is read here.
+        if case .none = mode, let root = ChatExecutionContext.currentFolderRoot {
+            mode = .hostFolder(
+                FolderContext(
+                    rootPath: root, projectType: .unknown, tree: "", manifest: nil, gitStatus: nil,
+                    isGitRepo: false))
+        }
+        let resolvedMode = mode
         let processed = await MainActor.run {
             ChatSession.processShareArtifactResult(
-                toolResult: result, sessionId: sessionId, agentId: agentId, executionMode: mode)
+                toolResult: result, sessionId: sessionId, agentId: agentId, executionMode: resolvedMode)
         }
         if let artifact = SharedArtifact.fromEnrichedToolResult(processed) {
             await PluginManager.shared.notifyArtifactHandlers(artifact: artifact)

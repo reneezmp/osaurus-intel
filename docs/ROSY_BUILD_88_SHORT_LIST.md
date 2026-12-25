@@ -271,12 +271,13 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 
 - **CX pass:** the Save button is visible, and a saved 48000 cap survives leaving the tab.
 - **CY pass, and CR with it** (Allow clicked by Renée): Writing Plans installed from the catalog, used in the same reply, listed on the Skills page; a second chat offers it as installed, with no second card.
-- **AI, Markdown half pass:** a .docx made with `file_write` shows ☐ and ☑ (the PDF form half has no recorded Rosy run; it needs a PDF with a checkbox and a radio group).
+- **AI, Markdown half pass:** a .docx made with `file_write` shows ☐ and ☑ (the PDF form half passed the next day, below).
 - **BH pass.** The card shows only in the asking chat. Closing the asking tab left the run going and showed its card over another tab: by design, see BH's corrected wording.
 - **BK pass (Computer Use half).** Max Steps 10 stops with "reached the step limit before finishing" and the list of steps done. The follow-up run failed on its own: deepseek-flash called `open` directly instead of `agent_action`, and the Claude window was in front of Calculator. The Browser Use half wasn't run.
 - **BL partial.** Run 1 finished (counter 12) after four approvals; run 2 made no progress while run 1 was busy, and Stop ended it cleanly. Not shown: run 2 starting by itself once run 1 ends. "Browser Use got stuck repeating itself" ended two earlier attempts on a trivial local page with deepseek-flash; watch for it with another model before treating it as a bug.
 - **BD partial (Renée did the clicks).** Pass: a card doesn't interrupt typing; Return never approves an unopened card; the card moves to the menu bar icon behind another app, and Allow there works; opening from the banner works. Fail: Return with a card up lost the half-typed message (DA), and the banner offered only Deny (DB). Osaurus notifications were off in System Settings and nothing in the app says so (DC, and an open idea: a hint in Approvals). Not shown: focus going back to the previous app after Allow, because Renée had opened Osaurus from the banner herself.
-- **Still open:** AI PDF half, AN, CW plugin half.
+- **AI, PDF half pass (2026-12-25):** QA Test filled `qa-form.pdf` (name, newsletter tick, Family radio). The values are in the file, and Preview shows all three, also after closing and reopening. `share_artifact` refused the finished file: a real bug, DD.
+- **Still open:** AN, CW plugin half.
 
 ## Fixes after build 98 (in build 99)
 
@@ -284,3 +285,7 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 - **DB (notification offers Allow).** An ordinary tool's banner has Allow, Deny and Open, and Approvals ▸ "Approve the rest" covers it. The live engine never passed `ordinaryToolCall`, so every call counted as "asks every time". The bound is `ToolApprovalSafety` (same as Never Ask): sends, deletes, spending, secrets, configuration, network, Computer Use, delegation and destructive connector tools still offer only Deny. **Check:** `file_write` while Safari is in front: Allow in the banner writes the file and Safari stays in front. An image card offers no Allow.
 - **DC (first notification lost).** The first banner waits for the answer to macOS's permission prompt instead of being dropped, as upstream.
 - **CZ (Subagents page text).** Agent, Abilities, Subagents no longer says "Computer Use is unavailable on this Intel build" with an "Unavailable" badge (outdated since Computer Use and `spawn_agent` were ported; it made the Rosy tester skip AN). It says where the switches are: Abilities, Overview.
+
+## Fixes after build 99 (in the next build)
+
+- **DD (file cards from the working folder).** `share_artifact` with a `path` works in a chat with a working folder. Before, every path was refused with "escapes the trusted root ... attach a working folder/sandbox first", even a plain filename with the folder chip showing. Cause: Intel's `ToolRegistry.resolveExecutionMode` always answers `.none`; the engine now uses the folder the file tools use (`currentFolderRoot`). **Check:** pick a folder, ask the agent to write a file and share it: a card appears in the chat and opens. Again after quitting and reopening the chat. A file outside the folder is still refused.
