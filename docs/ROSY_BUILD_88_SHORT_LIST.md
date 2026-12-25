@@ -119,7 +119,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **BG.** Open and close the model picker several times, idle and while a reply streams: it opens promptly, the message box doesn't flicker or lose the caret, streaming doesn't stutter. Typing with the picker open stays responsive. Favorites star/unstar still updates; the reasoning options column, the locked-model options card and "More models" still work.
 
 ## Polish (#3721, #3747 parts; merged at `a269099ed`, in build 92)
-- **BH.** Two chat windows open: a Computer Use confirmation or an `osaurus_config` plan review triggered from window A shows only in A. With the asking chat on a background tab, it appears when you select that tab. Closing the window or switching tabs mid-prompt still resolves or cancels cleanly.
+- **BH.** Two chat windows open: a Computer Use confirmation or an `osaurus_config` plan review triggered from window A shows only in A. With the asking chat on a background tab, it appears when you select that tab. Closing the asking tab mid-prompt does **not** stop the run (upstream): it moves to the background and its card goes to the last used chat window, where it can still be answered (`PromptHostRouting`). To end the run, press Stop. Pass: the card is answerable, and Deny or Stop never approves anything.
 - **BI.** Click Copy on a user message and on an assistant reply: a checkmark and "Copied" show for about 1.5 s, then the icon returns.
 
 ## Computer Use and Browser Use (#3704, #3737 part; in build 92)
@@ -269,6 +269,11 @@ CF–CN: 6 pass, 2 partial, 1 fail.
 
 - **CX pass:** the Save button is visible, and a saved 48000 cap survives leaving the tab.
 - **CY pass, and CR with it** (Allow clicked by Renée): Writing Plans installed from the catalog, used in the same reply, listed on the Skills page; a second chat offers it as installed, with no second card.
+- **AI, Markdown half pass:** a .docx made with `file_write` shows ☐ and ☑ (the PDF form half has no recorded Rosy run; it needs a PDF with a checkbox and a radio group).
+- **BH pass.** The card shows only in the asking chat. Closing the asking tab left the run going and showed its card over another tab: by design, see BH's corrected wording.
+- **BK pass (Computer Use half).** Max Steps 10 stops with "reached the step limit before finishing" and the list of steps done. The follow-up run failed on its own: deepseek-flash called `open` directly instead of `agent_action`, and the Claude window was in front of Calculator. The Browser Use half wasn't run.
+- **BL partial.** Run 1 finished (counter 12) after four approvals; run 2 made no progress while run 1 was busy, and Stop ended it cleanly. Not shown: run 2 starting by itself once run 1 ends. "Browser Use got stuck repeating itself" ended two earlier attempts on a trivial local page with deepseek-flash; watch for it with another model before treating it as a bug.
+- **Still open:** AI PDF half, AN, BD, CW plugin half.
 
 ## Fixes after build 98 (next build)
 
