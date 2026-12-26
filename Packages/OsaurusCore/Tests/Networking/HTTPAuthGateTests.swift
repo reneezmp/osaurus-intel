@@ -584,6 +584,12 @@ struct HTTPAuthGateTests {
         ("POST", "/mcp/call"),
         ("GET", "/admin/config/schema"),
         ("POST", "/admin/import/plan"),
+        ("GET", "/projects"),
+        ("GET", "/models/picker"),
+        ("GET", "/approvals"),
+        ("GET", "/secrets/prompts"),
+        ("GET", "/privacy/reviews"),
+        ("POST", "/memory/ingest"),
     ]
 
     /// Setting off (every existing install): a key-less loopback caller and a
@@ -732,6 +738,33 @@ struct HTTPAuthGateTests {
         }
     }
 
+    /// Whatever the switch says, a web page can't start (or preflight) a
+    /// media job; a page whose origin is listed by name can.
+    @Test func webPagesCannotReachMediaWrites() async throws {
+        let listed = "https://ok.example"
+        let server = try await startAuthTestServer(
+            validator: .empty, trustLoopback: true, allowedOrigins: [listed])
+        defer { Task { await server.shutdown() } }
+        for path in ["/v1/images/generations", "/v1/videos/quote", "/v1/videos/generations"] {
+            let page = try await Self.sendLocal("POST", path, server: server, headers: ["Origin": "https://evil.example"])
+            #expect(page.status == 403, "\(path): \(page.status)")
+            #expect(page.body.contains("browser_origin_refused"), "\(path): \(page.body)")
+            let ok = try await Self.sendLocal("POST", path, server: server, headers: ["Origin": listed])
+            #expect(ok.status == 400, "\(path): \(ok.status)")
+            let tool = try await Self.sendLocal("POST", path, server: server)
+            #expect(tool.status == 400, "\(path): \(tool.status)")
+
+            var preflight = URLRequest(url: URL(string: "http://\(server.host):\(server.port)\(path)")!)
+            preflight.httpMethod = "OPTIONS"
+            preflight.setValue("https://evil.example", forHTTPHeaderField: "Origin")
+            preflight.setValue("POST", forHTTPHeaderField: "Access-Control-Request-Method")
+            let (_, response) = try await URLSession.shared.data(for: preflight)
+            #expect((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Access-Control-Allow-Origin") == nil)
+        }
+        let models = try await Self.sendLocal("PUT", "/models/favorites", server: server, headers: ["Origin": "https://evil.example"])
+        #expect(models.status == 403)
+    }
+
     @Test func localKeyPolicyOn_noKeysConfigured_explains401() async throws {
         let server = try await startAuthTestServer(validator: .empty, trustLoopback: true, localKeyRequired: true)
         defer { Task { await server.shutdown() } }
@@ -867,19 +900,43 @@ struct HTTPAuthGateTests {
 }
 
 struct LocalAPIKeyPolicyTests {
-    @Test func protectedRoutesMatchOnlyTheFiveGroups() {
-        for path in [
-            "/sessions", "/sessions/abc", "/agents", "/agents/abc/run", "/mcp/tools", "/mcp/call",
-            "/admin/config/export", "/admin/config/apply", "/admin/import/plan", "/admin/import/apply",
-        ] {
-            #expect(LocalAPIKeyPolicy.isProtectedRoute(path), "\(path)")
+    /// Upstream #3851: default-deny. Only the listed routes are open.
+    @Test func everythingButInferenceAndModelListsIsProtected() {
+        let protected: [(HTTPMethod, String)] = [
+            (.GET, "/sessions"), (.DELETE, "/sessions/abc"), (.GET, "/agents"), (.POST, "/agents/abc/run"),
+            (.GET, "/mcp/tools"), (.POST, "/mcp/call"), (.GET, "/mcp/health"),
+            (.GET, "/admin/config/export"), (.POST, "/admin/import/apply"),
+            (.GET, "/runs/x/events"), (.POST, "/runs/x/stop"), (.GET, "/tasks/x"),
+            (.GET, "/approvals"), (.POST, "/approvals/x"), (.POST, "/config/approvals/x"),
+            (.GET, "/computer-use/prompts"), (.POST, "/secrets/prompts/x"), (.POST, "/privacy/reviews/x"),
+            (.POST, "/memory/ingest"), (.GET, "/projects"), (.GET, "/artifacts/x/a.png"),
+            (.GET, "/models/picker"), (.PUT, "/models/favorites"), (.POST, "/models/options"),
+            (.GET, "/images/jobs/x/events"), (.POST, "/a-route-added-later"),
+            (.DELETE, "/models"), (.POST, "/health/x"),
+        ]
+        for (method, path) in protected {
+            #expect(LocalAPIKeyPolicy.isProtectedRoute(method: method, path: path), "\(method) \(path)")
+            #expect(LocalAPIKeyPolicy.isBrowserGuardedRoute(method: method, path: path), "\(method) \(path)")
         }
-        for path in [
-            "/", "/health", "/models", "/chat/completions", "/sessionsx", "/agentsx", "/mcp",
-            "/admin/runtime-settings", "/admin/configx", "/admin/importx", "/plugins/x", "/channels/x",
-        ] {
-            #expect(!LocalAPIKeyPolicy.isProtectedRoute(path), "\(path)")
+        let open: [(HTTPMethod, String)] = [
+            (.GET, "/"), (.GET, "/health"), (.GET, "/models"), (.GET, "/tags"), (.POST, "/chat/completions"),
+            (.POST, "/messages"), (.POST, "/responses"), (.POST, "/embeddings"), (.GET, "/credits/balance"),
+            (.POST, "/pair/code"), (.POST, "/pair/confirm"), (.POST, "/secure/session"), (.POST, "/cli/access"),
+            (.POST, "/plugins/x/hook"),
+        ]
+        for (method, path) in open {
+            #expect(!LocalAPIKeyPolicy.isProtectedRoute(method: method, path: path), "\(method) \(path)")
+            #expect(!LocalAPIKeyPolicy.isBrowserGuardedRoute(method: method, path: path), "\(method) \(path)")
         }
+    }
+
+    /// Media writes stay open to local tools but not to web pages.
+    @Test func mediaWritesAreOpenToToolsAndClosedToBrowsers() {
+        for path in ["/images/generations", "/images/edits", "/images/cancel", "/videos/quote", "/videos/generations"] {
+            #expect(!LocalAPIKeyPolicy.isProtectedRoute(method: .POST, path: path), "\(path)")
+            #expect(LocalAPIKeyPolicy.isBrowserGuardedRoute(method: .POST, path: path), "\(path)")
+        }
+        #expect(!LocalAPIKeyPolicy.isBrowserGuardedRoute(method: .GET, path: "/images/models"))
     }
 
     @Test func onlyOriginsListedByNameAreExplicitlyAllowed() {
@@ -899,15 +956,6 @@ struct LocalAPIKeyPolicyTests {
         #expect(LocalAPIKeyPolicy.isEnabled(defaults: defaults))
         LocalAPIKeyPolicy.setEnabled(false, defaults: defaults)
         #expect(defaults.object(forKey: LocalAPIKeyPolicy.defaultsKey) == nil)
-    }
-
-    @Test func browserGuardedRoutesAreTheProtectedOnesPlusChatAndToolRoutes() {
-        for path in ["/sessions/x", "/agents", "/mcp/call", "/runs/x/events", "/tasks/x", "/approvals", "/memory/ingest"] {
-            #expect(LocalAPIKeyPolicy.isBrowserGuardedRoute(path), "\(path)")
-        }
-        for path in ["/", "/health", "/models", "/chat/completions", "/runsx", "/plugins/x"] {
-            #expect(!LocalAPIKeyPolicy.isBrowserGuardedRoute(path), "\(path)")
-        }
     }
 
     /// The Settings row's binding: reads the view's state, writes the live

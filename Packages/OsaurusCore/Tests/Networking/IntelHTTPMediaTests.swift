@@ -164,6 +164,14 @@ struct IntelHTTPMediaTests {
         #expect(noSpend.status == 403)
         #expect(noSpend.body.contains("allow_remote_media_spend"))
 
+        // Osaurus Cloud spends credits: the caller's own flag isn't enough
+        // without an access key (or the owner's key-less opt-in).
+        let cloud = try await server.send(
+            "POST", "/images/generations",
+            json: #"{"prompt":"a cat","allow_remote_media_spend":true,"target":{"backend":"osaurus_cloud","model":"m"}}"#)
+        #expect(cloud.status == 403)
+        #expect(cloud.body.contains("spends account credits"), "\(cloud.body)")
+
         let seeds = try await server.send(
             "POST", "/images/generations",
             json: #"{"prompt":"a cat","seeds":[1],"allow_remote_media_spend":true,\#(target)}"#)

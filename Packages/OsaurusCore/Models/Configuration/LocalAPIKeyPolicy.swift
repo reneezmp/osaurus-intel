@@ -7,11 +7,12 @@
 //  rewrite configuration?
 //
 //  Off (the default) keeps today's contract: loopback callers are trusted
-//  without a key. On, `/sessions`, `/agents`, `/mcp/*`, `/admin/config/*`
-//  and `/admin/import/*` require a valid access key (or a harness token
-//  where it already applies) even from 127.0.0.1, and browser requests to
-//  those routes are refused unless their `Origin` is listed by name in
-//  Allowed Origins (CORS).
+//  without a key. On, every route except inference, model lists and a few
+//  diagnostics (`isOpenLocalRoute`) requires a valid access key (or an
+//  approved CLI token, or a harness token where it already applies) even
+//  from 127.0.0.1. Browser requests to those routes, and to the media routes
+//  that can spend money, are refused either way unless their `Origin` is
+//  listed by name in Allowed Origins (CORS).
 //
 //  The app's own in-process clients (App Intents via `OsaurusLocalClient`)
 //  hold no access key; they present `appSessionToken`, a per-launch secret
@@ -19,6 +20,7 @@
 //
 
 import Foundation
+import NIOHTTP1
 import SwiftUI
 
 enum LocalAPIKeyPolicy {
@@ -45,31 +47,68 @@ enum LocalAPIKeyPolicy {
         return diff == 0
     }
 
-    /// The routes the switch protects, matched on the normalized path (the
-    /// `/v1` and `/api` prefixes already stripped).
-    nonisolated static func isProtectedRoute(_ path: String) -> Bool {
-        path == "/sessions" || path.hasPrefix("/sessions/")
-            || path == "/agents" || path.hasPrefix("/agents/")
-            || path.hasPrefix("/mcp/")
-            || path.hasPrefix("/admin/config/")
-            || path.hasPrefix("/admin/import/")
+    // MARK: - Route policy (upstream #3851, default-deny)
+
+    private nonisolated static let openReads: Set<String> = [
+        "/", "/health",
+        "/models", "/tags", "/systemone/models",
+        "/images/models", "/videos/models",
+        "/credits/balance",
+        "/admin/cache-stats", "/admin/generation-settings",
+    ]
+
+    private nonisolated static let openWrites: Set<String> = [
+        "/show",
+        "/chat/completions", "/completions", "/generate", "/chat", "/messages", "/responses",
+        "/embeddings", "/embed", "/audio/transcriptions", "/systemone",
+        "/images/generations", "/images/edits", "/images/upscale", "/images/cancel",
+        "/videos/generations", "/videos/quote", "/videos/cancel",
+    ]
+
+    /// Routes that authenticate the caller themselves (pairing, the Secure
+    /// Channel handshake, the CLI approval) or show nothing private. The
+    /// access gate never asks them for a key.
+    nonisolated static let publicPaths: Set<String> = [
+        "/", "/health", "/pair", "/pair/hello", "/pair/challenge", "/pair/code", "/pair/confirm", "/pair-invite",
+        "/secure/session", "/cli/access",
+    ]
+
+    /// Whether a caller on this Mac may always reach `path` (normalized: the
+    /// `/v1` and `/api` prefixes already stripped) without a key: inference,
+    /// model lists and a few diagnostics. A route not listed here is
+    /// protected, including any route added later. Intel keeps `/mcp/health`
+    /// protected, as before; upstream opens it.
+    nonisolated static func isOpenLocalRoute(method: HTTPMethod, path: String) -> Bool {
+        switch method {
+        case .GET, .HEAD:
+            return openReads.contains(path) || (path.hasPrefix("/videos/jobs/") && path.count > "/videos/jobs/".count)
+        case .POST:
+            return openWrites.contains(path)
+        default:
+            return false
+        }
+    }
+
+    /// Plugin routes run their own per-route auth.
+    private nonisolated static func authenticatesItself(_ path: String) -> Bool {
+        publicPaths.contains(path) || path.hasPrefix("/plugins/")
+    }
+
+    /// The routes the switch protects: everything that isn't open and doesn't
+    /// authenticate its caller itself.
+    nonisolated static func isProtectedRoute(method: HTTPMethod, path: String) -> Bool {
+        !authenticatesItself(path) && !isOpenLocalRoute(method: method, path: path)
     }
 
     /// Intel (owner decision 2026-11-26): routes that refuse browser callers
     /// (an unlisted `Origin`, `Sec-Fetch-Site` cross-site / same-site, a
     /// non-loopback `Host`) whatever the access-key switch says, and never
-    /// carry `Access-Control-Allow-Origin: *`. The protected routes plus the
-    /// others that read chats, run agents or tools, or answer their prompts.
-    nonisolated static func isBrowserGuardedRoute(_ path: String) -> Bool {
-        isProtectedRoute(path)
-            || path.hasPrefix("/runs/")
-            || path.hasPrefix("/tasks/")
-            || path == "/approvals" || path.hasPrefix("/approvals/")
-            || path == "/config/approvals" || path.hasPrefix("/config/approvals/")
-            || path == "/computer-use/prompts" || path.hasPrefix("/computer-use/prompts/")
-            || path == "/secrets/prompts" || path.hasPrefix("/secrets/prompts/")
-            || path == "/privacy/reviews" || path.hasPrefix("/privacy/reviews/")
-            || path == "/memory/ingest"
+    /// carry `Access-Control-Allow-Origin: *`. The protected routes, plus the
+    /// media writes: they can spend money, and a page could otherwise set
+    /// `allow_remote_media_spend` itself.
+    nonisolated static func isBrowserGuardedRoute(method: HTTPMethod, path: String) -> Bool {
+        isProtectedRoute(method: method, path: path)
+            || (method == .POST && (path.hasPrefix("/images/") || path.hasPrefix("/videos/")))
     }
 
     /// A browser origin is admitted to a protected route only when Allowed

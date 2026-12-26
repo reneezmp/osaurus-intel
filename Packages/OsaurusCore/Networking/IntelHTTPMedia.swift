@@ -334,6 +334,8 @@ extension HTTPHandler {
                 requestBody: loggedBody)
             return
         }
+        guard mayQueueMedia(on: selectedTarget.backend, context: context, head: head, path: path, logged: loggedBody)
+        else { return }
         // Into the Mac chat the phone named; the same owner-and-Secure-Channel
         // rule applies as for the other owner routes (upstream).
         let sessionId = phoneImageSession(
@@ -351,6 +353,28 @@ extension HTTPHandler {
         serveRemoteImageGeneration(
             context: context, head: head, request: req, target: selectedTarget, logged: loggedBody,
             sessionId: sessionId, detached: phoneJob.started)
+    }
+
+    /// Osaurus Cloud media spends the same credits as Router chat, so it takes
+    /// the same rule (`ChatEngine.routerSpendAuthorizationError`): a verified
+    /// access key, or the owner's key-less opt-in. `allow_remote_media_spend`
+    /// comes from the caller and proves nothing. Intel only; upstream leaves
+    /// this open. Answers the request itself when it refuses.
+    private func mayQueueMedia(
+        on backend: MediaGenerationBackend, context: ChannelHandlerContext, head: HTTPRequestHead, path: String,
+        logged: String?
+    ) -> Bool {
+        guard
+            let refusal = ChatEngine.routerSpendAuthorizationError(
+                serviceIsOsaurusRouter: backend == .osaurusCloud,
+                source: .httpAPI,
+                callerHasVerifiedAccessKey: stateRef.value.callerHasVerifiedAccessKey,
+                allowsUnkeyedLoopbackSpend: OsaurusRouter.allowsUnkeyedLoopbackSpend)
+        else { return true }
+        sendMediaError(
+            context: context, head: head, status: .forbidden, message: refusal.localizedDescription, path: path,
+            requestBody: logged)
+        return false
     }
 
     /// A job the owner's phone named with `osaurus_job_id` over the Secure
@@ -705,6 +729,8 @@ extension HTTPHandler {
                 requestBody: loggedBody)
             return
         }
+        guard mayQueueMedia(on: request.target.backend, context: context, head: head, path: path, logged: loggedBody)
+        else { return }
         stateRef.value.routeLogsItself = true
         let startTime = stateRef.value.requestStartedAt ?? Date()
         let userAgent = head.headers.first(name: "User-Agent")

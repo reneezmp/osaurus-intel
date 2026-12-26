@@ -648,8 +648,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
     /// switch (`LocalAPIKeyPolicy`, upstream #3178), injectable.
     private let localKeyRequiredProvider: @Sendable () -> Bool
 
-    private func localKeyRequired(for normalizedPath: String) -> Bool {
-        LocalAPIKeyPolicy.isProtectedRoute(normalizedPath) && localKeyRequiredProvider()
+    private func localKeyRequired(method: HTTPMethod, path: String) -> Bool {
+        LocalAPIKeyPolicy.isProtectedRoute(method: method, path: path) && localKeyRequiredProvider()
     }
 
     init(
@@ -754,7 +754,8 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
                 for: head,
                 isPreflight: false,
                 isLoopback: isLoopbackConnection(context),
-                explicitOriginsOnly: localKeyRequired(for: normalize(extractPath(from: head.uri)))
+                explicitOriginsOnly: LocalAPIKeyPolicy.isBrowserGuardedRoute(
+                    method: head.method, path: normalize(extractPath(from: head.uri)))
             )
             stateRef.value.bodyByteLimit = bodyByteLimit(for: head)
 
@@ -874,11 +875,14 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
 
         // CORS preflight (OPTIONS): answered here, not logged.
         if outerHead.method == .OPTIONS {
+            // The policy depends on the method the page is about to use.
+            let requested = outerHead.headers.first(name: "Access-Control-Request-Method")
+                .map { HTTPMethod(rawValue: $0.trimmingCharacters(in: .whitespaces).uppercased()) }
             let cors = computeCORSHeaders(
                 for: outerHead,
                 isPreflight: true,
                 isLoopback: isLoopbackConnection(context),
-                explicitOriginsOnly: LocalAPIKeyPolicy.isBrowserGuardedRoute(path)
+                explicitOriginsOnly: LocalAPIKeyPolicy.isBrowserGuardedRoute(method: requested ?? .GET, path: path)
             )
             sendGateResponse(context: context, head: head, status: .noContent, headers: cors, body: "")
             return false
@@ -908,9 +912,9 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         // `Host` (DNS rebinding). Local tools send no Origin and pass. Then
         // `LocalAPIKeyPolicy`: the in-process app token stands in for a key
         // over physical loopback.
-        let localKeyRequired = localKeyRequired(for: path)
+        let localKeyRequired = localKeyRequired(method: head.method, path: path)
         var presentedAppToken = false
-        if LocalAPIKeyPolicy.isBrowserGuardedRoute(path) {
+        if LocalAPIKeyPolicy.isBrowserGuardedRoute(method: head.method, path: path) {
             stateRef.value.corsHeaders = computeCORSHeaders(
                 for: outerHead,
                 isPreflight: false,
@@ -965,10 +969,7 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
         // exemptions arrive with those routes.
         // `/cli/access` is how a CLI without a token asks for one; its
         // handler admits only physical loopback with no `Origin`.
-        let publicPaths: Set<String> = [
-            "/", "/health", "/pair", "/pair/hello", "/pair/challenge", "/pair/code", "/pair/confirm", "/pair-invite",
-            "/secure/session", "/cli/access",
-        ]
+        let publicPaths = LocalAPIKeyPolicy.publicPaths
         let isPluginRoute = path.hasPrefix("/plugins/")
         let isLoopback = isLoopbackConnection(context)
 
