@@ -1,6 +1,8 @@
 # Rosy short list for the next test build (after 1.0.64, build 102)
 
-**Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; Rosy results pending, not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. The next build number must be above 103. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
+**Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. Tested the same day, see the results below.
+
+**Test build 1.0.65 (104), cut 2026-12-26 from `ac89efd54`; Rosy results pending, not a release.** `Osaurus-Intel-RC-1.0.65-104-2026-12-26.zip`, 124,130,058 bytes, SHA-256 `61a0799adf05a058734c52a75d1afbc29c0b8328843702c7e926794d545e1677`. Retest L2, I2, A2, Q2, AC, B2, and B3 (`mail_reply` with the Mail tools on). The next build number must be above 104. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
 
 **Who clicks what.** The Rosy session may click Osaurus's own Allow, Deny and "Don't ask again for this folder" in QA test folders (Renée, 2026-12-25). Left for Renée: real mail, credits and billing, macOS settings, passwords, and deleting anything of hers.
 
