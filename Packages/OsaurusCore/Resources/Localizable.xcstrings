@@ -30,9 +30,11 @@
       }
     },
     "Confirm Before Deleting Chats" : {},
+    "Content was truncated to %@ characters." : {},
     "Don't ask again for this folder…" : {
       "comment" : "Button on the too-large-to-snapshot approval card that stops asking for shell commands in this folder."
     },
+    "File type .%@ is not supported as an attachment." : {},
     "Run Commands in This Folder Without Snapshots?" : {
       "comment" : "Title of the confirmation shown after choosing to stop asking about snapshots for a folder."
     },
@@ -68065,6 +68067,7 @@
         }
       }
     },
+    "This file type is not supported as an attachment." : {},
     "This is not an Osaurus template. %@" : {},
     "This key has no value Osaurus can read right now." : {
       "localizations" : {

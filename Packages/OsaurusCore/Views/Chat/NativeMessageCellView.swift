@@ -3513,6 +3513,10 @@ private final class UserDocumentChipView: NSView {
 
         sizeField.stringValue = summary?.chipDetailLabel ?? attachment.fileSizeFormatted ?? ""
         sizeField.textColor = NSColor(theme.tertiaryText)
+        toolTip =
+            attachment.isTruncated
+            ? L("Content was truncated to \(DocumentParser.maxParsedTextLength.formatted()) characters.")
+            : nil
 
         invalidateIntrinsicContentSize()
     }

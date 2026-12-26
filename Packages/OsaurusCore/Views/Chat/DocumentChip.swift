@@ -116,11 +116,29 @@ struct DocumentChip: View {
                         .font(theme.font(size: 9, weight: .regular))
                         .foregroundColor(onRemove != nil ? theme.secondaryText : theme.tertiaryText)
                 }
-            } else if let detail = businessSummary?.chipDetailLabel ?? attachment.fileSizeFormatted {
+            } else if let detail = businessSummary?.baseChipDetailLabel ?? attachment.fileSizeFormatted {
                 Text(detail)
                     .font(theme.font(size: 9, weight: .regular))
                     .foregroundColor(onRemove != nil ? theme.secondaryText : theme.tertiaryText)
                     .lineLimit(1)
+            }
+
+            if attachment.isTruncated {
+                HStack(spacing: 2) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(theme.font(size: 9, weight: .semibold))
+                    Text(L("Truncated"))
+                        .font(theme.font(size: 9, weight: .semibold))
+                        .lineLimit(1)
+                }
+                .foregroundColor(theme.warningColor)
+                .help(
+                    Text(
+                        verbatim: L(
+                            "Content was truncated to \(DocumentParser.maxParsedTextLength.formatted()) characters."
+                        )
+                    )
+                )
             }
         }
     }
