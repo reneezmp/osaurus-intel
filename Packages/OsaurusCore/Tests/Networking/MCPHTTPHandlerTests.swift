@@ -273,7 +273,11 @@ struct MCPHTTPHandlerTests {
             // must be filtered from the /mcp/tools listing.
             ToolRegistry.shared.register(NamedEchoTool(name: "shell_run"))
             ToolRegistry.shared.setEnabled(true, for: "shell_run")
-            defer { ToolRegistry.shared.unregister(names: ["shell_run"]) }
+            defer {
+                // Put the app's own tools back for the suites that follow.
+                FolderToolManager.shared.unregisterFolderTools()
+                FolderToolManager.shared.ensureFolderToolsRegistered()
+            }
 
             let server = try await startTestServer()
             defer { Task { await server.shutdown() } }

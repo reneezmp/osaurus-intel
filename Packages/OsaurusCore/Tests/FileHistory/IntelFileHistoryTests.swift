@@ -225,7 +225,9 @@ struct IntelFileUndoToolTests {
             ToolPermissionPromptService.resetForTesting()
             ToolRegistry.shared.register(ShellRunTool(rootPath: root))
             defer {
-                ToolRegistry.shared.unregister(names: ["shell_run"])
+                // Put the app's own tools back for the suites that follow.
+                FolderToolManager.shared.unregisterFolderTools()
+                FolderToolManager.shared.ensureFolderToolsRegistered()
                 ToolPermissionPromptService.resetForTesting()
                 UnsnapshottedFolders.remove(folder)
                 Task { await FileChangeJournal.shared.purgeSession(sessionId) }
