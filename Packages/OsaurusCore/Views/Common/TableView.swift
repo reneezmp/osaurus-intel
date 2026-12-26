@@ -87,14 +87,11 @@ private struct TableCell: View {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
 
         guard var attributed = try? AttributedString(markdown: text, options: options) else {
-            return Text(text)
-                .font(
-                    theme.font(
-                        size: CGFloat(isHeader ? theme.bodySize : theme.bodySize),
-                        weight: isHeader ? .bold : .regular
-                    )
-                )
-                .foregroundColor(theme.primaryText)
+            var plain = AttributedString(text)
+            plain.font = theme.font(size: CGFloat(theme.bodySize), weight: isHeader ? .bold : .regular)
+            plain.foregroundColor = theme.primaryText
+            BareURLLinker.apply(to: &plain)
+            return Text(plain)
         }
 
         // Apply base font and color
@@ -103,6 +100,7 @@ private struct TableCell: View {
 
         attributed.font = baseFont
         attributed.foregroundColor = theme.primaryText
+        BareURLLinker.apply(to: &attributed)
 
         // Style inline code runs
         for run in attributed.runs {

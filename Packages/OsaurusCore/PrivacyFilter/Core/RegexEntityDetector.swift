@@ -360,9 +360,13 @@ extension RegexEntityDetector {
             // A complete placeholder is consumed as one unit so a
             // substituted query parameter doesn't truncate the URL at
             // its first `]` (#3791).
+            // Shares its Unicode stop set with `BareURLLinker` (#3817).
             Pattern(
                 category: .url,
-                regex: compileBuiltin(#"\bhttps?://(?:\[[A-Z]+_[0-9]+\]|[^\s<>\"\)\],])++"#),
+                regex: compileBuiltin(
+                    #"(?<![A-Za-z0-9_])https?://(?:\[[A-Z]+_[0-9]+\]|[^\s<>\"\)\],"#
+                        + BareURLLinker.unicodeStopPunctuation + #"])++"#
+                ),
                 accepts: { _ in true }
             ),
             // Credit card — 13-19 digit runs, optionally space/dash

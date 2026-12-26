@@ -382,7 +382,12 @@ struct SelectableTextView: NSViewRepresentable {
         case .blockquote(let text):
             let attrString = renderInlineMarkdown(text, fontSize: bodyFontSize, weight: .regular, isItalic: true)
             let fullRange = NSRange(location: 0, length: attrString.length)
-            attrString.addAttribute(.foregroundColor, value: NSColor(theme.secondaryText), range: fullRange)
+            let secondaryColor = NSColor(theme.secondaryText)
+            attrString.enumerateAttributes(in: fullRange, options: []) { attributes, range, _ in
+                if attributes[.link] == nil && (attributes[.inlineCodeSpan] as? Bool) != true {
+                    attrString.addAttribute(.foregroundColor, value: secondaryColor, range: range)
+                }
+            }
             attrString.addAttribute(.blockquoteMarker, value: true, range: fullRange)
             applyParagraphStyle(
                 to: attrString,
@@ -664,6 +669,7 @@ struct SelectableTextView: NSViewRepresentable {
     @inline(__always)
     private func likelyContainsMarkdown(_ text: String) -> Bool {
         text.contains("*") || text.contains("_") || text.contains("`") || text.contains("[") || text.contains("~")
+            || (text.contains("<") && text.contains(">") && (text.contains(":") || text.contains("@")))
     }
 
     private func renderInlineMarkdown(
@@ -683,7 +689,7 @@ struct SelectableTextView: NSViewRepresentable {
         if InlineMathScanner.mayContainMath(text) {
             let segments = InlineMathScanner.split(text)
             if segments.contains(where: { $0.isMath }) {
-                return withKnowledgeLinks(
+                return withPlainTextLinks(
                     renderSegmentsWithMath(
                         segments,
                         fontSize: fontSize,
@@ -696,7 +702,7 @@ struct SelectableTextView: NSViewRepresentable {
 
         // Fast path: skip markdown parsing for plain text
         guard likelyContainsMarkdown(text) else {
-            return withKnowledgeLinks(NSMutableAttributedString(string: text, attributes: baseAttributes))
+            return withPlainTextLinks(NSMutableAttributedString(string: text, attributes: baseAttributes))
         }
 
         // Try to parse as markdown
@@ -707,11 +713,31 @@ struct SelectableTextView: NSViewRepresentable {
             // Convert to mutable and apply theme styling
             let mutable = NSMutableAttributedString(attributedString: markdownAttr)
             applyThemeStyling(to: mutable, baseFontSize: fontSize, baseWeight: weight, isItalic: isItalic)
-            return withKnowledgeLinks(mutable)
+            return withPlainTextLinks(mutable)
         }
 
         // Fallback to plain text
-        return withKnowledgeLinks(NSMutableAttributedString(string: text, attributes: baseAttributes))
+        return withPlainTextLinks(NSMutableAttributedString(string: text, attributes: baseAttributes))
+    }
+
+    /// Run plain-text linking passes in order: bare `http(s)://` URLs first,
+    /// then knowledge-document paths (so a path inside an `http(s)://` URL is
+    /// never misread as a local knowledge document).
+    private func withPlainTextLinks(_ attrString: NSMutableAttributedString) -> NSMutableAttributedString {
+        withKnowledgeLinks(withBareURLLinks(attrString))
+    }
+
+    /// Attach clickable links to bare `http://` and `https://` URLs.
+    /// Ranges that already carry `.link` and ranges inside inline code spans
+    /// are left untouched.
+    private func withBareURLLinks(_ attrString: NSMutableAttributedString) -> NSMutableAttributedString {
+        guard BareURLLinker.mayContainSchemeSeparator(attrString.string) else { return attrString }
+        BareURLLinker.apply(
+            to: attrString,
+            linkColor: NSColor(theme.accentColor),
+            defaultTextColor: NSColor(theme.primaryText)
+        )
+        return attrString
     }
 
     /// Attach knowledge-document links to paths written as plain prose.
