@@ -6,8 +6,8 @@
 //
 //  Intel fork: upstream's menu bar (W-app-menus, 2026-10-10). Intel
 //  differences: the About panel names the Intel build and its upstream
-//  base; Help omits Discord and Report an Issue (upstream's support
-//  channels, not the fork's). See docs/UPSTREAM_AUDIT_2026-10-09.md.
+//  base; Help omits Discord, and Report an Issue opens the fork's own
+//  tracker. See docs/UPSTREAM_AUDIT_2026-10-09.md.
 //
 //  2026-12-03: upstream #3597 (Apple-standard shortcuts). Every binding
 //  comes from `AppShortcut`; File gains New Tab and Reopen Closed Tab, Edit
@@ -356,9 +356,13 @@ private extension osaurusApp {
                 Text(verbatim: LCached("Documentation"))
             }
 
-            // Intel: upstream's Discord and "Report an Issue…" are omitted.
-            // They are upstream's support channels, and this fork's
-            // repository has no issue tracker.
+            // Intel: this fork's own issue tracker; upstream's Discord is
+            // omitted.
+            Button {
+                openURL("https://github.com/reneezmp/osaurus-intel/issues/new/choose")
+            } label: {
+                Text(verbatim: LCached("Report an Issue…"))
+            }
 
             Divider()
 

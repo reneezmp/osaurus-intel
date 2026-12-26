@@ -5,15 +5,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to fill out a bug report!
+        Thanks for taking the time to report a bug in **Osaurus (Intel)**. Please don't paste keys, passwords or private chats: issues are public.
   - type: checkboxes
     id: checks
     attributes:
       label: Checks
       options:
-        - label: I have searched existing issues and discussions
+        - label: I have searched existing issues
           required: true
-        - label: I can reproduce this with the latest `main` or release
+        - label: I can reproduce this with the latest Osaurus (Intel) release
           required: true
   - type: textarea
     id: description
@@ -37,7 +37,6 @@ body:
     attributes:
       label: Provider type
       options:
-        - Local model (MLX)
         - Remote provider
         - MCP provider
         - Not applicable
@@ -47,31 +46,27 @@ body:
     id: model
     attributes:
       label: Model name
-      placeholder: e.g., Llama 3 8B, GPT-4o, Qwen 2.5
+      placeholder: e.g., deepseek-flash, gpt-4o
   - type: input
     id: version
     attributes:
-      label: Osaurus version / commit
-      placeholder: e.g., v0.1.0 or commit SHA
+      label: Osaurus (Intel) version and build
+      description: From Osaurus > About Osaurus
+      placeholder: e.g., 1.0.64 (102)
     validations:
       required: true
   - type: input
     id: macos
     attributes:
       label: macOS version
-      placeholder: e.g., 15.5 (Sequoia)
+      placeholder: e.g., 13.7 (Ventura), 14.8 (Sonoma)
     validations:
       required: true
   - type: input
-    id: chip
+    id: mac
     attributes:
-      label: Apple Silicon chip
-      placeholder: e.g., M2 Pro 16GB
-  - type: input
-    id: xcode
-    attributes:
-      label: Xcode version
-      placeholder: e.g., 16.4
+      label: Mac model and memory
+      placeholder: e.g., MacBook 12-inch 2017, 16 GB
   - type: textarea
     id: logs
     attributes:

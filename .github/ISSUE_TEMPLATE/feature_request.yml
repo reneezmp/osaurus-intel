@@ -11,7 +11,7 @@ body:
     attributes:
       label: Checks
       options:
-        - label: I have searched existing issues and discussions
+        - label: I have searched existing issues
           required: true
   - type: dropdown
     id: area
