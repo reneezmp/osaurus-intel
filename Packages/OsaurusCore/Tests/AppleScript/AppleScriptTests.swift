@@ -1134,6 +1134,23 @@ struct AppleScriptEffectClassifierTests {
         )
     }
 
+    @Test("listing Mail's `to recipients` and building a local list are reads")
+    func localAssignmentsAreReads() {
+        for script in [
+            "set a to address of to recipients of m",
+            "set {a, b} to {subject of m, address of to recipient 1 of m}",
+            "set out to {}\nset end of out to subject of m\nreturn out",
+        ] { #expect(AppleScriptEffectClassifier.classify(script) == .read, "\(script)") }
+        for script in [
+            "set address of to recipient 1 of m to \"x\"",
+            "set name of window 1 to \"x\"",
+            // Not a known local list: could be a reference into a document.
+            "set end of d to \"x\"",
+            "set d to text of document 1\nset end of d to \"x\"",
+            "set x to 1\nset subject of m to \"to do\"",
+        ] { #expect(AppleScriptEffectClassifier.classify(script) == .edit, "\(script)") }
+    }
+
     @Test("destructive / boundary commits classify as .consequential")
     func consequential() {
         #expect(
@@ -1661,6 +1678,97 @@ struct AppleScriptLoopTests {
         #expect(result.failed == 0)
         #expect(await exec.count == 1)
         #expect(await confirm.count == 1)
+    }
+
+    @Test("a read does not finish an action: the send still has to run (build 103, B)")
+    func readDoesNotFinishAnAction() async {
+        let look = #"tell application "Mail" to return count of outgoing messages"#
+        let send = #"tell application "Mail" to send outgoing message 1"#
+        func run(_ calls: [ModelActionCall?]) async -> (AppleScriptRunResult, Int) {
+            let exec = ExecRecorder(result: successResult("0"))
+            let seq = ScriptSequencer(calls)
+            let result = await AppleScriptLoop.run(
+                task: "Send the open draft in Mail",
+                modelId: "applescript-test",
+                feed: SubagentFeed(toolCallId: "t-read-first", kindId: "applescript", title: "task"),
+                interrupt: InterruptToken(),
+                executionMode: .confirmEach,
+                confirm: { _ in true },
+                limits: RunLimits(maxSteps: 8),
+                sessionId: "s",
+                mode: .automate,
+                execute: { script, _ in await exec.run(script) },
+                nextScript: { _ in await seq.next() }
+            )
+            return (result, await exec.count)
+        }
+
+        let (acted, actedCount) = await run([call(look), call(send), nil])
+        #expect(actedCount == 2)
+        #expect(acted.steps.map(\.intent) == ["read", "action"])
+
+        // The model stops after looking, twice: the run fails instead of
+        // claiming a send, and the parent is told nothing was done.
+        let (looked, lookedCount) = await run([call(look), nil, nil])
+        #expect(lookedCount == 1)
+        #expect(!looked.outcome.isSuccess)
+        #expect(looked.outcome.summary.contains("Nothing was sent"))
+        let mapped = try? AppleScriptKind.mapOutcome(looked, model: "m", mode: .automate)
+        #expect(mapped?.payload["changed_anything"] as? Bool == false)
+        #expect(mapped?.payload["note"] as? String == AppleScriptKind.onlyReadNote)
+        let done = try? AppleScriptKind.mapOutcome(acted, model: "m", mode: .automate)
+        #expect(done != nil && done?.payload["note"] == nil)
+    }
+
+    @Test("the reported run: a lister and a report request still reach the send, then verify")
+    func listThenSendThenVerify() async {
+        let list = """
+            tell application "Mail"
+                set out to {}
+                repeat with m in outgoing messages
+                    set end of out to (subject of m) & " | " & (address of to recipients of m)
+                end repeat
+                return out
+            end tell
+            """
+        let exec = ExecRecorder(result: successResult("a | b"))
+        // An edit that sends nothing must not start the read-only step either.
+        let edit = #"tell application "Mail" to set visible of outgoing message 1 to true"#
+        let send = #"tell application "Mail" to send outgoing message 1"#
+        let check = #"tell application "Mail" to return subject of message 1 of sent mailbox"#
+        let seq = ScriptSequencer([call(list), call(edit), call(send), call(check), nil])
+        let result = await AppleScriptLoop.run(
+            task: "In Mail, there is one draft. Send ONLY that one draft. Do not send any other message. "
+                + "After sending, report the address it was sent to.",
+            modelId: "applescript-test",
+            feed: SubagentFeed(toolCallId: "t-list-send", kindId: "applescript", title: "task"),
+            interrupt: InterruptToken(),
+            executionMode: .confirmEach,
+            confirm: { _ in true },
+            limits: RunLimits(maxSteps: 8),
+            sessionId: "s",
+            mode: .automate,
+            execute: { script, _ in await exec.run(script) },
+            nextScript: { _ in await seq.next() }
+        )
+        #expect(result.outcome.isSuccess)
+        #expect(result.steps.map(\.intent) == ["read", "action", "action", "read"])
+        #expect(result.steps.allSatisfy { $0.status == "success" })
+    }
+
+    @Test("only an instruction to send counts, and only a script that can send satisfies it")
+    func sendDetection() {
+        for task in [
+            "Send the open draft in Mail", "In Mail, send it.", "Reply to the newest mail and send it",
+            "Create the mail, then send it", "Send only that one. Do not send any other message.",
+        ] { #expect(AppleScriptLoop.requestsSend(task), "\(task)") }
+        for task in [
+            "Draft a reply in Mail. Do not send it.", "Write a draft without sending it", "Open TextEdit",
+            "Create a draft for me to review and send", "Get the sender of the newest mail",
+        ] { #expect(!AppleScriptLoop.requestsSend(task), "\(task)") }
+        #expect(AppleScriptEffectClassifier.maySend(#"tell application "Mail" to send msg"#))
+        #expect(AppleScriptEffectClassifier.maySend(#"click button "Send" of window 1"#))
+        #expect(!AppleScriptEffectClassifier.maySend(#"return "did not send" -- send later"#))
     }
 
     @Test("blank TextEdit creation requires a new editable front document")

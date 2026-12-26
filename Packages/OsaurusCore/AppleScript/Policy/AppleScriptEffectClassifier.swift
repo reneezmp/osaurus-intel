@@ -154,10 +154,57 @@ public enum AppleScriptEffectClassifier {
         // ICU `.` excludes newlines, so this stays line-scoped (no cross-line
         // false positives) and won't match `set t to name of current track`
         // (there the `of` comes AFTER the `to`).
-        if text.range(of: #"\bset\b[^\n]*\bof\b[^\n]*\bto\b"#, options: [.regularExpression]) != nil {
+        // Local assignments are taken out first: Mail's `to recipients` made
+        // `set a to address of to recipients of m` look like a write, and a
+        // lister rated as an edit counts as the requested change (build 103
+        // Rosy test, B).
+        if droppingLocalAssignments(text)
+            .range(of: #"\bset\b[^\n]*\bof\b[^\n]*\bto\b"#, options: [.regularExpression]) != nil
+        {
             return true
         }
         return false
+    }
+
+    /// `text` (lowercased) without the heads of assignments to plain local
+    /// variables: `set x to`, `set {a, b} to`, and `set end of xs to` when
+    /// every other assignment to `xs` is a list literal. Anything else
+    /// (`set name of w to`) stays.
+    static func droppingLocalAssignments(_ text: String) -> String {
+        var out = text
+        let names = captures(#"\bset\s+(?:the\s+)?(?:end|beginning)\s+of\s+([a-z_][a-z0-9_]*)\s+to\b"#, in: text)
+        for name in Set(names) {
+            let assigned = captures(#"\bset\s+\#(name)\s+to\s*(\S)"#, in: text)
+            guard !assigned.isEmpty, assigned.allSatisfy({ $0 == "{" }) else { continue }
+            out = out.replacingOccurrences(
+                of: #"\bset\s+(?:the\s+)?(?:end|beginning)\s+of\s+\#(name)\s+to\b"#, with: " ",
+                options: .regularExpression)
+        }
+        return out.replacingOccurrences(
+            of: #"\bset\s+(?:[a-z_][a-z0-9_]*|\{[a-z0-9_,\s]*\})\s+to\b"#, with: " ", options: .regularExpression)
+    }
+
+    private static func captures(_ pattern: String, in text: String) -> [String] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            Range($0.range(at: 1), in: text).map { String(text[$0]) }
+        }
+    }
+
+    /// Whether the script can send something: a `send` command outside string
+    /// literals and comments, or a step whose effect can't be read here (a
+    /// click, a keystroke, a shell command, a Shortcut).
+    static func maySend(_ script: String) -> Bool {
+        let text = script.lowercased()
+        let opaque = [
+            "click", "keystroke", "key code", "perform action", "do shell script", "run shortcut", "run the shortcut",
+        ]
+        if opaque.contains(where: { text.contains($0) }) { return true }
+        let code =
+            text
+            .replacingOccurrences(of: #""(?:\\.|[^"\\])*""#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"--[^\n]*"#, with: " ", options: .regularExpression)
+        return code.range(of: #"\bsend\b"#, options: .regularExpression) != nil
     }
 
     /// The effect of a `do shell script` from the shell command it runs.

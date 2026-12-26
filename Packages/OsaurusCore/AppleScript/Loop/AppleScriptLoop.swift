@@ -455,6 +455,11 @@ public enum AppleScriptLoop {
         // that follow-up so it never silently mutates or prompts the user.
         var verifyAttempted = false
         var verifying = false
+        // The task asks to send something and no script that could has run yet.
+        // Until one does, the run is neither verified nor done: a mail listed or
+        // drafted is not a mail sent (build 103 Rosy test, B).
+        var sendPending = mode == .automate && requestsSend(task)
+        var sendNudged = false
         // One empty/EOS response immediately after a real execution failure
         // gets one bounded chance to emit a corrected tool call. The recovery
         // instruction must preserve the original run mode: a `mac_query`
@@ -942,6 +947,20 @@ public enum AppleScriptLoop {
                                 + "The Open window must be closed and a new document must be frontmost."
                         )
                     )
+                }
+                if sendPending, succeeded > 0 {
+                    guard !sendNudged else { return terminate(.failed(reason: nothingSentReason)) }
+                    sendNudged = true
+                    feed.emit(
+                        SubagentActivityEvent(step: step, kind: .retry, title: "Nothing has been sent yet"))
+                    let nudge =
+                        "No script that sends has run, so nothing has been sent. Call run_applescript with "
+                        + "the script that sends exactly what the task asked for, and nothing else. If it "
+                        + "can't be sent, reply in plain text that it was NOT sent and why."
+                    messages.append(ChatMessage(role: "user", content: nudge))
+                    lastToolResult = nudge
+                    step += 1
+                    continue
                 }
                 if harness.verifyReadBack, !verifyAttempted, !haveValue, succeeded > 0,
                     shouldVerify(mode: mode, task: task)
@@ -1567,6 +1586,7 @@ public enum AppleScriptLoop {
             let trimmedOutput = execution.output?.trimmingCharacters(in: .whitespacesAndNewlines)
             if execution.isSuccess {
                 succeeded += 1
+                if AppleScriptEffectClassifier.maySend(proposedScript) { sendPending = false }
                 // Only a read result is evidence for a requested value or
                 // post-action state. A mutating script can `return` any string
                 // without having applied it (the JANG_6M TextEdit reproduction
@@ -1585,7 +1605,7 @@ public enum AppleScriptLoop {
                 // edit. Enter the verification gate immediately: subsequent
                 // reads are allowed, while another write is rejected before
                 // approval/execution.
-                if effect != .read, shouldVerify(mode: mode, task: task) {
+                if effect != .read, !sendPending, shouldVerify(mode: mode, task: task) {
                     verifying = true
                 }
             } else {
@@ -1746,7 +1766,7 @@ public enum AppleScriptLoop {
             // machine directly to exactly one read-only verification request.
             // The verifier is still model-authored, effect-classified, compiled,
             // and gated; only its redundant predecessor is removed.
-            if execution.isSuccess, harness.verifyReadBack, !verifyAttempted,
+            if execution.isSuccess, harness.verifyReadBack, !verifyAttempted, !sendPending,
                 effect != .read, shouldVerify(mode: mode, task: task)
             {
                 verifyAttempted = true
@@ -1784,12 +1804,16 @@ public enum AppleScriptLoop {
             // declines or the step cap fires. Data-bearing automation tasks keep
             // the existing follow-up and read-back path. A returned value
             // completes a read query, but is not by itself proof that a
-            // mutating automation changed state.
+            // mutating automation changed state. Nor does a read finish an
+            // action: "send the draft" often starts by looking at Mail's
+            // outgoing messages, and ending there reported an unsent mail as
+            // sent (build 103 Rosy test, B).
             let hasOutput = !(trimmedOutput?.isEmpty ?? true)
             let queryWithValue = mode == .query && hasOutput
             let verifiedValue = verifying && effect == .read && hasOutput
             let actionOnlyAutomation =
-                mode == .automate && !shouldVerify(mode: mode, task: task)
+                mode == .automate && effect != .read && !sendPending
+                && !shouldVerify(mode: mode, task: task)
             if execution.isSuccess, queryWithValue || verifiedValue || actionOnlyAutomation {
                 let summary = completionSummary(
                     modelText: nil,
@@ -1946,6 +1970,22 @@ public enum AppleScriptLoop {
             "replace", "change the text", "edit the text", "remove the text",
         ]
         return dataIntent.contains { t.contains($0) }
+    }
+
+    static let nothingSentReason =
+        "Nothing was sent: the task asked to send, but no script that sends was run."
+
+    /// Whether `task` asks for something to be sent now: "send" as an
+    /// instruction, not "do not send" or "ready to send".
+    static func requestsSend(_ task: String) -> Bool {
+        let text = task.lowercased().replacingOccurrences(
+            of: #"\b(?:do not|don['’]t|never|without|not|no)\s+(?:\w+\s+)?send(?:ing)?\b"#, with: " ",
+            options: .regularExpression)
+        return text.range(
+            of: #"(?:^|[.,;:!?\n(]|\b(?:then|please|now|just))\s*send\b|\b(?:mail|reply|draft|it|message)\b[^.\n]*\band\s+send\b"#,
+            options: .regularExpression) != nil
+            && text.range(of: #"\b(?:for me|so i can|i can|i will|i'll)\b[^.\n]*\bsend\b"#, options: .regularExpression)
+                == nil
     }
 
     private struct ExactTextEditReplacementContract {

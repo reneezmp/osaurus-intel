@@ -93,6 +93,8 @@ public enum AppleScriptRecipeCatalog {
                 "Recent subjects: `get subject of messages 1 thru 5 of inbox` (message 1 is newest).",
                 "Compose (draft, do NOT send unless asked): `make new outgoing message with properties {subject:…, content:…, visible:true}`; add `make new to recipient at end of to recipients of it with properties {address:\"…\"}`.",
                 "`send` is a consequential action — only include it when the task explicitly says to send.",
+                "An empty `outgoing messages` list does NOT mean a mail was sent: a saved draft is not in it. "
+                    + "Only a message found in `sent mailbox` shows that it was. If the draft can't be sent, say it was not sent.",
             ]
         ),
         AppleScriptRecipe(

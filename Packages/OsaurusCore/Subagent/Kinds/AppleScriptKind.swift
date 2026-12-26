@@ -557,6 +557,10 @@ final class AppleScriptKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
         if !result.steps.isEmpty {
             payload["steps"] = result.steps.map(stepDict)
         }
+        if mode == .automate, onlyRead(result) {
+            payload["changed_anything"] = false
+            payload["note"] = onlyReadNote
+        }
         let errors = result.steps.filter { failureStatuses.contains($0.status) }
         if !errors.isEmpty {
             payload["errors"] = errors.map(stepDict)
@@ -569,6 +573,19 @@ final class AppleScriptKind: SubagentKind, SubagentPostAdmissionResidencyPlannin
             payload["permission_needed"] = Array(Set(permissions))
         }
         return SubagentResult(payload: payload, summary: summary)
+    }
+
+    /// Tells the parent model that no action ran, whatever the summary says.
+    static let onlyReadNote =
+        "Only read-only scripts ran; nothing on this Mac was changed, created or sent. If the user asked "
+        + "for an action, it has NOT been done: say so, or run it. Do not report it as done."
+
+    /// Scripts ran, and none that could change state got as far as executing.
+    /// One that errored or timed out may have changed something, so it counts.
+    private static func onlyRead(_ result: AppleScriptRunResult) -> Bool {
+        let mayHaveActed: Set<String> = ["success", "runtime_error", "timed_out"]
+        return result.steps.contains { $0.intent == "read" && $0.status == "success" }
+            && !result.steps.contains { $0.intent != "read" && mayHaveActed.contains($0.status) }
     }
 
     private static let failureStatuses: Set<String> = [
