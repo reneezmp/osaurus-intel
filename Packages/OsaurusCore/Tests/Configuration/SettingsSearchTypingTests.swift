@@ -53,6 +53,10 @@ struct SettingsSearchTypingTests {
     }
 
     private func type(on tab: ManagementTab) async throws {
+        // Typing starts macOS's AutoFill list, a remote view. A test process has
+        // no AppKit run loop, so its replies reach AppKit off the main thread
+        // and crash the run ("already on an AppKit thread"). In memory only.
+        UserDefaults.standard.register(defaults: ["NSAutoFillHeuristicsEnabled": false])
         _ = NSApplication.shared
         let previousTab = ManagementStateManager.shared.selectedTab
         ManagementStateManager.shared.selectedTab = tab
