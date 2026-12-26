@@ -1,6 +1,8 @@
 # Rosy build 88 short list (cut 2026-12-15), superseded by builds 89–101
 
-**Test build 101.** Build 101 = 100 plus DI (file, media and chart cards) and DJ (pop-ups showing the previous choice). Archive `Osaurus-Intel-RC-1.0.64-101-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,792,291 bytes, SHA-256 `2c09c1d9cc575427e409a20471cd6b04362725e3baea0ef105877e0f23c370ab`, from `cc49a0b04` (full suite 8318). Test DI, DJ, and DH3/DH4/DH6 again.
+**Released as 1.0.64 (build 102) on 2026-12-26.** This list is closed; start a new one for the next builds.
+
+**Build 101.** Build 101 = 100 plus DI (file, media and chart cards) and DJ (pop-ups showing the previous choice). Archive `Osaurus-Intel-RC-1.0.64-101-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,792,291 bytes, SHA-256 `2c09c1d9cc575427e409a20471cd6b04362725e3baea0ef105877e0f23c370ab`, from `cc49a0b04` (full suite 8318). Test DI, DJ, and DH3/DH4/DH6 again.
 
 **Build 100.** Build 100 = 99 plus DD (file cards from the working folder), DE (notifications note), DF (`time-intel` retired), DG (small fixes) and DH (large folders). Archive `Osaurus-Intel-RC-1.0.64-100-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,771,311 bytes, SHA-256 `f9a02b8bc913572902e951f8f66452c1ba31e2819e82829f621d71a152e1db18`, from `79819e64f` (full suite 8306). Test DD-DH.
 

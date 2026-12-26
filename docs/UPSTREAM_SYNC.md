@@ -5657,6 +5657,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Release 1.0.64 (build 102)
+
+Published 2026-12-26 from `497b76004` (app code of build 101, `cc49a0b04`; full suite 8318). 123,792,268 bytes, SHA-256 `9ee0b7d266a4b46197dd6987ddbbda4f36ad20b31ce3b601ae0ef8904810006c`. Checked after publishing: the download is the signed zip, the EdDSA signature is valid for the app's own public key, strict codesign, x86_64, minos 13.0, feed live. Tested on Sonoma only; the notes say so (`VENTURA_TEST_LIST.md`). Next build must be above 102.
+
 ### Rosy candidate 1.0.64 (build 101)
 
 Cut 2026-12-25 from `cc49a0b04` (full suite 8318): build 100 plus cards made from tool results and the one-argument `onChange` fixes. Same checks as build 100, all passed. SHA-256 `2c09c1d9cc575427e409a20471cd6b04362725e3baea0ef105877e0f23c370ab`. Test DI and DJ in `ROSY_BUILD_88_SHORT_LIST.md`.
