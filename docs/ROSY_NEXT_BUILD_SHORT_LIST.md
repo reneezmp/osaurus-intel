@@ -19,7 +19,7 @@
 - **J.** Attach a text file with an odd or missing extension: accepted. An app binary: refused, naming the file type. A very long text says "Truncated".
 - **K.** Export a chat as Markdown and as Zip and import each: the review sheet lists it, and messages and pictures come back. Another `.md` file and a PDF are refused with a reason.
 - **L.** Turn the sandbox on while a run uses a folder: the run finishes with its folder, then the folder chip clears.
-- **M.** Help, **Report an Issue…** opens the Intel fork's Issues page. The new forms show only once they are on the repo's default branch (`main` on 2026-12-26).
+- **M.** Help, **Report an Issue…** opens the Intel fork's issue forms (live since `intel-fork` became the default branch, 2026-12-26).
 
 ## Providers
 - **N.** OpenRouter with a wrong key: the test and the provider row say so instead of looking connected. The right key works again.

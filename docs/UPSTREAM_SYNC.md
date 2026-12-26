@@ -1923,7 +1923,7 @@ these Intel-owned customizations survived:**
 | `scripts/release/cut_intel_release.sh` | `REPO="reneezmp/osaurus-intel"` | upstream repo |
 | `scripts/build/build_rosy.sh` | bakes `OsaurusCanonicalData` | — |
 | `App/osaurus/osaurusApp.swift` | `About Osaurus (Intel)` + `OsaurusBuildInfo.upstreamShortLabel`; "Report an Issue…" opens `reneezmp/osaurus-intel` (2026-12-26); no Discord in Help | `.applicationName: "Osaurus"`, `discord.gg`, `osaurus-ai/osaurus/issues/new` |
-| `.github/ISSUE_TEMPLATE/*.yml` | Intel fork wording, build number and macOS version asked (2026-12-26). GitHub only uses the forms on the repo's **default branch**, which is `main` (upstream's old forms), not `intel-fork` | upstream's contact links |
+| `.github/ISSUE_TEMPLATE/*.yml` | Intel fork wording, build number and macOS version asked (2026-12-26). GitHub only uses the forms on the repo's **default branch**: `intel-fork` since 2026-12-26 (before, `main`, an old upstream copy). Keep it there; `gh` lists no `issueTemplates` for YAML forms, so check them in a signed-in browser | upstream's contact links |
 | `AgentManager.lockedModel`, Lock Model in `AgentsView` | The switch stays (Renée, 2026-12-26) | upstream #3882, which removes it |
 | `App/osaurus/AppIntents/AgentEntity.swift` | `AgentManager.shared.agents` (2026-10-10) | `AgentStore.loadAll()` (not compiled on Intel) |
 | `Packages/OsaurusCore/AppIntents/OsaurusLocalClient.swift` | Intel `#else` body: in-process `TaskDispatcher` client | upstream's HTTP client only |
