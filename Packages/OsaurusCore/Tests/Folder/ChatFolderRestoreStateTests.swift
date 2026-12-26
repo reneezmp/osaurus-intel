@@ -101,4 +101,30 @@ struct ChatFolderRestoreStateTests {
         _ = await state.pendingRestore?.value
         #expect(state.context == nil)
     }
+
+    /// #3814: switching the sandbox on mid-run keeps the run's folder until
+    /// the run ends, and only clears it if the sandbox is still on then.
+    @Test func sandboxClearWaitsForTheRun() async throws {
+        let dir = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let state = ChatFolderState()
+
+        await state.setFolder(dir)
+        state.clearForSandbox(runInProgress: true)
+        #expect(state.hasActiveFolder && state.hasPendingSandboxClear)
+        state.applyPendingSandboxClear(sandboxEnabled: true)
+        #expect(!state.hasActiveFolder && !state.hasPendingSandboxClear)
+
+        await state.setFolder(dir)
+        state.clearForSandbox(runInProgress: true)
+        state.applyPendingSandboxClear(sandboxEnabled: false)
+        #expect(state.hasActiveFolder && !state.hasPendingSandboxClear)
+
+        state.clearForSandbox(runInProgress: true)
+        await state.setFolder(dir)  // a newer pick supersedes the deferred clear
+        #expect(!state.hasPendingSandboxClear)
+
+        state.clearForSandbox(runInProgress: false)
+        #expect(!state.hasActiveFolder)
+    }
 }

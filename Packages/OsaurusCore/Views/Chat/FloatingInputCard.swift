@@ -3126,15 +3126,17 @@ extension FloatingInputCard {
         let manager = agentManager
         let willEnable = newConfig.enabled
         let folderService = folderState
+        let runInProgress = isStreaming
         Task {
             // Sandbox and folder backends are mutually exclusive — clear the
-            // folder context BEFORE provisioning sandbox so we don't briefly
+            // folder context (after the run, if one is using it, #3814)
+            // BEFORE provisioning sandbox so we don't briefly
             // leave both backends "live". On a provision failure we roll the
             // sandbox flag back but leave the folder cleared (the user can
             // re-pick it); avoiding a partial-state mess is worth the extra
             // tap.
             if willEnable && folderService.hasActiveFolder {
-                folderService.clearFolder()
+                folderService.clearForSandbox(runInProgress: runInProgress)
             }
             do {
                 try await manager.updateAutonomousExec(newConfig, for: agentId)

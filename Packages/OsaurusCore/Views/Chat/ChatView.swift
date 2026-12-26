@@ -174,6 +174,10 @@ final class ChatSession: ObservableObject {
             } else {
                 ChatPerfTrace.shared.end()
                 endRunProgressMonitor()
+                // #3814: a sandbox switched on mid-run takes the folder now.
+                folderState.applyPendingSandboxClear(
+                    sandboxEnabled: AgentManager.shared.effectiveAutonomousExec(
+                        for: agentId ?? Agent.defaultId)?.enabled == true)
             }
         }
     }

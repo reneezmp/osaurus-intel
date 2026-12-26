@@ -21,6 +21,10 @@ public final class ChatFolderState: ObservableObject {
     /// The chip shows `lastKnownPath` with a spinner instead of looking empty.
     @Published public private(set) var isRestoring = false
     public var onFolderMutated: (() -> Void)?
+    /// A sandbox-on clear asked for while a run was using the folder
+    /// (upstream #3814, Intel-sized: no run lease). The session applies it
+    /// when the run ends; a newer folder choice drops it.
+    private(set) var hasPendingSandboxClear = false
 
     private var generation = 0
     public private(set) var pendingRestore: Task<FolderContext?, Never>?
@@ -62,6 +66,7 @@ public final class ChatFolderState: ObservableObject {
     @discardableResult
     public func setFolder(_ url: URL) async -> FolderContext? {
         generation += 1
+        hasPendingSandboxClear = false
         isRestoring = false  // a newer explicit choice supersedes any restore
         let claimed = generation
         let standardized = url.standardizedFileURL
@@ -75,8 +80,26 @@ public final class ChatFolderState: ObservableObject {
         return built
     }
 
+    /// The "sandbox on ⇒ no host folder" rule. Folder tools read the folder
+    /// per call, so a run in progress keeps it until it ends.
+    func clearForSandbox(runInProgress: Bool) {
+        if runInProgress {
+            hasPendingSandboxClear = true
+        } else {
+            clearFolder()
+        }
+    }
+
+    /// Run end: clear now if the deferred clear still applies.
+    func applyPendingSandboxClear(sandboxEnabled: Bool) {
+        guard hasPendingSandboxClear else { return }
+        hasPendingSandboxClear = false
+        if sandboxEnabled { clearFolder() }
+    }
+
     public func clearFolder() {
         generation += 1
+        hasPendingSandboxClear = false
         isRestoring = false
         pendingRestore?.cancel()
         pendingRestore = nil
@@ -97,6 +120,7 @@ public final class ChatFolderState: ObservableObject {
 
     public func restore(bookmark: Data?, path: String?) {
         generation += 1
+        hasPendingSandboxClear = false
         let claimed = generation
         self.bookmark = bookmark
         lastKnownPath = path
