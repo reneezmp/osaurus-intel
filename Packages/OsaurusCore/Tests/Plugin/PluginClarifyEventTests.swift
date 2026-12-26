@@ -470,17 +470,26 @@ struct PluginClarifyEmissionTests {
         try await Task.sleep(for: .milliseconds(10))
         state.chatSession?.awaitingClarify =
             ClarifyPayload(question: "Q", options: [], allowMultiple: false)
-        try await Task.sleep(for: .milliseconds(50))
+        // Wait for each event rather than a fixed 50 ms: a busy machine
+        // delivers it later (flaky until 2026-12-26).
+        await waitForEvent(.clarification, in: recorder)
         // User answered — clear the pause and resume the loop.
         state.chatSession?.awaitingClarify = nil
         state.chatSession?.isStreaming = true
         try await Task.sleep(for: .milliseconds(10))
         state.chatSession?.isStreaming = false
-        try await Task.sleep(for: .milliseconds(50))
+        await waitForEvent(.completed, in: recorder)
 
         let clarifyEvents = recorder.events.filter { $0.type == TaskEventType.clarification.rawValue }
         let completedEvents = recorder.events.filter { $0.type == TaskEventType.completed.rawValue }
         #expect(clarifyEvents.count == 1)
         #expect(completedEvents.count == 1)
+    }
+
+    private func waitForEvent(_ type: TaskEventType, in recorder: TaskEventRecorder) async {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !recorder.events.contains(where: { $0.type == type.rawValue }), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
     }
 }
