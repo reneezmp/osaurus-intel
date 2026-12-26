@@ -1847,6 +1847,11 @@ public enum AppleScriptLoop {
         case block(reason: String)
     }
 
+    /// A read is taken for a write when a variable is named like a property.
+    private static let variableNameHint =
+        "If it already only reads, name its variables like `theName`, not `name`, so they can't be mistaken "
+        + "for an app's properties."
+
     /// Decide how to gate a proposed script. Read-only modes (`mac_query` and
     /// the verification read-back) auto-run reads and block any mutation;
     /// `automate` honors the user's execution-mode policy for every script.
@@ -1862,7 +1867,8 @@ public enum AppleScriptLoop {
                 : .block(
                     reason:
                         "The verification step must be read-only. Reply with a script that ONLY reads "
-                        + "and `return`s the requested value(s), or a short plain-text explanation."
+                        + "and `return`s the requested value(s), or a short plain-text explanation. "
+                        + variableNameHint
                 )
         }
         switch mode {
@@ -1872,7 +1878,7 @@ public enum AppleScriptLoop {
                 : .block(
                     reason:
                         "This is a read-only query tool — it cannot change anything. Rewrite the script "
-                        + "to ONLY read state and `return` the requested information."
+                        + "to ONLY read state and `return` the requested information. " + variableNameHint
                 )
         case .automate:
             // A classified READ auto-runs with no prompt or warning even in

@@ -1134,6 +1134,43 @@ struct AppleScriptEffectClassifierTests {
         )
     }
 
+    @Test("a write that looks like a local assignment still needs approval")
+    func hiddenWritesAreEdits() {
+        for script in [
+            "tell application \"Notes\" to tell note 1 to set body to \"x\"",
+            "tell application \"Notes\"\n tell note 1\n  set Body to \"x\"\n end tell\nend tell",
+            "tell application \"Notes\"'s note 1 to set name to \"x\"",
+            "tell application \"Notes\"\n tell note 1 to set {name, body} to {\"a\", \"b\"}\nend tell",
+            "tell application \"Notes\"\n set n to note 1\n set n's body to \"x\"\nend tell",
+            "tell application \"Music\" to set sound volume to 5",
+            "tell application \"Finder\" to set selection to {}",
+            "tell application \"TextEdit\" to copy \"x\" to text of document 1",
+            "tell application \"Notes\" to set body ¬\n of note 1 to \"x\"",
+            "tell application \"Mail\" to move message 1 of inbox to mailbox \"Archive\"",
+            "tell application \"Finder\" to close window 1",
+            "tell application \"Finder\" to empty",
+            "-- a \" quote\ntell note 1 of application \"Notes\" to set body to \"x\"",
+        ] { #expect(AppleScriptEffectClassifier.classify(script) >= .edit, "\(script)") }
+        #expect(AppleScriptEffectClassifier.classify("run script \"beep\"") == .consequential)
+    }
+
+    @Test("ordinary reads stay reads")
+    func ordinaryReadsStayReads() {
+        for script in [
+            "tell application \"Mail\"\n set subj to subject of message 1 of inbox\n return subj\nend tell",
+            "tell application \"System Events\" to tell process \"Finder\"\n set theTitle to name of window 1\n"
+                + " set w to position of window 1\n return theTitle\nend tell",
+            "set {theName, theArtist} to {\"a\", \"b\"}",
+            "set AppleScript's text item delimiters to \", \"\nreturn \"a\"",
+            "tell application \"Mail\" to return subject of (messages of inbox whose subject contains \"move to\")",
+            "tell application \"Finder\"\n set names to {}\n copy name of window 1 to end of names\n return names\nend tell",
+            "tell application \"Mail\"\n repeat with acct in accounts\n  repeat with mb in mailboxes of acct\n"
+                + "   set hits to (messages of mb whose subject contains \"QA\")\n  end repeat\n end repeat\nend tell",
+            "tell application \"Music\" to return player state is playing",
+            "tell application \"Safari\" to return count of open windows",
+        ] { #expect(AppleScriptEffectClassifier.classify(script) == .read, "\(script)") }
+    }
+
     @Test("listing Mail's `to recipients` and building a local list are reads")
     func localAssignmentsAreReads() {
         for script in [

@@ -44,7 +44,7 @@ public enum AppleScriptEffectClassifier {
         var effect: EffectClass = .read
         if containsAny(text, tokens, consequentialSignals) {
             effect = .consequential
-        } else if mutatesState(text, tokens) {
+        } else if mutatesState(text, tokens) || writesAppState(script) {
             effect = .edit
         }
 
@@ -97,6 +97,8 @@ public enum AppleScriptEffectClassifier {
             "move to trash", "empty the trash", "empty trash",
             "shut down", "log out", "sleep",
             "run shortcut", "run the shortcut",
+            // Runs AppleScript this classifier never sees.
+            "run script",
         ])
 
     /// Non-destructive mutating verbs / writes that still change state the user
@@ -184,6 +186,98 @@ public enum AppleScriptEffectClassifier {
             of: #"\bset\s+(?:[a-z_][a-z0-9_]*|\{[a-z0-9_,\s]*\})\s+to\b"#, with: " ", options: .regularExpression)
     }
 
+    /// Commands that change an app or a file and that the word lists above
+    /// miss. Matched on code only, so a mail subject with "move" in it is fine.
+    private static let changingCommand =
+        #"\b(?:move|copy\s+file|close|print|play|playpause|pause|stop|next\s+track|previous\s+track|write|redirect|bounce|import|export|open(?!\s+windows?\b))\b(?!\s+(?:of|to)\b)|(?:^|\n|\bto)[ \t]*empty[ \t]*(?:$|\n)"#
+
+    /// One-word app properties a script can write with only `tell application`.
+    private static let applicationProperties: Set<String> = [
+        "selection", "visible", "frontmost", "volume", "mute", "muted", "clipboard", "view", "bounds", "position",
+        "zoomed", "miniaturized", "shuffling", "repeating",
+    ]
+
+    /// Lowercase names models use for plain variables; no app writes to them.
+    private static let plainVariableNames: Set<String> = [
+        "out", "output", "result", "results", "res", "msg", "msgs", "txt", "idx", "lst", "acc", "str", "info",
+        "found", "total", "tmp",
+    ]
+
+    /// Whether the code writes to something other than a local variable.
+    ///
+    /// Inside `tell note 1`, `set body to "x"` rewrites the note but reads like
+    /// a local assignment, so it used to run without the approval card. Within
+    /// a `tell` to an object, a bare lowercase word is therefore taken for a
+    /// property. Names a dictionary can't hold (`theBody`, `body_text`, `b2`,
+    /// one letter) stay variables. When unsure it is a write.
+    static func writesAppState(_ script: String) -> Bool {
+        let code = codeOnly(script)
+        let text = code.lowercased()
+        if text.range(of: changingCommand, options: .regularExpression) != nil { return true }
+        let tells = text.range(of: #"\btell\b"#, options: .regularExpression) != nil
+        let tellsObject =
+            text.range(
+                of:
+                    #"\btell\s+(?!(?:application|app)\s+(?:id\s+)?""(?!\s*'s)|me\b|current\s+application\b)"#,
+                options: .regularExpression) != nil
+
+        func isVariable(_ raw: String) -> Bool {
+            var name = raw.trimmingCharacters(in: .whitespaces)
+            if name.hasPrefix("|"), name.hasSuffix("|") { return true }
+            for prefix in ["the ", "my "] where name.lowercased().hasPrefix(prefix) {
+                name = String(name.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            }
+            let lower = name.lowercased()
+            if lower == "text item delimiters" || lower == "applescript's text item delimiters"
+                || lower == "text item delimiters of applescript"
+            {
+                return true
+            }
+            guard name.range(of: #"^[A-Za-z_][A-Za-z0-9_]*$"#, options: .regularExpression) != nil else { return false }
+            guard tells else { return true }
+            if applicationProperties.contains(lower) { return false }
+            guard tellsObject else { return true }
+            return name.count == 1 || plainVariableNames.contains(lower)
+                || name.range(of: #"[a-z][A-Z]|[0-9_]"#, options: .regularExpression) != nil
+        }
+        func isLocalTarget(_ raw: String) -> Bool {
+            let target = raw.trimmingCharacters(in: .whitespaces)
+            if target.hasPrefix("{"), target.hasSuffix("}") {
+                return target.dropFirst().dropLast().split(separator: ",").allSatisfy {
+                    isVariable(String($0.split(separator: ":").last ?? $0))
+                }
+            }
+            // Appending to a list the script itself created.
+            if let list = captures(#"(?i)^(?:the\s+)?(?:end|beginning)\s+of\s+(?:my\s+)?([a-z_][a-z0-9_]*)$"#, in: target)
+                .first
+            {
+                let assigned = captures(#"(?i)\bset\s+\#(list)\s+to\s*(\S)"#, in: code)
+                return !assigned.isEmpty && assigned.allSatisfy { $0 == "{" }
+            }
+            return isVariable(target)
+        }
+
+        // The target ends at the first `to`, unless that `to` opens Mail's
+        // `to recipient`; then it can't be a plain variable anyway.
+        let written =
+            captures(#"(?i)\bset\s+([^\n]*?)\s+to\b"#, in: code)
+            + captures(#"(?i)\bcopy\b[^\n]*\bto\s+([^\n]+)"#, in: code)
+        return !written.allSatisfy(isLocalTarget)
+    }
+
+    /// `script` with comments removed, string literals emptied and continued
+    /// lines joined, so only commands are left.
+    static func codeOnly(_ script: String) -> String {
+        let pattern = #""(?:\\.|[^"\\])*"|--[^\n]*|#[^\n]*|\(\*[\s\S]*?\*\)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return script }
+        var out = script.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        for match in regex.matches(in: out, range: NSRange(out.startIndex..., in: out)).reversed() {
+            guard let range = Range(match.range, in: out) else { continue }
+            out.replaceSubrange(range, with: out[range].hasPrefix("\"") ? "\"\"" : " ")
+        }
+        return out.replacingOccurrences(of: #"¬[ \t]*\n"#, with: " ", options: .regularExpression)
+    }
+
     private static func captures(_ pattern: String, in text: String) -> [String] {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
         return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
@@ -193,18 +287,15 @@ public enum AppleScriptEffectClassifier {
 
     /// Whether the script can send something: a `send` command outside string
     /// literals and comments, or a step whose effect can't be read here (a
-    /// click, a keystroke, a shell command, a Shortcut).
+    /// click, a keystroke, a shell command, a Shortcut, another script).
     static func maySend(_ script: String) -> Bool {
         let text = script.lowercased()
         let opaque = [
             "click", "keystroke", "key code", "perform action", "do shell script", "run shortcut", "run the shortcut",
+            "run script",
         ]
         if opaque.contains(where: { text.contains($0) }) { return true }
-        let code =
-            text
-            .replacingOccurrences(of: #""(?:\\.|[^"\\])*""#, with: " ", options: .regularExpression)
-            .replacingOccurrences(of: #"--[^\n]*"#, with: " ", options: .regularExpression)
-        return code.range(of: #"\bsend\b"#, options: .regularExpression) != nil
+        return codeOnly(text).range(of: #"\bsend\b"#, options: .regularExpression) != nil
     }
 
     /// The effect of a `do shell script` from the shell command it runs.
