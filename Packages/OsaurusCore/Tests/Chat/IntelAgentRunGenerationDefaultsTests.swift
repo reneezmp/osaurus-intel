@@ -120,4 +120,19 @@ struct IntelAgentRunGenerationDefaultsTests {
         #expect(sampling?.topK == 40)
         #expect(sampling?.stop == ["END"])
     }
+
+    @Test("plugin inference sends the agent's temperature, and the plugin's own wins")
+    func pluginTemperature() {
+        let ctx = PluginHostContext.AgentContext(
+            agentId: UUID(), systemPrompt: "sys", memorySection: nil, model: "gpt-4o-mini",
+            temperature: 0.45, maxTokens: nil, tools: nil, executionMode: .none,
+            toolsDisabled: false, generationSettings: nil)
+        let options = PluginHostContext.InferenceOptions(from: [:])
+        let inherited = PluginHostContext.enrichRequest(request(), context: ctx, options: options)
+        #expect(wired(inherited.request)?.temperature.map { abs($0 - 0.45) < 0.001 } == true)
+        let own = ChatCompletionRequest(
+            model: "gpt-4o-mini", messages: [ChatMessage(role: "user", content: "hi")], temperature: 0.1)
+        let explicit = PluginHostContext.enrichRequest(own, context: ctx, options: options)
+        #expect(wired(explicit.request)?.temperature == 0.1)
+    }
 }

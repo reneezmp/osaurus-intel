@@ -169,6 +169,43 @@ struct IntelCallerSamplingTests {
         #expect(body["stop"] == nil)
     }
 
+    @Test("A Browser Use / AppleScript step sends its temperature and token cap (build 103, Q)")
+    func desktopStepSendsTemperature() async throws {
+        func body(temperature: Float?) async throws -> [String: Any] {
+            CallerSamplingProtocol.reset()
+            var step = ResponsesInferenceRequest(
+                model: "fixture-model", input: [ChatMessage(role: "user", content: "hi")])
+            step.context.samplingParametersAreImplicit = temperature == nil
+            step.generation.temperature = temperature
+            step.generation.maxOutputTokens = 2048
+            _ = try await Self.run(step.chatCompletionRequest())
+            return try #require(CallerSamplingProtocol.lastBody())
+        }
+        let set = try await body(temperature: 0.5)
+        #expect(set["temperature"] as? Double == 0.5)
+        #expect(set["max_tokens"] as? Int == 2048)
+        let inherited = try await body(temperature: nil)
+        #expect(inherited["temperature"] == nil)
+    }
+
+    @Test("A one-shot that answers through the stream keeps its temperature")
+    func streamedOneShotSendsTemperature() async throws {
+        CallerSamplingProtocol.reset()
+        let provider = RemoteProvider(
+            name: "Fixture", host: "fixture.invalid", providerProtocol: .https,
+            port: nil, basePath: "/v1", customHeaders: [:], authType: .none,
+            providerType: .anthropic, enabled: true, autoConnect: false, timeout: 5)
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [CallerSamplingProtocol.self]
+        let engine = ChatEngine(provider: provider, session: URLSession(configuration: configuration))
+        // The fixture answers in another wire's format; only the request matters.
+        _ = try? await engine.completeChat(
+            request: ChatCompletionRequest(
+                model: "claude-3-5-haiku-latest", messages: [ChatMessage(role: "user", content: "hi")],
+                temperature: 0.25))
+        #expect(CallerSamplingProtocol.lastBody()?["temperature"] as? Double == 0.25)
+    }
+
     // MARK: Row 22 (response_format)
 
     @Test("response_format decodes from the request body")

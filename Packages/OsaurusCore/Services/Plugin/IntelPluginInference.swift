@@ -386,9 +386,11 @@ extension PluginHostContext {
             session_id: request.session_id
         )
         enriched.samplingParametersAreImplicit = request.temperature == nil
-        // Stage 5d row 21: the plugin's own sampling reaches a cloud provider
-        // (not the agent default `ctx.temperature`, which stays implicit).
-        enriched.callerSampling = request.samplingFromFields
+        // Stage 5d row 21: the plugin's own sampling reaches a cloud provider,
+        // with the agent's temperature when the plugin sent none (upstream
+        // sends the resolved value).
+        enriched.seed = request.seed
+        enriched.adoptCallerSampling()
         enriched.response_format = request.response_format
         // Upstream #3610 (cloud half): the agent's saved defaults under the
         // plugin's own request values.

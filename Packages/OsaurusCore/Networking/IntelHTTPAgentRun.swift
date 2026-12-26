@@ -581,6 +581,10 @@ extension HTTPHandler {
                 session_id: continuedSessionId?.uuidString ?? sessionKey
             )
             engineRequest.samplingParametersAreImplicit = req.temperature == nil
+            // The body's sampling, and the agent's own temperature under it,
+            // reach the provider even when the agent saved no other settings.
+            engineRequest.seed = req.seed
+            engineRequest.adoptCallerSampling()
             // Upstream #3610 (cloud half): the agent's saved sampling and
             // reasoning defaults, with the request body's values winning.
             engineRequest.applyAgentGenerationDefaults(agentGenerationSettings)

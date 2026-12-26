@@ -73,6 +73,10 @@ struct ResponsesInferenceRequest: Sendable {
             session_id: sessionID
         )
         request.samplingParametersAreImplicit = context.samplingParametersAreImplicit
+        // The engine sends only adopted or explicit sampling to a provider; a
+        // bare `temperature` field is ignored. Soft: a model that refuses a
+        // temperature does not get one.
+        if !context.samplingParametersAreImplicit { request.adoptCallerSampling() }
         request.modelOptions = options.isEmpty ? nil : options
         request.stopAtToolCalls = true
         return request

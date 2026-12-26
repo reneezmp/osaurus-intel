@@ -61,6 +61,21 @@ struct IntelHTTPAgentRunTests {
         #expect(captured.recovery)
     }
 
+    /// Values in the body reach the provider even when the agent saved no
+    /// generation settings of its own.
+    @Test func run_callerSamplingReachesTheEngine() async throws {
+        let engine = ScriptedRunEngine(deltas: ["ok"])
+        let server = try await startRunTestServer(engine: engine)
+        defer { Task { await server.shutdown() } }
+        _ = try await server.post(
+            "/agents/default/run",
+            #"{"temperature":0.5,"top_p":0.75,"seed":7,"messages":[{"role":"user","content":"hi"}]}"#)
+        let sampling = try #require(await engine.captured).request.callerSampling
+        #expect(sampling?.temperature == 0.5)
+        #expect(sampling?.topP == 0.75)
+        #expect(sampling?.seed == 7)
+    }
+
     @Test func run_toolRoundLimitEndsWithUpstreamNotice() async throws {
         let engine = ScriptedRunEngine(deltas: ["partial"], failure: ChatEngine.ToolRoundLimitReached(rounds: 3))
         let server = try await startRunTestServer(engine: engine)

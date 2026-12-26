@@ -35,5 +35,8 @@
   - **L2.** Sandbox on, the agent asks for a folder and you pick one: the Sandbox chip turns off and the folder stays. In 103 both could stay on (`promptWorkingFolderFromTool` skipped upstream's sandbox step).
   - **I2.** Stop a task that waits on your answer: "Needs your input" goes away at once, and the question stays in the chat as text.
   - **A2.** The text under "Require an access key for local apps" says that model requests don't need a key.
-- **Q and L (original case):** being retested on 103. Overrides on the agent page apply only after **Save generation defaults**, and the "Overrides" count includes unsaved edits; the chat title always uses temperature 0.3.
+  - **Q2.** Give an agent a custom Temperature and Max Tokens, press **Save generation defaults**, run Browser Use: the run's request in Insights has both. In 103 it had Max Tokens only.
+- **L (original case) passed on the retest:** folder first, sandbox turned on mid-run, the run finishes and the folder chip clears at the end.
+- **Q on the retest:** chat sent both values; Browser Use sent only Max Tokens. Cause: the engine's streaming path sends `explicitSampling` / `callerSampling` and ignores a bare `temperature` field, so any code that builds a request must call `adoptCallerSampling()`. The same gap was fixed for `/agents/{id}/run` (agents without saved generation settings), plugin inference, and one-shots answered through the stream (delegated agents, titles and summaries on Claude, Gemini, Router and Responses providers). A test that only reads the resolved setting does not catch this; check the request body.
+- Overrides on the agent page apply only after **Save generation defaults**, and the "Overrides" count includes unsaved edits; the chat title always uses temperature 0.3.
 - **Not run:** A with a key, B, C3, N, O (no Anthropic provider on Rosy), P, clicking the links in F, and what M opened.

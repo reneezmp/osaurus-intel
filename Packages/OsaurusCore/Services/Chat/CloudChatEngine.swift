@@ -3833,6 +3833,12 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
             } ?? false
         if oneShotStreams || endpoint.usesResponsesWire || endpoint.usesAnthropicWire || endpoint.usesGeminiWire {
             let finishNote = StreamFinishNote()
+            // The chat-completions one-shot below sends `temperature`; keep it
+            // here too (titles, summaries, delegated agents).
+            var request = request
+            if request.callerSampling == nil, request.explicitSampling == nil, let temperature = request.temperature {
+                request.callerSampling = ChatExplicitSampling(temperature: temperature)
+            }
             let stream = try await streamChat(request: request, finishNote: finishNote)
             // Visible text only: reasoning, billing and tool hints are
             // sentinels and never become content.
