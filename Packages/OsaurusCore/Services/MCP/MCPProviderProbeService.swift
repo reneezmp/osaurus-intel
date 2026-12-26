@@ -276,24 +276,9 @@ public enum MCPProviderProbeService {
         headers: [String: String],
         startedAt: Date
     ) async -> MCPProviderProbeResult? {
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json, text/event-stream", forHTTPHeaderField: "Accept")
-        for (key, value) in headers {
-            request.setValue(value, forHTTPHeaderField: key)
-        }
-        request.httpBody = MCPAuthFailureProbe.handshakeBody()
-        request.timeoutInterval = 10
-
+        // #3813: `initialize`, then `tools/list` for servers that only check auth there.
         guard
-            let (data, response) = try? await GlobalProxySettings.sharedSession().data(for: request),
-            let http = response as? HTTPURLResponse,
-            let probe = MCPAuthFailureProbe.evaluate(
-                response: http,
-                body: data,
-                sentAuthorization: request.value(forHTTPHeaderField: "Authorization") != nil
-            )
+            let probe = await MCPAuthFailureProbe.probeEndpoint(endpoint: endpoint, headers: headers)
         else { return nil }
 
         let action =

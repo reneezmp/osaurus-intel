@@ -341,7 +341,7 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         }
     }
 
-    static func isTransientURLErrorCode(_ code: URLError.Code) -> Bool {
+    nonisolated static func isTransientURLErrorCode(_ code: URLError.Code) -> Bool {
         switch code {
         case .notConnectedToInternet, .timedOut, .networkConnectionLost,
             .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed,
