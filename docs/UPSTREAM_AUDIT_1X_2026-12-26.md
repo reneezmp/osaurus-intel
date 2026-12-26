@@ -11,14 +11,14 @@
 - **#3851:** `LocalAPIKeyPolicy.isOpenLocalRoute` is the one list; everything else counts as protected, for the key switch and for the web-page guard. Osaurus Cloud image and video jobs follow the Router's spending rule. "Require a key" stays off by default. A web page can still call `/chat/completions` on the person's own provider keys, as upstream; Osaurus Cloud chat can't be used that way.
 - **#3831:** the reply is a new outgoing message with the original quoted, so some mail apps may not thread it. `MailLiveReplyTests` (live Mail) is deliberately not on Intel.
 - **#3822:** `Managers/AutomationRunner.swift` and `Managers/TurnWatch.swift` stand in for upstream's Events worker. Schedules, watchers, self-scheduled wakes and delegated agents wait up to 30 s for the provider and try once more after 20 s. Intel is stricter than upstream: no retry once any text or tool call arrived (`ChatSession.providerFailedBeforeOutput`). A provider can still bill the lost attempt. A run stops after 15 min without progress, 2 h of running, or 1 h waiting for an answer; time asleep or queued doesn't count. Upstream's "Needs attention" state belongs to Events and is not ported.
-- **#3810:** a 401 marks the provider row but keeps its models, because on Intel a model with no owner falls through to the built-in DeepSeek path.
+- **#3810:** a 401 marks the provider row but keeps its models, because on Intel a model with no owner falls through to the built-in DeepSeek path. As upstream, a custom provider set to "API Key" with a blank key now shows an error; keyless servers should use no authentication.
 - **#3814:** the folder is cleared when the run ends; upstream's "temporarily unavailable" state is not ported.
 - **#3826:** as upstream, any UTF-8 file is accepted, including `.pem`, `.key` and `id_rsa`. The Privacy Filter is the only check on their text.
 
 ### Done in the same round, not from the audit
 
 - **Privacy Filter:** one send could open three review windows, because the title and follow-up requests carry no session id and each got an empty map. They now run through `IntelPrivacyWire.asHelper`: a throwaway copy of the chat's decisions, never a review; anything new is hidden.
-- **Tool calls stuck together (DeepSeek):** two calls under one `index` with different ids are split, and the same object written twice is collapsed. Different objects under one id are refused by name, never guessed.
+- **Tool calls stuck together (DeepSeek):** two calls under one `index` with different ids are split, and the same object written twice is collapsed. Different objects under one id are refused by name, never guessed. The hang seen on Rosy was **not reproduced**: the old code already ended such a call after two retries, so the hang may have had another cause (a plugin timed out in that session).
 - **`json_schema`** on `/chat/completions`, `/responses` and `/messages`; see `SERVER_API_INTEL.md`.
 - **Chat import** reads Markdown and Zip exports. A 1.x per-chat Zip holds `chat.md` plus `attachments/`. **Unverified:** the 1.x plaintext backup's `conversation.json` comes from a closed library; a real sample is still needed.
 - **Tasks badge**, **Report an Issue**, and the clarify event test that failed on a busy Mac.

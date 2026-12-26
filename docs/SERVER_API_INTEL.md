@@ -900,7 +900,7 @@ Each stage: gate run, Rosy section, row note in the backlog.
 
 ## Structured output (2026-12-26)
 
-`response_format` `json_schema` on `/chat/completions`, `text.format` on `/responses` and `output_config.format` on `/messages` reach the provider through `Services/Chat/IntelStructuredOutput.swift`. A provider that can't enforce a schema (DeepSeek, another Osaurus, Gemini image models) gets a 400 that names it; the schema is never dropped silently.
+`response_format` `json_schema` on `/chat/completions`, `text.format` on `/responses` and `output_config.format` on `/messages` reach the provider through `Services/Chat/IntelStructuredOutput.swift`. A provider that can't enforce a schema (DeepSeek, another Osaurus, Gemini image models) gets a 400 that names it; the schema is never dropped silently. On a streaming request the refusal is an SSE error event, because the headers are already sent.
 
 ## Who may call what (2026-12-26, #3851 part)
 
