@@ -288,7 +288,7 @@ cloud models if the fork wants its own eval suite; no user-facing effect.
    `W-computer-use`, `W-privacy-filter`, `W-declarative-config`,
    `W-skills-plugins-import`, `W-subagents`.
 4. **Backend projects:** `W-identity-mobile` (B1/B2). **Deferred until someone asks (2026-10-11):** `W-channels` (B3), `W-workspaces-sharing` (B7, workspaces part of the former `W-workspaces-identity-mobile`).
-5. **Last (Renée, 2026-10-10):** `W-report-issue`. An Intel "Report an
+5. **Built 2026-12-26 (next build):** `W-report-issue`. Issues is on for the fork; Help opens `issues/new/choose` and `.github/ISSUE_TEMPLATE` asks for the build and macOS version. Original plan: an Intel "Report an
    Issue…" item in the Help menu that opens a new issue on the fork
    (`reneezmp/osaurus-intel`). Upstream's item points at
    `osaurus-ai/osaurus/issues/new` and was left out on 2026-10-10

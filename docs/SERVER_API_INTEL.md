@@ -189,8 +189,7 @@ Each stage: gate run, Rosy section, row note in the backlog.
     engine's env-var fallback is unchanged.
   - **Not yet:** saving API chats to history (`X-Persist`, `X-Session-Id`,
     `X-Osaurus-Agent-Id` memory attribution; with sessions, stage 5); the
-    stream-delta coalescing interval; `response_format` JSON mode and
-    reasoning effort passed through to the provider; the inference
+    stream-delta coalescing interval; reasoning effort passed through to the provider; the inference
     admission limit; the TTFT trace.
   - **Tests:** `IntelHTTPChatCompletionsTests` (scripted engine, real
     loopback server).
@@ -301,8 +300,8 @@ Each stage: gate run, Rosy section, row note in the backlog.
     - `previous_response_id` continuation uses upstream's
       `OpenResponsesContextStore`: 128 entries, model-bound, unknown ids
       404, per-request instructions not carried over.
-    - A structured `text.format` other than `text` answers 400 rather than
-      being ignored.
+    - `text.format` `json_object` / `json_schema` is forwarded since
+      2026-12-26 (see "Structured output"); other types answer 400.
   - **Streaming:** the portable half of upstream's
     `OpenResponsesSSEWriter`, minus the native provider-event proxy and
     prefill progress. The lifecycle is `response.created` →
@@ -898,3 +897,11 @@ Each stage: gate run, Rosy section, row note in the backlog.
     item unchanged.
 - **Stage 8 complete. `W-server-api` is complete:** the classifier lists
   no upstream file under it (`W-server-api 0 files`).
+
+## Structured output (2026-12-26)
+
+`response_format` `json_schema` on `/chat/completions`, `text.format` on `/responses` and `output_config.format` on `/messages` reach the provider through `Services/Chat/IntelStructuredOutput.swift`. A provider that can't enforce a schema (DeepSeek, another Osaurus, Gemini image models) gets a 400 that names it; the schema is never dropped silently.
+
+## Who may call what (2026-12-26, #3851 part)
+
+`LocalAPIKeyPolicy.isOpenLocalRoute` lists the open routes. Every other route is protected: it needs a key when "Require a key" is on, and it refuses web pages always. **A new route is protected until someone adds it to that list.** Osaurus Cloud image and video jobs need an access key, or the Router's "Allow local API access without a key" switch.
