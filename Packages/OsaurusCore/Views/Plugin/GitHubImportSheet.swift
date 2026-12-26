@@ -1068,7 +1068,7 @@ private struct GitHubSkillSelectionRow: View {
     @State private var isHovered = false
 
     private var skillColor: Color {
-        let hue = Double(abs(skill.displayName.hashValue % 360)) / 360.0
+        let hue = StableHue.hue(for: skill.displayName)
         return Color(hue: hue, saturation: 0.55, brightness: 0.75)
     }
 
@@ -1138,7 +1138,7 @@ private struct ClaudePluginRow: View {
     @State private var isHovered = false
 
     private var pluginColor: Color {
-        let hue = Double(abs(plugin.name.hashValue % 360)) / 360.0
+        let hue = StableHue.hue(for: plugin.name)
         return Color(hue: hue, saturation: 0.55, brightness: 0.75)
     }
 

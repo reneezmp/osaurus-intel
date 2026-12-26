@@ -1160,6 +1160,9 @@ public enum SettingsSearchIndex {
             id: "skills.overview", tab: .skills, title: "Skills",
             keywords: ["skill", "instructions", "github import"]),
         .init(
+            id: "skills.suggest", tab: .skills, section: "Skills", title: "Let Agents Suggest Skills",
+            keywords: ["suggest skills", "skill catalog", "find skills", "add skill", "recommend"]),
+        .init(
             id: "commands.overview", tab: .commands, title: "Commands",
             keywords: ["slash commands", "shortcuts", "/"]),
         .init(

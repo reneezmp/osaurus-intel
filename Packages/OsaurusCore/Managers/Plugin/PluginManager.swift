@@ -224,7 +224,7 @@ final class PluginManager {
 
         if forceReload {
             for loaded in plugins {
-                ToolRegistry.shared.unregister(names: loaded.tools.map { $0.name })
+                ToolRegistry.shared.unregisterExtensionTools(names: loaded.tools.map { $0.name })
                 if !loaded.skills.isEmpty {
                     await SkillManager.shared.unregisterPluginSkills(pluginId: loaded.plugin.id)
                 }
@@ -263,7 +263,7 @@ final class PluginManager {
             if currentPaths.contains(loaded.plugin.bundlePath) {
                 remaining.append(loaded)
             } else {
-                ToolRegistry.shared.unregister(names: loaded.tools.map { $0.name })
+                ToolRegistry.shared.unregisterExtensionTools(names: loaded.tools.map { $0.name })
                 if !loaded.skills.isEmpty {
                     await SkillManager.shared.unregisterPluginSkills(pluginId: loaded.plugin.id)
                 }

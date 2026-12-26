@@ -167,7 +167,7 @@ public final class PromptQueue: ObservableObject {
     /// overlay's teardown safety net asks this before cancelling: the chat
     /// view is rebuilt on a tab or window change while the question is still
     /// pending, and the rebuilt view mounts the same state again.
-    public func holds(_ state: ClarifyPromptState) -> Bool {
+    public func holds(_ state: AnyObject) -> Bool {
         let id = ObjectIdentifier(state)
         return current?.id == id || pending.contains { $0.id == id }
     }

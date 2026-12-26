@@ -35,7 +35,7 @@ enum ClaudeMarketplacePalette {
         case ClaudeMarketplaceCategory.otherKey:
             return Color(hue: 0, saturation: 0, brightness: 0.6)
         default:
-            hue = Double(abs(categoryKey.hashValue % 360)) / 360.0
+            hue = StableHue.hue(for: categoryKey)
         }
         return Color(hue: hue, saturation: 0.32, brightness: 0.72)
     }

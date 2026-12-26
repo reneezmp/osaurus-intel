@@ -120,6 +120,7 @@ struct SkillsView: View {
                         LazyVStack(spacing: 12) {
                             availabilityHint
                             SkillCatalogSuggestionsRow()
+                                .settingsLandingAnchor("skills.suggest")
 
                             let shown = filteredSkills
                             if shown.isEmpty {
@@ -534,7 +535,7 @@ private struct SkillRow: View {
     }
 
     private var skillColor: Color {
-        let hue = Double(abs(skill.name.hashValue % 360)) / 360.0
+        let hue = StableHue.hue(for: skill.name)
         return Color(hue: hue, saturation: 0.6, brightness: 0.8)
     }
 

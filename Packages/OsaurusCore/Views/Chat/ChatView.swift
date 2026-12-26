@@ -2022,6 +2022,18 @@ final class ChatSession: ObservableObject {
         send(text, attachments: attachments)
     }
 
+    /// A message that could not be sent goes back to the composer, which
+    /// cleared its text before calling `send`. Deferred so the composer sees
+    /// the clear first; anything typed since is kept.
+    private func returnToComposer(_ text: String, attachments: [Attachment]) {
+        guard !text.isEmpty || !attachments.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if self.unsentComposerText.isEmpty { self.input = text }
+            if self.pendingAttachments.isEmpty { self.pendingAttachments = attachments }
+        }
+    }
+
     /// Drop the queued send without dispatching it.
     func cancelQueuedSend() {
         queuedSend = nil
@@ -3811,6 +3823,7 @@ final class ChatSession: ObservableObject {
                 message: L(
                     "This agent is locked to this model, which isn't available. Repair it or change it in the agent's settings."
                 ))
+            if !hostAuthored { returnToComposer(text, attachments: attachments) }
             return
         }
         guard activeRunId == nil, !isStreaming else {
@@ -5504,7 +5517,10 @@ struct ChatView: View {
             Group {
                 switch current {
                 case .secret(let s):
-                    SecretPromptOverlay(state: s) {
+                    SecretPromptOverlay(
+                        state: s,
+                        isStillQueued: { [weak session] in session?.promptQueue.holds(s) ?? false }
+                    ) {
                         session.promptQueue.advance()
                     }
                 case .clarify(let c):

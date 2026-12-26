@@ -240,6 +240,27 @@ final class PluginRepositoryService: ObservableObject {
         updateUpdatesCount()
     }
 
+    /// The command-line tool changed something under `Tools/`: reopen every
+    /// plugin, as upstream, and forget the tool settings of plugins that are
+    /// gone from disk, as `uninstall(pluginId:)` does. Their secrets stay.
+    func reloadAfterCommandLineChange() async {
+        let before = Dictionary(
+            uniqueKeysWithValues: Set(PluginManager.shared.plugins.map { $0.plugin.id })
+                .map { ($0, declaredToolNames(of: $0)) })
+        await PluginManager.shared.loadAll(forceReload: true)
+        forgetSettingsOfPluginsGoneFromDisk(before)
+        await updateInstalledState()
+    }
+
+    func forgetSettingsOfPluginsGoneFromDisk(_ toolNames: [String: Set<String>]) {
+        for (pluginId, names) in toolNames
+        where !FileManager.default.fileExists(
+            atPath: PluginInstallManager.toolsPluginDirectory(pluginId: pluginId).path)
+        {
+            forgetToolSettings(names, uninstalledPluginId: pluginId)
+        }
+    }
+
     /// The tool names a plugin registered, or declares if it never loaded,
     /// without the ones a built-in kept.
     private func declaredToolNames(of pluginId: String) -> Set<String> {

@@ -8016,3 +8016,27 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
   registry card with "Built into Osaurus", and Browse hides retired plugins that
   aren't installed, as upstream.
 - Approvals shows a note when macOS blocks Osaurus's banners (Intel only).
+
+### Small fixes before build 100 (Intel) — 2026-12-25
+
+- **Colours from names** use `StableHue.hue(for:)`. `hashValue` is seeded per
+  launch; a test fails if any file under `Views/` uses `hashValue %` again.
+- **Command-line tool → running app.** Intel's `AppDelegate` had none of
+  upstream's `com.dinoki.osaurus.control.*` observers. `IntelControlCommands`
+  handles `toolsReload` and `ui`. `serve` and `stop` stay unhandled on purpose:
+  Intel's server runs as long as the app does, and any program on the Mac can
+  post these notifications, so they must not change the port or Expose to
+  Network. `osaurus serve --port/--expose` therefore changes nothing in a
+  running app, and `osaurus stop` times out: use Settings › Server.
+- A plugin removed with `osaurus tools uninstall` now has its tools' saved
+  settings forgotten on reload; its Keychain secrets are left alone (the app's
+  own Uninstall deletes them).
+- **Beware:** `Networking/ServerController.swift` is excluded on Intel. The
+  live one is in `Models/Chat/IntelConformers/IntelDataConformers.swift`
+  (`startServer()` is a no-op; `restartServer()` applies `configuration`).
+- **Pending prompts when a window closes.** Clarify questions already survived
+  (adopted by `BackgroundTaskManager`; the card cancels only when it left the
+  queue). The secret card still cancelled itself in `onDisappear`; it now asks
+  the queue too. Stop and a discarded chat drain the queue, which cancels it.
+- **Locked model unavailable:** `send` refused after the composer had cleared
+  itself, losing the message. `returnToComposer` puts text and files back.

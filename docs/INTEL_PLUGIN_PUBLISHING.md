@@ -199,6 +199,6 @@ difference when porting registry changes.
   `PluginManager.supersededPluginIds`, so an installed copy is skipped at load.
 - Saved policies are stored by bare name, so one set for a plugin's tool before
   this change now applies to the built-in of that name.
-- Known gap: the `osaurus tools` CLI (install, uninstall, reload) posts
-  `com.dinoki.osaurus.control.toolsReload`, which the running Intel app doesn't
-  listen for, and a CLI uninstall doesn't clear the plugin's saved settings.
+- Since 2026-12-25 the running app listens for the `osaurus tools` CLI's reload
+  notification (`IntelControlCommands`): plugins are reopened, and a plugin that
+  is gone from disk has its saved tool settings forgotten (secrets stay).

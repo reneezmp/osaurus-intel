@@ -64,6 +64,9 @@ public final class SecretPromptState: ObservableObject {
 
 struct SecretPromptOverlay: View {
     let state: SecretPromptState
+    /// The card is still the chat's pending prompt, so losing this view (tab
+    /// switch, window closed over a running chat) must not answer it.
+    var isStillQueued: () -> Bool = { false }
     let onDismiss: () -> Void
 
     var body: some View {
@@ -74,7 +77,13 @@ struct SecretPromptOverlay: View {
             // Safety net: if the overlay disappears without an explicit
             // resolution (e.g. the parent view goes away), make sure the
             // continuation still resumes so the agent loop doesn't hang.
-            state.cancel()
+            // Deferred one turn, like `ClarifyPromptOverlay`. A chat that is
+            // stopped or thrown away drains its queue, which cancels.
+            let state = state
+            let isStillQueued = isStillQueued
+            DispatchQueue.main.async {
+                if !isStillQueued() { state.cancel() }
+            }
         }
     }
 

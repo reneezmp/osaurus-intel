@@ -249,6 +249,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             // Agent notifications (self-scheduling `notify`): route clicks.
             // Permission is asked later, when an agent first needs it.
             NotificationService.shared.configureOnLaunch()
+            // `osaurus tools …` and `osaurus ui` reach the running app.
+            IntelControlCommands.shared.install()
             AttentionCenter.shared.installDefaultChannels()
             // Task ledger (`W-task-queue`): opens the store and closes whatever
             // the last launch left open (waiting -> stopped, running ->
