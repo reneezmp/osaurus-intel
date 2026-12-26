@@ -695,24 +695,29 @@ private struct ThemedAlertPresenterModifier: ViewModifier {
     let buttons: [AlertButtonConfig]
 
     @State private var requestId = UUID()
+    @State private var latest = Latest()
+
+    /// What the alert says right now. Ventura's one-argument `onChange` runs
+    /// the closure of the body from BEFORE the change, so a title that depends
+    /// on what was just clicked came out as the previous one (Rosy build 100:
+    /// a one-folder choice was described as allowing the tool everywhere).
+    private final class Latest {
+        var title = ""
+        var message: String?
+        var accessory: AnyView?
+        var buttons: [AlertButtonConfig] = []
+    }
 
     func body(content: Content) -> some View {
-        content
+        latest.title = title
+        latest.message = message
+        latest.accessory = accessory
+        latest.buttons = buttons
+        return
+            content
             .onChange(of: isPresented) { newValue in  // Ventura: one-argument form
                 if newValue {
-                    Task { @MainActor in
-                        ThemedAlertCenter.shared.present(
-                            ThemedAlertRequest(
-                                id: requestId,
-                                title: title,
-                                message: message,
-                                accessory: accessory,
-                                buttons: buttons,
-                                onDismiss: { isPresented = false }
-                            ),
-                            scope: scope
-                        )
-                    }
+                    present()
                 } else {
                     Task { @MainActor in
                         ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
@@ -720,27 +725,29 @@ private struct ThemedAlertPresenterModifier: ViewModifier {
                 }
             }
             .onAppear {
-                if isPresented {
-                    Task { @MainActor in
-                        ThemedAlertCenter.shared.present(
-                            ThemedAlertRequest(
-                                id: requestId,
-                                title: title,
-                                message: message,
-                                accessory: accessory,
-                                buttons: buttons,
-                                onDismiss: { isPresented = false }
-                            ),
-                            scope: scope
-                        )
-                    }
-                }
+                if isPresented { present() }
             }
             .onDisappear {
                 Task { @MainActor in
                     ThemedAlertCenter.shared.dismiss(scope: scope, id: requestId)
                 }
             }
+    }
+
+    private func present() {
+        Task { @MainActor in
+            ThemedAlertCenter.shared.present(
+                ThemedAlertRequest(
+                    id: requestId,
+                    title: latest.title,
+                    message: latest.message,
+                    accessory: latest.accessory,
+                    buttons: latest.buttons,
+                    onDismiss: { isPresented = false }
+                ),
+                scope: scope
+            )
+        }
     }
 }
 

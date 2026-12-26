@@ -31,6 +31,7 @@ struct PinnedFactsPanel: View {
     /// caused this panel's body to re-evaluate). The `.task(id:)`
     /// modifier below recomputes only after a 150 ms idle window.
     @State private var filteredFacts: [PinnedFact] = []
+    @State private var factsRevision = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -99,7 +100,13 @@ struct PinnedFactsPanel: View {
                 )
         )
         .onAppear { recomputeFilter() }
-        .onChange(of: facts.count) { _ in recomputeFilter() }
+        // From the new value: the one-argument `onChange` (macOS 13) can still
+        // see the old `facts`, which would keep a deleted fact on screen.
+        .onChange(of: facts.map(\.id)) { ids in
+            filteredFacts.removeAll { !ids.contains($0.id) }
+            factsRevision &+= 1
+        }
+        .task(id: factsRevision) { recomputeFilter() }
         .task(id: searchText) {
             // 150 ms debounce keeps the panel responsive without
             // re-running the localized contains over the whole pinned-

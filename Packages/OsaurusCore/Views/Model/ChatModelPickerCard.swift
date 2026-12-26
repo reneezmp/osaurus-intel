@@ -560,7 +560,11 @@ struct ChatModelPickerCard: View {
                 }
                 optionsChanged(to: currentOptions)
             }
-            .onChange(of: preferredSize) { _ in reportSize() }
+            // The new size itself: `reportSize()` would measure the values
+            // from before the change (one-argument `onChange`, macOS 13).
+            .onChange(of: preferredSize) { size in
+                DispatchQueue.main.async { onSizeChange(size) }
+            }
             .onChange(of: currentOptions) { current in optionsChanged(to: current) }
             .onChange(of: optionsAreRevealed) { revealed in
                 if !revealed { restoreOptionsFocusIfNeeded(nil) }

@@ -801,6 +801,7 @@ struct FloatingInputCard: View {
             }
             .onChange(of: showVoiceOverlay) { isShowing in
                 if isShowing {
+                    wasStreaming = isStreaming
                     pauseTimerCancellable = Timer.publish(every: 0.1, on: .main, in: .common)
                         .autoconnect()
                         .receive(on: DispatchQueue.main)
@@ -1196,8 +1197,10 @@ extension FloatingInputCard {
 
     private func checkForSilenceTimeout() {
         // Only check when overlay is showing and it's user's turn (not streaming)
+        // `wasStreaming` (live state): the pause timer keeps the copy of this
+        // view from when the overlay opened, where `isStreaming` never changes.
         guard showVoiceOverlay,
-            !isStreaming,
+            !wasStreaming,
             voiceConfig.silenceTimeoutSeconds > 0,
             voiceInputState == .recording,
             speechService.isRecording

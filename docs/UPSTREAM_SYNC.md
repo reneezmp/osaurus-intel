@@ -8076,3 +8076,22 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
 - **Lesson:** a tool test that stops at the tool's result doesn't show that the
   person sees anything. Test new block kinds through `BlockMemoizer().blocks(from:)`
   (`Tests/Chat/IntelResultCardTests.swift`).
+
+### One-argument `onChange` reads old values (Ventura) — 2026-12-25
+
+- Upstream's `.onChange(of: x) { _, new in }` becomes `.onChange(of: x) { new in }`
+  here (macOS 13). They are **not** equivalent: the one-argument closure belongs to
+  the body from before the change. Plain `let` properties, body-local values and
+  anything computed from them are still the old ones; `@State`, `@Binding`,
+  observed objects and the new value itself are current.
+- It made an approval dialog describe the wrong choice (Rosy build 100, DH3). All
+  315 sites were read on 2026-12-25; fixed: `ThemedAlertPresenterModifier`, the
+  rail widths in `ChatContentView`, `ChatModelPickerCard`, `PinnedFactsPanel`, the
+  voice timer in `FloatingInputCard` and the delayed save in `ProjectInspectorPanel`.
+- **When porting:** use only the new value and live state inside the closure. To
+  publish several values that change together, observe one `Equatable` struct.
+- Only the dialog was reproduced (its test fails on the old code). The others come
+  from reading the code; the memory list did **not** misbehave on the build Mac.
+- Same day: a full suite crashed because a leftover task read
+  `OsaurusPaths.overrideRoot` while the next test set it. It and
+  `ToolsPaths.overrideRoot` now sit behind a lock.

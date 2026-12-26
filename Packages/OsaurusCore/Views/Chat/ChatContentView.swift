@@ -224,15 +224,21 @@ struct ChatContentView: View {
         )
     }
 
-    private func publishRailGeometry(sidebarAutoHidden: Bool, sidebarWidth: CGFloat, inspectorWidth: CGFloat) {
-        if windowState.isSidebarAutoHidden != sidebarAutoHidden {
-            windowState.isSidebarAutoHidden = sidebarAutoHidden
+    private struct RailGeometry: Equatable {
+        let sidebarAutoHidden: Bool
+        let sidebarWidth: CGFloat
+        let inspectorWidth: CGFloat
+    }
+
+    private func publishRailGeometry(_ geometry: RailGeometry) {
+        if windowState.isSidebarAutoHidden != geometry.sidebarAutoHidden {
+            windowState.isSidebarAutoHidden = geometry.sidebarAutoHidden
         }
-        if windowState.sidebarColumnWidth != sidebarWidth {
-            windowState.sidebarColumnWidth = sidebarWidth
+        if windowState.sidebarColumnWidth != geometry.sidebarWidth {
+            windowState.sidebarColumnWidth = geometry.sidebarWidth
         }
-        if windowState.inspectorColumnWidth != inspectorWidth {
-            windowState.inspectorColumnWidth = inspectorWidth
+        if windowState.inspectorColumnWidth != geometry.inspectorWidth {
+            windowState.inspectorColumnWidth = geometry.inspectorWidth
         }
     }
 
@@ -367,6 +373,8 @@ struct ChatContentView: View {
                     totalWidth: windowWidth,
                     sidebarWidth: sidebarWidth,
                     preferredWidth: clampedInspectorWidth) : 0
+            let railGeometry = RailGeometry(
+                sidebarAutoHidden: sidebarAutoHidden, sidebarWidth: sidebarWidth, inspectorWidth: inspectorWidth)
             let chatWidth = windowWidth - sidebarWidth - inspectorWidth
             let effectiveContentWidth = min(chatWidth, 1100)
             let chromeHeight = measuredHeaderHeight + measuredComposerHeight
@@ -642,27 +650,15 @@ struct ChatContentView: View {
             // Publish the geometry-driven step-aside so the toolbar toggle
             // and tab strip describe the sidebar actually on screen.
             // Intel: single-value `onChange` plus `onAppear` (macOS 13).
-            .onAppear {
-                publishRailGeometry(
-                    sidebarAutoHidden: sidebarAutoHidden, sidebarWidth: sidebarWidth, inspectorWidth: inspectorWidth)
-            }
-            .onChange(of: sidebarAutoHidden) { hidden in
-                publishRailGeometry(
-                    sidebarAutoHidden: hidden, sidebarWidth: sidebarWidth, inspectorWidth: inspectorWidth)
-            }
+            .onAppear { publishRailGeometry(railGeometry) }
             // The rails' on-screen widths: the strip insets its leading and
             // trailing edges by them so the tabs span exactly the chat column
             // (#2910, #2963). `sidebarWidth` is already 0 while hidden or
             // stepped aside and live during a resize drag, so the strip never
-            // lags the rail.
-            .onChange(of: sidebarWidth) { width in
-                publishRailGeometry(
-                    sidebarAutoHidden: sidebarAutoHidden, sidebarWidth: width, inspectorWidth: inspectorWidth)
-            }
-            .onChange(of: inspectorWidth) { width in
-                publishRailGeometry(
-                    sidebarAutoHidden: sidebarAutoHidden, sidebarWidth: sidebarWidth, inspectorWidth: width)
-            }
+            // lags the rail. One observer for all three: they can change
+            // together, and separate ones would each publish the others' old
+            // values (one-argument `onChange`, macOS 13).
+            .onChange(of: railGeometry) { publishRailGeometry($0) }
             // Deliberately NO `.onDisappear` reset of these published values
             // (upstream #2963). The window root remounts `ChatView` (`.id` on
             // the session) for every tab switch / new tab, and SwiftUI runs

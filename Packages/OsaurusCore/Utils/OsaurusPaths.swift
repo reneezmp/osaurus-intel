@@ -8,14 +8,20 @@
 
 import AppKit
 import Foundation
+import os
 import OsaurusRepository
 
 /// Centralized path management for all Osaurus app data.
 /// All stores and services should use this module for path resolution.
 public enum OsaurusPaths {
     /// Optional root directory override for tests
-    /// Note: nonisolated(unsafe) since this is only set during test setup before any concurrent access
-    public nonisolated(unsafe) static var overrideRoot: URL?
+    /// Behind a lock: work left over from one test can read it while the next
+    /// test sets it, which crashed the test process (2026-12-25).
+    public static var overrideRoot: URL? {
+        get { overrideRootStorage.withLock { $0 } }
+        set { overrideRootStorage.withLock { $0 = newValue } }
+    }
+    private static let overrideRootStorage = OSAllocatedUnfairLock<URL?>(initialState: nil)
 
     // MARK: - Root Directory
 

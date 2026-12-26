@@ -212,7 +212,7 @@ public enum FileChangeCapture {
                 return ToolEnvelope.failure(
                     kind: .userDenied,
                     message:
-                        "Not run: Osaurus can't snapshot "
+                        "Not run: "
                         + token.untrackedReasons.joined(separator: "; ")
                         + ", so this call's file changes couldn't be undone. Use precise file tools "
                         + "(`file_write`, `file_edit`, `file_copy`) on specific paths instead.",
@@ -255,9 +255,9 @@ public enum FileChangeCapture {
         if let answer = untrackedApprovalForTesting { return answer }
         if ChatExecutionContext.denyUnapprovedToolPrompts { return false }
         let description =
-            "This action can't be undone. Osaurus can't snapshot "
+            "This action can't be undone. "
             + reasons.joined(separator: "; ")
-            + ", so changes it makes won't be recoverable from File Changes."
+            + ", so changes it makes can't be restored from File Changes."
         guard offersStandingChoice, await ToolPermissionPromptService.requestIsAnsweredOnThisMac else {
             return await ToolPermissionPromptService.requestApproval(
                 toolName: toolName,

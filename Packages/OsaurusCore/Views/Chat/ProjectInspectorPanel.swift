@@ -212,7 +212,9 @@ struct ProjectInspectorPanel: View {
     }
 
     private func saveInstructions() {
-        var updated = project
+        // The stored project, not this view's copy: the delayed save keeps the
+        // copy from the last keystroke, and would undo a change made since.
+        var updated = ProjectManager.shared.project(for: project.id) ?? project
         updated.instructions = instructionsDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         ProjectManager.shared.update(updated)
         withAnimation(theme.animationQuick()) { instructionsJustSaved = true }

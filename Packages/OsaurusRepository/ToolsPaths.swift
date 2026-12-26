@@ -7,11 +7,17 @@
 //
 
 import Foundation
+import os
 
 public enum ToolsPaths {
     /// Optional root directory override for tests
-    /// Note: nonisolated(unsafe) since this is only set during test setup before any concurrent access
-    public nonisolated(unsafe) static var overrideRoot: URL?
+    /// Behind a lock: work left over from one test can read it while the next
+    /// test sets it, which crashed the test process (2026-12-25).
+    public static var overrideRoot: URL? {
+        get { overrideRootStorage.withLock { $0 } }
+        set { overrideRootStorage.withLock { $0 = newValue } }
+    }
+    private static let overrideRootStorage = OSAllocatedUnfairLock<URL?>(initialState: nil)
 
     /// The root data directory for Osaurus: `~/.osaurus/`
     public static func root() -> URL {
