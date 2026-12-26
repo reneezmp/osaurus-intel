@@ -53,4 +53,38 @@ struct IntelClarifyWaitAgreementTests {
             #expect(session.awaitingClarify == nil)
         }
     }
+
+    /// Rosy build 103: stopping a task that waits on an answer left the badge.
+    @Test func stoppingTheRunDropsTheCardAndKeepsTheQuestion() async throws {
+        try await ChatHistoryTestStorage.run {
+            let session = ChatSession()
+            askClarify(session)
+            session.dismissPromptsForStop()
+            #expect(session.promptQueue.current == nil)
+            #expect(session.awaitingClarify == nil)
+            #expect(session.turns.last?.content == "Which table?")
+            let count = session.turns.count
+            session.dismissPromptsForStop()  // nothing waiting: no second trace
+            #expect(session.turns.count == count)
+        }
+    }
+
+    @Test func cancellingAWaitingTaskDropsTheCard() async throws {
+        try await ChatHistoryTestStorage.run {
+            let context = ExecutionContext(agentId: Agent.defaultId)
+            let session = context.chatSession
+            let state = BackgroundTaskState(
+                id: UUID(), taskTitle: "waits", agentId: Agent.defaultId, chatSession: session,
+                executionContext: context, status: .running, currentStep: "Running...")
+            BackgroundTaskManager.shared.registerTaskForTesting(state)
+            BackgroundTaskManager.shared.observeChatTask(state, session: session)
+            defer { BackgroundTaskManager.shared.finalizeTask(state.id) }
+            askClarify(session)
+            #expect(state.status == .waitingForInput)
+            BackgroundTaskManager.shared.cancelTask(state.id)
+            #expect(state.status == .cancelled)
+            #expect(session.promptQueue.current == nil)
+            #expect(session.awaitingClarify == nil)
+        }
+    }
 }

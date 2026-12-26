@@ -48,6 +48,8 @@ Settings → **Mobile** pairs the Osaurus iPhone app with this Mac. Turn on **Ex
 
 ## Access keys
 
+**Require an access key for local apps** (Settings → Server → Settings → Connection) makes apps on this Mac send a key for chats, agents, tools and settings. Model lists and plain model requests such as `/chat/completions` stay open to apps on this Mac without one, unless Expose to Network is on.
+
 Settings → Server → Access Keys: **Generate Key** creates an `osk-v1` key for callers when network exposure is on. The full key is shown once; Revoke takes effect immediately. Agent-scoped keys come from the agent's row in Settings → Identity.
 
 Models from the Osaurus Router spend your credits, so another app on this Mac can only use them over the API with your access key (`Authorization: Bearer <key>`), or once you turn on **Allow local API access without a key** in Credits. Chats in the app aren't affected.

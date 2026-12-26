@@ -904,4 +904,4 @@ Each stage: gate run, Rosy section, row note in the backlog.
 
 ## Who may call what (2026-12-26, #3851 part)
 
-`LocalAPIKeyPolicy.isOpenLocalRoute` lists the open routes. Every other route is protected: it needs a key when "Require a key" is on, and it refuses web pages always. **A new route is protected until someone adds it to that list.** Osaurus Cloud image and video jobs need an access key, or the Router's "Allow local API access without a key" switch.
+`LocalAPIKeyPolicy.isOpenLocalRoute` lists the open routes. Every other route is protected: it needs a key when "Require a key" is on, and it refuses web pages always. **A new route is protected until someone adds it to that list.** Inference and model lists are open by design, as upstream: with "Require a key" on, `/chat/completions` still answers a key-less app on this Mac (Rosy build 103 reported it as a surprise, so the setting's text now says so). Expose to Network makes every caller need a key. Osaurus Cloud image and video jobs need an access key, or the Router's "Allow local API access without a key" switch.

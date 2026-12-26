@@ -610,6 +610,7 @@ public final class BackgroundTaskManager: ObservableObject {
         // .completed and promote its buffered partial answer to success.
         state.status = .cancelled
         if stopSession { state.chatSession?.stop() }
+        state.chatSession?.dismissPromptsForStop()
         state.captureContextPreview()
         #if OSAURUS_INTEL
         IntelTaskBanner.shared.cancelled(id: backgroundId)

@@ -235,6 +235,18 @@ extension ChatSession {
             // folder behind to roll back.
             guard picked != nil else { return .cancelled }
         }
+        // As the Folder chip (and upstream) does: a host folder replaces the
+        // sandbox, never sits beside it. Fails closed.
+        let agent = agentId ?? Agent.defaultId
+        let manager = AgentManager.shared
+        if var config = manager.effectiveAutonomousExec(for: agent), config.enabled {
+            config.enabled = false
+            try? await manager.updateAutonomousExec(config, for: agent)
+            if manager.effectiveAutonomousExec(for: agent)?.enabled == true {
+                folderState.clearFolder()
+                return .failed("could not turn off the sandbox for this agent")
+            }
+        }
         let path = folderState.persistedPath ?? picked?.rootPath.standardizedFileURL.path ?? ""
         return .attached(path: path)
     }

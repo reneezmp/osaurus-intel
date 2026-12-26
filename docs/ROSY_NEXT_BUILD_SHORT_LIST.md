@@ -27,3 +27,13 @@
 - **P.** Google MCP server, if one is set up: sign in once, still connected after more than an hour.
 - **Q.** Browser Use follows the agent's temperature and Max Tokens (Insights shows the request).
 - **R.** Local API: `response_format` `json_schema` returns matching JSON on a provider that supports it; the built-in DeepSeek answers 400 with a reason.
+
+## Results, build 103 (Rosy session, 2026-12-26)
+
+- **Passed:** install, A (without a key), C1, C2, D, E (3 of 3), G, H, I, J, K, R, and F's rendering.
+- **Fixed after 103, needs the next build:**
+  - **L2.** Sandbox on, the agent asks for a folder and you pick one: the Sandbox chip turns off and the folder stays. In 103 both could stay on (`promptWorkingFolderFromTool` skipped upstream's sandbox step).
+  - **I2.** Stop a task that waits on your answer: "Needs your input" goes away at once, and the question stays in the chat as text.
+  - **A2.** The text under "Require an access key for local apps" says that model requests don't need a key.
+- **Q and L (original case):** being retested on 103. Overrides on the agent page apply only after **Save generation defaults**, and the "Overrides" count includes unsaved edits; the chat title always uses temperature 0.3.
+- **Not run:** A with a key, B, C3, N, O (no Anthropic provider on Rosy), P, clicking the links in F, and what M opened.

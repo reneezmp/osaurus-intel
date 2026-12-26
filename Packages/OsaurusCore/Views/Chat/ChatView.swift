@@ -1262,6 +1262,20 @@ final class ChatSession: ObservableObject {
     /// question vanishes and the user is left with a silently paused
     /// agent. With the trace in the transcript they can answer from the
     /// main composer whenever they're ready (upstream #1468).
+    /// The run was stopped while a question card was up: take the card and the
+    /// wait down (or the sidebar keeps "Needs your input", Rosy build 103) and
+    /// keep the question in the transcript, as dismissing the card does.
+    func dismissPromptsForStop() {
+        guard promptQueue.current != nil || awaitingClarify != nil else { return }
+        let question = awaitingClarify
+        promptQueue.drainAll()
+        awaitingClarify = nil
+        if let question {
+            appendClarifyQuestionTrace(question)
+            save()
+        }
+    }
+
     func appendClarifyQuestionTrace(_ payload: ClarifyPayload) {
         var text = payload.question
         if !payload.options.isEmpty {

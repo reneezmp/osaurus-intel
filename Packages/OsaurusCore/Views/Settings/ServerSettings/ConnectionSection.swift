@@ -144,7 +144,7 @@ struct ConnectionSection: View {
             SettingsToggle(
                 title: L("Require an access key for local apps"),
                 description: L(
-                    "Off: apps on this Mac can reach chats, agents and tools without a key. On: they must send an access key, like other devices. Browser pages are always refused unless listed in Allowed Origins."
+                    "Off: apps on this Mac can reach chats, agents and tools without a key. On: they must send an access key, like other devices. Model lists and plain model requests, which use your providers, don't need a key on this Mac while Expose to Network is off. Browser pages are always refused your chats, agents and tools unless listed in Allowed Origins."
                 ),
                 anchorId: "server.localAccessKey",
                 isOn: LocalAPIKeyPolicy.binding(
