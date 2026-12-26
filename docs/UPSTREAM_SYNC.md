@@ -5656,6 +5656,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 101)
+
+Cut 2026-12-25 from `cc49a0b04` (full suite 8318): build 100 plus cards made from tool results and the one-argument `onChange` fixes. Same checks as build 100, all passed. SHA-256 `2c09c1d9cc575427e409a20471cd6b04362725e3baea0ef105877e0f23c370ab`. Test DI and DJ in `ROSY_BUILD_88_SHORT_LIST.md`.
+
 ### Rosy candidate 1.0.64 (build 100)
 
 Cut 2026-12-25 from `79819e64f` (full suite 8306): build 99 plus file cards from the working folder, the "Notifications are off" note, `time-intel` retired, the small fixes (DG) and large folders (#3816). Same checks as build 99, all passed. SHA-256 `f9a02b8bc913572902e951f8f66452c1ba31e2819e82829f621d71a152e1db18`. Test DD-DH in `ROSY_BUILD_88_SHORT_LIST.md`.
