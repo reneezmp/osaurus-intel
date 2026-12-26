@@ -36,6 +36,14 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
     /// clock first (#3704).
     static let wallClockSecondsPerStep: TimeInterval = 20
 
+    /// The delegating agent's own sampling for the browser loop (#3836).
+    @MainActor static func sampling(for agentId: UUID) -> (temperature: Float?, maxTokens: Int?) {
+        (
+            AgentManager.shared.effectiveTemperature(for: agentId).map { Float($0) },
+            AgentManager.shared.effectiveMaxTokens(for: agentId)
+        )
+    }
+
     /// The wall clock for a run capped at `maxSteps`.
     static func wallClockSeconds(maxSteps: Int) -> TimeInterval {
         max(defaultWallClockSeconds, Double(max(1, maxSteps)) * wallClockSecondsPerStep)
@@ -259,13 +267,16 @@ final class BrowserUseKind: SubagentKind, SubagentPostAdmissionResidencyPlanning
 
         let deadline = Date().addingTimeInterval(Self.wallClockSeconds(maxSteps: maxSteps))
         let sessionId = "browser-use-\(agentId.uuidString)-\(UUID().uuidString)"
+        // #3836: the agent's own temperature and Max Tokens.
+        let sampling = await MainActor.run { Self.sampling(for: agentId) }
         let result = try await AgentSubagentRunner.run(
             modelName: resolved.name,
             seedMessages: seedMessages(),
-            maxTokens: nil,
+            maxTokens: sampling.maxTokens,
             maxIterations: maxSteps,
             deadline: deadline,
             sessionId: sessionId,
+            temperature: sampling.temperature,
             enableThinking: scope.enableThinking(forDelegatedModel: resolved.name),
             reasoningEffort: scope.reasoningEffort(forDelegatedModel: resolved.name),
             agentContextLengthCap: await MainActor.run {
