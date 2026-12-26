@@ -612,11 +612,6 @@ public final class WatcherManager: ObservableObject {
                     externalSessionKey: watcher.id.uuidString
                 )
 
-                guard let handle = await TaskDispatcher.shared.dispatch(request) else {
-                    print("[Osaurus] [\(watcher.name)] dispatch failed (iteration \(iteration))")
-                    break
-                }
-
                 self.runningTasks[watcherId] = WatcherRunInfo(
                     watcherId: watcher.id,
                     watcherName: watcher.name,
@@ -625,8 +620,12 @@ public final class WatcherManager: ObservableObject {
                     changeCount: changeCount
                 )
 
-                let result = await TaskDispatcher.shared.awaitCompletion(handle)
+                let result = await AutomationRunner.run(request)
                 self.runningTasks.removeValue(forKey: watcherId)
+                guard let result else {
+                    print("[Osaurus] [\(watcher.name)] dispatch failed (iteration \(iteration))")
+                    break
+                }
 
                 self.handleResult(result, watcher: watcher)
 

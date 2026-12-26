@@ -387,7 +387,8 @@ enum AgentDelegationDispatcher {
         launcherWorkingFolder: DelegatedWorkingFolder? = nil,
         launcherAgentId: UUID? = nil,
         continueSessionId: UUID? = nil,
-        freshSessionId: UUID? = nil
+        freshSessionId: UUID? = nil,
+        retriesProviderFailure: Bool = true
     ) async throws -> AgentDelegationOutcome {
         let started = Date()
         // The folder the child will actually run in: the target agent's
@@ -669,6 +670,26 @@ enum AgentDelegationDispatcher {
                 )
             }
         case .failed(let message):
+            // One more try in the same session, so the id the parent was
+            // given stays the worker's (upstream #3822).
+            if retriesProviderFailure, completion.terminalToolFailure == nil, completion.providerFailedBeforeOutput,
+                !interrupt.isInterrupted, !Task.isCancelled
+            {
+                feed.emitPhase(
+                    "retrying",
+                    detail: "the model's provider failed before '\(targetAgentName)' did anything; trying once more")
+                try? await Task.sleep(for: .seconds(AutomationRunner.backoffSeconds))
+                if let model { await RemoteProviderManager.shared.awaitRoute(forModel: model) }
+                if !interrupt.isInterrupted, !Task.isCancelled {
+                    return try await run(
+                        targetAgentId: targetAgentId, targetAgentName: targetAgentName, input: input,
+                        maxElapsedSeconds: maxElapsedSeconds, maxResponseTokens: maxResponseTokens,
+                        maxAssistantTurns: maxAssistantTurns, maxContextPositions: maxContextPositions,
+                        model: model, feed: feed, interrupt: interrupt, parentSessionId: parentSessionId,
+                        launcherWorkingFolder: launcherWorkingFolder, launcherAgentId: launcherAgentId,
+                        continueSessionId: taskId, retriesProviderFailure: false)
+                }
+            }
             throw failureForChild(
                 message: message, targetAgentName: targetAgentName,
                 terminalFailure: completion.terminalToolFailure)

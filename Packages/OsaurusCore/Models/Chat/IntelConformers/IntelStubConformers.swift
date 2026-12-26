@@ -310,6 +310,37 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         }
     }
 
+    /// Waits up to `limit` for `model` to have a route while its provider is
+    /// connecting, after a launch or a wake (upstream `awaitService`).
+    /// Returns at once when it has one, or when nothing is connecting it.
+    func awaitRoute(forModel model: String, limit: TimeInterval = 30) async {
+        let deadline = Date().addingTimeInterval(limit)
+        while isConnectingRoute(forModel: model), Date() < deadline, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    func isConnectingRoute(forModel model: String) -> Bool {
+        let lowered = model.lowercased()
+        let candidates = configuration.providers.filter {
+            $0.enabled
+                && (!model.contains("/") || lowered.hasPrefix(IntelRemoteModelEligibility.providerPrefix($0.name) + "/"))
+        }
+        let routed = candidates.contains { provider in
+            let bare = ChatEngine.bareModelId(model, for: provider)
+            return provider.manualModelIds.contains(bare)
+                || IntelRemoteModelEligibility.canRouteQualifiedModelDuringDiscovery(model, through: provider)
+                || providerStates[provider.id]?.discoveredModels.contains(bare) == true
+        }
+        guard !routed else { return false }
+        return candidates.contains { provider in
+            guard let state = providerStates[provider.id] else { return true }
+            guard !state.requiresAuth else { return false }
+            return state.isConnecting || state.lastFailureWasTransient
+                || (state.discoveredModels.isEmpty && state.lastError == nil)
+        }
+    }
+
     static func isTransientURLErrorCode(_ code: URLError.Code) -> Bool {
         switch code {
         case .notConnectedToInternet, .timedOut, .networkConnectionLost,

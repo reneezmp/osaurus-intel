@@ -216,18 +216,14 @@ public final class NextRunScheduler {
             return
         }
         let request = await Self.makeDispatchRequest(for: entry)
-        guard let handle = await TaskDispatcher.shared.dispatch(request) else {
-            print(
-                "[NextRunScheduler] dispatch failed for agent \(entry.agentId.uuidString.prefix(8))"
-            )
-            return
-        }
         // Fire-and-forget the await — we don't need to block the
         // scheduler loop on the chat completing. `BackgroundTaskManager`
         // records the `agent_runs` start/end rows for us via the
         // existing run-hook in Phase 1.
-        Task.detached {
-            _ = await TaskDispatcher.shared.awaitCompletion(handle)
+        Task { @MainActor in
+            if await AutomationRunner.run(request) == nil {
+                print("[NextRunScheduler] dispatch failed for agent \(entry.agentId.uuidString.prefix(8))")
+            }
         }
     }
 

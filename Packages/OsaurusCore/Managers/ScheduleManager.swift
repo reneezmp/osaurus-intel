@@ -432,15 +432,14 @@ public final class ScheduleManager: ObservableObject {
         print("[Osaurus] Executing schedule: \(triggeredSchedule.name)")
 
         let task = Task { @MainActor in
-            guard let handle = await TaskDispatcher.shared.dispatch(request) else {
+            guard let result = await AutomationRunner.run(request) else {
                 print("[Osaurus] Failed to dispatch schedule: \(triggeredSchedule.name)")
                 self.executionTasks.removeValue(forKey: triggeredSchedule.id)
                 self.runningTasks.removeValue(forKey: triggeredSchedule.id)
                 return
             }
 
-            let result = await TaskDispatcher.shared.awaitCompletion(handle)
-            self.handleResult(result, schedule: triggeredSchedule, request: handle.request)
+            self.handleResult(result, schedule: triggeredSchedule)
         }
 
         executionTasks[triggeredSchedule.id] = task
@@ -451,7 +450,7 @@ public final class ScheduleManager: ObservableObject {
 
     /// Update schedule metadata after task completion.
     /// Result UI is handled by the NotchView.
-    private func handleResult(_ result: DispatchResult, schedule: Schedule, request: DispatchRequest) {
+    private func handleResult(_ result: DispatchResult, schedule: Schedule) {
         defer {
             executionTasks.removeValue(forKey: schedule.id)
             runningTasks.removeValue(forKey: schedule.id)

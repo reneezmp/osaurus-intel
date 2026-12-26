@@ -140,6 +140,8 @@ public final class BackgroundTaskManager: ObservableObject {
     struct CompletionWithToolFailure: Sendable {
         let result: DispatchResult
         let terminalToolFailure: DelegatedToolFailure?
+        /// `ChatSession.providerFailedBeforeOutput`: safe to try once more.
+        var providerFailedBeforeOutput = false
     }
     private var completionContinuations: [UUID: CheckedContinuation<CompletionWithToolFailure, Never>] = [:]
 
@@ -580,6 +582,17 @@ public final class BackgroundTaskManager: ObservableObject {
         // Intel: no subagent-mirror or inbound-run branches (`W-subagents`,
         // `W-workspaces-sharing`).
         finishChatCancellation(state, stopSession: true)
+    }
+
+    /// Stop a run the app gave up on (`TurnWatch`). It ends as failed with
+    /// the reason, not as cancelled by the person.
+    func failTask(_ id: UUID, message: String) {
+        guard let state = backgroundTasks[id], state.status.isActive else { return }
+        // Terminal status first, as in `finishChatCancellation`: `stop()`
+        // must not read as a normal end of the stream.
+        markCompleted(state, success: false, summary: message)
+        state.chatSession?.stop()
+        pumpQueue()
     }
 
     /// Shared terminal path for Activity Stop and the delegated chat's own
@@ -1419,7 +1432,10 @@ public final class BackgroundTaskManager: ObservableObject {
         {
             failure = session.delegatedToolFailure.current
         }
-        return CompletionWithToolFailure(result: result, terminalToolFailure: failure)
+        var early = false
+        if case .failed = result { early = backgroundTasks[id]?.chatSession?.providerFailedBeforeOutput == true }
+        return CompletionWithToolFailure(
+            result: result, terminalToolFailure: failure, providerFailedBeforeOutput: early)
     }
 
     private func resumeCompletion(for id: UUID, result: DispatchResult) {

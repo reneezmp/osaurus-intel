@@ -1161,7 +1161,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         IntelRemoteModelEligibility.providerPrefix(name)
     }
 
-    private nonisolated static func bareModelId(_ model: String, for provider: RemoteProvider) -> String {
+    nonisolated static func bareModelId(_ model: String, for provider: RemoteProvider) -> String {
         let prefix = providerPrefix(provider.name) + "/"
         guard model.lowercased().hasPrefix(prefix) else { return model }
         return String(model.dropFirst(prefix.count))

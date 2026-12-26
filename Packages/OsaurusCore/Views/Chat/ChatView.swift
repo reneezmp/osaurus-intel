@@ -178,6 +178,12 @@ final class ChatSession: ObservableObject {
         }
     }
     @Published var lastStreamError: String?
+    /// The last run ended on a provider failure that can pass, before the
+    /// model wrote anything or called a tool, so running it again can't
+    /// repeat a side effect. Read by schedules, watchers and delegation for
+    /// their one retry (upstream `ProviderRetryPolicy`; Intel also requires
+    /// that nothing was written).
+    private(set) var providerFailedBeforeOutput = false
     /// Engine hints at the end of a run (`StreamingRunEndHint`), read by `send`
     /// once the stream is done: a refused tool call ended the run, or the run
     /// ended on incomplete work and wants one tool-free status step.
@@ -3971,6 +3977,7 @@ final class ChatSession: ObservableObject {
             }
             debugLog("send: task started runId=\(runId) model=\(self.selectedModel ?? "nil")")
             lastStreamError = nil
+            providerFailedBeforeOutput = false
             isStreaming = true
             ServerController.signalGenerationStart()
             defer {
@@ -5087,6 +5094,8 @@ final class ChatSession: ObservableObject {
                 // Upstream Classic: keep what already streamed and append the
                 // error below it; with nothing streamed the error stands alone.
                 assistantTurn = liveAssistantTurn(fallback: assistantTurn)
+                providerFailedBeforeOutput =
+                    ProviderRetryPolicy.isPassing(error) && ProviderRetryPolicy.didNothing(turns)
                 assistantTurn.content = Self.streamErrorContent(
                     streamed: assistantTurn.content, line: ChatErrorMessages.assistantMessage(for: error))
                 lastStreamError = error.localizedDescription
