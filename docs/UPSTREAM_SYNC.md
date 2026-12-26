@@ -3835,11 +3835,16 @@ the tab suites and two further full runs passed. Likely a teardown race in
 test-created sessions; if it recurs, start from the crash report under
 `~/Library/Logs/DiagnosticReports/swiftpm-testing-helper-*.ips`.
 
-**Another one-off test crash (2026-12-25), cause unknown:** a full run died with
-signal 5 (trap) in `SettingsSearchTypingTests.searchKeepsFocusWhileTypingFromTheFirstCharacter`,
-at the start of the `.providers` tab case. macOS wrote no crash report. The test passed
-three times alone and in the next full run (8273 tests), same code. If it
-happens again, investigate it before merging instead of only rerunning.
+**`SettingsSearchTypingTests` crash (2026-12-25), solved:** runs died with signal 5
+or 6 in `searchKeepsFocusWhileTypingFromTheFirstCharacter`, always when
+`FileHistory`/`Knowledge` tests ran in the same process, with or without local
+changes. All four crash reports (`~/Library/Logs/DiagnosticReports/swiftpm-testing-helper-*.ips`)
+show `NSRemoteView.SPCompletionListServiceViewController`: typing starts macOS's
+AutoFill list, and in a test process, which has no AppKit run loop, its XPC reply
+reaches AppKit off the main thread ("already on an AppKit thread"). The test now
+registers `NSAutoFillHeuristicsEnabled = false` (in memory; the similar `NSAutoFillHeuristicControllerEnabled` does nothing here). Do the same
+in any new hosted test that types into a real text field. macOS does write a
+report; it can appear a minute late.
 
 ### Identity existence memo (upstream #1523) — 2026-10-09
 
@@ -8040,3 +8045,17 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
   the queue too. Stop and a discarded chat drain the queue, which cancels it.
 - **Locked model unavailable:** `send` refused after the composer had cleared
   itself, losing the message. `returnToComposer` puts text and files back.
+
+### Large folders without a prompt per command (upstream #3816) — 2026-12-25
+
+- File history scans skip what `.gitignore` (nested too) and `.git/info/exclude`
+  exclude plus more build folders; read-only shell pipelines never ask; a folder
+  still over 256 MB offers **Don't ask again for this folder…**. Planner and
+  `FileHistoryIgnore` are upstream verbatim.
+- Intel differences: the list is under General > Advanced > Data & Storage > File
+  History (no Privacy & Security tab); `.unsnapshottedFoldersChanged` replaces
+  `.appConfigurationChanged`; `requestPolicyApproval` gained `standingChoice` and
+  `commitApproval`; knowledge indexing keeps Intel's shorter default skip list.
+- As upstream, the choice is *offered* only for runs answered on this Mac, but once
+  given it also skips this one card for phone, scheduled and HTTP runs in that
+  folder. Ordinary `shell_run` approvals are unchanged.
