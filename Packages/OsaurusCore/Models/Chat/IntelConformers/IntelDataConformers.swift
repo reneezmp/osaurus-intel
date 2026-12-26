@@ -2302,18 +2302,12 @@ final class BlockMemoizer: @unchecked Sendable {
             // thing! Let me peek…") streams before the tool call, so render it
             // BEFORE the card.
             if !isUser && !turn.content.isEmpty {
-                blocks.append(ContentBlock(
-                    id: "assistant-\(turn.id.uuidString)",
-                    turnId: turn.id,
-                    // Cleaned text once the reply has finished (upstream: the
-                    // raw stream while it is still arriving).
-                    kind: .paragraph(
-                        index: blocks.count,
-                        text: turn.id == streamingTurnId ? turn.content : turn.visibleContent,
-                        isStreaming: turn.id == streamingTurnId,
-                        role: .assistant
-                    )
-                ))
+                // Cleaned text once the reply has finished (upstream: the raw
+                // stream while it is still arriving).
+                let streaming = turn.id == streamingTurnId
+                blocks.append(contentsOf: Self.replyBlocks(
+                    turnId: turn.id, text: streaming ? turn.content : turn.visibleContent,
+                    isStreaming: streaming, firstIndex: blocks.count))
             }
 
             // Artifact cards (upstream), e.g. a `/screenshot` capture.
@@ -2387,6 +2381,13 @@ final class BlockMemoizer: @unchecked Sendable {
                 }
                 for call in toolCalls {
                     let result = turn.toolResults[call.id]
+                    // A shared or generated file, and a finished chart, show
+                    // as their own card in place of the tool row (upstream).
+                    if let result, let kind = Self.resultCard(for: call, result: result, createdAt: turn.createdAt) {
+                        flushRegularItems()
+                        blocks.append(ContentBlock(id: "resultcard-\(call.id)", turnId: turn.id, kind: kind))
+                        continue
+                    }
                     regularItems.append(
                         ToolCallItem(
                             call: call, result: result, duration: turn.toolCallDurations[call.id],
@@ -2483,6 +2484,105 @@ final class BlockMemoizer: @unchecked Sendable {
         }
         return blocks
     }
+    /// The reply's text, with each finished ```chart block drawn as a chart
+    /// (upstream `extractChartBlocks`). An unfinished one stays text until
+    /// its closing fence arrives.
+    static func replyBlocks(turnId: UUID, text: String, isStreaming: Bool, firstIndex: Int) -> [ContentBlock] {
+        var blocks: [ContentBlock] = []
+        var paragraphs = 0
+        func paragraph(_ text: String, streaming: Bool) {
+            // The first keeps the turn's block id, so the row survives a
+            // chart arriving after it.
+            let suffix = paragraphs == 0 ? "" : "-p\(paragraphs)"
+            blocks.append(ContentBlock(
+                id: "assistant-\(turnId.uuidString)\(suffix)",
+                turnId: turnId,
+                kind: .paragraph(
+                    index: firstIndex + blocks.count, text: text, isStreaming: streaming, role: .assistant)
+            ))
+            paragraphs += 1
+        }
+        let fence = "```chart"
+        guard text.contains(fence) else {
+            paragraph(text, streaming: isStreaming)
+            return blocks
+        }
+        var charts = 0
+        var remaining = text[...]
+        while let open = remaining.range(of: fence),
+            let close = remaining.range(of: "```", range: open.upperBound ..< remaining.endIndex)
+        {
+            let before = remaining[..<open.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            if !before.isEmpty { paragraph(before, streaming: false) }
+            let json = remaining[open.upperBound ..< close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            if let spec = try? JSONDecoder().decode(ChartSpec.self, from: Data(json.utf8)) {
+                blocks.append(ContentBlock(
+                    id: "chart-\(turnId.uuidString)-\(charts)", turnId: turnId, kind: .chart(spec: spec.normalized)))
+                charts += 1
+            } else {
+                // Upstream: show what was written instead of nothing.
+                paragraph("⚠️ Could not render chart — invalid spec:\n```\n\(json)\n```", streaming: false)
+            }
+            remaining = remaining[close.upperBound...]
+        }
+        let tail = remaining.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !tail.isEmpty || blocks.isEmpty { paragraph(tail, streaming: isStreaming) }
+        return blocks
+    }
+
+    private final class ParsedCard {
+        let kind: ContentBlockKind?
+        init(_ kind: ContentBlockKind?) { self.kind = kind }
+    }
+    /// Blocks are rebuilt on every streaming tick; each result is parsed once.
+    nonisolated(unsafe) private static let parsedCards: NSCache<NSString, ParsedCard> = {
+        let cache = NSCache<NSString, ParsedCard>()
+        cache.countLimit = 200
+        return cache
+    }()
+
+    /// The card that replaces a tool row, or nil (upstream
+    /// `ContentBlock.generateBlocks`): `share_artifact` and the media tools
+    /// show their file, `render_chart` its chart. A failed call keeps its row.
+    static func resultCard(for call: ToolCall, result: String, createdAt: Date) -> ContentBlockKind? {
+        let name = call.function.name
+        guard ["share_artifact", "image", "video", "render_chart"].contains(name) else { return nil }
+        let key = "\(name)\n\(result)" as NSString
+        let parsed: ParsedCard
+        if let cached = parsedCards.object(forKey: key) {
+            parsed = cached
+        } else {
+            parsed = ParsedCard(parseResultCard(name: name, result: result))
+            parsedCards.setObject(parsed, forKey: key)
+        }
+        guard case let .sharedArtifact(file)? = parsed.kind else { return parsed.kind }
+        // The id comes from the call: a fresh one per rebuild would redraw
+        // the card on every tick.
+        return .sharedArtifact(
+            artifact: SharedArtifact(
+                id: call.id, contextId: file.contextId, contextType: file.contextType, filename: file.filename,
+                mimeType: file.mimeType, fileSize: file.fileSize, hostPath: file.hostPath,
+                isDirectory: file.isDirectory, content: file.content, description: file.description,
+                isFinalResult: file.isFinalResult, createdAt: createdAt))
+    }
+
+    private static func parseResultCard(name: String, result: String) -> ContentBlockKind? {
+        guard name == "render_chart" else {
+            // Without a stored file or inline text there is nothing to open.
+            guard !ToolEnvelope.isError(result), let artifact = SharedArtifact.fromEnrichedToolResult(result),
+                !artifact.hostPath.isEmpty || artifact.content != nil
+            else { return nil }
+            return .sharedArtifact(artifact: artifact)
+        }
+        let source = (ToolEnvelope.successPayload(result) as? [String: Any])?["text"] as? String ?? result
+        guard let start = source.range(of: "---CHART_START---\n"),
+            let end = source.range(of: "\n---CHART_END---", range: start.upperBound ..< source.endIndex),
+            let data = String(source[start.upperBound ..< end.lowerBound]).data(using: .utf8),
+            let spec = try? JSONDecoder().decode(ChartSpec.self, from: data)
+        else { return nil }
+        return .chart(spec: spec.normalized)
+    }
+
     /// The diff card for one call (upstream `ContentBlock.generateBlocks`):
     /// the applied diff from a completed write; for a FAILED write, the
     /// streamed content as a "preview" card so what the user watched stream

@@ -8063,3 +8063,16 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
 - As upstream, the choice is *offered* only for runs answered on this Mac, but once
   given it also skips this one card for phone, scheduled and HTTP runs in that
   folder. Ordinary `shell_run` approvals are unchanged.
+
+### Cards from tool results (Intel gap) — 2026-12-25
+
+- `Models/Chat/ContentBlock.swift` is **excluded on Intel**. The live builder is
+  `BlockMemoizer` in `Models/Chat/IntelConformers/IntelDataConformers.swift`. It
+  never turned results into cards, so shared files, generated media, `render_chart`
+  and ```` ```chart ```` blocks showed only a tool row or code (found on Rosy build
+  100). `resultCard` and `replyBlocks` now do it as upstream.
+- Intel gives the card the call's id: blocks are rebuilt on every streaming tick,
+  and a fresh id each time would redraw it. Parsed results are cached.
+- **Lesson:** a tool test that stops at the tool's result doesn't show that the
+  person sees anything. Test new block kinds through `BlockMemoizer().blocks(from:)`
+  (`Tests/Chat/IntelResultCardTests.swift`).
