@@ -116,10 +116,12 @@ enum ChatSessionImportCoordinator {
         // one conversation.json per chat.
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.json, .zip, .folder]
+        // PDF is selectable only so it can be refused with what to do instead.
+        panel.allowedContentTypes =
+            [.json, .zip, .folder, .pdf] + ["md", "markdown"].compactMap { UTType(filenameExtension: $0) }
         panel.title = L("Import Conversations")
         panel.message = L(
-            "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), an Osaurus plaintext backup (folder or .zip), or an Osaurus import JSON file."
+            "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), an Osaurus chat export (Markdown or Zip) or plaintext backup (folder or .zip), or an Osaurus import JSON file."
         )
 
         // `beginModal()`'s async form is macOS 14+; `runModal()` is the

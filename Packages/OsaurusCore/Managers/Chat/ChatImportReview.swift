@@ -297,10 +297,30 @@ enum ChatImportReader {
         collected: inout [ChatImportCandidate],
         onProgress: (@Sendable (String) -> Void)?
     ) throws {
-        // Plaintext backup as a zip: any entry named conversation.json.
-        if ZipArchive.isArchive(data), let source = try? BackupSource.zip(data),
-            !source.conversationPaths.isEmpty
-        {
+        if url.pathExtension.lowercased() == "pdf" || data.starts(with: Data("%PDF-".utf8)) {
+            throw ChatMarkdownImport.Refusal.pdf
+        }
+
+        // Plaintext backup as a zip (any entry named conversation.json), or
+        // a chat's Zip export (chat.md + attachments/).
+        if ZipArchive.isArchive(data), let source = try? BackupSource.zip(data) {
+            // A `chat.md` among another export's files doesn't claim the zip.
+            let exports = source.markdownPaths.filter {
+                source.read($0, ChatImportLimits.maxConversationBytes).map(ChatMarkdownImport.isExport) == true
+            }
+            if !source.conversationPaths.isEmpty || !exports.isEmpty {
+                readBackup(source, fileName: fileName, into: &result, collected: &collected)
+                return
+            }
+        }
+
+        if ChatMarkdownImport.isMarkdownFile(url.lastPathComponent) {
+            guard data.count <= ChatImportLimits.maxConversationBytes, ChatMarkdownImport.isExport(data)
+            else { throw ChatMarkdownImport.Refusal.notAnExport }
+            // Attachments sit beside it in `attachments/` (an unpacked Zip).
+            let source = BackupSource.singleFile(
+                name: url.lastPathComponent, data: data, siblingsIn: url.deletingLastPathComponent(),
+                isMarkdown: true)
             readBackup(source, fileName: fileName, into: &result, collected: &collected)
             return
         }
@@ -332,9 +352,10 @@ enum ChatImportReader {
         into result: inout ChatImportReadResult,
         collected: inout [ChatImportCandidate]
     ) {
-        let paths = source.conversationPaths.sorted()
+        let markdown = Set(source.markdownPaths)
+        let paths = (source.conversationPaths + source.markdownPaths).sorted()
         if paths.isEmpty {
-            result.failedFiles.append((fileName, L("No conversation.json files were found.")))
+            result.failedFiles.append((fileName, L("No conversation.json or chat.md files were found.")))
             if result.firstError == nil { result.firstError = ChatSessionImporter.ImportError.noConversations }
             return
         }
@@ -350,10 +371,15 @@ enum ChatImportReader {
                 result.skipped.append(
                     ChatImportSkipped(
                         file: fileName, name: label,
-                        reason: L("conversation.json is missing, unreadable or too large.")))
+                        reason: L("The chat file is missing, unreadable or too large.")))
                 continue
             }
-            switch BackupConversationParser.parse(data: data, directory: BackupSource.dirname(path), source: source) {
+            let directory = BackupSource.dirname(path)
+            let outcome =
+                markdown.contains(path)
+                ? ChatMarkdownImport.parse(data: data, directory: directory, source: source)
+                : BackupConversationParser.parse(data: data, directory: directory, source: source)
+            switch outcome {
             case .chat(var candidate):
                 candidate = ChatImportCandidate(
                     id: candidate.id, session: candidate.session,
@@ -388,6 +414,8 @@ enum ChatImportReader {
 /// own root with symlinks refused, so a crafted path can't leave the backup.
 struct BackupSource: @unchecked Sendable {
     let conversationPaths: [String]
+    /// `chat.md` files (Zip export), or the one Markdown file picked.
+    var markdownPaths: [String] = []
     let size: (String) -> Int?
     /// Reads at most `limit` bytes; nil when absent, too big, or refused.
     let read: (String, Int) -> Data?
@@ -423,6 +451,7 @@ struct BackupSource: @unchecked Sendable {
         }
         return BackupSource(
             conversationPaths: byName.keys.filter(isConversationFile),
+            markdownPaths: byName.keys.filter(ChatMarkdownImport.isBundledChat),
             size: { byName[$0]?.uncompressedSize },
             read: { path, limit in
                 guard let entry = byName[path], entry.uncompressedSize <= limit,
@@ -444,6 +473,7 @@ struct BackupSource: @unchecked Sendable {
         else { throw ReadFailure.unreadable }
 
         var found: [String] = []
+        var markdown: [String] = []
         for case let url as URL in walker {
             let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
             if values?.isSymbolicLink == true {
@@ -455,11 +485,13 @@ struct BackupSource: @unchecked Sendable {
                 walker.skipDescendants()
                 continue
             }
-            guard values?.isRegularFile == true, let normalized = normalize(relative),
-                isConversationFile(normalized)
-            else { continue }
-            found.append(normalized)
-            if found.count > ChatImportLimits.maxBackupChats { break }
+            guard values?.isRegularFile == true, let normalized = normalize(relative) else { continue }
+            if isConversationFile(normalized) {
+                found.append(normalized)
+            } else if ChatMarkdownImport.isBundledChat(normalized) {
+                markdown.append(normalized)
+            }
+            if found.count + markdown.count > ChatImportLimits.maxBackupChats { break }
         }
 
         func resolve(_ relative: String) -> URL? {
@@ -473,6 +505,7 @@ struct BackupSource: @unchecked Sendable {
         }
         return BackupSource(
             conversationPaths: found,
+            markdownPaths: markdown,
             size: { path in
                 guard let url = resolve(path),
                     let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
@@ -492,12 +525,15 @@ struct BackupSource: @unchecked Sendable {
     /// A conversation.json picked on its own: `data` is that file; anything
     /// else (its `attachments/`) is read from `dir` through the same
     /// contained folder reader.
-    static func singleFile(name: String, data: Data, siblingsIn dir: URL) -> BackupSource {
+    static func singleFile(
+        name: String, data: Data, siblingsIn dir: URL, isMarkdown: Bool = false
+    ) -> BackupSource {
         let sibling = try? folder(dir)
         // Only the picked file is a conversation; siblings are for attachments.
         let key = normalize(name) ?? "conversation.json"
         return BackupSource(
-            conversationPaths: [key],
+            conversationPaths: isMarkdown ? [] : [key],
+            markdownPaths: isMarkdown ? [key] : [],
             size: { $0 == key ? data.count : sibling?.size($0) },
             read: { path, limit in
                 if path == key { return data.count <= limit ? data : nil }

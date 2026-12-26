@@ -29,12 +29,124 @@
         }
       }
     },
+    "Choose an export from ChatGPT, Claude, Grok, Gemini, or Open WebUI (.zip or .json), an Osaurus chat export (Markdown or Zip) or plaintext backup (folder or .zip), or an Osaurus import JSON file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Export von ChatGPT, Claude, Grok, Gemini oder Open WebUI (.zip oder .json), einen Osaurus-Chat-Export (Markdown oder Zip) oder ein Klartext-Backup (Ordner oder .zip) oder eine Osaurus-Import-JSON-Datei."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择来自 ChatGPT、Claude、Grok、Gemini 或 Open WebUI 的导出文件（.zip 或 .json）、Osaurus 聊天导出文件（Markdown 或 Zip）或明文备份（文件夹或 .zip），或 Osaurus 导入 JSON 文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ChatGPT, Claude, Grok, Gemini 또는 Open WebUI 내보내기(.zip 또는 .json), Osaurus 채팅 내보내기(Markdown 또는 Zip)나 일반 텍스트 백업(폴더 또는 .zip), 또는 Osaurus 가져오기 JSON 파일을 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите экспорт из ChatGPT, Claude, Grok, Gemini или Open WebUI (.zip или .json), экспорт чата Osaurus (Markdown или Zip) или резервную копию без шифрования (папка или .zip) либо JSON-файл импорта Osaurus."
+          }
+        }
+      }
+    },
     "Confirm Before Deleting Chats" : {},
     "Content was truncated to %@ characters." : {},
     "Don't ask again for this folder…" : {
       "comment" : "Button on the too-large-to-snapshot approval card that stops asking for shell commands in this folder."
     },
     "File type .%@ is not supported as an attachment." : {},
+    "No conversation.json or chat.md files were found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine conversation.json- oder chat.md-Dateien gefunden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 conversation.json 或 chat.md 文件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conversation.json 또는 chat.md 파일을 찾지 못했어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы conversation.json или chat.md не найдены."
+          }
+        }
+      }
+    },
+    "Osaurus Markdown export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus-Markdown-Export"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus Markdown 导出"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus Markdown 내보내기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт Osaurus в Markdown"
+          }
+        }
+      }
+    },
+    "PDF exports can't be imported. Export the chat as Markdown or Zip instead." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF-Exporte können nicht importiert werden. Exportiere den Chat stattdessen als Markdown oder Zip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入 PDF 导出文件。请改为将聊天导出为 Markdown 或 Zip。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF 내보내기 파일은 가져올 수 없어요. 대신 채팅을 Markdown 또는 Zip으로 내보내세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспорт в PDF импортировать нельзя. Экспортируйте чат в Markdown или Zip."
+          }
+        }
+      }
+    },
     "Run Commands in This Folder Without Snapshots?" : {
       "comment" : "Title of the confirmation shown after choosing to stop asking about snapshots for a folder."
     },
@@ -65393,6 +65505,34 @@
         }
       }
     },
+    "The chat file is missing, unreadable or too large." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Chatdatei fehlt, ist nicht lesbar oder zu groß."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聊天文件缺失、无法读取或过大。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 파일이 없거나 읽을 수 없거나 너무 커요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл чата отсутствует, не читается или слишком велик."
+          }
+        }
+      }
+    },
     "The chat has no user messages." : {
       "localizations" : {
         "de" : {
@@ -67452,6 +67592,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Этот Mac не может запустить песочницу."
+          }
+        }
+      }
+    },
+    "This Markdown file isn't an Osaurus chat export. Export the chat as Markdown or Zip." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Markdown-Datei ist kein Osaurus-Chat-Export. Exportiere den Chat als Markdown oder Zip."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Markdown 文件不是 Osaurus 聊天导出文件。请将聊天导出为 Markdown 或 Zip。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Markdown 파일은 Osaurus 채팅 내보내기가 아니에요. 채팅을 Markdown 또는 Zip으로 내보내세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот файл Markdown не является экспортом чата Osaurus. Экспортируйте чат в Markdown или Zip."
           }
         }
       }
