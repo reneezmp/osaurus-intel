@@ -42,6 +42,9 @@
 - **Q on the retest:** chat sent both values; Browser Use sent only Max Tokens. Cause: the engine's streaming path sends `explicitSampling` / `callerSampling` and ignores a bare `temperature` field, so any code that builds a request must call `adoptCallerSampling()`. The same gap was fixed for `/agents/{id}/run` (agents without saved generation settings), plugin inference, and one-shots answered through the stream (delegated agents, titles and summaries on Claude, Gemini, Router and Responses providers). A test that only reads the resolved setting does not catch this; check the request body.
 - Overrides on the agent page apply only after **Save generation defaults**, and the "Overrides" count includes unsaved edits; the chat title always uses temperature 0.3.
 - **N passed:** a wrong OpenRouter key says so and the provider is not added.
-- **Not run:** C3, O (no Anthropic provider on Rosy), P.
+- **N with a valid key passed:** the provider is added and connected.
+- **C3 (Wi-Fi off) passed:** a Once schedule failed with a clear offline message and nothing hung. Its history shows two runs in the same minute. That fits the #3822 retry, not a double fire: `AutomationRunner` tries once more after 20 s when the provider failed before any text or tool call, and the retry gets its own task and chat. Expect two rows and two chats after an offline run; History does not label the second one as a retry. Exact start seconds were not recorded.
+- **B, first attempt:** `mac_query` was also blocked while looping over mailboxes; the classifier fix in B2 may cover that too. Retest.
+- **Not run:** O (no Anthropic provider on Rosy), P (no Google MCP server set up).
 - **B tested Mac Automation, not `mail_reply`:** QA Test had the Mail tools off, so #3831's rebuilt reply is still untested. Repeat B with the Mail tools on.
 - **Known gap (inherited):** the classifier rates `set content to "x"` inside a `tell <object>` block as a read, because it looks like a local assignment, so it runs without the approval card.
