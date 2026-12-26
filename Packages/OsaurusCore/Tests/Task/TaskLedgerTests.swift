@@ -240,6 +240,33 @@ struct TaskLedgerDatabaseTests {
 @Suite("Task store")
 @MainActor
 struct TaskStoreTests {
+    @Test("the Tasks tab badge counts active tasks and highlights ones waiting on you")
+    func tabBadge() async throws {
+        let (store, _, _) = try makeStore()
+        let center = AttentionCenter(channels: [])
+        defer { withExtendedLifetime(center) {} }  // the store holds it weakly
+        let badges = ManagementBadgeStore(center: center, tasks: store)
+        #expect(badges.snapshot.counts[.tasks] == nil)
+        func settle(_ done: () -> Bool) async throws {
+            for _ in 0 ..< 200 where !done() { try await Task.sleep(nanoseconds: 10_000_000) }
+        }
+
+        let state = makeState(title: "asks", status: .running)
+        _ = store.track(state)
+        try await settle { badges.snapshot.counts[.tasks] == 1 }
+        #expect(badges.snapshot.counts[.tasks] == 1)
+        #expect(!badges.snapshot.highlights.contains(.tasks))
+
+        state.status = .waitingForInput
+        try await settle { badges.snapshot.highlights.contains(.tasks) }
+        #expect(badges.snapshot.highlights.contains(.tasks))
+
+        state.status = .completed(summary: "Done")
+        try await settle { badges.snapshot.counts[.tasks] == nil }
+        #expect(badges.snapshot.counts[.tasks] == nil)
+        #expect(!badges.snapshot.highlights.contains(.tasks))
+    }
+
     @Test("a run is recorded from queued to succeeded, with a journal")
     func lifecycle() async throws {
         let (store, db, _) = try makeStore()

@@ -2823,10 +2823,9 @@ final class ChatConfiguration: @unchecked Sendable {
 // snapshot so the Management view's body doesn't re-render on every
 // model-download progress chunk. On Intel none of those sources have
 // badge content to publish (local-model installs amputated, sandbox
-// amputated, speech amputated), so the snapshot stays empty and the
-// store is a no-op ObservableObject.
+// amputated, speech amputated), so only Approvals and Tasks are published.
 
-struct ManagementBadgeSnapshot: Sendable {
+struct ManagementBadgeSnapshot: Sendable, Equatable {
     var counts: [ManagementTab: Int] = [:]
     var highlights: Set<ManagementTab> = []
 }
@@ -2836,31 +2835,48 @@ final class ManagementBadgeStore: ObservableObject {
     static let shared = ManagementBadgeStore()
     @Published var snapshot = ManagementBadgeSnapshot()
 
-    private var attentionObserver: AnyCancellable?
+    private var cancellables: Set<AnyCancellable> = []
 
-    /// The Approvals tab's badge: requests that block a run, the same
-    /// `AttentionCenter.blockingCount` the menu-bar icon shows. (Found while
-    /// porting #3583: this stub published nothing, so the badge that
-    /// `W-attention-center` documents never appeared.) Only that one tab is
-    /// published; every other source stays empty on Intel, as above.
-    init(center: AttentionCenter = .shared) {
-        publish(center)
-        attentionObserver = center.$pending
-            .receive(on: RunLoop.main)
-            .sink { [weak self, weak center] _ in
-                guard let self, let center else { return }
-                self.publish(center)
+    /// Intel publishes two tabs; every other source stays empty, as above.
+    ///
+    /// Approvals: requests that block a run, the same
+    /// `AttentionCenter.blockingCount` the menu-bar icon shows (#3583).
+    /// Tasks: `TaskStore.activeCount`, highlighted while a task waits on
+    /// you, as upstream's `ManagementBadgeStore`. Driven by the two
+    /// publishers, so nothing polls.
+    init(center: AttentionCenter = .shared, tasks: TaskStore = .shared) {
+        publish(center, tasks)
+        // `@Published` fires before the value changes, so re-read on the
+        // next main-loop turn.
+        let changes: [AnyPublisher<Void, Never>] = [
+            center.$pending.map { _ in () }.eraseToAnyPublisher(),
+            tasks.$tasks.map { _ in () }.eraseToAnyPublisher(),
+        ]
+        Publishers.MergeMany(changes)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self, weak center, weak tasks] _ in
+                guard let self, let center, let tasks else { return }
+                self.publish(center, tasks)
             }
+            .store(in: &cancellables)
     }
 
-    private func publish(_ center: AttentionCenter) {
-        let waiting = center.blockingCount
+    private func publish(_ center: AttentionCenter, _ tasks: TaskStore) {
         var next = ManagementBadgeSnapshot()
+        let waiting = center.blockingCount
         if waiting > 0 {
             next.counts[.approvals] = waiting
             next.highlights.insert(.approvals)
         }
-        snapshot = next
+        if tasks.activeCount > 0 {
+            next.counts[.tasks] = tasks.activeCount
+        }
+        if !tasks.waitingOnYouTasks.isEmpty {
+            next.highlights.insert(.tasks)
+        }
+        if next != snapshot {
+            snapshot = next
+        }
     }
 }
 
