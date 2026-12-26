@@ -2892,6 +2892,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                         // Upstream #2656: the tool's wall time, so a
                                         // late return shows in the run log.
                                         let toolStart = Date()
+                                        // Stop may have landed during the gate.
+                                        try Task.checkCancellation()
                                         do {
                                             result = try await runTool(
                                                 IntelBatchCall(
@@ -3720,6 +3722,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                     needsExecution = true
                                 } else {
                                     NSLog("[CloudChatEngine] executing tool '\(call.name)' args=\(call.arguments.prefix(200))")
+                                    // Stop may have landed during the gate.
+                                    try Task.checkCancellation()
                                     do {
                                         result = try await runTool(
                                             IntelBatchCall(callId: callId, toolName: call.name, jsonArguments: call.arguments),
