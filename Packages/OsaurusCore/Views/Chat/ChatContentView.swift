@@ -201,13 +201,8 @@ struct ChatContentView: View {
             },
             openProjectId: windowState.openProjectId,
             onStop: { [weak windowState] id in
-                // This window's own run stops directly; anything else
-                // routes through the monitor.
-                if windowState?.session.sessionId == id {
-                    windowState?.session.stop()
-                } else {
-                    SessionActivityMonitor.shared.stop(sessionId: id)
-                }
+                let shown = windowState?.session
+                SessionActivityMonitor.shared.stop(sessionId: id, shown: shown?.sessionId == id ? shown : nil)
             },
             onOpenInNewTab: { [weak windowState] data in
                 windowState?.openProjectId = nil

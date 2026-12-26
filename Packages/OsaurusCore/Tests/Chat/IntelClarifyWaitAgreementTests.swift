@@ -69,6 +69,21 @@ struct IntelClarifyWaitAgreementTests {
         }
     }
 
+    /// Rosy build 104: Stop on the History row did nothing while a question waited.
+    @Test func stopInHistoryDropsAWaitingQuestion() async throws {
+        try await ChatHistoryTestStorage.run {
+            let session = ChatSession()
+            let id = UUID()
+            session.load(from: ChatSessionData(id: id, title: "Waits"))
+            askClarify(session)
+            #expect(session.awaitingClarify != nil)
+            SessionActivityMonitor.shared.stop(sessionId: id, shown: session)
+            #expect(session.promptQueue.current == nil)
+            #expect(session.awaitingClarify == nil)
+            #expect(session.turns.last?.content == "Which table?")
+        }
+    }
+
     @Test func cancellingAWaitingTaskDropsTheCard() async throws {
         try await ChatHistoryTestStorage.run {
             let context = ExecutionContext(agentId: Agent.defaultId)

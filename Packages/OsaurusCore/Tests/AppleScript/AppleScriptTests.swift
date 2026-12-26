@@ -1757,6 +1757,27 @@ struct AppleScriptLoopTests {
         #expect(done != nil && done?.payload["note"] == nil)
     }
 
+    @Test("a declined script is reported as declined, not as invalid (build 104)")
+    func declinedIsSaid() async {
+        let exec = ExecRecorder(result: successResult())
+        let seq = ScriptSequencer([validCall(), nil, nil])
+        let result = await AppleScriptLoop.run(
+            task: "Set the volume to 30",
+            modelId: "applescript-test",
+            feed: SubagentFeed(toolCallId: "t-declined", kindId: "applescript", title: "task"),
+            interrupt: InterruptToken(),
+            executionMode: .confirmEach,
+            confirm: { _ in false },
+            sessionId: "s",
+            mode: .automate,
+            execute: { script, _ in await exec.run(script) },
+            nextScript: { _ in await seq.next() }
+        )
+        #expect(await exec.count == 0)
+        #expect(!result.outcome.isSuccess)
+        #expect(result.outcome == .failed(reason: AppleScriptLoop.declinedReason))
+    }
+
     @Test("the reported run: a lister and a report request still reach the send, then verify")
     func listThenSendThenVerify() async {
         let list = """

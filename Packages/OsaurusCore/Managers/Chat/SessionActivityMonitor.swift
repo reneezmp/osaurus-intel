@@ -86,13 +86,17 @@ final class SessionActivityMonitor: ObservableObject {
     /// Stop the run driving `sessionId`, wherever it lives. Detached
     /// registry tasks go through `cancelTask` so the task row is marked
     /// cancelled (which also stops the session); windowed runs call the
-    /// session's own `stop()`.
-    func stop(sessionId: UUID) {
+    /// session's own `stop()`. `shown` is the asking window's own session when
+    /// it shows this chat. A run that waits on a question isn't streaming, so
+    /// `stop()` alone left the card and the badge up (Rosy build 104).
+    func stop(sessionId: UUID, shown: ChatSession? = nil) {
+        let session = shown ?? ChatWindowManager.shared.session(forSessionId: sessionId)
         if let task = BackgroundTaskManager.shared.liveTask(forSessionId: sessionId) {
             BackgroundTaskManager.shared.cancelTask(task.id)
-            return
+        } else {
+            session?.stop()
         }
-        ChatWindowManager.shared.session(forSessionId: sessionId)?.stop()
+        session?.dismissPromptsForStop()
     }
 }
 

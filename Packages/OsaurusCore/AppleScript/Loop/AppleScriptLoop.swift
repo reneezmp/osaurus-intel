@@ -999,7 +999,9 @@ public enum AppleScriptLoop {
                 // clean no-tool explanation when such attempts exist.
                 if succeeded == 0, scriptsExecuted > 0 || !steps.isEmpty {
                     let reason: String
-                    if scriptsExecuted == 0 {
+                    if scriptsExecuted == 0, steps.contains(where: { $0.status == "declined" }) {
+                        reason = declinedReason
+                    } else if scriptsExecuted == 0 {
                         let detail = steps.last?.error ?? "The generated script call was invalid."
                         reason = "No valid script executed successfully. \(detail)"
                     } else {
@@ -1977,6 +1979,10 @@ public enum AppleScriptLoop {
         ]
         return dataIntent.contains { t.contains($0) }
     }
+
+    /// Said instead of "invalid script" when the user pressed Deny.
+    static let declinedReason =
+        "The user declined the script, so nothing was run and nothing was changed."
 
     static let nothingSentReason =
         "Nothing was sent: the task asked to send, but no script that sends was run."

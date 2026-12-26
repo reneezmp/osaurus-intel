@@ -67,11 +67,8 @@ struct ChatHistoryWindowActions {
 
     @MainActor
     func stop(_ id: UUID) {
-        if windowState.session.sessionId == id {
-            windowState.session.stop()
-        } else {
-            SessionActivityMonitor.shared.stop(sessionId: id)
-        }
+        let shown = windowState.session
+        SessionActivityMonitor.shared.stop(sessionId: id, shown: shown.sessionId == id ? shown : nil)
     }
 
     @MainActor

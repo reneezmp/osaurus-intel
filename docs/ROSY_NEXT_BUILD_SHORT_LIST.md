@@ -2,7 +2,7 @@
 
 **Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. Tested the same day, see the results below.
 
-**Test build 1.0.65 (104), cut 2026-12-26 from `ac89efd54`; Rosy results pending, not a release.** `Osaurus-Intel-RC-1.0.65-104-2026-12-26.zip`, 124,130,058 bytes, SHA-256 `61a0799adf05a058734c52a75d1afbc29c0b8328843702c7e926794d545e1677`. Retest L2, I2, A2, Q2, AC, B2, and B3 (`mail_reply` with the Mail tools on). The next build number must be above 104. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
+**Test build 1.0.65 (104), cut 2026-12-26 from `ac89efd54`; all passed except B2 and B3, which wait for Renée; not a release.** `Osaurus-Intel-RC-1.0.65-104-2026-12-26.zip`, 124,130,058 bytes, SHA-256 `61a0799adf05a058734c52a75d1afbc29c0b8328843702c7e926794d545e1677`. Retest L2, I2, A2, Q2, AC, B2, and B3 (`mail_reply` with the Mail tools on). The next build number must be above 104. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
 
 **Who clicks what.** The Rosy session may click Osaurus's own Allow, Deny and "Don't ask again for this folder" in QA test folders (Renée, 2026-12-25). Left for Renée: real mail, credits and billing, macOS settings, passwords, and deleting anything of hers.
 
@@ -50,3 +50,12 @@
 - **Not run:** O (no Anthropic provider on Rosy), P (no Google MCP server set up).
 - **B tested Mac Automation, not `mail_reply`:** QA Test had the Mail tools off, so #3831's rebuilt reply is still untested. Repeat B with the Mail tools on.
 - **Approval gap closed after 103 (AC, Rosy session, a QA note or TextEdit document only):** with "Confirm each script", ask the agent to replace the text of an open QA document: a card appears before anything changes. Then ask for the document's name: no card. Inside `tell note 1`, `set body to "x"` looked like a local assignment and ran without a card (inherited from upstream); `move`, `close`, `play`, `print`, `copy ... to <property>`, `set sound volume to` and `run script` were missed too. The classifier now treats any `set` or `copy` target that is not clearly a local variable as a write. Cost: a harmless script with a variable named like a property (`name`, `title`) inside a `tell <object>` block shows a card, and in `mac_query` it is refused with a hint to rename it.
+
+## Results, build 104 (Rosy session, 2026-12-26)
+
+- **Passed:** install, L2, I2 (Stop on the Tasks page), A2, Q2, AC 1 to 4. **Waiting for Renée:** B2, B3.
+- **Fixed after 104, needs the next build:**
+  - **I3.** While a chat waits on a question, press Stop on its History row: the card and "Needs your input" go away on the first click. In 104 it did nothing, because `ChatSession.stop()` only ends a stream; both sidebars now go through `SessionActivityMonitor.stop`, which also takes the card down.
+  - **AC5.** Deny a script card: the agent says it was declined, not "invalid script call".
+- **Not explained:** after an approved `close d saving no`, the agent said the TextEdit document was closed, but a check a few seconds later still listed it. TextEdit had also autosaved the approved edit to disk, so "without saving" had nothing to discard. Repeat it once and note how "still open" was checked (window on screen, or a listing).
+- The orange dot left on a stopped chat's History row was not looked into; the tester took it for the unread marker.
