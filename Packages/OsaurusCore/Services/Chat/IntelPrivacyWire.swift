@@ -46,6 +46,51 @@ enum IntelPrivacyWire {
         PrivacyFilterStore.snapshot().isEnabled(forProviderId: providerId ?? noProviderId)
     }
 
+    // MARK: Chat helpers (title, follow-ups)
+
+    /// The chat a helper request is about, and the id of its own map.
+    struct Helper: Sendable {
+        let chat: String
+        let mapId = "pf-helper-\(UUID().uuidString)"
+    }
+
+    @TaskLocal static var helper: Helper?
+
+    /// Run a small request the app makes about a chat on its own (its title,
+    /// its follow-up suggestions). The text was just reviewed with the
+    /// message, so the person isn't asked again: what they approved stays
+    /// hidden, what they skipped stays as it is, and anything new in the
+    /// reply is hidden without a review. Before, one send could open three
+    /// review sheets.
+    ///
+    /// The request gets a copy of the chat's map, dropped afterwards, so what
+    /// it hides on its own never counts as already approved in the chat.
+    static func asHelper<T: Sendable>(
+        ofChat chat: UUID?, isolation: isolated (any Actor)? = #isolation,
+        _ body: () async throws -> T
+    ) async rethrows -> T {
+        guard let chat else { return try await body() }
+        let helper = Helper(chat: chat.uuidString)
+        do {
+            let result = try await $helper.withValue(helper, operation: body)
+            await SessionRedactionStore.shared.invalidate(helper.mapId)
+            return result
+        } catch {
+            await SessionRedactionStore.shared.invalidate(helper.mapId)
+            throw error
+        }
+    }
+
+    /// `context`, on the helper's own map and without a review sheet.
+    static func helperContext(_ context: Context, helper: Helper) async -> Context {
+        var own = context
+        own.sessionId = helper.mapId
+        own.reviewMode = .autoScrub
+        let copy = await SessionRedactionStore.shared.getOrCreate(helper.mapId, conversationID: UUID())
+        if let map = await SessionRedactionStore.shared.get(helper.chat) { await copy.seed(from: map) }
+        return own
+    }
+
     // MARK: Outbound
 
     /// The one place the pipeline is called. `reviewCanceled` becomes a

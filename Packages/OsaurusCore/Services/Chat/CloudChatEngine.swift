@@ -318,11 +318,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         guard IntelPrivacyWire.isActive(providerId: providerId) else {
             return PrivacyPreflight(request: request, context: nil, map: nil)
         }
-        let context = IntelPrivacyWire.Context(
+        var context = IntelPrivacyWire.Context(
             providerId: providerId ?? IntelPrivacyWire.noProviderId,
             sessionId: request.session_id,
             requestSource: source,
             reviewMode: privacyReviewMode)
+        if let helper = IntelPrivacyWire.helper {
+            context = await IntelPrivacyWire.helperContext(context, helper: helper)
+        }
         let result = try await IntelPrivacyWire.preflight(request.messages, context: context)
         var scrubbed = request
         scrubbed.messages = result.messages

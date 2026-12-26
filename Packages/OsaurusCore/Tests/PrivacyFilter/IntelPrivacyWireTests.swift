@@ -169,6 +169,46 @@ struct IntelPrivacyWireTests {
         #expect(reply == "Writing to \(Self.email) now.")
     }
 
+    @Test("A chat's title and follow-ups reuse its decisions and never ask")
+    func helperRequestsFollowTheChat() async throws {
+        let guard_ = await acquirePrivacyStoreSandbox("PrivacyWire-helper")
+        defer { guard_.release() }
+        // No "always approve" and no reviewer: an ordinary send would be blocked.
+        PrivacyFilterStore.save(Self.enabledConfig(alwaysApprove: false))
+        let chat = UUID()
+        let skipped = "skipped@example.com"
+        let fresh = "fresh@example.com"
+        let map = await SessionRedactionStore.shared.getOrCreate(chat.uuidString, conversationID: UUID())
+        let approved = await map.intern(Self.email, as: .email)
+        _ = await map.intern(skipped, as: .email)
+        await map.markSkipped([skipped])
+
+        PrivacyFixtureProtocol.configure { _ in PrivacyFixtureProtocol.json(text: "About \(approved.token)") }
+        var request = Self.request("\(Self.email) and \(skipped) and \(fresh)")
+        request.session_id = nil
+        let sent = request
+        let response = try await IntelPrivacyWire.asHelper(ofChat: chat) {
+            try await Self.engine().completeChat(request: sent)
+        }
+        let body = PrivacyFixtureProtocol.bodies.first ?? ""
+        #expect(body.contains(approved.token))
+        #expect(!body.contains(Self.email))
+        #expect(body.contains(skipped))
+        #expect(!body.contains(fresh))
+        #expect(response.choices.first?.message?.content == "About \(Self.email)")
+
+        // The chat's own map is as it was: `fresh` still gets its review.
+        let originals = Set(await map.snapshot().map(\.1))
+        #expect(originals == [Self.email])
+        #expect(await map.skippedOriginals == [skipped])
+
+        // Outside the helper the same text is still blocked without a reviewer.
+        await #expect(throws: PrivacyFilterPipelineError.self) {
+            _ = try await Self.engine().completeChat(request: sent)
+        }
+        await SessionRedactionStore.shared.invalidate(chat.uuidString)
+    }
+
     @Test("Blocked sends map to 422 and a stable error code")
     func httpStatusAndCodes() {
         let blocked = PrivacyFilterPipelineError.reviewRequiresInteractive(detectionCount: 2)

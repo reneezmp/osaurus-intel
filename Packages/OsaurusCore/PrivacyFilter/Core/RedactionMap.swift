@@ -158,6 +158,22 @@ public actor RedactionMap {
         skipped
     }
 
+    /// Intel: start this map from another chat's decisions (same
+    /// placeholders, same skips), without touching that chat's map. Only for
+    /// a map nothing has been interned in yet.
+    func seed(from other: RedactionMap) async {
+        let contents = await other.contents
+        guard forward.isEmpty else { return }
+        forward = contents.forward
+        reverse = contents.reverse
+        counters = contents.counters
+        skipped = contents.skipped
+    }
+
+    private var contents:
+        (forward: [String: Placeholder], reverse: [String: String], counters: [String: Int], skipped: Set<String>)
+    { (forward, reverse, counters, skipped) }
+
     /// Snapshot of the per-prefix counters. Captured pre-detection
     /// and replayed via `rollbackToSnapshot` on a canceled review.
     public var counterSnapshot: [String: Int] {

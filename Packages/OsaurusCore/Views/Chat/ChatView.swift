@@ -1464,11 +1464,13 @@ final class ChatSession: ObservableObject {
         let liveAssistantId = assistantTurn.id
         let fallbackModel = auxiliaryChatModel
         Task { [weak self] in
-            let suggestions = await FollowUpSuggestionService.shared.generateSuggestions(
-                userMessage: userText,
-                assistantResponse: assistantText,
-                fallbackModel: fallbackModel
-            )
+            let suggestions = await IntelPrivacyWire.asHelper(ofChat: sid) {
+                await FollowUpSuggestionService.shared.generateSuggestions(
+                    userMessage: userText,
+                    assistantResponse: assistantText,
+                    fallbackModel: fallbackModel
+                )
+            }
             guard let self, self.sessionId == sid else { return }
             // INVARIANT: never inject suggestions while a run is in progress.
             // Generation takes seconds, and in that window a new run can start
@@ -1787,8 +1789,10 @@ final class ChatSession: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                let resp = try await ChatEngine.$activityPurpose.withValue("chat_title") {
-                    try await engine.completeChat(request: req)
+                let resp = try await IntelPrivacyWire.asHelper(ofChat: sessionId) {
+                    try await ChatEngine.$activityPurpose.withValue("chat_title") {
+                        try await engine.completeChat(request: req)
+                    }
                 }
                 let raw = resp.choices.first?.message?.content ?? ""
                 let finish = resp.choices.first?.finish_reason ?? "nil"
@@ -1847,8 +1851,10 @@ final class ChatSession: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
-                let resp = try await ChatEngine.$activityPurpose.withValue("chat_title") {
-                    try await engine.completeChat(request: req)
+                let resp = try await IntelPrivacyWire.asHelper(ofChat: sid) {
+                    try await ChatEngine.$activityPurpose.withValue("chat_title") {
+                        try await engine.completeChat(request: req)
+                    }
                 }
                 guard let cleaned = ChatTitleService.title(from: resp) else {
                     ToastManager.shared.update(
