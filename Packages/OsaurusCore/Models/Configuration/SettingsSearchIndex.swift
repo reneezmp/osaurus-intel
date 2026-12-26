@@ -648,6 +648,16 @@ public enum SettingsSearchIndex {
             id: "settings.chat.clipboard", tab: .chat, section: "Behavior",
             title: "Clipboard Monitoring", keywords: ["clipboard", "paste", "grab selection"]),
         .init(
+            id: "settings.chat.confirmDelete", tab: .chat, section: "Behavior",
+            title: "Confirm Before Deleting Chats",
+            keywords: [
+                "delete chat", "delete confirmation", "confirm delete", "don't ask me again",
+                "dont ask again", "delete prompt", "delete warning",
+            ],
+            disambiguation:
+                "The confirmation shown when you delete a chat from the sidebar or a chat tab. Choosing Don't ask me again in that dialog turns this off; turn it back on here. Not the approval cards for tools that delete files."
+        ),
+        .init(
             id: "settings.chat.collapseLongPastes", tab: .chat, section: "Behavior",
             title: "Collapse Long Pastes",
             keywords: [

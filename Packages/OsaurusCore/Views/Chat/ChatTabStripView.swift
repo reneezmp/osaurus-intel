@@ -987,7 +987,7 @@ private struct ChatTabContextMenu {
             ChatWindowManager.shared.deleteSession(id: id)
             windowState.refreshSessions()
         }
-        if DeleteConfirmationPreference.shared.skipForSession {
+        if DeleteConfirmationPreference.shared.skip {
             perform()
             return
         }

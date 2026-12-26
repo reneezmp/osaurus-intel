@@ -59,6 +59,8 @@ struct ChatSettingsView: View {
     private var cmdNStartsNewChatInCurrentWindow: Bool = NewChatShortcutSetting.defaultValue
     @AppStorage(ComposerSpellCheckSetting.defaultsKey)
     private var composerSpellCheckEnabled: Bool = ComposerSpellCheckSetting.defaultValue
+    /// The inverse of the delete dialog's "Don't ask me again" (#3860).
+    @ObservedObject private var deleteConfirmation = DeleteConfirmationPreference.shared
     /// Turn large pastes into an attachment chip instead of composer text
     /// (upstream #3276).
     @AppStorage(ComposerPasteCollapseSetting.defaultsKey)
@@ -191,6 +193,17 @@ struct ChatSettingsView: View {
                     "Offer text you've just copied in any app as context, and grab the current selection when you summon Osaurus.",
                 anchorId: "settings.chat.clipboard",
                 isOn: $tempEnableClipboardMonitoring
+            )
+
+            SettingsToggle(
+                title: L("Confirm Before Deleting Chats"),
+                description:
+                    "Ask before deleting a chat. Turns off when you choose Don't ask me again.",
+                anchorId: "settings.chat.confirmDelete",
+                isOn: Binding(
+                    get: { !deleteConfirmation.skip },
+                    set: { deleteConfirmation.skip = !$0 }
+                )
             )
 
             SettingsToggle(

@@ -8,13 +8,25 @@
 import AppKit
 import SwiftUI
 
-/// In-memory toggle for the delete-conversation confirmation. Resets on
-/// every app launch, matching the "for the rest of the session" semantic.
+/// Persisted "Don't ask me again" for the delete-conversation confirmation.
+/// Survives relaunches (upstream #3860). Settings ▸ Conversation ▸ Confirm
+/// Before Deleting Chats turns the dialog back on.
 @MainActor
 final class DeleteConfirmationPreference: ObservableObject {
     static let shared = DeleteConfirmationPreference()
-    @Published var skipForSession: Bool = false
-    private init() {}
+    static let defaultsKey = "DeleteConfirmationSkip"
+
+    private let defaults: UserDefaults
+
+    @Published var skip: Bool {
+        didSet { defaults.set(skip, forKey: Self.defaultsKey) }
+    }
+
+    /// `defaults` is for tests.
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        skip = defaults.bool(forKey: Self.defaultsKey)
+    }
 }
 
 struct ChatSessionSidebar: View {
@@ -1409,9 +1421,9 @@ private struct SessionRow: View {
     // MARK: - Delete Confirmation
 
     /// Entry point for both the context menu and the popover's Delete row.
-    /// Skips the dialog if the user opted out earlier this app session.
+    /// Skips the dialog if the user chose "Don't ask me again".
     private func requestDelete() {
-        if DeleteConfirmationPreference.shared.skipForSession {
+        if DeleteConfirmationPreference.shared.skip {
             onDelete()
             return
         }
@@ -1865,15 +1877,14 @@ struct SessionStopButton: View {
 // MARK: - Don't Ask Again Toggle
 
 /// Checkbox row rendered as the delete-confirmation accessory. Writes
-/// straight to the session-scoped preference so the toggle survives
-/// across consecutive deletes within the same app run. Shared with the tab
-/// strip's Delete item.
+/// straight to the persisted preference. Shared with the tab strip's
+/// Delete item.
 struct DontAskAgainToggle: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var pref = DeleteConfirmationPreference.shared
 
     var body: some View {
-        Toggle(isOn: $pref.skipForSession) {
+        Toggle(isOn: $pref.skip) {
             Text("Don't ask me again", bundle: .module)
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
@@ -2243,7 +2254,7 @@ struct ChatHistoryList: View {
     private func requestDeleteSelected() {
         let ids = selectedIds
         guard !ids.isEmpty else { return }
-        if DeleteConfirmationPreference.shared.skipForSession {
+        if DeleteConfirmationPreference.shared.skip {
             performDelete(ids)
             return
         }

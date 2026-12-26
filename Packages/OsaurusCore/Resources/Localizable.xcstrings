@@ -1,6 +1,35 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Ask before deleting a chat. Turns off when you choose Don't ask me again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Löschen eines Chats nachfragen. Wird ausgeschaltet, wenn du „Nicht mehr fragen“ wählst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除聊天前先询问。当你选择“不再询问”时会关闭。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅을 삭제하기 전에 확인해요. ‘다시 묻지 않기’를 선택하면 꺼져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спрашивать перед удалением чата. Выключается, когда вы выбираете «Больше не спрашивать»."
+          }
+        }
+      }
+    },
+    "Confirm Before Deleting Chats" : {},
     "Don't ask again for this folder…" : {
       "comment" : "Button on the too-large-to-snapshot approval card that stops asking for shell commands in this folder."
     },
