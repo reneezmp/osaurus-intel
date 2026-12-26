@@ -111,6 +111,58 @@ enum IntelTransportRetry {
         return nil
     }
 
+    /// Arguments that are the same JSON object written twice or more
+    /// (`{…}{…}`): the one object. Nil for anything else, including different
+    /// objects, which Intel never chooses between.
+    static func collapsedDuplicateArguments(_ json: String) -> String? {
+        guard let objects = concatenatedObjects(json), objects.count > 1 else { return nil }
+        let canonical = objects.map { text -> Data? in
+            guard let value = try? JSONSerialization.jsonObject(with: Data(text.utf8)) else { return nil }
+            return try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+        }
+        guard let first = canonical[0], canonical.allSatisfy({ $0 == first }) else { return nil }
+        return objects[0]
+    }
+
+    /// The top-level objects of a text made only of complete JSON objects, or
+    /// nil when anything else is in it. Each may still fail to parse.
+    static func concatenatedObjects(_ json: String) -> [String]? {
+        var objects: [String] = []
+        var current = ""
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for character in json.unicodeScalars {
+            if depth == 0 {
+                if CharacterSet.whitespacesAndNewlines.contains(character) { continue }
+                guard character == "{" else { return nil }
+            }
+            current.unicodeScalars.append(character)
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if character == "\\" {
+                    escaped = true
+                } else if character == "\"" {
+                    inString = false
+                }
+                continue
+            }
+            switch character {
+            case "\"": inString = true
+            case "{": depth += 1
+            case "}":
+                depth -= 1
+                if depth == 0 {
+                    objects.append(current)
+                    current = ""
+                }
+            default: break
+            }
+        }
+        return depth == 0 && !objects.isEmpty ? objects : nil
+    }
+
     /// Upstream `validateToolCallJSON(...).wasRepaired`: streamed arguments
     /// that are not valid JSON mean the stream was cut mid-argument (or the
     /// model wrote broken JSON); empty arguments are valid (no-argument tool).

@@ -110,29 +110,56 @@ struct IntelSSEEventSequence<Base: AsyncSequence>: AsyncSequence where Base.Elem
 /// explicit `index` wins; a delta with no index follows its `id`, else the
 /// slot touched last (continuation chunks carry neither), else a new slot.
 /// Servers that omit `index` otherwise merge parallel calls into one slot.
+///
+/// Intel also splits calls that share one `index`: a delta naming a function
+/// under a different id than the slot's starts a new call, and that index's
+/// later fragments follow it. Upstream would join both argument objects.
 struct IntelToolCallSlotResolver {
     private var idToIndex: [String: Int] = [:]
+    private var slotForIndex: [Int: Int] = [:]
+    private var idForSlot: [Int: String] = [:]
     private var nextFallback = 0
     private(set) var lastTouchedSlot: Int?
 
-    mutating func resolve(explicitIndex: Int?, callId: String?, accumulatedSlots: Set<Int>) -> Int {
-        let idx = pick(explicitIndex: explicitIndex, callId: callId, accumulatedSlots: accumulatedSlots)
+    mutating func resolve(
+        explicitIndex: Int?, callId: String?, startsCall: Bool = false, accumulatedSlots: Set<Int>
+    ) -> Int {
+        let idx = pick(
+            explicitIndex: explicitIndex, callId: callId, startsCall: startsCall,
+            accumulatedSlots: accumulatedSlots)
         lastTouchedSlot = idx
+        if let id = callId { idForSlot[idx] = id }
         return idx
     }
 
-    private mutating func pick(explicitIndex: Int?, callId: String?, accumulatedSlots: Set<Int>) -> Int {
-        if let idx = explicitIndex {
-            if let id = callId { idToIndex[id] = idx }
-            nextFallback = max(nextFallback, idx + 1)
-            return idx
+    private mutating func pick(
+        explicitIndex: Int?, callId: String?, startsCall: Bool, accumulatedSlots: Set<Int>
+    ) -> Int {
+        if let index = explicitIndex {
+            var slot = slotForIndex[index]
+            if let id = callId, startsCall, let current = idForSlot[slot ?? index], current != id {
+                // A known id goes back to its own call.
+                slot = idToIndex[id] ?? freshSlot(accumulatedSlots)
+            } else if slot == nil, slotForIndex.values.contains(index) {
+                // The plain slot was taken by a split: don't merge into it.
+                slot = freshSlot(accumulatedSlots)
+            }
+            let resolved = slot ?? index
+            slotForIndex[index] = resolved
+            if let id = callId { idToIndex[id] = resolved }
+            nextFallback = max(nextFallback, resolved + 1)
+            return resolved
         }
         if let id = callId, let known = idToIndex[id] { return known }
         if callId == nil, let last = lastTouchedSlot, accumulatedSlots.contains(last) { return last }
-        let highest = accumulatedSlots.max() ?? -1
-        let idx = max(highest + 1, nextFallback)
-        nextFallback = idx + 1
+        let idx = freshSlot(accumulatedSlots)
         if let id = callId { idToIndex[id] = idx }
+        return idx
+    }
+
+    private mutating func freshSlot(_ accumulatedSlots: Set<Int>) -> Int {
+        let idx = max((accumulatedSlots.max() ?? -1) + 1, nextFallback)
+        nextFallback = idx + 1
         return idx
     }
 }

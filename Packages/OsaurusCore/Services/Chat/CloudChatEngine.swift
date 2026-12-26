@@ -121,6 +121,8 @@ enum CloudChatError: LocalizedError {
     /// Upstream's `streamingError` for a tool call whose arguments were cut
     /// off mid-stream (the call is quarantined, never run).
     case truncatedToolCall(toolName: String, finishMarker: String)
+    /// Several different argument objects in one call: never guessed between.
+    case concatenatedToolArguments(toolName: String)
     /// Upstream `RemoteProviderServiceError.requestFailed` for an error frame
     /// the provider streamed inside a 200 response (`tryDecodeStreamError`).
     case streamErrorFrame(String)
@@ -145,6 +147,8 @@ enum CloudChatError: LocalizedError {
                 + "(finish marker: \(finishMarker)). The provider closed the connection "
                 + "mid-argument; retry the request."
             return L("Streaming error: \(message)")
+        case let .concatenatedToolArguments(toolName):
+            return L("The model sent several sets of arguments for tool '\(toolName)' in one call, so it was not run. Send your message again.")
         case let .httpError(provider, status, message):
             let detail = message.isEmpty ? "no details returned" : message
             return "\(provider) API error \(status): \(detail)"
@@ -3128,9 +3132,11 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 if let tcs = delta["tool_calls"] as? [[String: Any]], !stopSequences.hit {
                                     for tc in tcs {
                                         let callId = (tc["id"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+                                        let namesCall =
+                                            ((tc["function"] as? [String: Any])?["name"] as? String)?.isEmpty == false
                                         let idx = slotResolver.resolve(
                                             explicitIndex: tc["index"] as? Int, callId: callId,
-                                            accumulatedSlots: Set(partials.keys))
+                                            startsCall: namesCall, accumulatedSlots: Set(partials.keys))
                                         var partial = partials[idx] ?? PartialToolCall()
                                         if let id = tc["id"] as? String, !id.isEmpty { partial.id = id }
                                     if let signature = tc[IntelGeminiAdapter.thoughtSignatureKey] as? String {
@@ -3146,6 +3152,11 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                             // fills into it live (mirrors upstream:
                                             // card-with-query first, result later).
                                             if !partial.name.isEmpty, !announcedNames.contains(idx) {
+                                                // A further call of this round: drop the previous
+                                                // call's argument preview, or the card reads `{…}{…}`.
+                                                if !announcedNames.isEmpty {
+                                                    continuation.yield(StreamingToolHint.encode(""))
+                                                }
                                                 announcedNames.insert(idx)
                                                 continuation.yield(StreamingToolHint.encode(partial.name))
                                             }
@@ -3276,6 +3287,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 } else {
                                     cutBeforeArguments.insert(slot)
                                 }
+                            } else if let single = IntelTransportRetry.collapsedDuplicateArguments(call.arguments) {
+                                partials[slot]?.arguments = single
                             }
                         }
 
@@ -3296,6 +3309,9 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 pendingHarnessNotices = roundNotices
                                 round -= 1
                                 continue
+                            }
+                            if (IntelTransportRetry.concatenatedObjects(cut.arguments)?.count ?? 0) > 1 {
+                                throw CloudChatError.concatenatedToolArguments(toolName: cut.name)
                             }
                             throw CloudChatError.truncatedToolCall(
                                 toolName: cut.name, finishMarker: roundFinishReason ?? "none")
