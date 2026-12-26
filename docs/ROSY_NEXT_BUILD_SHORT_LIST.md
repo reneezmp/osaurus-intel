@@ -1,6 +1,6 @@
 # Rosy short list for the next test build (after 1.0.64, build 102)
 
-**No build yet.** The next build number must be above 102. Record the archive, size, SHA-256 and commit here when it is cut. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
+**Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; Rosy results pending, not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. The next build number must be above 103. What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
 
 **Who clicks what.** The Rosy session may click Osaurus's own Allow, Deny and "Don't ask again for this folder" in QA test folders (Renée, 2026-12-25). Left for Renée: real mail, credits and billing, macOS settings, passwords, and deleting anything of hers.
 
@@ -19,7 +19,7 @@
 - **J.** Attach a text file with an odd or missing extension: accepted. An app binary: refused, naming the file type. A very long text says "Truncated".
 - **K.** Export a chat as Markdown and as Zip and import each: the review sheet lists it, and messages and pictures come back. Another `.md` file and a PDF are refused with a reason.
 - **L.** Turn the sandbox on while a run uses a folder: the run finishes with its folder, then the folder chip clears.
-- **M.** Help, **Report an Issue…** opens the Intel fork's issue forms.
+- **M.** Help, **Report an Issue…** opens the Intel fork's Issues page. The new forms show only once they are on the repo's default branch (`main` on 2026-12-26).
 
 ## Providers
 - **N.** OpenRouter with a wrong key: the test and the provider row say so instead of looking connected. The right key works again.

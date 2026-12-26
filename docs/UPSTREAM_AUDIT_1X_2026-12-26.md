@@ -4,7 +4,7 @@
 
 **How it was checked.** Two read-only Sonnet audits of 28 commits, compared with Intel's compiled code; the lead sorted the rest by the files each commit touches. Nothing was built or run. **V** = the lead confirmed the gap in Intel's live code; the others rest on the audits, so re-check them before porting.
 
-**Status, 2026-12-26:** Port rows 1-9 and 11-14 are done on `intel-fork` (no build yet; tests in [`ROSY_NEXT_BUILD_SHORT_LIST.md`](ROSY_NEXT_BUILD_SHORT_LIST.md)). Open: row 10 (Renée decides), row 15 and the Pick table (not chosen).
+**Status, 2026-12-26:** Port rows 1-9 and 11-14 are done on `intel-fork` (test build 103; tests in [`ROSY_NEXT_BUILD_SHORT_LIST.md`](ROSY_NEXT_BUILD_SHORT_LIST.md)). **Row 10 (#3882) is declined: Renée keeps the Lock Model switch (2026-12-26), so later syncs must not remove it or lock every agent's model.** Open: row 15 and the Pick table (not chosen).
 
 ### What was done differently from upstream
 
@@ -36,7 +36,7 @@
 | 7 **V** | #3810 | OpenRouter looks connected with no key or a bad one, then chats fail with 401 | `IntelStubConformers.swift` model discovery leaves the key out and still reads the public model list. By hand; a locked Keychain must stay a temporary error | M |
 | 8 | #3813 | Google MCP servers ask for sign-in again when the token expires | `Services/MCP/OAuth/MCPOAuthService.swift`: no offline access requested, `scope` sent on refresh | M |
 | 9 | #3826 | Text files with unusual extensions are refused | `Utils/DocumentParser.swift` decides by extension. Port content sniffing; keep size limits; binaries must still be refused | M |
-| 10 | #3882 | An agent with a model set always uses it; the Lock Model switch goes away | `AgentManager.lockedModel`, `AgentsView`. The one-time migration is essential, or unlocked agents lock by surprise. Changes 1.0.63's Lock Model: ask Renée | M |
+| 10 | #3882 | An agent with a model set always uses it; the Lock Model switch goes away | `AgentManager.lockedModel`, `AgentsView`. The one-time migration is essential, or unlocked agents lock by surprise. **Declined by Renée 2026-12-26: Intel keeps the switch** | M |
 | 11 | #3822 (parts) | Schedules and watchers fail less right after launch or wake; hung runs stop sooner | `ScheduleManager`, `WatcherManager`. Retry only when no tool ran; a retry can bill twice | M |
 | 12 | #3836 (part) | Browser Use ignores the agent's temperature and max tokens | `BrowserUseKind.swift` | S |
 | 13 **V** | #3870 | The default agent appears twice in Memory's agent menus | `MemoryConsoleView.swift` (l. 277 and 380) lists it by hand, then every agent, and `AgentManager.agents` already starts with it | S |
