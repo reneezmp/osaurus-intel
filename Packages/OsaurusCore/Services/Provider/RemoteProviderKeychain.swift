@@ -53,11 +53,20 @@ public enum RemoteProviderKeychain {
 
     // MARK: - API Key Management
 
+    /// Strip surrounding whitespace and every control character from a pasted
+    /// key (#3810). A key carrying one (a trailing newline is common) can't be
+    /// sent as an HTTP header, so the auth header would be dropped and the
+    /// provider would answer 401.
+    public static func normalizedAPIKey(_ apiKey: String) -> String {
+        let scalars = apiKey.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
+        return String(String.UnicodeScalarView(scalars)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Save an API key for a provider ID
     @discardableResult
     public static func saveAPIKey(_ apiKey: String, for providerId: UUID) -> Bool {
         let account = "\(providerId.uuidString).apiKey"
-        guard let keyData = apiKey.data(using: .utf8) else { return false }
+        guard let keyData = normalizedAPIKey(apiKey).data(using: .utf8) else { return false }
         if KeychainQueryHelpers.disablesKeychainForProcess { return false }
 
         // Delete any existing key first
@@ -77,8 +86,12 @@ public enum RemoteProviderKeychain {
 
     /// Retrieve an API key for a provider ID
     public static func getAPIKey(for providerId: UUID) -> String? {
+        readAPIKey(for: providerId).key
+    }
+
+    private static func readAPIKey(for providerId: UUID) -> (key: String?, status: OSStatus) {
         let account = "\(providerId.uuidString).apiKey"
-        if KeychainQueryHelpers.disablesKeychainForProcess { return nil }
+        if KeychainQueryHelpers.disablesKeychainForProcess { return (nil, errSecItemNotFound) }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -93,9 +106,10 @@ public enum RemoteProviderKeychain {
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
 
+        // Normalized on read too, for keys saved before normalization.
         guard status == errSecSuccess,
             let data = result as? Data,
-            let apiKey = String(data: data, encoding: .utf8)
+            let apiKey = String(data: data, encoding: .utf8).map(normalizedAPIKey)
         else {
             // `errSecItemNotFound` is ordinary: no key has been saved yet.
             // Anything else means the item EXISTS but we could not read it —
@@ -114,10 +128,10 @@ public enum RemoteProviderKeychain {
                     account, Int(status)
                 )
             }
-            return nil
+            return (nil, status)
         }
 
-        return apiKey
+        return (apiKey, status)
     }
 
     /// Delete an API key for a provider ID
@@ -137,11 +151,17 @@ public enum RemoteProviderKeychain {
     }
 
     /// Check if an API key exists for a provider ID
-    /// Upstream's typed availability. Intel's keychain reads report found or
-    /// not, so this answers `.present` / `.absent` (no `.unavailable`).
+    /// Upstream's typed availability: a locked or unreadable item is
+    /// `.unavailable`, not "no key saved" (#3810).
     public static func apiKeyAvailability(for providerId: UUID) -> SecretAvailability {
         if KeychainQueryHelpers.disablesKeychainForProcess { return .absent }
-        return getAPIKey(for: providerId) != nil ? .present : .absent
+        let read = readAPIKey(for: providerId)
+        if read.key != nil { return .present }
+        switch read.status {
+        case errSecItemNotFound: return .absent
+        case errSecSuccess: return .corrupt
+        default: return .unavailable
+        }
     }
 
     public static func oauthTokensAvailability(for providerId: UUID) -> SecretAvailability {

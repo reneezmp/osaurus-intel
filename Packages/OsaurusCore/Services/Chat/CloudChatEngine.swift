@@ -1198,6 +1198,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         return headers
     }
 
+    /// #3810: a 401 on an API-key provider will repeat on every turn.
+    private static func noteRejectedAPIKey(_ provider: RemoteProvider?, status: Int, message: String) {
+        guard status == 401, let provider, provider.authType == .apiKey else { return }
+        Task { @MainActor in
+            RemoteProviderManager.shared.handleAPIKeyAuthFailure(providerId: provider.id, detail: message)
+        }
+    }
+
     /// Reasoning effort for a Codex request. An explicit choice wins ("off"
     /// and friends send none). With no choice, a reasoning model gets the
     /// default its picker already shows: Codex only streams a reasoning
@@ -2382,6 +2390,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             }
                             let message = extractAPIErrorMessage(errorBody)
                             NSLog("[CloudChatEngine] HTTP \(statusCode) error body: \(message)")
+                            Self.noteRejectedAPIKey(endpoint.provider, status: statusCode, message: message)
                             let httpError = CloudChatError.httpError(
                                 provider: endpoint.providerLabel, status: statusCode, message: message)
                             // The failed request is on the record too (it reached
@@ -3956,6 +3965,7 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
             }
             let message = extractAPIErrorMessage(String(data: data, encoding: .utf8) ?? "")
             NSLog("[CloudChatEngine] completeChat HTTP \(statusCode) error body: \(message)")
+            Self.noteRejectedAPIKey(endpoint.provider, status: statusCode, message: message)
             let error = CloudChatError.httpError(
                 provider: endpoint.providerLabel, status: statusCode, message: message)
             activity.finish(response: nil, wireResponse: data, error: error)

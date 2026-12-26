@@ -357,6 +357,7 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         if let urlError = error as? URLError { return isTransientURLErrorCode(urlError.code) }
         // A typed 429 / 503 that outlived its bounded retry is still transient.
         if let cloud = error as? CloudChatError, case .rateLimited = cloud { return true }
+        if case RemoteProviderError.apiKeyUnavailable = error { return true }
         if let routerError = error as? OsaurusRouterAPIError {
             switch routerError {
             case .transport, .invalidResponse, .rateLimited:
@@ -400,6 +401,24 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         state.lastError = L("Session expired — please sign in again.")
         state.lastFailureWasTransient = false
         state.discoveredModels = []
+        providerStates[providerId] = state
+        notifyModelsChanged()
+    }
+
+    /// A chat request on an API-key provider came back 401 (#3810): the row
+    /// stops looking connected and says to check the key. Upstream also drops
+    /// the provider's models; Intel keeps them, because a model with no owner
+    /// would be routed to the built-in DeepSeek path instead.
+    func handleAPIKeyAuthFailure(providerId: UUID, detail: String) {
+        guard let provider = configuration.providers.first(where: { $0.id == providerId }),
+            provider.authType == .apiKey, var state = providerStates[providerId]
+        else { return }
+        state.requiresAuth = true
+        state.isConnected = false
+        state.isConnecting = false
+        state.lastError =
+            RemoteProviderError.authenticationFailed(providerName: provider.name, detail: detail).errorDescription
+        state.lastFailureWasTransient = false
         providerStates[providerId] = state
         notifyModelsChanged()
     }
@@ -448,6 +467,18 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
     private func probeModelsDiscovery(for provider: RemoteProvider) async throws -> (
         models: [String], contextLengths: [String: Int]
     ) {
+        // #3810: fail before discovery when the key header can't be sent.
+        if provider.authType == .apiKey,
+            !IntelProviderCredentialCheck.hasSendableAPIKeyHeader(
+                await provider.resolvedHeadersOffMainActor(), providerType: provider.providerType)
+        {
+            let availability = await RemoteProviderKeychain.runOffCooperativeExecutor {
+                RemoteProviderKeychain.apiKeyAvailability(for: provider.id)
+            }
+            throw IntelProviderCredentialCheck.connectError(
+                providerName: provider.name, availability: availability)
+        }
+
         // OAuth providers don't answer a plain `/models` GET, so resolve their
         // catalogs before falling through to the generic probe. Upstream's
         // `RemoteProviderService.fetchModels` branches the same way; this Intel
@@ -574,6 +605,11 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
                 configuredSecretHeaderKeys: provider.secretHeaderKeys)
             throw error
         }
+        if provider.authType == .apiKey, IntelProviderCredentialCheck.isOpenRouter(provider) {
+            try await IntelProviderCredentialCheck.validateOpenRouterKey(
+                provider: provider, providerName: provider.name,
+                headers: await provider.resolvedHeadersOffMainActor(), transport: discoveryTransport)
+        }
         // Upstream: Fireworks' `/models` lists only the account's own
         // deployments; merge the serverless catalog after them.
         if IntelProviderDiscoveryExtras.isFireworksProvider(provider) {
@@ -686,6 +722,7 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
             state.lastError = error.localizedDescription
             state.lastReplayDiagnostics = pendingReplayDiagnostics.removeValue(forKey: provider.id)
             state.lastFailureWasTransient = Self.isTransientConnectError(error)
+            state.requiresAuth = (error as? RemoteProviderError)?.requiresCredentialFix ?? false
             // Upstream: a failed discovery leaves no stale rows in the picker.
             state.discoveredModels = []
             providerStates[provider.id] = state
@@ -1192,6 +1229,7 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         )
 
         var testHeaders = headers
+        let apiKey = apiKey.map(RemoteProviderKeychain.normalizedAPIKey)
         if authType == .apiKey, let apiKey, !apiKey.isEmpty {
             switch providerType {
             case .anthropic:
@@ -1241,6 +1279,11 @@ final class RemoteProviderManager: ObservableObject, @unchecked Sendable {
         // exist, instead of a passing test with no models.
         let decoded = try IntelProviderDiscoveryExtras.decodeModelList(
             data: data, providerType: providerType, manualModelIds: manualModelIds)
+        if authType == .apiKey, IntelProviderCredentialCheck.isOpenRouter(tempProvider) {
+            try await IntelProviderCredentialCheck.validateOpenRouterKey(
+                provider: tempProvider, providerName: "OpenRouter", headers: testHeaders,
+                transport: discoveryTransport)
+        }
         return decoded.ids.sorted()
     }
 }
