@@ -2402,6 +2402,8 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                         finishNote?.reason = nil
                         var announcedNames: Set<Int> = []
                         var slotResolver = IntelToolCallSlotResolver()
+                        // The provider declared the end of this message.
+                        var sawDone = false
                         // Row 24 (upstream `state.thinkSplitter`): MiniMax inlines
                         // `<think>` in `content`; split it to the Think panel.
                         var thinkSplitter: InlineThinkSplitter? =
@@ -2988,7 +2990,10 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             onLine: { wireProbe.appendResponseChunk($0) }, translate: translate)
                         lineLoop: for try await dataStr in events {
                             try Task.checkCancellation()
-                                if dataStr.trimmingCharacters(in: .whitespacesAndNewlines) == "[DONE]" { break lineLoop }
+                                if dataStr.trimmingCharacters(in: .whitespacesAndNewlines) == "[DONE]" {
+                                    sawDone = true
+                                    break lineLoop
+                                }
 
                                 // Router-compatible: one JSON payload split across several
                                 // `data:` lines is retried with the framing CR/LF removed.
@@ -3259,12 +3264,29 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                                 }))
                         }
 
+                        // #3842, upstream `validateToolCallJSON(emptyArgsAreComplete:)`: a
+                        // declared end with no argument text is a no-argument call; without
+                        // one the stream was cut before the arguments, and nothing runs.
+                        let declaredEnd = sawDone || roundFinishReason != nil
+                        var cutBeforeArguments: Set<Int> = []
+                        for (slot, call) in partials {
+                            if call.arguments.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                if declaredEnd {
+                                    partials[slot]?.arguments = "{}"
+                                } else {
+                                    cutBeforeArguments.insert(slot)
+                                }
+                            }
+                        }
+
                         // Upstream `RemoteProviderService.resolveAccumulatedToolCall`: a call
                         // whose arguments are not valid JSON was cut off mid-stream. It is
                         // quarantined (never run, never put in history); the chat re-asks the
                         // round twice, uncharged, while nothing was shown, then reports it.
-                        if let cut = partials.sorted(by: { $0.key < $1.key }).map(\.value)
-                            .first(where: { IntelTransportRetry.argumentsAreMalformed($0.arguments) })
+                        if let cut = partials.sorted(by: { $0.key < $1.key }).first(where: {
+                            cutBeforeArguments.contains($0.key)
+                                || IntelTransportRetry.argumentsAreMalformed($0.value.arguments)
+                        })?.value
                         {
                             NSLog("[CloudChatEngine] Discarding truncated tool call '\(cut.name)' (\(cut.arguments.utf8.count) bytes)")
                             continuation.yield(StreamingToolHint.encode(""))

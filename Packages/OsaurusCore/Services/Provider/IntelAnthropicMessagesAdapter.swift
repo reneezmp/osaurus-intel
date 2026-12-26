@@ -304,6 +304,9 @@ struct IntelAnthropicSSETranslator {
     private var eventName: String?
     /// Content-block index → tool-call index (tool calls count from 0).
     private var toolIndexByBlock: [Int: Int] = [:]
+    /// Content-block index → the start block's `input`, while no argument
+    /// text has arrived for it (#3842).
+    private var unsentInputByBlock: [Int: String] = [:]
     private var inputTokens = 0
     private var outputTokens = 0
     /// Content-block index → the `thinking` / `redacted_thinking` block being
@@ -349,6 +352,7 @@ struct IntelAnthropicSSETranslator {
             else { return [] }
             let toolIndex = toolIndexByBlock.count
             toolIndexByBlock[index] = toolIndex
+            unsentInputByBlock[index] = Self.argumentsJSON(block["input"])
             return [
                 Self.chunk(delta: [
                     "tool_calls": [[
@@ -384,12 +388,20 @@ struct IntelAnthropicSSETranslator {
                 guard let index = event["index"] as? Int, let toolIndex = toolIndexByBlock[index],
                     let partial = delta["partial_json"] as? String, !partial.isEmpty
                 else { return [] }
+                unsentInputByBlock[index] = nil
                 return [Self.chunk(delta: ["tool_calls": [["index": toolIndex, "function": ["arguments": partial]]]])]
             default:
                 return []
             }
         case "content_block_stop":
             guard let index = event["index"] as? Int else { return [] }
+            // #3842: a tool without arguments streams no argument text (or
+            // one empty `partial_json`). The start block's `input` is then
+            // the whole argument object. A call cut by the output limit is
+            // still refused: `message_delta` says so after this.
+            if let toolIndex = toolIndexByBlock[index], let input = unsentInputByBlock.removeValue(forKey: index) {
+                return [Self.chunk(delta: ["tool_calls": [["index": toolIndex, "function": ["arguments": input]]]])]
+            }
             return emitThinking(index)
         case "message_delta":
             if let usage = event["usage"] as? [String: Any], let output = usage["output_tokens"] as? Int {
@@ -427,6 +439,13 @@ struct IntelAnthropicSSETranslator {
         default:
             return []
         }
+    }
+
+    private static func argumentsJSON(_ input: Any?) -> String {
+        guard let object = input as? [String: Any], !object.isEmpty,
+            let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])
+        else { return "{}" }
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// The finished thinking block at `index`, once, as an

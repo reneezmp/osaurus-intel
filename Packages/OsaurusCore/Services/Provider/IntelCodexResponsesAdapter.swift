@@ -439,7 +439,7 @@ enum IntelCodexResponsesAdapter {
 struct IntelCodexResponsesToolCall: Equatable {
     let callID: String
     let name: String
-    let arguments: String
+    var arguments: String
 }
 
 struct IntelCodexResponsesToolResult: Equatable {
@@ -691,7 +691,10 @@ struct IntelCodexResponsesSSEDecoder {
         for (index, item) in output.enumerated() {
             try validateOutputItem(item, outputIndex: index, emissions: &emissions, capture: true)
             if item["type"] as? String == "function_call" {
-                calls.append(try toolCall(from: item, context: "response.output[\(index)]"))
+                var call = try toolCall(from: item, context: "response.output[\(index)]")
+                // #3842: a completed call with no argument text takes none.
+                if call.arguments.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { call.arguments = "{}" }
+                calls.append(call)
             }
         }
         completed = IntelCodexResponsesCompletion(
