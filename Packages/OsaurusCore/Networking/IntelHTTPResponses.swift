@@ -9,9 +9,7 @@
 //  `OpenResponsesSSEWriter`; one model round through `IntelHTTPInference`.
 //
 //  Left out: upstream's native provider-event proxy (its Responses engine
-//  forwards a provider's own Responses events), local prefill progress, and
-//  structured `text.format` output, which Intel's request can't carry yet
-//  and the route therefore refuses instead of ignoring.
+//  forwards a provider's own Responses events) and local prefill progress.
 //
 
 import Foundation
@@ -170,8 +168,8 @@ extension HTTPHandler {
             reject(.badRequest, "Invalid request format: \(error.localizedDescription)")
             return
         }
-        if let format = openReq.text?.format, format.type != "text" {
-            reject(.badRequest, "Structured output (text.format '\(format.type)') is not supported by this server yet.")
+        if let format = openReq.text?.format, !["text", "json_object", "json_schema"].contains(format.type) {
+            reject(.badRequest, "text.format '\(format.type)' is not supported. Use 'json_object' or 'json_schema'.")
             return
         }
         let request: ChatCompletionRequest
@@ -180,6 +178,10 @@ extension HTTPHandler {
                 to: openReq.toChatCompletionRequest(), previousResponseId: openReq.previous_response_id)
         } catch {
             reject((error as NSError).domain == "OsaurusResponsesContext" ? .notFound : .badRequest, error.localizedDescription)
+            return
+        }
+        if let reason = RequestValidator.responseFormatReason(request.response_format) {
+            reject(.badRequest, reason)
             return
         }
 

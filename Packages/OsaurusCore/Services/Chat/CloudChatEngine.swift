@@ -2127,16 +2127,14 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
                             providerLabel: endpoint.providerLabel,
                             sendsResponsesSamplers: endpoint.usesResponsesWire && !endpoint.isCodex,
                             into: &body)
-                        // JSON mode (upstream `buildChatRequest`, row 22): the
-                        // caller's `json_object` goes to chat-completions wires
-                        // as is, to Gemini as `responseMimeType` and to the OpenAI
-                        // Responses preset as `text.format` (both mapped by their
-                        // adapters). Anthropic has no schema-free equivalent and
-                        // Codex's adapter carries no such field.
-                        if request.response_format?.type == "json_object", !endpoint.usesAnthropicWire,
-                            !endpoint.isCodex
+                        // JSON mode and structured output (row 22): mapped or
+                        // refused per wire; the adapters translate it.
+                        if let format = try IntelStructuredOutput.wireFormat(
+                            request.response_format, providerType: endpoint.provider?.providerType,
+                            host: URL(string: endpoint.url)?.host ?? "", modelId: endpoint.modelId,
+                            providerLabel: endpoint.providerLabel)
                         {
-                            body["response_format"] = ["type": "json_object"]
+                            body["response_format"] = format
                         }
                         if let liveToolSpecs {
                             body["tools"] = liveToolSpecs
@@ -3901,6 +3899,13 @@ actor ChatEngine: Sendable, ChatEngineProtocol {
         // `temperature`; upstream strips it on the same predicate.
         if let temperature = request.temperature, !Self.rejectsSamplingTemperature(modelId: endpoint.modelId) {
             body["temperature"] = temperature
+        }
+        if let format = try IntelStructuredOutput.wireFormat(
+            request.response_format, providerType: endpoint.provider?.providerType,
+            host: URL(string: endpoint.url)?.host ?? "", modelId: endpoint.modelId,
+            providerLabel: endpoint.providerLabel)
+        {
+            body["response_format"] = format
         }
         applyReasoningMode(request, endpoint: endpoint, into: &body)
         Self.applyVeniceParameters(request.modelOptions, host: URL(string: endpoint.url)?.host ?? "", into: &body)

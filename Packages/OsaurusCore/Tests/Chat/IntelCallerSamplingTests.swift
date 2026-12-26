@@ -218,6 +218,72 @@ struct IntelCallerSamplingTests {
         #expect(CallerSamplingProtocol.lastBody()?["response_format"] == nil)
     }
 
+    private static let schemaFormat = ResponseFormat(
+        type: "json_schema",
+        json_schema: ResponseJSONSchema(
+            name: "answer", schema: .object(["type": .string("object")]), strict: true))
+
+    private static func wire(
+        _ type: RemoteProviderType?, host: String = "fixture.invalid", model: String = "m"
+    ) throws -> [String: Any] {
+        try #require(
+            try IntelStructuredOutput.wireFormat(
+                schemaFormat, providerType: type, host: host, modelId: model, providerLabel: "P"))
+    }
+
+    @Test("json_schema reaches every wire that enforces a schema")
+    func schemaPerWire() throws {
+        let body: [String: Any] = [
+            "model": "gpt-4.1", "messages": [["role": "user", "content": "hi"]],
+            "response_format": try Self.wire(.openResponses),
+        ]
+        for target in [IntelCodexResponsesAdapter.Target.openAI, .codex] {
+            let payload = try IntelCodexResponsesAdapter.makeRequest(chatCompletions: body, target: target)
+            let format = try #require((payload["text"] as? [String: Any])?["format"] as? [String: Any])
+            #expect(format["type"] as? String == "json_schema")
+            #expect(format["name"] as? String == "answer" && format["strict"] as? Bool == true)
+            #expect((format["schema"] as? [String: Any])?["type"] as? String == "object")
+        }
+        var claude = body
+        claude["model"] = "claude-sonnet-4-5"
+        let messages = try IntelAnthropicMessagesAdapter.makeRequest(chatCompletions: claude)
+        let config = try #require(messages["output_config"] as? [String: Any])
+        #expect((config["format"] as? [String: Any])?["type"] as? String == "json_schema")
+        let gemini = try IntelGeminiAdapter.makeRequest(chatCompletions: body)
+        let generation = try #require(gemini["generationConfig"] as? [String: Any])
+        #expect(generation["responseMimeType"] as? String == "application/json")
+        #expect((generation["responseJsonSchema"] as? [String: Any])?["type"] as? String == "object")
+    }
+
+    @Test("json_schema is refused with a 400 where the provider can't enforce it")
+    func schemaRefused() {
+        for (type, host, model) in [
+            (RemoteProviderType?.none, "api.deepseek.com", "deepseek-chat"),
+            (.openaiLegacy, "api.deepseek.com", "deepseek-chat"),
+            (.osaurus, "fixture.invalid", "m"),
+            (.gemini, "fixture.invalid", "gemini-2.5-flash-image"),
+        ] {
+            do {
+                _ = try Self.wire(type, host: host, model: model)
+                Issue.record("expected a refusal for \(host) \(model)")
+            } catch {
+                #expect((error as? ChatEngine.EngineError)?.httpStatus == 400)
+            }
+        }
+    }
+
+    @Test("A chat-completions turn forwards the schema")
+    func engineForwardsTheSchema() async throws {
+        CallerSamplingProtocol.reset()
+        var request = ChatCompletionRequest(
+            model: "fixture-model", messages: [ChatMessage(role: "user", content: "hi")])
+        request.response_format = Self.schemaFormat
+        _ = try await Self.run(request)
+        let format = try #require(CallerSamplingProtocol.lastBody()?["response_format"] as? [String: Any])
+        #expect(format["type"] as? String == "json_schema")
+        #expect((format["json_schema"] as? [String: Any])?["name"] as? String == "answer")
+    }
+
     private static func run(_ request: ChatCompletionRequest) async throws -> String {
         let provider = IntelChatTransportTests.provider()
         let configuration = URLSessionConfiguration.ephemeral

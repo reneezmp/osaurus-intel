@@ -443,7 +443,7 @@ public enum ProviderNetworkDiagnostics {
             severity: .info,
             detail:
                 L(
-                    "Local OpenAI-compatible validation returns typed 400 errors for unsupported sampler fields such as n > 1 or response_format=json_schema."
+                    "Local OpenAI-compatible validation returns typed 400 errors for unsupported sampler fields such as n > 1; response_format=json_schema is refused where the provider has no schema mode."
                 )
         )
     }

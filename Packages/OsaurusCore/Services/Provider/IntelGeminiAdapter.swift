@@ -186,12 +186,15 @@ enum IntelGeminiAdapter {
         if !isNanoBanana3, let topK = body["top_k"] { generation["topK"] = topK }
         if !isNanoBanana3, let seed = body["seed"] { generation["seed"] = seed }
         if let stop = body["stop"] { generation["stopSequences"] = stop }
-        // JSON mode (upstream `toGeminiRequest`): `response_format` json_object
-        // becomes `responseMimeType`.
+        // JSON mode and structured output (upstream `toGeminiRequest`):
+        // `responseMimeType`, plus `responseJsonSchema` for a schema.
         if !isNanoBanana3, let format = body["response_format"] as? [String: Any],
-            (format["type"] as? String) == "json_object"
+            let type = format["type"] as? String, type == "json_object" || type == "json_schema"
         {
             generation["responseMimeType"] = "application/json"
+            if let schema = (format["json_schema"] as? [String: Any])?["schema"] {
+                generation["responseJsonSchema"] = schema
+            }
         }
         // Upstream #3115: the picker's effort becomes Gemini's native thinking
         // control, `thinkingLevel` on Gemini 3 and a `thinkingBudget` on 2.5;

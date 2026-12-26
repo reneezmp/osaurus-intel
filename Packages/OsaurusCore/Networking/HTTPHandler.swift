@@ -163,11 +163,8 @@ struct ChatCompletionRequest: Codable, Sendable {
     /// Decoded for API callers; it reaches a cloud provider through
     /// `callerSampling` (`IntelSamplingWire.effectiveSampling`).
     var seed: Int?
-    /// OpenAI JSON mode (upstream `response_format`). Only `json_object` is
-    /// forwarded to a provider (`RequestValidator` rejects other shapes):
-    /// chat-completions wires take it as is, Gemini maps it to
-    /// `responseMimeType`, the OpenAI Responses preset to `text.format`;
-    /// Anthropic has no equivalent and omits it, as upstream.
+    /// OpenAI JSON mode and structured output (upstream `response_format`),
+    /// mapped per wire by `IntelStructuredOutput`.
     var response_format: ResponseFormat?
     var samplingParametersAreImplicit: Bool = false
     var modelOptions: [String: ModelOptionValue]? = nil
@@ -301,10 +298,19 @@ struct StreamOptions: Codable, Sendable {
     let include_usage: Bool?
 }
 
-/// OpenAI `response_format` (upstream `ResponseFormat`). Intel keeps the type
-/// only: `RequestValidator` rejects `json_schema`, so no schema is decoded.
+/// OpenAI `response_format` (upstream `ResponseFormat`).
 struct ResponseFormat: Codable, Sendable, Equatable {
     let type: String
+    /// Set only for `type == "json_schema"`.
+    var json_schema: ResponseJSONSchema? = nil
+}
+
+/// OpenAI `response_format.json_schema` body.
+struct ResponseJSONSchema: Codable, Sendable, Equatable {
+    let name: String
+    var description: String? = nil
+    let schema: JSONValue
+    var strict: Bool? = nil
 }
 
 /// OpenAI-compatible model object
@@ -1931,6 +1937,10 @@ final class HTTPHandler: ChannelInboundHandler, Sendable {
             topLogprobs: raw["top_logprobs"] as? Int
         ) {
             reject(.badRequest, unsupported)
+            return
+        }
+        if let reason = RequestValidator.responseFormatReason(request.response_format) {
+            reject(.badRequest, reason)
             return
         }
 

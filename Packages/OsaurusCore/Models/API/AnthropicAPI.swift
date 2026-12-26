@@ -1017,12 +1017,11 @@ extension AnthropicMessagesRequest {
             throw NSError(domain: "OsaurusAnthropicRequest", code: 400,
                 userInfo: [NSLocalizedDescriptionKey: "Thinking blocks must belong to an assistant message."])
         }
-        // Intel's request can't carry a JSON schema yet (the same limit as
-        // `/responses` `text.format`): refuse it instead of ignoring it.
         if let format = output_config?.format, format.type == "json_schema" {
-            throw NSError(domain: "OsaurusAnthropicRequest", code: 400,
-                userInfo: [NSLocalizedDescriptionKey:
-                    "Structured output (output_config.format 'json_schema') is not supported by this server yet."])
+            guard case .object? = format.schema else {
+                throw NSError(domain: "OsaurusAnthropicRequest", code: 400,
+                    userInfo: [NSLocalizedDescriptionKey: "output_config.format.schema must be a JSON object."])
+            }
         }
         return toChatCompletionRequest()
     }
@@ -1179,6 +1178,11 @@ extension AnthropicMessagesRequest {
         default: break
         }
         if !options.isEmpty { request.modelOptions = options }
+        if let format = output_config?.format, format.type == "json_schema", let schema = format.schema {
+            request.response_format = ResponseFormat(
+                type: "json_schema",
+                json_schema: ResponseJSONSchema(name: "output", schema: schema, strict: true))
+        }
         return request
     }
 }

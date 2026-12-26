@@ -1435,9 +1435,17 @@ extension OpenResponsesRequest {
                 return trimmed.isEmpty ? nil : trimmed
             }
         )
-        // Intel: the request has no `reasoning_effort` / `response_format`
-        // yet (docs/SERVER_API_INTEL.md, "Not yet"); the route refuses a
-        // structured `text.format` instead of ignoring it.
+        // `text.format` is this API's `response_format` (upstream). The request
+        // has no `reasoning_effort` field on Intel.
+        if let format = text?.format, format.type != "text" {
+            request.response_format = ResponseFormat(
+                type: format.type,
+                json_schema: format.schema.map {
+                    ResponseJSONSchema(
+                        name: format.name ?? "", description: format.description, schema: $0,
+                        strict: format.strict)
+                })
+        }
         return request
     }
 }

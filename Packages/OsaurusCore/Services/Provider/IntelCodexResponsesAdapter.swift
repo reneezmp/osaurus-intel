@@ -78,6 +78,10 @@ enum IntelCodexResponsesAdapter {
             "tools", "tool_choice", "reasoning_effort", "reasoning",
         ]
         if target == .openAI { supportedKeys.formUnion(["temperature", "top_p", "response_format"]) }
+        // Codex takes a schema (`codex --output-schema`), not schema-free JSON mode.
+        if (chatCompletions["response_format"] as? [String: Any])?["type"] as? String == "json_schema" {
+            supportedKeys.insert("response_format")
+        }
         for key in chatCompletions.keys where !supportedKeys.contains(key) {
             throw Error.unsupportedInput("field \"\(key)\"")
         }
@@ -178,10 +182,16 @@ enum IntelCodexResponsesAdapter {
             if let format = chatCompletions["response_format"] as? [String: Any],
                 (format["type"] as? String) == "json_object"
             {
-                // Only `json_object` is carried, as upstream does.
                 payload["text"] = ["format": ["type": "json_object"]]
             }
             if let promptCacheKey, !promptCacheKey.isEmpty { payload["prompt_cache_key"] = promptCacheKey }
+        }
+        // Structured output: Responses flattens the schema into `text.format`.
+        if let format = chatCompletions["response_format"] as? [String: Any],
+            format["type"] as? String == "json_schema", var spec = format["json_schema"] as? [String: Any]
+        {
+            spec["type"] = "json_schema"
+            payload["text"] = ["format": spec]
         }
         if let tools = chatCompletions["tools"] {
             let converted = try convertTools(tools)

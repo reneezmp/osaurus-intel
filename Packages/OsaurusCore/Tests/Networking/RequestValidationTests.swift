@@ -6,7 +6,7 @@
 //  validator added in §1.4 of the inference-and-tool-calling gap audit.
 //  Silent ignoring of unsupported sampler params is the worst behavior
 //  for an OpenAI-compatible harness; this test pins the reject-with-400
-//  contract for `n>1` and `response_format=json_schema`, and verifies
+//  contract for `n>1`, the shape of `json_schema` requests, and verifies
 //  the supported flavors (`json_object`, `text`, default) pass through.
 //
 
@@ -70,10 +70,20 @@ struct RequestValidationTests {
         #expect(HTTPHandler.unsupportedSamplerReason(req) == nil)
     }
 
-    @Test func responseFormatJSONSchemaIsRejected() {
-        let req = makeRequest(responseFormatType: "json_schema")
-        let reason = HTTPHandler.unsupportedSamplerReason(req)
-        #expect(reason != nil)
-        #expect((reason ?? "").contains("json_schema"))
+    @Test func responseFormatJSONSchemaNeedsANameAndAnObjectSchema() throws {
+        #expect(HTTPHandler.unsupportedSamplerReason(makeRequest(responseFormatType: "json_schema")) == nil)
+        #expect(RequestValidator.responseFormatReason(ResponseFormat(type: "json_schema")) != nil)
+        func reason(_ name: String, _ schema: JSONValue) -> String? {
+            RequestValidator.responseFormatReason(
+                ResponseFormat(type: "json_schema", json_schema: ResponseJSONSchema(name: name, schema: schema)))
+        }
+        #expect(reason("out_1", .object(["type": .string("object")])) == nil)
+        #expect(reason("", .object([:])) != nil)
+        #expect(reason("a b", .object([:])) != nil)
+        #expect(reason("out", .string("object")) != nil)
+    }
+
+    @Test func unknownResponseFormatIsRejected() {
+        #expect(HTTPHandler.unsupportedSamplerReason(makeRequest(responseFormatType: "yaml")) != nil)
     }
 }

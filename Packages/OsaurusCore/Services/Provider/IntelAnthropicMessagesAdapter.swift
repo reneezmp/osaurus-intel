@@ -166,7 +166,15 @@ enum IntelAnthropicMessagesAdapter {
             if let display = thinking.display { wire["display"] = display }
             request["thinking"] = wire
         }
-        if let effort = reasoning?.effort { request["output_config"] = ["effort": effort] }
+        var outputConfig: [String: Any] = [:]
+        if let effort = reasoning?.effort { outputConfig["effort"] = effort }
+        // Structured output (upstream `output_config.format`).
+        if let format = body["response_format"] as? [String: Any],
+            let schema = (format["json_schema"] as? [String: Any])?["schema"]
+        {
+            outputConfig["format"] = ["type": "json_schema", "schema": schema]
+        }
+        if !outputConfig.isEmpty { request["output_config"] = outputConfig }
         if let choice = body["tool_choice"] {
             switch choice {
             case let mode as String:

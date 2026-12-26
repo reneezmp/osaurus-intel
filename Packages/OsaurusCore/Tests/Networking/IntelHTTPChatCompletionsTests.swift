@@ -478,15 +478,21 @@ extension IntelHTTPChatCompletionsTests {
         #expect(sequences == Array(1 ... sequences.count))
     }
 
-    @Test func responsesRefusesStructuredOutputItCannotHonor() async throws {
-        let engine = ScriptedChatEngine([])
+    @Test func responsesCarriesStructuredOutputAndRefusesWhatItCannot() async throws {
+        let engine = ScriptedChatEngine(["{}"])
         let server = try await startChatTestServer(engine: engine)
         defer { Task { await server.shutdown() } }
-        let (status, body) = try await postPath(server, "/v1/responses",
-            #"{"model":"m","input":"x","text":{"format":{"type":"json_object"}}}"#)
-        #expect(status == 400)
-        #expect(body.contains("Structured output"))
+        for format in [#"{"type":"yaml"}"#, #"{"type":"json_schema","name":"a"}"#] {
+            let (status, _) = try await postPath(
+                server, "/v1/responses", #"{"model":"m","input":"x","text":{"format":\#(format)}}"#)
+            #expect(status == 400)
+        }
         #expect(engine.requests.isEmpty)
+        let (status, _) = try await postPath(
+            server, "/v1/responses",
+            #"{"model":"m","input":"x","text":{"format":{"type":"json_schema","name":"a","schema":{"type":"object"}}}}"#)
+        #expect(status == 200)
+        #expect(engine.requests.first?.response_format?.json_schema?.name == "a")
     }
 }
 

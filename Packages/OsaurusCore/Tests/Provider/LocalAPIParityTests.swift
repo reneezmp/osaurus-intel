@@ -50,11 +50,15 @@ struct LocalAPIParityTests {
         #expect(blank.modelOptions == nil)
     }
 
-    @Test func messagesJsonSchemaFormatIsRefusedNotIgnored() throws {
+    @Test func messagesJsonSchemaFormatIsCarried() throws {
         let schema = #","output_config":{"effort":"high","format":{"type":"json_schema","schema":{"type":"object"}}}"#
         let request = try messages(schema)
         #expect(request.output_config?.format?.type == "json_schema")
-        #expect(throws: (any Error).self) { try request.toValidatedChatCompletionRequest() }
+        let chat = try request.toValidatedChatCompletionRequest()
+        #expect(chat.response_format?.type == "json_schema")
+        #expect(chat.response_format?.json_schema?.schema == .object(["type": .string("object")]))
+        let missing = try messages(#","output_config":{"format":{"type":"json_schema"}}"#)
+        #expect(throws: (any Error).self) { try missing.toValidatedChatCompletionRequest() }
         // Effort alone is fine.
         #expect((try? messages(#","output_config":{"effort":"low"}"#).toValidatedChatCompletionRequest()) != nil)
     }
