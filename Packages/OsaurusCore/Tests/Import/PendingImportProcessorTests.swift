@@ -223,6 +223,67 @@ struct PendingImportProcessorTests {
         }
     }
 
+    /// Rosy item P: the agent's own starters and an edited bundle starter
+    /// survive importing the same bundle, then a newer version of it.
+    @Test
+    func reimportKeepsOwnAndEditedStartersWithoutDoubling() async throws {
+        try await exclusive {
+            var fixture = try makeFixture()
+            defer { try? FileManager.default.removeItem(at: fixture.root) }
+            fixture.agent = "Starters \(fixture.agent)"
+            func write(version: String, two: String) throws {
+                let manifest: [String: Any] = [
+                    "format": "osaurus.bundle", "format_version": 1, "id": fixture.bundleId,
+                    "name": "Import Probe", "version": version, "agents": [["path": "agents/support.json"]],
+                ]
+                let agent: [String: Any] = [
+                    "format": "osaurus.template", "format_version": 1, "name": fixture.agent,
+                    "agent": ["name": fixture.agent, "system_prompt": "You are a throwaway test agent."],
+                    "actions": [
+                        ["icon": "star", "text": "Bundle one", "prompt": "Say one."],
+                        ["icon": "star", "text": "Bundle two", "prompt": two],
+                    ],
+                ]
+                for (path, object) in [("osaurus-bundle.json", manifest), ("agents/support.json", agent)] {
+                    try JSONSerialization.data(withJSONObject: object)
+                        .write(to: fixture.root.appendingPathComponent(path))
+                }
+            }
+            @MainActor func starters() -> [String] {
+                (agent(named: fixture.agent)?.chatQuickActions ?? []).map { "\($0.text): \($0.prompt)" }
+            }
+
+            try write(version: "1.0.0", two: "Say two.")
+            #expect(try await run(.install, fixture).status == .applied)
+            #expect(starters() == ["Bundle one: Say one.", "Bundle two: Say two."])
+
+            // The person edits the second one (the editor clears its source)
+            // and adds one of their own.
+            var edited = try #require(agent(named: fixture.agent))
+            edited.chatQuickActions?[1].text = "My edited two"
+            edited.chatQuickActions?[1].source = nil
+            edited.chatQuickActions?.append(AgentQuickAction(icon: "heart", text: "Mine", prompt: "Say mine."))
+            AgentManager.shared.update(edited)
+            let before = starters()
+
+            let same = try await run(.install, fixture)
+            #expect(same.items.allSatisfy { $0.status == .unchanged }, "\(same.items)")
+            #expect(starters() == before)
+
+            try write(version: "1.1.0", two: "Say two, version 2.")
+            for _ in 0 ..< 2 {
+                _ = try await run(.install, fixture)
+                #expect(
+                    starters() == [
+                        "My edited two: Say two.", "Mine: Say mine.", "Bundle one: Say one.",
+                        "Bundle two: Say two, version 2.",
+                    ])
+            }
+            _ = try await run(.remove, fixture)
+            #expect(agent(named: fixture.agent) == nil)
+        }
+    }
+
     /// Runs `body` with an empty harness runtime store.
     private func withRuntimeStore(_ body: @MainActor () async throws -> Void) async throws {
         let directory = FileManager.default.temporaryDirectory

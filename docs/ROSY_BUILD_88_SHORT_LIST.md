@@ -54,7 +54,7 @@ Changes since 1.0.63 (build 87): the memory upgrade from 1.x (#3693, see `MEMORY
 - **M.** Add three starters of your own to an agent, then switch the Action Bar off and on. All three are still there, and still there after quitting and reopening Osaurus.
 - **N.** With the bar off, a new chat shows no starters (and the paired phone shows none either).
 - **O.** Reset to Defaults asks first: Cancel keeps your list; Reset restores the defaults. The alert text fits on Ventura.
-- **P.** Import the same template or bundle twice into an agent with your own starters. Yours stay, and the bundle's don't double. Edit one of the bundle's starters, re-import, and your edit stays.
+- **P.** (Path, found 2026-12-25: only a bundle *folder* with `osaurus-bundle.json` merges into an existing agent, through Agents ▸ Templates ▸ Bundles ▸ Choose Bundle Folder…. "Use Template" always makes a new agent, and an agent's Database ▸ Import Bundle replaces it. Automated: `PendingImportProcessorTests.reimportKeepsOwnAndEditedStartersWithoutDoubling`.) Import the same template or bundle twice into an agent with your own starters. Yours stay, and the bundle's don't double. Edit one of the bundle's starters, re-import, and your edit stays.
 
 ## Batch 1 fixes (#3680, #3719, #3738, #3740)
 - **Q.** Click into a code block, a file diff and a table cell in a chat, and press the arrow keys. No crash.
