@@ -1,6 +1,8 @@
-# Rosy build 88 short list (cut 2026-12-15), superseded by builds 89–94
+# Rosy build 88 short list (cut 2026-12-15), superseded by builds 89–100
 
-**Test build 99.** Build 99 = 98 plus CZ (Subagents text), DA (messages sent during a run are queued), DB (notifications offer Allow), DC and the About label. Archive `Osaurus-Intel-RC-1.0.64-99-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,641,060 bytes, SHA-256 `d1cd1c90c9c6192761ef68e28cd47dd57387129b5d87ccd296b5d4aee26bbaf7`, from `8e18eda95` (full suite 8271). Test DA, DB, CZ, then what's left from 98.
+**Test build 100.** Build 100 = 99 plus DD (file cards from the working folder), DE (notifications note), DF (`time-intel` retired), DG (small fixes) and DH (large folders). Archive `Osaurus-Intel-RC-1.0.64-100-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,771,311 bytes, SHA-256 `f9a02b8bc913572902e951f8f66452c1ba31e2819e82829f621d71a152e1db18`, from `79819e64f` (full suite 8306). Test DD-DH.
+
+**Build 99.** Build 99 = 98 plus CZ (Subagents text), DA (messages sent during a run are queued), DB (notifications offer Allow), DC and the About label. Archive `Osaurus-Intel-RC-1.0.64-99-2026-12-25.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,641,060 bytes, SHA-256 `d1cd1c90c9c6192761ef68e28cd47dd57387129b5d87ccd296b5d4aee26bbaf7`, from `8e18eda95` (full suite 8271). Test DA, DB, CZ, then what's left from 98.
 
 **Build 98.** Build 98 = 97 plus CX (Save generation defaults button) and CY (catalog skills after Allow). Archive `Osaurus-Intel-RC-1.0.64-98-2026-12-24.zip` (Desktop of the build Mac, and `build/rosy-deploy/`), 123,642,756 bytes, SHA-256 `a1dafad9df8d196feaeea7c7f116671f4176adffe1b5ab76c0ff6378f3a94657`, from `4bed7958d` (full suite 8270). Test CX, CY, then what's left from 97.
 

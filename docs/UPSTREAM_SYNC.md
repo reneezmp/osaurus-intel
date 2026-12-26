@@ -5656,6 +5656,10 @@ Staged in [`IDENTITY_MOBILE_INTEL.md`](IDENTITY_MOBILE_INTEL.md):
   the group, as upstream ships it). The agent editor now keeps the scope on
   save.
 
+### Rosy candidate 1.0.64 (build 100)
+
+Cut 2026-12-25 from `79819e64f` (full suite 8306): build 99 plus file cards from the working folder, the "Notifications are off" note, `time-intel` retired, the small fixes (DG) and large folders (#3816). Same checks as build 99, all passed. SHA-256 `f9a02b8bc913572902e951f8f66452c1ba31e2819e82829f621d71a152e1db18`. Test DD-DH in `ROSY_BUILD_88_SHORT_LIST.md`.
+
 ### Rosy candidate 1.0.64 (build 99)
 
 Cut 2026-12-25 from `8e18eda95` (full suite 8271): build 98 plus composer messages queued during a run, Allow on approval notifications, the first notification waiting for macOS's permission answer, the Subagents page text and the About label. Same checks as build 98, all passed. SHA-256 `d1cd1c90c9c6192761ef68e28cd47dd57387129b5d87ccd296b5d4aee26bbaf7`. Test from `ROSY_BUILD_88_SHORT_LIST.md`, DA/DB first.
