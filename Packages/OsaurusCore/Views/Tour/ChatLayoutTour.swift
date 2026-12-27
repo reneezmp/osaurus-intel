@@ -24,8 +24,8 @@ import SwiftUI
 
 /// The UI elements the tour points at.
 public enum ChatTourAnchor: String, Sendable {
-    /// The Agents | Projects lens switcher at the top of the sidebar.
-    case sidebarLensBar
+    /// The Orchestrator and its chats, at the top of the sidebar.
+    case sidebarAgents
     case tabStrip
     case historyButton
 }
@@ -44,7 +44,7 @@ extension ChatTourStop {
         [
             ChatTourStop(
                 id: "agents",
-                anchor: .sidebarLensBar,
+                anchor: .sidebarAgents,
                 title: L("Chats are now organized by agent"),
                 body: L(
                     "Choose an agent to continue your conversation.\n\nYou can start a new chat with that agent anytime."

@@ -118,10 +118,28 @@ struct ChatHistoryPaneView: View {
     /// the Default agent lists every chat (Intel's long-standing rule;
     /// chats saved without an agent carry no Default tag to match).
     private var visibleSessions: [ChatSessionData] {
-        sessionsManager.sessions(for: windowState.agentId)
+        switch windowState.historyScope {
+        case .tabAgent:
+            return sessionsManager.sessions(for: windowState.agentId)
+        case .agent(let id):
+            // The chats the sidebar lists under the agent, with its pinned,
+            // project and archived ones.
+            let known = Set(agentManager.agents.map(\.id))
+            return sessionsManager.sessions(for: nil)
+                .filter { ChatSessionSidebar.listedAgentId($0, agents: known) == id }
+        case .everyone:
+            return sessionsManager.sessions(for: nil)
+        }
     }
 
-    private var agent: Agent? { agentManager.agent(for: windowState.agentId) }
+    /// The agent the header names; nil for All chats.
+    private var agent: Agent? {
+        switch windowState.historyScope {
+        case .tabAgent: return agentManager.agent(for: windowState.agentId)
+        case .agent(let id): return agentManager.agent(for: id)
+        case .everyone: return nil
+        }
+    }
 
     private var actions: ChatHistoryWindowActions {
         ChatHistoryWindowActions(windowState: windowState, scope: scope)
@@ -134,6 +152,11 @@ struct ChatHistoryPaneView: View {
             // right. Same row the File Changes pane puts its summary in.
             HStack(spacing: 4) {
                 scopeLabel
+                if windowState.historyScope != .tabAgent {
+                    SidebarHeaderIconButton(icon: "xmark.circle", help: "Show this tab's agent", size: 11) {
+                        windowState.historyScope = .tabAgent
+                    }
+                }
                 Spacer(minLength: 8)
                 SidebarHeaderIconButton(icon: "square.and.pencil", help: "New Chat") {
                     windowState.startNewChat()
@@ -175,7 +198,8 @@ struct ChatHistoryPaneView: View {
                 onClearFilters: clearFilters,
                 listMaxHeight: nil,
                 searchAccessory: AnyView(filterButton),
-                searchFocusRequest: windowState.historySearchFocusRequestID
+                searchFocusRequest: windowState.historySearchFocusRequestID,
+                pendingQuery: $windowState.pendingHistoryQuery
             )
             .padding(.horizontal, 12)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -183,8 +207,9 @@ struct ChatHistoryPaneView: View {
         // Switching agents is a context change: the lenses belong to the
         // previous agent's list.
         .onChange(of: windowState.agentId) { _ in
-            clearFilters()
+            if windowState.historyScope == .tabAgent { clearFilters() }
         }
+        .onChange(of: windowState.historyScope) { _ in clearFilters() }
         // Unarchiving the last archived chat: make sure the lens does not
         // stay stuck on an empty, now-pointless state.
         .onChange(of: visibleSessions.contains(where: \.archived)) { hasArchived in
@@ -198,20 +223,27 @@ struct ChatHistoryPaneView: View {
     /// list is scoped to, not a control (pick agents in the sidebar).
     private var scopeLabel: some View {
         HStack(spacing: 6) {
-            AgentAvatarView(
-                mascotId: agent?.avatar,
-                name: agent?.displayName ?? "",
-                tint: agentColorFor(agent?.name ?? ""),
-                diameter: 16,
-                customImageURL: agent?.customAvatarURL,
-                monogramFontSize: 7,
-                borderWidth: 0
+            if windowState.historyScope == .everyone {
+                Image(systemName: "clock").glyphSize(.footnote).foregroundColor(theme.secondaryText)
+            } else {
+                AgentAvatarView(
+                    mascotId: agent?.avatar,
+                    name: agent?.displayName ?? "",
+                    tint: agentColorFor(agent?.name ?? ""),
+                    diameter: 16,
+                    customImageURL: agent?.customAvatarURL,
+                    monogramFontSize: 7,
+                    borderWidth: 0
+                )
+            }
+            Text(
+                verbatim: windowState.historyScope == .everyone
+                    ? L("All chats") : (agent?.displayName ?? windowState.cachedAgentDisplayName)
             )
-            Text(verbatim: agent?.displayName ?? windowState.cachedAgentDisplayName)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(theme.primaryText)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(theme.primaryText)
+            .lineLimit(1)
+            .truncationMode(.tail)
             Text(verbatim: "· " + L("\(visibleSessions.filter { !$0.archived }.count) chats"))
                 .font(.system(size: 11))
                 .foregroundColor(theme.secondaryText)

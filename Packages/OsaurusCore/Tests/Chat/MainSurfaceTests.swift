@@ -79,4 +79,43 @@ struct MainSurfaceTests {
             }
         }
     }
+
+    @Test("Clicking through agents reuses one blank tab, and a conversation keeps its own")
+    func agentRowsReuseBlankTabs() {
+        let state = makeState()
+        let other = UUID()
+        state.showNewChat(with: other)
+        #expect(state.tabs.count == 1)
+        #expect(state.agentId == other)
+        #expect(state.isShowingNewChat)
+        // Typed text is the person's: the tab is kept, and found again.
+        state.session.input = "draft"
+        let draftTab = state.activeTabId
+        state.showNewChat(with: Agent.defaultId)
+        #expect(state.tabs.count == 2)
+        state.showNewChat(with: other)
+        #expect(state.activeTabId == draftTab)
+        #expect(state.tabs.count == 2)
+        #expect(state.session.input == "draft")
+        AgentManager.shared.setActiveAgent(Agent.defaultId)
+    }
+
+    @Test("All chats opens History for everyone and outlives a change of agent; one agent's list does not")
+    func historyScopes() {
+        let state = makeState()
+        state.openProjectId = UUID()
+        state.showHistory(.everyone, query: "tax")
+        #expect(state.openProjectId == nil)
+        #expect(state.inspectorPane == .history)
+        #expect(state.pendingHistoryQuery == "tax")
+        state.showNewChat(with: UUID())
+        #expect(state.historyScope == .everyone)
+        let picked = UUID()
+        state.showHistory(.agent(picked))
+        state.showNewChat(with: picked)
+        #expect(state.historyScope == .agent(picked))
+        state.showNewChat(with: Agent.defaultId)
+        #expect(state.historyScope == .tabAgent)
+        AgentManager.shared.setActiveAgent(Agent.defaultId)
+    }
 }

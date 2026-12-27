@@ -159,7 +159,7 @@ struct ChatContentView: View {
         return min(preferred, max(CGFloat(inspectorWidthRange.lowerBound), available))
     }
 
-    /// The left rail (Agents | Projects), with every window-level handoff
+    /// The left rail (agents, pinned chats and projects), with every window-level handoff
     /// it needs. Upstream `navigatorRail(width:)`, minus workspace and
     /// network agents (docs/CHAT_WINDOW_LAYOUT_INTEL.md).
     /// First line of the user message that led to `turnId`, for the File
@@ -176,13 +176,12 @@ struct ChatContentView: View {
 
     private func navigatorRail(width sidebarWidth: CGFloat) -> some View {
         ChatSessionSidebar(
-            sessions: windowState.filteredSessions,
             agentId: windowState.agentId,
-            keepsProjectsLens: windowState.enteredChatFromProjectPage,
             width: sidebarWidth,
+            activeSessionId: observedSession.sessionId,
+            isShowingNewChat: windowState.isShowingNewChat,
             onSelect: { [weak windowState] data in
                 windowState?.openProjectId = nil
-                windowState?.enteredChatFromProjectPage = false
                 windowState?.loadSession(data)
                 isPinnedToBottom = true
             },
@@ -200,22 +199,26 @@ struct ChatContentView: View {
                 windowState?.openProjectId = project.id
             },
             openProjectId: windowState.openProjectId,
+            onNewChatInProject: { [weak windowState] project in
+                windowState?.startNewChat(in: project)
+                isPinnedToBottom = true
+            },
             onStop: { [weak windowState] id in
                 let shown = windowState?.session
                 SessionActivityMonitor.shared.stop(sessionId: id, shown: shown?.sessionId == id ? shown : nil)
             },
             onOpenInNewTab: { [weak windowState] data in
                 windowState?.openProjectId = nil
-                windowState?.enteredChatFromProjectPage = false
                 windowState?.openSessionInNewTab(data)
             },
-            onSelectAgent: { [weak windowState] newAgentId in
-                windowState?.switchAgent(to: newAgentId)
-            },
             onNewChatWithAgent: { [weak windowState] newAgentId in
-                windowState?.startNewChat(with: newAgentId)
+                windowState?.showNewChat(with: newAgentId)
                 isPinnedToBottom = true
-            }
+            },
+            onShowHistory: { [weak windowState] agentId, query in
+                windowState?.showHistory(agentId.map(ChatHistoryScope.agent) ?? .everyone, query: query)
+            },
+            actions: ChatHistoryWindowActions(windowState: windowState, scope: .chat(windowState.windowId))
         )
     }
 
@@ -376,7 +379,7 @@ struct ChatContentView: View {
             let threadHeight = max(80, proxy.size.height - chromeHeight)
 
             HStack(alignment: .top, spacing: 0) {
-                // Sidebar (navigator: Agents | Projects)
+                // Sidebar (navigator)
                 VStack(alignment: .leading, spacing: 0) {
                     if sidebarVisible {
                         navigatorRail(width: sidebarWidth)
@@ -406,7 +409,6 @@ struct ChatContentView: View {
                             windowState: windowState,
                             onOpenSession: { [weak windowState] data in
                                 windowState?.openProjectId = nil
-                                windowState?.enteredChatFromProjectPage = true
                                 windowState?.loadSession(data)
                                 isPinnedToBottom = true
                             },
@@ -624,7 +626,6 @@ struct ChatContentView: View {
                             // the current tab and the rail stays up.
                             onSelectSession: { [weak windowState] data in
                                 windowState?.openProjectId = nil
-                                windowState?.enteredChatFromProjectPage = false
                                 windowState?.loadSession(data)
                                 isPinnedToBottom = true
                             }

@@ -1,5 +1,8 @@
 # Chat window layout on Intel (chat tabs stage 2, #2907 part C)
 
+> On `interface-revamp`, the left rail and the Settings window described here are
+> replaced: see [INTERFACE_REVAMP_INTEL.md](INTERFACE_REVAMP_INTEL.md).
+
 Renée's decision, 2026-10-01: follow upstream's chat-window layout, adapting
 only what Intel or Ventura forces. Builds on chat tabs stage 1
 ([`CHAT_TABS_INTEL.md`](CHAT_TABS_INTEL.md)).

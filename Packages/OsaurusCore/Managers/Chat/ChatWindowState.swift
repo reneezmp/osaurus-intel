@@ -575,6 +575,16 @@ enum ChatTabScope: Hashable {
     }
 }
 
+/// Whose chats the History pane lists.
+enum ChatHistoryScope: Equatable {
+    /// The agent of the tab on screen.
+    case tabAgent
+    /// One agent, picked from its sidebar row.
+    case agent(UUID)
+    /// Every agent ("All chats").
+    case everyone
+}
+
 /// The panes of the chat window's right-hand inspector. One rail, two
 /// contents, both about the tab on screen.
 enum ChatInspectorPane: Hashable {
@@ -693,9 +703,6 @@ final class ChatWindowState: ObservableObject {
         showSidebar.toggle()
     }
 
-    /// True while the active chat was entered from its project's page (or
-    /// started there via ⌘N); keeps the navigator on its Projects lens.
-    @Published var enteredChatFromProjectPage: Bool = false
 
     // MARK: Main destinations (upstream 1.x)
 
@@ -930,6 +937,20 @@ final class ChatWindowState: ObservableObject {
     func showInspector(_ pane: ChatInspectorPane) {
         inspectorPanePinned = true
         inspectorPane = pane
+    }
+
+    /// Whose chats the History pane lists; the toolbar and ⌥⌘F keep it.
+    @Published var historyScope: ChatHistoryScope = .tabAgent
+    /// A search the History pane should start with, taken once.
+    @Published var pendingHistoryQuery: String?
+
+    /// The sidebar's "All chats" links: History for `scope`, beside the chat
+    /// (the project page has no History).
+    func showHistory(_ scope: ChatHistoryScope, query: String = "") {
+        openProjectId = nil
+        historyScope = scope
+        pendingHistoryQuery = query
+        showInspector(.history)
     }
 
     func closeInspector() {
@@ -1216,6 +1237,9 @@ final class ChatWindowState: ObservableObject {
     private func adoptAgent(_ newAgentId: UUID) {
         guard newAgentId != agentId else { return }
         agentId = newAgentId
+        // Another agent's list, picked from the sidebar, ends with a move to
+        // a different agent; All chats stays until the person leaves it.
+        if case .agent(let id) = historyScope, id != newAgentId { historyScope = .tabAgent }
         AgentManager.shared.setActiveAgent(newAgentId)
         refreshAgents()
         // First-run readiness: a freshly created agent (any path) is checked
@@ -1242,7 +1266,6 @@ final class ChatWindowState: ObservableObject {
         // project page even when the agent is already active, otherwise the
         // early return leaves the page covering the chat (upstream ee9adf6ae).
         openProjectId = nil
-        enteredChatFromProjectPage = false
         let scope = ChatTabScope.local(newAgentId)
         guard scope != activeScope else { return }
         TTSService.shared.stop()
@@ -1264,13 +1287,41 @@ final class ChatWindowState: ObservableObject {
     /// opens. Upstream `startNewChat(with:)`.
     func startNewChat(with newAgentId: UUID) {
         openProjectId = nil
-        enteredChatFromProjectPage = false
         if ChatTabScope.local(newAgentId) == activeScope {
             startNewChat()
             return
         }
         TTSService.shared.stop()
         newTab(agentId: newAgentId)
+    }
+
+    /// The sidebar's agent rows: the agent's new chat screen. An untouched
+    /// tab is reused (the agent's own, else the one on screen), so clicking
+    /// through agents never fills the strip with blank tabs.
+    func showNewChat(with newAgentId: UUID) {
+        openProjectId = nil
+        if isShowingNewChat, newAgentId == agentId { return }
+        let scope = ChatTabScope.local(newAgentId)
+        if let blank = tabs.first(where: {
+            $0.id != activeTabId && !$0.isHibernated && ChatTabScope.of($0.session) == scope
+                && isBlank($0.session) && $0.session.projectId == nil
+        }) {
+            TTSService.shared.stop()
+            selectTab(id: blank.id)
+        } else if isBlank(session), session.input.isEmpty {
+            TTSService.shared.stop()
+            adoptAgent(newAgentId)
+            session.reset(for: newAgentId)
+            refreshSessions()
+            refreshFileChanges()
+        } else {
+            startNewChat(with: newAgentId)
+        }
+    }
+
+    /// The chat on screen is untouched and belongs to no project.
+    var isShowingNewChat: Bool {
+        isBlank(session) && session.sessionId == nil && session.projectId == nil
     }
 
     /// Show an agent's existing tabs: focus the one waiting for input, else
@@ -1329,7 +1380,6 @@ final class ChatWindowState: ObservableObject {
         let projectID = openProjectId ?? session.projectId
         guard let project = ProjectManager.shared.project(for: projectID) else {
             openProjectId = nil
-            enteredChatFromProjectPage = false
             startNewChat()
             return
         }
@@ -1338,7 +1388,6 @@ final class ChatWindowState: ObservableObject {
 
     func startNewChat(in project: Project) {
         openProjectId = nil
-        enteredChatFromProjectPage = true
         if let defaultAgentID = project.defaultAgentId,
             defaultAgentID != agentId,
             agents.contains(where: { $0.id == defaultAgentID })
@@ -1358,7 +1407,6 @@ final class ChatWindowState: ObservableObject {
     func newTabInCurrentProject() {
         let project = ProjectManager.shared.project(for: openProjectId ?? session.projectId)
         openProjectId = nil
-        enteredChatFromProjectPage = project != nil
         newTab()
         guard let project else { return }
         stampProject(project)

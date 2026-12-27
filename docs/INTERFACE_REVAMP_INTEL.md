@@ -10,6 +10,10 @@ on `intel-fork`, unreleased; the revamp does not block an urgent release.
   user's current theme stays the default; the 1.x themes are offered beside it.
 - **Layout:** one window. A narrow rail (Chat, Settings), the chat sidebar, and
   Settings inside the main window. No Home page yet.
+- **Chat sidebar:** 1.x's single list (chats under their agent, pinned chats
+  and projects together); the Agents | Projects switch goes. The **History
+  panel on the right stays**, unlike 1.x, so there is no "All chats" page: its
+  sidebar link opens History.
 - **Branch:** separate, so `intel-fork` stays releasable.
 - macOS 13 stays the target. No workflows, Sync, Spaces or Channels.
 
@@ -64,8 +68,32 @@ nearest 1.x accent and tone, so its colours change. On Intel they must not.
   the sidebar button was under the replacement strip. The native buttons are
   used there. Older systems keep the strip; re-check on Rosy.
 
+## The chat sidebar (stage 3, first part)
+
+Built and checked in the dev app 2026-12-27.
+
+- `ChatSessionSidebar` is one list: search, All chats, the Orchestrator and its
+  chats, Pinned, Agents, one group per project, New Project. Row pieces are in
+  `ChatNavigatorRows.swift`, the pure list rules in `ChatNavigatorModel.swift`.
+- A chat is listed once: Pinned wins, then its project, then its agent. Five
+  chats show per agent or project, plus any running one.
+- A chat with no agent (Intel stores a random id) or a deleted agent's is
+  listed under the Orchestrator, or nothing would show it.
+- History replaces upstream's All chats page: `ChatWindowState.showHistory`
+  takes `ChatHistoryScope` (`tabAgent`, `agent`, `everyone`) and a search. The x
+  in History's header goes back to the tab's agent. Batch actions stay in
+  History, so the sidebar has no selection mode.
+- Clicking a closed agent opens it on its new chat, as upstream; Intel reuses
+  an untouched tab (`showNewChat(with:)`) so the strip does not fill up.
+- Projects keep Intel's own page (folder button), not Settings > Projects.
+  Deleting an agent stays in Settings.
+- An agent's group moves as one when reordered (upstream moves only the row).
+
 ## Watch for
 
+- Keep the display awake (`caffeinate -i -u -d`) for a full test run: with it
+  asleep, two `SettingsLandingHostedTests` failed on 2026-12-27 and passed on
+  the rerun.
 - macOS 14/15 calls in upstream views: two-parameter `onChange` (about 400; use
   `onChangeWithPrevious`), `onKeyPress` (41), `focusEffectDisabled` (23),
   `symbolEffect` (9), `pointerStyle` (3). `IntelVenturaControlGuardTests`

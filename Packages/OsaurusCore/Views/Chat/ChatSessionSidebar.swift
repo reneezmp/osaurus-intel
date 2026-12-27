@@ -30,47 +30,40 @@ final class DeleteConfirmationPreference: ObservableObject {
 }
 
 struct ChatSessionSidebar: View {
-    /// Sessions to display (already filtered by agent if needed)
-    let sessions: [ChatSessionData]
-    /// The window's currently-active agent: the highlighted Agents row.
-    /// Switching it (row tap, tab switch, `loadSession`) marks the agent
-    /// seen and, unless the user is browsing a project, returns the rail
-    /// to the Agents lens.
+    /// The window's currently-active agent. Its group starts open; switching
+    /// to it (row tap, tab switch, `loadSession`) marks it seen.
     let agentId: UUID
-    /// True while the active chat was entered from its project's detail
-    /// page (or started there via ⌘N). The Projects lens stays put when the
-    /// agent changes for that reason: the user is browsing a project, not
-    /// picking an agent, so flipping to the Agents lens would lose their
-    /// place. Explicit agent picks clear the flag before switching.
-    var keepsProjectsLens: Bool = false
-    /// Live width of the rail, driven by the parent's resize handle so the
-    /// inner content (titles, chips, rows) reflows to fill the chosen width.
+    /// Live width of the rail, driven by the parent's resize handle.
     var width: CGFloat = SidebarStyle.width
-    /// Open a chat in the window's current tab (e.g. a workspace agent's
-    /// row resuming its last conversation).
+    /// The saved chat on screen, if any.
+    var activeSessionId: UUID? = nil
+    /// The chat on screen is untouched and in no project: its agent's
+    /// `New chat` row is the current one.
+    var isShowingNewChat = false
+    /// Open a chat in the window's current tab, or focus the tab it is in.
     let onSelect: (ChatSessionData) -> Void
     /// Delete a project: detaches member sessions, then removes the record.
     let onDeleteProject: (UUID) -> Void
-    /// Open a project in the window's content area.
+    /// Open a project's page in the window's content area.
     var onOpenProject: ((Project) -> Void)? = nil
-    /// The project on screen, if any: its row is the selected one on the
-    /// Projects lens, the way the active agent's row is on Agents.
+    /// The project on screen, if any: its header is the current row.
     var openProjectId: UUID? = nil
-    /// Stop the live run driving the given session id. Rows only offer the
-    /// control while `SessionActivityMonitor` reports the session active.
+    /// Start a fresh chat in a project.
+    var onNewChatInProject: ((Project) -> Void)? = nil
+    /// Stop the live run driving the given session id.
     var onStop: ((UUID) -> Void)? = nil
     /// Open a chat in a new tab of this window (browser-style).
     var onOpenInNewTab: ((ChatSessionData) -> Void)? = nil
-    /// Select an agent for this window (agents-focused sidebar prototype —
-    /// replaces the removed agent-selector pill; same effect as picking an
-    /// agent from it).
-    var onSelectAgent: ((UUID) -> Void)? = nil
-    /// Start a fresh chat with a local agent straight from its row (hover
-    /// "+" / context menu), without selecting the agent first.
+    /// Show an agent's new chat screen.
     var onNewChatWithAgent: ((UUID) -> Void)? = nil
-    // Intel: no workspace, directly-shared or LAN-discovered agent
-    // sections (no workspaces; the chat window never wired the Bonjour and
-    // relay lists), so their parameters are gone too.
+    /// The History panel, for one agent (nil: every agent), with a search.
+    /// Upstream opens an All chats page here; Intel keeps the panel
+    /// (Renée 2026-12-27).
+    var onShowHistory: ((_ agentId: UUID?, _ query: String) -> Void)? = nil
+    /// Row actions that keep the window's live session in step.
+    var actions: ChatHistoryWindowActions? = nil
+    // Intel: no workspace, directly-shared or LAN-discovered agent sections.
+
     /// Export formats offered by chat rows; the type lives here because the
     /// sidebar has always been its home (`ChatSessionExportCoordinator`,
     /// `ExportChooserSheet` and `ChatHistoryList` share it).
@@ -84,93 +77,90 @@ struct ChatSessionSidebar: View {
     @Environment(\.themedAlertScope) private var alertScope
     @ObservedObject private var agentManager = AgentManager.shared
     @ObservedObject private var projectManager = ProjectManager.shared
-    /// Live "session id → working / waiting for input" map. Drives the
-    /// animated avatar ring, the status metadata line, the per-row Stop
-    /// control, and floating active rows to the top of the list.
+    @ObservedObject private var conversations = ChatSessionsManager.shared
+    /// Live "session id → working / waiting for input" map.
     @ObservedObject private var activityMonitor = SessionActivityMonitor.shared
-    /// Observed for helper-run mirrors and their live step text
-    /// (registry changes ride the manager's `objectWillChange`).
+    /// Observed for the agent rows' live step text.
     @ObservedObject private var taskManager = BackgroundTaskManager.shared
-    /// Agents that appeared during this app run and haven't been opened
-    /// yet; their rows carry an accent ring and a "New" pill until tapped.
+    /// Agents that appeared during this app run and haven't been opened yet.
     @ObservedObject private var newAgentHighlight = NewAgentHighlightStore.shared
-    /// Top-level sidebar lens: who (agents) or where (projects). Past
-    /// chats live in the inspector on the right, scoped to the tab on
-    /// screen.
-    @State private var selectedTab: SidebarTab = .agents
-    /// The lens's search query (row 3 of the rail, like History's search).
-    /// Narrows the current lens by name; cleared when the lens changes.
-    @State private var navigatorQuery: String = ""
+    /// The search field's text, and the query the lists use: it trails the
+    /// text by a short pause, because each change rescans every chat.
+    @State private var navigatorSearchText = ""
+    @State private var navigatorQuery = ""
     @FocusState private var isNavigatorSearchFocused: Bool
-
-    enum SidebarTab: Hashable {
-        case agents
-        case projects
-    }
+    @State private var renamingChatId: UUID?
+    /// Agents the user folded open or closed; others follow the default
+    /// (only the active agent open).
+    @State private var agentExpansion: [UUID: Bool] = [:]
+    @AppStorage("chatSidebar.agentsCollapsed") private var agentsCollapsed = false
+    @AppStorage("chatSidebar.pinnedCollapsed") private var pinnedCollapsed = false
+    /// Projects folded to their headers (comma-separated ids).
+    @AppStorage("chatSidebar.collapsedProjects") private var collapsedProjectsStorage = ""
 
     var body: some View {
-        SidebarContainer(attachedEdge: .leading, topPadding: 40, width: width, cornerRadius: 0) {
-            // Agents | Projects lens switcher, above the section header so
-            // the lens is the first thing the eye lands on. As the first
-            // child it owns the window-control clearance the header used to
-            // provide (the container's 40pt only clears the traffic lights).
-            sidebarTabBar
-                // Tour spotlight anchor (invisible; reports the lens bar's frame).
-                .background(TourAnchorMarker(anchor: .sidebarLensBar))
-                .padding(.horizontal, 12)
-                .padding(.top, 16)
-                .padding(.bottom, 12)
+        // One pass over the store per render; the sections share it.
+        let sessions = Array(conversations.sessions.values)
+        let pinned = Self.filterByName(
+            Self.pinnedSessions(sessions, keepingArchived: activeIds), query: navigatorQuery, name: \.title)
+        let shownAgents = displayedAgents.filter { navigatorShows($0, sessions) }
+        let builtIns = shownAgents.filter(\.isBuiltIn)
+        let customAgents = shownAgents.filter { !$0.isBuiltIn }
+        let projects = filteredProjects(sessions)
 
-            // Header row (count + the lens's one action) and the search
-            // row: the same two rows the inspector's panes have.
-            sidebarHeader
+        return SidebarContainer(attachedEdge: .leading, topPadding: 40, width: width, cornerRadius: 0) {
             navigatorSearchRow
-
-            switch selectedTab {
-            case .agents:
-                // One row per agent; tapping selects it for this window.
-                // The window's tabs and the inspector's History follow.
-                agentListView
-            case .projects:
-                // Project browser: one row per project; opening one shows
-                // the project detail page in the window's content area.
-                projectListView
+            if isFilteringNavigator, shownAgents.isEmpty, pinned.isEmpty, projects.isEmpty {
+                searchMessagesLink.padding(.horizontal, theme.space.s8)
+                SidebarEmptyState(icon: "magnifyingglass", title: "No agents or chats match")
+            } else {
+                ScrollView {
+                    // Plain VStack: every agent needs a live frame for
+                    // drag-to-reorder, and groups list a handful of rows.
+                    VStack(spacing: theme.space.s2) {
+                        if isFilteringNavigator {
+                            searchMessagesLink
+                        } else if let onShowHistory {
+                            NavigatorLinkRow(
+                                icon: "clock", title: L("All chats"),
+                                count: sessions.lazy.filter { !$0.archived }.count
+                            ) { onShowHistory(nil, "") }
+                        }
+                        VStack(spacing: theme.space.s2) {
+                            ForEach(builtIns) { agentSection($0, sessions) }
+                        }
+                        // Tour spotlight anchor (invisible; reports its frame).
+                        .background(TourAnchorMarker(anchor: .sidebarAgents))
+                        pinnedSection(pinned)
+                        if !isFilteringNavigator || !customAgents.isEmpty {
+                            agentsHeader(customAgents)
+                        }
+                        if !agentsCollapsed || isFilteringNavigator {
+                            agentSections(customAgents, sessions)
+                        }
+                        ForEach(projects) { projectSection($0, sessions) }
+                        if !isFilteringNavigator {
+                            NavigatorLinkRow(icon: "folder.badge.plus", title: L("New Project…")) {
+                                requestNewProject()
+                            }
+                            .padding(.top, theme.space.s8)
+                        }
+                    }
+                    .padding(.horizontal, theme.space.s8)
+                    .padding(.bottom, theme.space.s16)
+                }
+                .scrollIndicators(.hidden)
             }
-
-        }
-        // Switching lenses is a context change: the query belonged to
-        // the previous list.
-        .onChange(of: selectedTab) { _ in
-            navigatorQuery = ""
         }
         .onChange(of: agentId) { newAgentId in
-            // Browsing a project keeps the Projects lens; otherwise the
-            // rail returns to the agent just picked.
-            if !keepsProjectsLens { selectedTab = .agents }
-            // Opening an agent by any route (row tap, tab switch, deep link)
-            // is "seen": the new-agent ring comes off.
+            // Opening an agent by any route is "seen": the ring comes off.
             newAgentHighlight.markSeen(localAgentId: newAgentId)
         }
-        .onAppear {
-            newAgentHighlight.markSeen(localAgentId: agentId)
-        }
-        // Deep link from the "What's New" projects announcement: flip the
-        // lens to Projects so the user lands on the new feature. The mutation
-        // is deferred to the next runloop tick: assigning `selectedTab`
-        // synchronously inside an onChange driven by an ObservableObject
-        // publish is a reentrant state change SwiftUI can silently drop.
-        .onChange(of: projectManager.pendingRevealProjectsTab) { reveal in
-            guard reveal else { return }
-            revealProjectsTab()
-        }
-        .onAppear {
-            if projectManager.pendingRevealProjectsTab {
-                revealProjectsTab()
-            }
-        }
+        .onAppear { newAgentHighlight.markSeen(localAgentId: agentId) }
     }
 
-    /// Trimmed query; empty means the lens shows everything.
+    // MARK: - Search
+
     private var trimmedNavigatorQuery: String {
         navigatorQuery.trimmingCharacters(in: .whitespaces)
     }
@@ -185,67 +175,321 @@ struct ChatSessionSidebar: View {
         return items.filter { SearchService.matches(query: trimmed, in: name($0)) }
     }
 
-    private func revealProjectsTab() {
-        DispatchQueue.main.async {
-            selectedTab = .projects
-            projectManager.pendingRevealProjectsTab = false
+    private var navigatorSearchRow: some View {
+        SidebarSearchField(
+            text: $navigatorSearchText,
+            placeholder: "Search agents and chats",
+            isFocused: $isNavigatorSearchFocused
+        )
+        .task(id: navigatorSearchText) {
+            let text = navigatorSearchText
+            if !text.trimmingCharacters(in: .whitespaces).isEmpty {
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                guard !Task.isCancelled else { return }
+            }
+            if navigatorQuery != text { navigatorQuery = text }
+        }
+        .frame(minHeight: 28)
+        .padding(.horizontal, theme.space.s12)
+        .padding(.top, theme.space.s16)
+        .padding(.bottom, theme.space.s12)
+    }
+
+    /// Titles are searched here; message text is searched in History.
+    @ViewBuilder
+    private var searchMessagesLink: some View {
+        if let onShowHistory {
+            NavigatorLinkRow(
+                icon: "text.magnifyingglass", title: L("Search messages for “\(trimmedNavigatorQuery)”")
+            ) { onShowHistory(nil, trimmedNavigatorQuery) }
         }
     }
 
-    // MARK: - Tab Bar
+    // MARK: - Lists
 
-    /// Lens switcher shared with the right rail (`SidebarLensBar`):
-    /// equal-width segments, accent-tinted when selected.
-    private var sidebarTabBar: some View {
-        SidebarLensBar(
-            selection: $selectedTab,
-            segments: [
-                .init(value: .agents, label: "Agents", icon: "person.2"),
-                .init(value: .projects, label: "Projects", icon: "folder"),
-            ]
-        )
+    private var activeIds: Set<UUID> { Set(activityMonitor.statuses.keys) }
+    private var agentIds: Set<UUID> { Set(agentManager.agents.map(\.id)) }
+    private var projectIds: Set<UUID> { Set(projectManager.projects.map(\.id)) }
+
+    private var highlight: NavigatorHighlight {
+        Self.highlightedRow(
+            openProjectId: openProjectId, activeChatId: activeSessionId,
+            untouchedChatAgentId: isShowingNewChat ? agentId : nil)
     }
 
-    // MARK: - Project List
+    private func chats(of agent: Agent, _ sessions: [ChatSessionData]) -> [ChatSessionData] {
+        Self.agentHistorySessions(
+            sessions, agentId: agent.id, agents: agentIds, keepingArchived: activeIds,
+            excludingProjects: projectIds)
+    }
 
-    /// The Projects tab's top level: one row per project. Tapping a row
-    /// drills into that project's chats.
-    private var projectListView: some View {
-        let projects = Self.filterByName(projectManager.projects, query: navigatorQuery, name: \.name)
-        return Group {
-            if projectManager.projects.isEmpty {
-                projectsEmptyState
-            } else if projects.isEmpty {
-                SidebarEmptyState(icon: "magnifyingglass", title: "No projects match")
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(projects) { project in
-                            ProjectRow(
-                                project: project,
-                                sessionCount: sessions.filter { $0.projectId == project.id }.count,
-                                isSelected: project.id == openProjectId,
-                                onOpen: {
-                                    onOpenProject?(project)
-                                },
-                                onRename: { requestRenameProject(project) },
-                                onEditInstructions: { requestEditProjectInstructions(project) },
-                                onDelete: { requestDeleteProject(project) }
-                            )
+    private func navigatorShows(_ agent: Agent, _ sessions: [ChatSessionData]) -> Bool {
+        guard isFilteringNavigator else { return true }
+        return Self.navigatorShowsAgent(
+            name: agent.displayName, chatTitles: chats(of: agent, sessions).map(\.title), query: navigatorQuery)
+    }
+
+    // MARK: - Agents
+
+    private func agentsHeader(_ agents: [Agent]) -> some View {
+        let collapsed = agentsCollapsed && !isFilteringNavigator
+        return NavigatorGroupHeader(
+            title: L("Agents"),
+            isCollapsed: collapsed,
+            isToggleEnabled: !isFilteringNavigator,
+            help: collapsed ? "Show agents" : "Hide agents",
+            activityStatus: collapsed
+                ? SessionActivityMonitor.rollUp(agents.compactMap { activityStatus(for: $0) }) : nil,
+            onToggle: { withAnimation(theme.motion.quick) { agentsCollapsed.toggle() } }
+        ) { _ in
+            // Agent creation is a full form, so it opens in Settings › Agents.
+            NavigatorIconButton(icon: "plus", help: "New Agent") {
+                AppDelegate.shared?.showManagementWindow(initialTab: .agents, deeplinkCreateAgent: true)
+            }
+        }
+        .padding(.top, theme.space.s14)
+    }
+
+    private func agentSections(_ agents: [Agent], _ sessions: [ChatSessionData]) -> some View {
+        VStack(spacing: Self.agentSpacing) {
+            ForEach(agents) { agent in
+                agentSection(agent, sessions)
+                    .background(
+                        GeometryReader { proxy in
+                            Color.clear.preference(
+                                key: AgentRowFramesKey.self,
+                                value: [agent.id: proxy.frame(in: .named("agentList"))])
                         }
-                    }
-                    .padding(.vertical, 8)
-                    .padding(.horizontal, 8)
+                    )
+                    // The agent's chats travel with it.
+                    .offset(y: draggingAgentId == agent.id ? agentDragOffset : 0)
+                    .zIndex(draggingAgentId == agent.id ? 1 : 0)
+            }
+        }
+        .coordinateSpace(name: "agentList")
+        .onPreferenceChange(AgentRowFramesKey.self) { agentRowFrames = $0 }
+        .animation(theme.animationQuick(), value: displayedAgents.map(\.id))
+    }
+
+    /// While searching, an agent opens on its matching chats; otherwise the
+    /// user's choice holds (default: the active agent open).
+    private func isExpanded(_ agent: Agent, matching: [ChatSessionData]) -> Bool {
+        if isFilteringNavigator { return !matching.isEmpty }
+        return agentExpansion[agent.id] ?? (agent.id == agentId)
+    }
+
+    /// Opening a chat can change the window's agent, which moves the default
+    /// (the active agent open). Fixing the current state first means a pick
+    /// never folds or unfolds anything.
+    private func keepAgentExpansion(for ids: [UUID]) {
+        for id in ids where agentExpansion[id] == nil {
+            agentExpansion[id] = id == agentId
+        }
+    }
+
+    /// The agent's new chat screen, with its group open.
+    private func showNewChat(with agent: Agent) {
+        newAgentHighlight.markSeen(localAgentId: agent.id)
+        keepAgentExpansion(for: [agentId])
+        agentExpansion[agent.id] = true
+        if highlight == .newChat(agent.id) { return }
+        onNewChatWithAgent?(agent.id)
+    }
+
+    private func agentSection(_ agent: Agent, _ sessions: [ChatSessionData]) -> some View {
+        let all = chats(of: agent, sessions)
+        let recent = Self.filterByName(all, query: navigatorQuery, name: \.title)
+        let expanded = isExpanded(agent, matching: recent)
+        let activity = activityStatus(for: agent)
+        return VStack(spacing: theme.space.s2) {
+            AgentSidebarRow(
+                agent: agent,
+                isExpanded: expanded,
+                activityStatus: activity,
+                activityStep: activity == nil ? nil : activityStep(for: agent),
+                isNew: newAgentHighlight.isNew(localAgentId: agent.id),
+                // A closed agent opens on its new chat; an open one folds
+                // and leaves the screen alone. Upstream `agentRowClick`.
+                onSelect: {
+                    guard !isFilteringNavigator, expanded else { return showNewChat(with: agent) }
+                    withAnimation(theme.motion.quick) { agentExpansion[agent.id] = false }
+                },
+                onNewChat: { showNewChat(with: agent) },
+                onStop: activity == nil ? nil : { stopActivity(for: agent) },
+                onRename: agent.isBuiltIn ? nil : { rename(agent, to: $0) },
+                onShowHistory: onShowHistory.map { show in { show(agent.id, "") } },
+                // A filtered list is not the real order: no reordering until
+                // the query clears.
+                isReorderable: !agent.isBuiltIn && !isFilteringNavigator,
+                onDragChanged: { handleAgentDrag(agent.id, translation: $0) },
+                onDragEnded: { endAgentDrag() }
+            )
+            if expanded {
+                if !isFilteringNavigator {
+                    NavigatorLinkRow(
+                        icon: "plus", title: L("New chat"), isSelected: highlight == .newChat(agent.id)
+                    ) { showNewChat(with: agent) }
+                    .accessibilityLabel(Text(verbatim: L("New chat with \(agent.displayName)")))
                 }
-                .scrollIndicators(.hidden)
+                chatRows(recent, showsAvatar: false) {
+                    onShowHistory?(agent.id, trimmedNavigatorQuery)
+                }
             }
         }
     }
 
-    /// Empty state for the Projects tab, in the rails' shared idiom; the
-    /// explainer of what a project is lives in the New Project dialog.
-    private var projectsEmptyState: some View {
-        SidebarEmptyState(icon: "folder", title: "No projects yet")
+    private func rename(_ agent: Agent, to name: String) {
+        guard var current = agentManager.agent(for: agent.id) else { return }
+        current.name = name
+        agentManager.update(current)
+    }
+
+    // MARK: - Chat rows
+
+    /// The first few chats and any live one, then a link to the rest.
+    @ViewBuilder
+    private func chatRows(
+        _ chats: [ChatSessionData], showsAvatar: Bool, onShowAll: @escaping () -> Void
+    ) -> some View {
+        let visible = Self.navigatorVisibleChats(chats, cap: Self.chatsPerAgent, activeIds: activeIds)
+        ForEach(visible) { chatRow($0, showsAvatar: showsAvatar) }
+        if chats.count > visible.count {
+            Button(action: onShowAll) {
+                Text(verbatim: L("All \(chats.count) chats"))
+                    .textStyle(.label)
+                    .monospacedDigit()
+                    .foregroundStyle(theme.text.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, NavigatorRowMetrics.textLeading)
+                    .frame(height: NavigatorRowMetrics.rowHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func chatRow(_ session: ChatSessionData, showsAvatar: Bool) -> some View {
+        SessionRow(
+            session: session,
+            agent: agentManager.agent(for: Self.listedAgentId(session, agents: agentIds)),
+            isSelected: highlight == .chat(session.id),
+            navigatorStyle: true,
+            showsAgentAvatar: showsAvatar,
+            activityStatus: activityMonitor.statuses[session.id],
+            isEditing: renamingChatId == session.id,
+            onSelect: {
+                keepAgentExpansion(for: [agentId, session.agentId])
+                onSelect(session)
+            },
+            onStartRename: { renamingChatId = session.id },
+            onConfirmRename: { title in
+                let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { actions?.rename(session.id, trimmed) }
+                renamingChatId = nil
+            },
+            onCancelRename: { renamingChatId = nil },
+            onDelete: {
+                renamingChatId = nil
+                actions?.delete(session.id)
+            },
+            onToggleArchive: { actions?.setArchived(session.id, !session.archived) },
+            onTogglePin: { actions?.setPinned(session.id, !session.pinned) },
+            projects: projectManager.projects,
+            onSetProject: { actions?.setProject(session.id, $0) },
+            onExport: { actions?.export(session, $0) },
+            onStop: onStop.map { stop in { stop(session.id) } },
+            onOpenInNewWindow: { actions?.openInNewWindow(session) },
+            onOpenInNewTab: onOpenInNewTab.map { open in { open(session) } }
+        )
+        .id(session.id)
+    }
+
+    // MARK: - Pinned
+
+    /// Shown once a chat is pinned. Its rows carry their agent's avatar,
+    /// since they come from several agents.
+    @ViewBuilder
+    private func pinnedSection(_ pinned: [ChatSessionData]) -> some View {
+        if !pinned.isEmpty {
+            let collapsed = pinnedCollapsed && !isFilteringNavigator
+            NavigatorGroupHeader(
+                title: L("Pinned"),
+                isCollapsed: collapsed,
+                isToggleEnabled: !isFilteringNavigator,
+                help: collapsed ? "Show pinned chats" : "Hide pinned chats",
+                activityStatus: collapsed ? rolledUpActivity(pinned) : nil,
+                onToggle: { withAnimation(theme.motion.quick) { pinnedCollapsed.toggle() } }
+            )
+            .padding(.top, theme.space.s14)
+            if !collapsed {
+                ForEach(pinned) { chatRow($0, showsAvatar: true) }
+            }
+        }
+    }
+
+    private func rolledUpActivity(_ sessions: [ChatSessionData]) -> SessionActivityMonitor.Status? {
+        SessionActivityMonitor.rollUp(sessions.compactMap { activityMonitor.statuses[$0.id] })
+    }
+
+    // MARK: - Projects
+
+    private func filteredProjects(_ sessions: [ChatSessionData]) -> [Project] {
+        projectManager.projects
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .filter { project in
+                guard isFilteringNavigator else { return true }
+                return Self.navigatorShowsAgent(
+                    name: project.name,
+                    chatTitles: Self.projectHistorySessions(sessions, projectId: project.id).map(\.title),
+                    query: navigatorQuery)
+            }
+    }
+
+    /// One group per project: the name folds its chats, the folder opens its
+    /// page and + starts a chat in it. Upstream's gear opens Settings ›
+    /// Projects; Intel's projects have their own page in this window.
+    @ViewBuilder
+    private func projectSection(_ project: Project, _ sessions: [ChatSessionData]) -> some View {
+        let collapsed = !isFilteringNavigator && Self.foldedIds(collapsedProjectsStorage).contains(project.id)
+        let all = Self.projectHistorySessions(sessions, projectId: project.id, keepingArchived: activeIds)
+        let matching = Self.filterByName(all, query: navigatorQuery, name: \.title)
+        let isOpen = highlight == .project(project.id)
+        NavigatorGroupHeader(
+            title: project.name,
+            isCollapsed: collapsed,
+            isToggleEnabled: !isFilteringNavigator,
+            isSelected: isOpen,
+            help: collapsed ? "Expand chats" : "Collapse chats",
+            activityStatus: collapsed ? rolledUpActivity(all) : nil,
+            onToggle: {
+                withAnimation(theme.motion.quick) {
+                    collapsedProjectsStorage = Self.toggling(
+                        project.id, in: collapsedProjectsStorage, keeping: projectIds)
+                }
+            }
+        ) { _ in
+            NavigatorIconButton(icon: "folder", help: "Open Project") { onOpenProject?(project) }
+            NavigatorIconButton(icon: "plus", help: "New Chat") { onNewChatInProject?(project) }
+        }
+        .contextMenu {
+            Button { onNewChatInProject?(project) } label: { Text("New Chat", bundle: .module) }
+            Button { onOpenProject?(project) } label: { Text("Open Project", bundle: .module) }
+            Divider()
+            Button { requestRenameProject(project) } label: { Text("Rename", bundle: .module) }
+            Button { requestEditProjectInstructions(project) } label: {
+                Text("Edit Instructions…", bundle: .module)
+            }
+            Divider()
+            Button(role: .destructive) { requestDeleteProject(project) } label: {
+                Text("Delete", bundle: .module)
+            }
+        }
+        .padding(.top, theme.space.s14)
+        if !collapsed {
+            // A query that names the project lists all its chats.
+            let named = Self.navigatorShowsAgent(name: project.name, chatTitles: [], query: navigatorQuery)
+            chatRows(named ? all : matching, showsAvatar: true) { onOpenProject?(project) }
+        }
     }
 
     // MARK: - Project CRUD
@@ -365,136 +609,6 @@ struct ChatSessionSidebar: View {
         )
     }
 
-    // MARK: - Header and search rows
-
-    /// Row 2 of the rail, the same `SidebarHeaderRow` the inspector's panes
-    /// use: what the lens holds on the left ("8 agents", "3 projects"),
-    /// the lens's one create action on the right. Both lenses use the
-    /// same `plus`; what it creates is the lens.
-    private var sidebarHeader: some View {
-        SidebarHeaderRow(summary: navigatorSummary) {
-            switch selectedTab {
-            case .agents:
-                // Agent creation is a full form, so it opens in Settings ›
-                // Agents. New Chat and Import live in the inspector's
-                // History pane.
-                SidebarHeaderIconButton(icon: "plus", help: "New Agent", size: 14) {
-                    AppDelegate.shared?.showManagementWindow(
-                        initialTab: .agents, deeplinkCreateAgent: true)
-                }
-            case .projects:
-                SidebarHeaderIconButton(icon: "plus", help: "New Project", size: 14) {
-                    requestNewProject()
-                }
-            }
-        }
-    }
-
-    private var navigatorSummary: String {
-        switch selectedTab {
-        case .agents:
-            let count = agentRowCount
-            return L("\(count) agents")
-        case .projects:
-            let count = projectManager.projects.count
-            return L("\(count) projects")
-        }
-    }
-
-    /// Everyone the Agents lens lists. Intel: local agents only.
-    private var agentRowCount: Int {
-        agentManager.agents.count
-    }
-
-    /// Row 3: search, same field and insets as the History pane's.
-    private var navigatorSearchRow: some View {
-        SidebarSearchField(
-            text: $navigatorQuery,
-            placeholder: selectedTab == .agents ? "Search agents…" : "Search projects…",
-            isFocused: $isNavigatorSearchFocused
-        )
-        .frame(minHeight: 28)
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
-    }
-
-    // MARK: - Agent List (prototype)
-
-    /// Agents-focused sidebar: one row per local agent, active row
-    /// highlighted, tap to make it this window's agent.
-    private var agentListView: some View {
-        Group {
-            if isFilteringNavigator, !hasAgentMatches {
-                SidebarEmptyState(icon: "magnifyingglass", title: "No agents match")
-            } else {
-                agentList
-            }
-        }
-    }
-
-    /// Whether any row in any section survives the current query.
-    private var hasAgentMatches: Bool {
-        !filteredLocalAgents.isEmpty
-    }
-
-    /// Local agents after the query (drag order is only live unfiltered).
-    private var filteredLocalAgents: [Agent] {
-        Self.filterByName(displayedAgents, query: navigatorQuery, name: \.displayName)
-    }
-
-    private var agentList: some View {
-        ScrollView {
-            // Plain VStack: every row needs a live frame for drag-to-reorder
-            // hit testing, and the agent list is small.
-            VStack(spacing: 2) {
-                // Background runs (scheduled / API / channel / delegated)
-                // are tabs of their agent, not rows here; each agent row
-                // rolls its live work up into a ring + status line.
-                ForEach(filteredLocalAgents) { agent in
-                    let activity = activityStatus(for: agent)
-                    AgentSidebarRow(
-                        agent: agent,
-                        isSelected: agent.id == agentId,
-                        activityStatus: activity,
-                        activityStep: activity == nil ? nil : activityStep(for: agent),
-                        isNew: newAgentHighlight.isNew(localAgentId: agent.id),
-                        onSelect: {
-                            newAgentHighlight.markSeen(localAgentId: agent.id)
-                            onSelectAgent?(agent.id)
-                        },
-                        onNewChat: onNewChatWithAgent.map { start in
-                            {
-                                newAgentHighlight.markSeen(localAgentId: agent.id)
-                                start(agent.id)
-                            }
-                        },
-                        onStop: activity == nil ? nil : { stopActivity(for: agent) },
-                        // A filtered list is not the real order: no reordering
-                        // until the query clears.
-                        isReorderable: !agent.isBuiltIn && !isFilteringNavigator,
-                        isDragging: draggingAgentId == agent.id,
-                        dragOffset: draggingAgentId == agent.id ? agentDragOffset : 0,
-                        onDragChanged: { handleAgentDrag(agent.id, translation: $0) },
-                        onDragEnded: { endAgentDrag() }
-                    )
-                    .background(
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: AgentRowFramesKey.self,
-                                value: [agent.id: proxy.frame(in: .named("agentList"))])
-                        }
-                    )
-                }
-            }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 8)
-            .coordinateSpace(name: "agentList")
-            .onPreferenceChange(AgentRowFramesKey.self) { agentRowFrames = $0 }
-            .animation(theme.animationQuick(), value: displayedAgents.map(\.id))
-        }
-        .scrollIndicators(.hidden)
-    }
-
     // MARK: Agent drag-to-reorder
 
     /// Live order while a drag is in flight; nil otherwise (manager order).
@@ -504,6 +618,9 @@ struct ChatSessionSidebar: View {
     /// Cumulative pitch already absorbed by live swaps during this drag.
     @State private var agentSwappedDistance: CGFloat = 0
     @State private var agentRowFrames: [UUID: CGRect] = [:]
+
+    /// Space between two agents' groups.
+    private static let agentSpacing: CGFloat = 8
 
     private var displayedAgents: [Agent] { agentDragOrder ?? agentManager.agents }
 
@@ -554,7 +671,7 @@ struct ChatSessionSidebar: View {
 
     /// Distance the dragged row travels to take over `agent`'s slot.
     private func pitch(of agent: Agent) -> CGFloat {
-        (agentRowFrames[agent.id]?.height ?? 40) + 2
+        (agentRowFrames[agent.id]?.height ?? NavigatorRowMetrics.rowHeight) + Self.agentSpacing
     }
 
     private func endAgentDrag() {
@@ -568,28 +685,18 @@ struct ChatSessionSidebar: View {
         agentDragOrder = nil
     }
 
-    /// Roll the per-session activity up to the agent: `.working` wins over
-    /// `.waitingForInput`; nil when none of the agent's sessions are live.
-    /// Intel: no subagent helper mirrors or workspace-agent chats, so this
-    /// is the per-session roll-up alone.
+    /// Roll the per-session activity up to the agent; nil when none of its
+    /// chats are live. Intel: no workspace-agent chats to leave out.
     private func activityStatus(for agent: Agent) -> SessionActivityMonitor.Status? {
-        var rolledUp: SessionActivityMonitor.Status? = nil
-        let statuses = activityMonitor.statuses
-        guard !statuses.isEmpty else { return rolledUp }
-        for session in ChatSessionsManager.shared.sessions.values {
-            guard session.agentId == agent.id, let status = statuses[session.id] else { continue }
-            if status == .working { return .working }
-            rolledUp = rolledUp ?? status
-        }
-        return rolledUp
+        SessionActivityMonitor.rollUp(liveSessionIds(for: agent).compactMap { activityMonitor.statuses[$0] })
     }
 
     /// Session ids of this agent's live sessions, most recent first.
     private func liveSessionIds(for agent: Agent) -> [UUID] {
-        let statuses = activityMonitor.statuses
-        guard !statuses.isEmpty else { return [] }
-        return ChatSessionsManager.shared.sessions.values
-            .filter { $0.agentId == agent.id && statuses[$0.id] != nil }
+        let known = agentIds
+        return activityMonitor.statuses.keys
+            .compactMap { conversations.sessions[$0] }
+            .filter { Self.listedAgentId($0, agents: known) == agent.id }
             .sorted { $0.updatedAt > $1.updatedAt }
             .map(\.id)
     }
@@ -615,167 +722,134 @@ struct ChatSessionSidebar: View {
     }
 }
 
-// MARK: - Agent Row (prototype)
+// MARK: - Agent Row
 
-/// Row in the agents-focused sidebar. Mirrors `SessionRow`'s hover and
-/// selection treatment: avatar, name, hover-only gear to the agent's settings.
+/// An agent's row: avatar, name, and one hover-only ⋯ holding its actions
+/// (Stop while a run is live). Never highlighted: its `New chat` row or a
+/// chat row is.
 private struct AgentSidebarRow: View {
     let agent: Agent
-    let isSelected: Bool
-    /// Live activity rolled up from the agent's sessions: `.working`
-    /// animates the avatar ring exactly like the old session rows.
+    let isExpanded: Bool
     var activityStatus: SessionActivityMonitor.Status? = nil
-    /// One-line current step for the live status subtitle ("Reading
-    /// files…"); nil falls back to a generic "Working…".
+    /// One-line current step for the tooltip ("Reading files…").
     var activityStep: String? = nil
-    // Intel: no workspaces, so no "shared" glyph or share/unshare menu.
     /// Appeared during this app run and not opened yet: accent ring + pill.
     var isNew: Bool = false
     let onSelect: () -> Void
-    /// Start a fresh chat with this agent. Shown as a hover "+" so the user
-    /// can open a new chat without first selecting the agent and then
-    /// reaching for the "+" in the tab strip.
-    var onNewChat: (() -> Void)? = nil
-    /// Stop every live run on this agent. Shown on hover while
-    /// `activityStatus` is non-nil.
+    let onNewChat: () -> Void
+    /// Stop every live run on this agent.
     var onStop: (() -> Void)? = nil
+    /// Rename in place (custom agents only).
+    var onRename: ((String) -> Void)? = nil
+    /// The History panel, for this agent.
+    var onShowHistory: (() -> Void)? = nil
     /// Drag-to-reorder (custom agents only; built-ins are pinned to the
     /// top). The list owns the state; the row just reports translation.
     var isReorderable: Bool = false
-    var isDragging: Bool = false
-    var dragOffset: CGFloat = 0
     var onDragChanged: ((CGFloat) -> Void)? = nil
     var onDragEnded: (() -> Void)? = nil
 
     @Environment(\.theme) private var theme
     @State private var isHovered = false
+    @State private var isRenaming = false
+    @State private var renameText = ""
+    @FocusState private var isRenameFocused: Bool
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: theme.space.s8) {
             AgentAvatarView(
                 mascotId: agent.avatar,
                 name: agent.displayName,
                 tint: agentColorFor(agent.name),
-                diameter: 26,
+                diameter: 24,
                 customImageURL: agent.customAvatarURL,
                 monogramFontSize: 12,
                 borderWidth: 0
             )
-            .overlay(
-                Group {
-                    if let activityStatus {
-                        SessionActivityRing(status: activityStatus)
-                    }
-                }
-                .allowsHitTesting(false)
-            )
-            .animation(theme.springAnimation(responseMultiplier: 0.8), value: activityStatus)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(agent.displayName)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.primaryText)
-                        .lineLimit(1)
-                    if isNew {
-                        NewAgentPill()
-                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                // Subtitle = live status, else the role caption. The chat
-                // itself is named by the tab strip and the History pane,
-                // so the row stays about the agent.
+            .overlay {
                 if let activityStatus {
-                    Text(liveStatusLine(activityStatus))
-                        .font(.system(size: 10, weight: activityStatus == .waitingForInput ? .semibold : .regular))
-                        .foregroundColor(
-                            activityStatus == .waitingForInput ? theme.warningColor : theme.accentColor.opacity(0.9)
-                        )
-                        .lineLimit(1)
-                        .contentTransition(.opacity)
-                } else if agent.isBuiltIn {
-                    Text("Orchestrator", bundle: .module)
-                        .font(.system(size: 10))
-                        .foregroundColor(theme.secondaryText.opacity(0.85))
-                        .lineLimit(1)
+                    NavigatorActivityIndicator(status: activityStatus, diameter: 28)
+                        .allowsHitTesting(false)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            // Hover-only Stop while a run is live on this agent; takes the
-            // gear's slot so the row doesn't widen.
-            if isHovered, activityStatus != nil, let onStop {
-                SessionStopButton(action: onStop)
-                    .transition(.opacity)
-            }
-            // Hover-only gear opening this agent's settings in the
-            // management window: the Agents detail page for a user agent,
-            // Settings → Orchestrator for the built-in Osaurus agent (it has
-            // no Agents row, but its identity and delegation helpers live
-            // there). The selected row is already signalled by its
-            // background, so no checkmark.
-            else if isHovered {
-                HStack(spacing: 2) {
-                    if let onNewChat {
-                        Button(action: onNewChat) {
-                            Image(systemName: "plus.bubble")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundColor(theme.secondaryText)
-                                .frame(width: SidebarStyle.actionButtonSize, height: SidebarStyle.actionButtonSize)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .pointingHandCursor()
-                        .localizedHelp("New Chat")
-                    }
-                    Button(action: openAgentSettings) {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(theme.secondaryText)
-                            .frame(width: SidebarStyle.actionButtonSize, height: SidebarStyle.actionButtonSize)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .pointingHandCursor()
-                    .localizedHelp(agent.isBuiltIn ? LocalizedStringKey("Orchestrator Settings") : LocalizedStringKey("Agent Settings"))
+            if isRenaming {
+                renameField
+            } else {
+                Text(agent.displayName)
+                    .textStyle(.label, weight: 500)
+                    .foregroundColor(theme.text.primary)
+                    .lineLimit(1)
+                if agent.isBuiltIn {
+                    Image(systemName: "star.circle")
+                        .glyphSize(.caption)
+                        .foregroundColor(theme.text.secondary)
+                        .accessibilityLabel(Text("Orchestrator", bundle: .module))
                 }
-                .transition(.opacity)
+                if isNew {
+                    NewAgentPill().transition(.opacity.combined(with: .scale(scale: 0.8)))
+                }
             }
+            Spacer(minLength: 0)
+            // Always laid out, so hovering never shifts the row.
+            Group {
+                if activityStatus != nil, let onStop {
+                    SessionStopButton(action: onStop)
+                } else {
+                    NavigatorMoreMenu { agentMenu }
+                }
+            }
+            .opacity(isHovered && !isRenaming ? 1 : 0)
+            .allowsHitTesting(isHovered && !isRenaming)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(SidebarRowBackground(isSelected: isSelected, isHovered: isHovered))
-        .clipShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
+        .padding(.leading, NavigatorRowMetrics.leadingInset)
+        .padding(.trailing, 2)
+        .frame(height: NavigatorRowMetrics.rowHeight)
+        .navigatorRowChrome(isSelected: false, isHovered: isHovered)
         .newAgentHighlight(isNew)
-        .contentShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
-        .offset(y: dragOffset)
-        .zIndex(isDragging ? 1 : 0)
-        .shadow(color: .black.opacity(isDragging ? 0.18 : 0), radius: 8, y: 2)
-        .onTapGesture(perform: onSelect)
-        .contextMenu { agentContextMenu }
+        .help(activityStatus.map { liveStatusLine($0) } ?? agent.displayName)
+        .onTapGesture { if !isRenaming { onSelect() } }
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(isExpanded ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+        .accessibilityAction { onSelect() }
+        .contextMenu { agentMenu }
         // Same threshold as the tab strip: a short travel keeps clicks as
-        // taps; beyond it the press becomes a reorder drag.
-        //
-        // A non-reorderable row (the built-in Orchestrator) must keep every
-        // gesture applied ABOVE this modifier alive: the tap that selects the
-        // agent, the hover gear, and the context menu. `.subviews` disables
-        // only the drag added here; `.none` would disable the whole subview
-        // hierarchy's gestures too, which made the Orchestrator row
+        // taps. `.subviews` disables only this drag; `.none` would disable
+        // the row's own tap and menu too, which made the Orchestrator row
         // unselectable (#2729).
         .gesture(
             DragGesture(minimumDistance: 4, coordinateSpace: .global)
                 .onChanged { onDragChanged?($0.translation.height) }
                 .onEnded { _ in onDragEnded?() },
-            including: isReorderable ? .all : .subviews
+            including: isReorderable && !isRenaming ? .all : .subviews
         )
-        .onHover { hovering in
-            withAnimation(theme.springAnimation(responseMultiplier: 0.8)) {
-                isHovered = hovering
-            }
+        .onHover { isHovered = $0 }
+    }
+
+    private var renameField: some View {
+        TextField("", text: $renameText)
+        .textFieldStyle(.plain)
+        .accessibilityLabel(Text("Name", bundle: .module))
+        .textStyle(.label, weight: 500)
+        .foregroundStyle(theme.text.primary)
+        .focused($isRenameFocused)
+        .onSubmit(commitRename)
+        .onExitCommand { isRenaming = false }
+        .onChange(of: isRenameFocused) { focused in
+            if !focused, isRenaming { commitRename() }
         }
-        .animation(theme.springAnimation(responseMultiplier: 0.8), value: isSelected)
+        .onAppear {
+            // After the menu that started the rename has closed, or AppKit
+            // hands first responder back to the previous field.
+            DispatchQueue.main.async { isRenameFocused = true }
+        }
+    }
+
+    /// Return commits; an empty or unchanged name cancels.
+    private func commitRename() {
+        let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        isRenaming = false
+        guard !name.isEmpty, name != agent.name else { return }
+        onRename?(name)
     }
 
     /// Where this agent is configured: a user agent's detail page under
@@ -790,17 +864,26 @@ private struct AgentSidebarRow: View {
         }
     }
 
-    /// Parity with session / project rows: settings, address, and the
-    /// share/unshare actions that otherwise live only in Settings.
     @ViewBuilder
-    private var agentContextMenu: some View {
-        if let onNewChat {
-            Button(action: onNewChat) {
-                Label(LCached("New Chat"), systemImage: "plus.bubble")
-            }
+    private var agentMenu: some View {
+        Button(action: onNewChat) {
+            Label(LCached("New Chat"), systemImage: "plus.bubble")
         }
         Button(action: openAgentSettings) {
             Label(LCached("Open Settings"), systemImage: "gearshape")
+        }
+        if onRename != nil {
+            Button {
+                renameText = agent.name
+                isRenaming = true
+            } label: {
+                Label(LCached("Rename"), systemImage: "pencil")
+            }
+        }
+        if let onShowHistory {
+            Button(action: onShowHistory) {
+                Label(L("All chats with \(agent.displayName)"), systemImage: "clock")
+            }
         }
     }
 
@@ -863,68 +946,6 @@ private struct NewAgentPill: View {
     }
 }
 
-// MARK: - Project Row
-
-/// Row in the Projects lens. Same anatomy as `AgentSidebarRow`: 26pt
-/// circle, 12pt name, 10pt caption ("3 chats"), `SidebarRowBackground`
-/// selected while the project is the one on screen.
-private struct ProjectRow: View {
-    let project: Project
-    let sessionCount: Int
-    let isSelected: Bool
-    let onOpen: () -> Void
-    let onRename: () -> Void
-    let onEditInstructions: () -> Void
-    let onDelete: () -> Void
-
-    @Environment(\.theme) private var theme
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(theme.accentColor.opacity(theme.isDark ? 0.16 : 0.12))
-                    .frame(width: 26, height: 26)
-                Image(systemName: "folder.fill")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.accentColor)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: project.name)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(theme.primaryText)
-                    .lineLimit(1)
-                Text(L("\(sessionCount) chats"))
-                    .font(.system(size: 10))
-                    .foregroundColor(isSelected ? theme.accentColor.opacity(0.9) : theme.secondaryText.opacity(0.85))
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(SidebarRowBackground(isSelected: isSelected, isHovered: isHovered))
-        .clipShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
-        .onTapGesture(perform: onOpen)
-        .onHover { hovering in
-            withAnimation(theme.springAnimation(responseMultiplier: 0.8)) {
-                isHovered = hovering
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .contextMenu {
-            Button(action: onRename) { Text("Rename", bundle: .module) }
-            Button(action: onEditInstructions) { Text("Edit Instructions…", bundle: .module) }
-            Divider()
-            Button(role: .destructive, action: onDelete) { Text("Delete", bundle: .module) }
-        }
-    }
-}
-
 // MARK: - Session Row
 
 private struct SessionRow: View {
@@ -934,6 +955,11 @@ private struct SessionRow: View {
     /// Whether this row is part of an active multi-selection. Drives the
     /// accent background and the leading checkmark.
     var isMultiSelected: Bool = false
+    /// The sidebar's one-line row, instead of History's two-line one.
+    var navigatorStyle: Bool = false
+    /// Navigator rows outside their agent's group (Pinned, projects) show
+    /// the agent's avatar in the icon column.
+    var showsAgentAvatar: Bool = false
     /// True while this session is in the freshly-imported flash window;
     /// renders a short accent glow so the row is findable in the list.
     var isImportHighlighted: Bool = false
@@ -1002,6 +1028,8 @@ private struct SessionRow: View {
                 .padding(.vertical, 8)
                 .background(SidebarRowBackground(isSelected: isSelected, isHovered: isHovered))
                 .clipShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
+        } else if navigatorStyle {
+            navigatorRow
         } else {
             HStack(spacing: 10) {
                 // Multi-select check, shown in place of leading padding so the
@@ -1138,66 +1166,150 @@ private struct SessionRow: View {
                 }
             }
             .animation(theme.springAnimation(responseMultiplier: 0.8), value: isSelected)
-            .contextMenu {
-                if activityStatus != nil, let onStop {
-                    Button {
-                        onStop()
-                    } label: {
-                        Label {
-                            Text("Stop", bundle: .module)
-                        } icon: {
-                            Image(systemName: "stop.circle")
-                        }
-                    }
-                    Divider()
-                }
-                if onOpenInNewTab != nil || onOpenInNewWindow != nil {
-                    if let openInNewTab = onOpenInNewTab {
-                        Button {
-                            openInNewTab()
-                        } label: {
-                            Label {
-                                Text("Open in New Tab", bundle: .module)
-                            } icon: {
-                                Image(systemName: "plus.square.on.square")
+            .contextMenu { conversationMenu }
+        }
+    }
+
+    /// The sidebar's row: title and age on one line; ⋯ takes the age's place
+    /// on hover. Same menu as History's rows.
+    private var navigatorRow: some View {
+        HStack(spacing: 0) {
+            Button(action: onSelect) {
+                HStack(spacing: 0) {
+                    // A real view, so the column keeps its width when empty.
+                    ZStack {
+                        if showsAgentAvatar, let agent {
+                            AgentAvatarView(
+                                mascotId: agent.avatar,
+                                name: agent.displayName,
+                                tint: agentColorFor(agent.name),
+                                diameter: 18,
+                                customImageURL: agent.customAvatarURL,
+                                monogramFontSize: 9,
+                                borderWidth: 0
+                            )
+                            .overlay {
+                                if let activityStatus {
+                                    NavigatorActivityIndicator(status: activityStatus, diameter: 22)
+                                }
                             }
+                            .help(Text(verbatim: agent.displayName))
+                        } else if let activityStatus {
+                            NavigatorActivityIndicator(status: activityStatus)
                         }
                     }
-                    if let openInNewWindow = onOpenInNewWindow {
-                        Button {
-                            openInNewWindow()
-                        } label: {
-                            Label {
-                                Text("Open in New Window", bundle: .module)
-                            } icon: {
-                                Image(systemName: "macwindow.badge.plus")
-                            }
-                        }
+                    .frame(width: NavigatorRowMetrics.iconColumn)
+                    .padding(.leading, NavigatorRowMetrics.leadingInset)
+                    .padding(.trailing, NavigatorRowMetrics.iconGap)
+                    Text(verbatim: session.title.isEmpty ? L("New chat") : session.title)
+                        .textStyle(.label)
+                        .foregroundStyle(
+                            isSelected || activityStatus == .waitingForInput
+                                ? theme.text.primary : theme.text.secondary)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(navigatorActivityLine ?? session.title)
+            .accessibilityValue(
+                Text(verbatim: [navigatorActivityLine, formatRelativeDate(session.updatedAt)]
+                    .compactMap { $0 }.joined(separator: ", ")))
+            ZStack(alignment: .trailing) {
+                TimelineView(.everyMinute) { context in
+                    Text(verbatim: compactRelativeAge(session.updatedAt, now: context.date))
+                        .textStyle(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(theme.text.tertiary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .padding(.trailing, NavigatorRowMetrics.trailingInset - 2)
+                .opacity(isHovered ? 0 : 1)
+                .accessibilityHidden(true)
+                NavigatorMoreMenu { conversationMenu }
+                    .opacity(isHovered ? 1 : 0)
+                    .allowsHitTesting(isHovered)
+            }
+            .padding(.leading, theme.space.s4)
+            .padding(.trailing, 2)
+        }
+        .frame(height: NavigatorRowMetrics.rowHeight)
+        .navigatorRowChrome(isSelected: isSelected, isHovered: isHovered)
+        .onHover { isHovered = $0 }
+        .contextMenu { conversationMenu }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var navigatorActivityLine: String? {
+        switch activityStatus {
+        case .working: return L("Running…")
+        case .waitingForInput: return L("Needs your input")
+        case nil: return nil
+        }
+    }
+
+    @ViewBuilder
+    private var conversationMenu: some View {
+        if activityStatus != nil, let onStop {
+            Button {
+                onStop()
+            } label: {
+                Label {
+                    Text("Stop", bundle: .module)
+                } icon: {
+                    Image(systemName: "stop.circle")
+                }
+            }
+            Divider()
+        }
+        if onOpenInNewTab != nil || onOpenInNewWindow != nil {
+            if let openInNewTab = onOpenInNewTab {
+                Button {
+                    openInNewTab()
+                } label: {
+                    Label {
+                        Text("Open in New Tab", bundle: .module)
+                    } icon: {
+                        Image(systemName: "plus.square.on.square")
                     }
-                    Divider()
                 }
-                Button(action: onStartRename) { Text("Rename", bundle: .module) }
-                Button(action: onTogglePin) {
-                    Text(session.pinned ? "Unpin" : "Pin", bundle: .module)
-                }
-                if !projects.isEmpty, let onSetProject {
-                    Menu {
-                        moveToProjectItems(onMove: onSetProject)
-                    } label: {
-                        Text(
-                            session.projectId == nil ? "Move to Project" : "Change Project",
-                            bundle: .module)
+            }
+            if let openInNewWindow = onOpenInNewWindow {
+                Button {
+                    openInNewWindow()
+                } label: {
+                    Label {
+                        Text("Open in New Window", bundle: .module)
+                    } icon: {
+                        Image(systemName: "macwindow.badge.plus")
                     }
                 }
-                Divider()
-                Button(action: requestExport) { Text("Export…", bundle: .module) }
-                Divider()
-                Button(action: onToggleArchive) {
-                    Text(session.archived ? "Unarchive" : "Archive", bundle: .module)
-                }
-                Button(role: .destructive, action: requestDelete) { Text("Delete", bundle: .module) }
+            }
+            Divider()
+        }
+        Button(action: onStartRename) { Text("Rename", bundle: .module) }
+        Button(action: onTogglePin) {
+            Text(session.pinned ? "Unpin" : "Pin", bundle: .module)
+        }
+        if !projects.isEmpty, let onSetProject {
+            Menu {
+                moveToProjectItems(onMove: onSetProject)
+            } label: {
+                Text(
+                    session.projectId == nil ? "Move to Project" : "Change Project",
+                    bundle: .module)
             }
         }
+        Divider()
+        Button(action: requestExport) { Text("Export…", bundle: .module) }
+        Divider()
+        Button(action: onToggleArchive) {
+            Text(session.archived ? "Unarchive" : "Archive", bundle: .module)
+        }
+        Button(role: .destructive, action: requestDelete) { Text("Delete", bundle: .module) }
     }
 
     // MARK: - Move to Project
@@ -1836,7 +1948,6 @@ struct DontAskAgainToggle: View {
     struct ChatSessionSidebar_Previews: PreviewProvider {
         static var previews: some View {
             ChatSessionSidebar(
-                sessions: [],
                 agentId: Agent.defaultId,
                 onSelect: { _ in },
                 onDeleteProject: { _ in }
@@ -1897,6 +2008,8 @@ struct ChatHistoryList: View {
     /// Each change focuses the search field (Edit ▸ Find ▸ Search Chats,
     /// upstream #3597).
     var searchFocusRequest: Int = 0
+    /// A search handed over by the sidebar; taken once, then cleared.
+    var pendingQuery: Binding<String?>? = nil
 
     @Environment(\.theme) private var theme
     @ObservedObject private var agentManager = AgentManager.shared
@@ -2065,9 +2178,18 @@ struct ChatHistoryList: View {
         .onChange(of: searchFocusRequest) { _ in
             isSearchFocused = true
         }
+        .onAppear(perform: takePendingQuery)
+        .onChange(of: pendingQuery?.wrappedValue) { _ in takePendingQuery() }
         .onChange(of: searchQuery) { query in
             scheduleContentSearch(query)
         }
+    }
+
+    private func takePendingQuery() {
+        guard let pendingQuery, let query = pendingQuery.wrappedValue else { return }
+        searchQuery = query
+        // Not inside the update that delivered it.
+        DispatchQueue.main.async { pendingQuery.wrappedValue = nil }
     }
 
     // MARK: Multi-selection

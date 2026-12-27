@@ -76,7 +76,6 @@ struct ProjectDetailView: View {
                 onOpenInNewWindow: actions.openInNewWindow,
                 onOpenInNewTab: { data in
                     windowState.openProjectId = nil
-                    windowState.enteredChatFromProjectPage = true
                     windowState.openSessionInNewTab(data)
                 },
                 listMaxHeight: nil,
