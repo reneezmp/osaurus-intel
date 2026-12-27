@@ -103,6 +103,17 @@ Built and checked in the dev app 2026-12-27.
 - `ChatContentView` sits beside the rail, so it passes `railWidth: 0`, and
   `designMinimumContentSize` is upstream's 560 x 480 less the rail.
 
+## Message column (stage 3)
+
+- Copy, Edit, Delete and "..." sit in a row under the person's bubble, not
+  beside it; the row's room is always kept, so hovering moves nothing.
+- Turns are 8 pt apart (was 16) and headers have 8 pt above and below (was 12).
+- Both bubbles take the theme's own bubble radius (`theme.radius.bubble`, 4 to
+  24 pt); Classic drew 10 and 12 whatever the theme said. Colours are unchanged.
+- `NativeCellHeightEstimator` holds these numbers once. The cell constraints,
+  the live measurement and the estimate read them; changing one alone clips the
+  buttons (`UserMessageRowLayoutTests`).
+
 ## Watch for
 
 - **Every stage, check the traffic lights and the toolbar items beside them**

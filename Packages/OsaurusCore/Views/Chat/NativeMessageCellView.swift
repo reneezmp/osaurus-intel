@@ -246,7 +246,7 @@ final class NativeHeaderView: NSView {
         onDelete: ((UUID) -> Void)?,
         onCancelEdit: (() -> Void)?,
         /// User turns render their action cluster once, per message, anchored
-        /// beside the bubble (see `configureAsUserMessage`). The "You" name
+        /// under the bubble (see `configureAsUserMessage`). The "You" name
         /// header is emitted only when the conversation side FLIPS, so it
         /// covers just the first turn of a run — it must not draw a second,
         /// partial copy of the same buttons. Label-only there.
@@ -1999,10 +1999,12 @@ final class NativeMessageCellView: NSTableCellView {
                     let textH = mv.measuredHeight(for: max(bubbleW - 24, 100))
                     containerH = 10 + textH + 6
                 }
-                return ceil(max(attachOffset + containerH + 8, 56))
+                // + the actions row under the bubble, then a small margin so
+                // the reply sits close (upstream).
+                return ceil(max(attachOffset + containerH + NativeCellHeightEstimator.userFooterHeight, 56))
             }
             // Attachment-only (no text bubble)
-            return ceil(max(8 + userAttachmentsHeight + 8, 56))
+            return ceil(max(8 + userAttachmentsHeight + NativeCellHeightEstimator.userFooterHeight, 56))
         }
 
         var widthPin: NSLayoutConstraint?
@@ -2188,7 +2190,7 @@ final class NativeMessageCellView: NSTableCellView {
             v.leadingAnchor.constraint(equalTo: leadingAnchor),
             v.trailingAnchor.constraint(equalTo: trailingAnchor),
             v.topAnchor.constraint(equalTo: topAnchor),
-            v.heightAnchor.constraint(equalToConstant: 16),
+            v.heightAnchor.constraint(equalToConstant: NativeCellHeightEstimator.groupSpacerHeight),
         ])
         spacerView = v
     }
@@ -2207,7 +2209,7 @@ final class NativeMessageCellView: NSTableCellView {
             let hv = NativeHeaderView()
             hv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(hv)
-            let bottomGap = bottomAnchor.constraint(equalTo: hv.bottomAnchor, constant: 12)
+            let bottomGap = bottomAnchor.constraint(equalTo: hv.bottomAnchor, constant: NativeCellHeightEstimator.headerPadding)
             // below required so transient table sizing (e.g. NSView-Encapsulated-Layout-Height) can
             // squeeze the cell without fighting our top+height+bottom; row height still comes from the delegate
             bottomGap.priority = .init(999)
@@ -2215,7 +2217,7 @@ final class NativeMessageCellView: NSTableCellView {
             NSLayoutConstraint.activate([
                 hv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
                 hv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                hv.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+                hv.topAnchor.constraint(equalTo: topAnchor, constant: NativeCellHeightEstimator.headerPadding),
                 heightC,
                 bottomGap,
             ])
@@ -2371,7 +2373,7 @@ final class NativeMessageCellView: NSTableCellView {
             targetBg =
                 NSColor(bubbleColor)
                 .withAlphaComponent(context.theme.assistantBubbleOpacity).cgColor
-            targetRadius = 12
+            targetRadius = CGFloat(context.theme.radius.bubble)
         } else {
             targetBg = nil
             targetRadius = 0
@@ -2698,17 +2700,19 @@ final class NativeMessageCellView: NSTableCellView {
                 userTextView = nil
             }
 
-            // Hover action buttons — positioned to the left of the bubble (or attachments).
-            // Anchor vertically to the bubble if it exists, otherwise to the first attachment stack.
+            // Hover action buttons: a row under the bubble (or, without text,
+            // under the attachments), aligned with its trailing edge (upstream).
             let anchorView = userMessageContainer ?? userImageStack ?? userDocumentStack ?? userBadgeRow
             if let anchorView {
                 let hv = NativeHeaderView()
                 hv.translatesAutoresizingMaskIntoConstraints = false
                 addSubview(hv)
                 NSLayoutConstraint.activate([
-                    hv.trailingAnchor.constraint(equalTo: anchorView.leadingAnchor, constant: -8),
-                    hv.centerYAnchor.constraint(equalTo: anchorView.centerYAnchor),
-                    hv.heightAnchor.constraint(equalToConstant: 28),
+                    hv.trailingAnchor.constraint(equalTo: anchorView.trailingAnchor),
+                    hv.topAnchor.constraint(
+                        equalTo: anchorView.bottomAnchor,
+                        constant: NativeCellHeightEstimator.userActionsTopGap),
+                    hv.heightAnchor.constraint(equalToConstant: NativeCellHeightEstimator.userActionsRowHeight),
                     hv.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
                 ])
                 nativeHeaderView = hv
@@ -2722,11 +2726,8 @@ final class NativeMessageCellView: NSTableCellView {
 
         // apply bubble background
         if let container = userMessageContainer {
-            let radius = UserAttachmentThumbnailView.cornerRadius
-            let bubbleColor: NSColor = {
-                if let c = theme.userBubbleColor { return NSColor(c).withAlphaComponent(theme.userBubbleOpacity) }
-                return NSColor(theme.accentColor).withAlphaComponent(theme.userBubbleOpacity)
-            }()
+            let radius = CGFloat(theme.radius.bubble)
+            let bubbleColor = NSColor(theme.chat.userBackground)
 
             container.layer?.cornerRadius = radius
             container.layer?.backgroundColor = bubbleColor.cgColor
@@ -3573,8 +3574,19 @@ extension ContentBlockKind {
 /// Used by the NSTableView height delegate as a fast path.
 enum NativeCellHeightEstimator {
 
+    // Upstream's 1.x spacing. The cells' constraints, the live measurement and
+    // the estimate below all read these, so a row never changes height once
+    // it is measured.
+    static let groupSpacerHeight: CGFloat = 8
+    static let headerPadding: CGFloat = 8
+    /// Copy / edit / delete under the person's bubble. The room is always
+    /// kept, so hovering never moves the thread.
+    static let userActionsRowHeight: CGFloat = 28
+    static let userActionsTopGap: CGFloat = 4
+    static var userFooterHeight: CGFloat { userActionsTopGap + userActionsRowHeight + 2 }
+
     /// Inner height of the assistant header row (avatar + name + actions),
-    /// without the 12pt top/bottom cell padding. Must match the constraints
+    /// without `headerPadding` above and below. Must match the constraints
     /// installed by `configureAsHeader`.
     @MainActor static func headerInnerHeight(for theme: any ThemeProtocol) -> CGFloat {
         let clampedAvatar = max(
@@ -3593,11 +3605,11 @@ enum NativeCellHeightEstimator {
     ) -> CGFloat {
         switch block.kind {
         case .groupSpacer:
-            return 16
+            return groupSpacerHeight
 
         case .header:
-            // 12 top + header content + 12 bottom; content grows with avatar size
-            return 24 + headerInnerHeight(for: theme)
+            // content grows with avatar size
+            return 2 * headerPadding + headerInnerHeight(for: theme)
 
         case .generationStats:
             return 24
@@ -3669,8 +3681,8 @@ enum NativeCellHeightEstimator {
                 h += 10 + textH + 6
             }
 
-            h += 8  // bottom margin
-            return max(h, 48)
+            h += userFooterHeight
+            return max(h, 56)
 
         case let .toolCallGroup(calls):
             // each row self-sizes at ~41pt (40pt header + 1pt separator)
