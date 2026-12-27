@@ -28,6 +28,11 @@ struct ThemeRoleSet: Sendable {
     var windowMaterial: ThemeWindowMaterial
     /// Font zoom, applied once by the text helpers. `typography` is unzoomed.
     var fontScale: Double
+    /// Changes whenever anything a chat row draws with changes: colours, fonts,
+    /// sizes, corners, code highlighting. Native views compare it to decide
+    /// when their text is stale; a font-only check left dark-theme text on a
+    /// light background after a live theme change.
+    let renderFingerprint: Int
 }
 
 extension ThemeProtocol {
@@ -43,6 +48,7 @@ extension ThemeProtocol {
     var effects: ThemeEffects { roles.effects }
     var windowMaterial: ThemeWindowMaterial { roles.windowMaterial }
     var fontScale: Double { roles.fontScale }
+    var renderFingerprint: Int { roles.renderFingerprint }
 
     var surface: ThemeSurfaceRoles<Color> { roles.colors.surface }
     var text: ThemeTextRoles<Color> { roles.colors.text }
@@ -95,6 +101,32 @@ extension ThemeRoleSet {
                 ?? .underWindowBackground,
             fallback: canvas)
         self.fontScale = fontScale > 0 ? fontScale : 1
+        renderFingerprint = Self.fingerprint(of: theme)
+    }
+
+    private static func fingerprint(of theme: ThemeProtocol) -> Int {
+        var hasher = Hasher()
+        for color in [
+            theme.primaryText, theme.secondaryText, theme.tertiaryText, theme.primaryBackground,
+            theme.secondaryBackground, theme.tertiaryBackground, theme.cardBackground, theme.codeBlockBackground,
+            theme.accentColor, theme.accentColorLight, theme.primaryBorder, theme.secondaryBorder, theme.cardBorder,
+            theme.selectionColor, theme.cursorColor, theme.successColor, theme.warningColor, theme.errorColor,
+            theme.infoColor,
+        ] {
+            hasher.combine(hex(color))
+        }
+        for size in [
+            theme.titleSize, theme.headingSize, theme.bodySize, theme.smallBodySize, theme.captionSize, theme.codeSize,
+            theme.bubbleCornerRadius, theme.cardCornerRadius, theme.inputCornerRadius,
+        ] {
+            hasher.combine(Double(size))
+        }
+        hasher.combine(theme.primaryFontName)
+        hasher.combine(theme.monoFontName)
+        hasher.combine(theme.isDark)
+        hasher.combine(theme.glassEnabled)
+        hasher.combine(theme.codeHighlightTheme)
+        return hasher.finalize()
     }
 
     private static func colors(from theme: ThemeProtocol) -> ThemeColorRoles<Color> {

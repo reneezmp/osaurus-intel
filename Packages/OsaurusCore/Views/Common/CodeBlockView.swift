@@ -260,7 +260,7 @@ struct CodeContentView: NSViewRepresentable {
         var lastCode: String = ""
         var lastLanguage: String?
         var lastWidth: CGFloat = 0
-        var lastThemeId: String = ""
+        var lastThemeId: Int?
         var lastMeasuredHeight: CGFloat = 0
     }
 
@@ -295,8 +295,7 @@ struct CodeContentView: NSViewRepresentable {
 
     func updateNSView(_ textView: CodeNSTextView, context: Context) {
         let coord = context.coordinator
-        let resolvedHL = theme.codeHighlightTheme ?? (theme.isDark ? "auto-dark" : "auto-light")
-        let themeId = "\(theme.monoFontName)|\(theme.bodySize)|\(resolvedHL)"
+        let themeId = theme.renderFingerprint
 
         let codeChanged = coord.lastCode != code
         let langChanged = coord.lastLanguage != language

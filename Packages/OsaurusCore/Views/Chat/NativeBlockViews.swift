@@ -310,7 +310,7 @@ final class NativeTypingIndicatorView: NSView {
     }
 
     private func isSameTheme(_ t: any ThemeProtocol) -> Bool {
-        theme?.primaryFontName == t.primaryFontName
+        theme?.renderFingerprint == t.renderFingerprint
     }
 }
 
@@ -778,7 +778,7 @@ final class NativeCodeBlockView: NSView {
     private var lastCode = ""
     private var lastLang: String? = nil
     private var lastWidth: CGFloat = 0
-    private var lastThemeId = ""
+    private var lastThemeId: Int?
     private var lastIsStreaming = false
     private var copyResetTask: Task<Void, Never>?
 
@@ -847,8 +847,7 @@ final class NativeCodeBlockView: NSView {
         theme: any ThemeProtocol,
         isStreaming: Bool = false
     ) {
-        let resolvedHL = theme.codeHighlightTheme ?? (theme.isDark ? "auto-dark" : "auto-light")
-        let themeId = "\(theme.monoFontName)|\(theme.codeSize)|\(resolvedHL)"
+        let themeId = theme.renderFingerprint
         let codeChanged = code != lastCode || language != lastLang
         let widthChanged = abs(width - lastWidth) > 0.5
         let themeChanged = themeId != lastThemeId
@@ -1394,7 +1393,7 @@ final class NativeMarkdownTableView: NSView {
     private var headers: [String] = []
     private var rows: [[String]] = []
     private var lastWidth: CGFloat = 0
-    private var lastThemeFingerprint: String = ""
+    private var lastThemeFingerprint: Int?
     private var heightConstraint: NSLayoutConstraint?
 
     // [row][col]; row 0 is headers
@@ -1450,7 +1449,7 @@ final class NativeMarkdownTableView: NSView {
     // MARK: Configure
 
     func configure(headers: [String], rows: [[String]], width: CGFloat, theme: any ThemeProtocol) {
-        let fingerprint = "\(theme.primaryFontName)|\(theme.bodySize)|\(theme.isDark)"
+        let fingerprint = theme.renderFingerprint
         let contentChanged = headers != self.headers || rows != self.rows
         let widthChanged = abs(width - lastWidth) > 0.5
         let themeChanged = fingerprint != lastThemeFingerprint

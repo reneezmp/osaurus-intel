@@ -130,8 +130,31 @@ Built and checked in the dev app 2026-12-27.
   stay grouped for very long chats (both Intel fixes from before).
 - Practice server: `ASK COLOUR` (one answer), `ASK MANY` (several), `ASK LONG` (a
   card taller than the window). `clarify` takes 6 options of 80 characters.
-- Not seen on screen yet: the secret card, a light theme, the map's open panel
-  (computer use cannot hover).
+- Not seen on screen yet: the secret card and the map's open panel (computer use
+  cannot hover).
+
+## Message box (`FloatingInputCard`, stage 3)
+
+- One card with everything in a single button row, as in 1.x: "+" on the left,
+  then the model chip (quiet style, no outline), and on the right the context
+  ring, microphone and Send. Stop takes Send's place while a reply runs, with the
+  queue button beside it once there is something to queue.
+- **"+" ("Add to chat") replaces the paperclip, "/" and folder buttons**: Add
+  folder, Attach files, Slash commands, default folder, recent folders. Typing
+  "/" still opens the commands.
+- The row above the card shows only when something is on: active folder, sandbox,
+  Approvals Off, auto-speak, clipboard, media model options.
+- Kept from Classic: the tint and the accent border.
+- Not seen on screen: the open "+" menu (computer use refuses native menus), the
+  folder and Approvals rows, the microphone, a locked agent's chip.
+
+## Theme changes in an open chat
+
+Native chat views redraw their text only when `theme.renderFingerprint` changes
+(`ThemeRoleBridge.swift`, upstream's 1.x idea). They used to compare fonts and
+sizes, so applying a light theme left the open chat in white text on white
+(found 2026-12-27; also in 1.0.64 and earlier). A new colour or size that chat
+rows draw with must be added to the fingerprint. Test: `ThemeSwitchRepaintTests`.
 
 ## Watch for
 
@@ -151,6 +174,10 @@ Built and checked in the dev app 2026-12-27.
   Pressing red crashed the app on macOS 26 and later (not on Rosy, which uses
   the drawn strip): our action called `performClose`, which clicks the red
   button again, without end. `closeWindowWithAllTabs` now closes directly.
+- Computer use in the dev copy: if clicks report "raw input on AXGroup" and the
+  model picker closes on any click without choosing, restart the copy. Seen once
+  on 2026-12-27, in a run where the invisible toast panel existed from launch;
+  cause not found, and not seen after the restart.
 - A crash of the dev copy can look like a clean quit: `run_dev_app.sh` prints
   "app exited (0)" either way (`open -W` hides the signal) and a stack overflow
   left no crash report. A real quit writes "terminating" in

@@ -399,7 +399,7 @@ final class NativeActivityGroupView: NSView {
         let chips = Self.stepChips(for: children, stepCount: stepCount, isStreaming: isStreaming)
         let signature =
             chips.map { "\($0.glyph ?? $0.text ?? "")/\($0.colorKey.rawValue)" }
-            .joined(separator: ",") + "|dark:\(theme.isDark)"
+            .joined(separator: ",") + "|style:\(theme.renderFingerprint)"
         guard signature != stepChipsSignature else { return }
         stepChipsSignature = signature
 

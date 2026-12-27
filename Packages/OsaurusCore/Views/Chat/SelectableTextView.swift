@@ -67,7 +67,7 @@ struct SelectableTextView: NSViewRepresentable {
     final class Coordinator {
         var lastBlocks: [SelectableTextBlock] = []
         var lastWidth: CGFloat = 0
-        var lastThemeFingerprint: String = ""
+        var lastThemeFingerprint: Int?
         var lastMeasuredHeight: CGFloat = 0
         var cacheKey: String? = nil
         var blockLengths: [Int] = []  // per-block rendered lengths for incremental updates
@@ -133,7 +133,7 @@ struct SelectableTextView: NSViewRepresentable {
 
     func updateNSView(_ textView: SelectableNSTextView, context: Context) {
         // compute change flags first so every guard below can reference them cheaply
-        let themeFingerprint = makeThemeFingerprint()
+        let themeFingerprint = theme.renderFingerprint
         let widthChanged = abs(context.coordinator.lastWidth - baseWidth) > 0.1
         let themeChanged = context.coordinator.lastThemeFingerprint != themeFingerprint
         let blocksChanged = context.coordinator.lastBlocks != blocks
@@ -1038,12 +1038,6 @@ struct SelectableTextView: NSViewRepresentable {
         case 5: return (CGFloat(theme.bodySize) + 2) * scale
         default: return CGFloat(theme.bodySize) * scale
         }
-    }
-
-    // MARK: - Theme Fingerprint
-
-    private func makeThemeFingerprint() -> String {
-        "\(theme.primaryFontName)|\(theme.monoFontName)|\(theme.titleSize)|\(theme.headingSize)|\(theme.bodySize)|\(theme.captionSize)|\(theme.codeSize)"
     }
 }
 

@@ -113,7 +113,7 @@ final class NativeMarkdownView: NSView {
     private var lastText: String = ""
     private var lastBlocks: [SelectableTextBlock] = []
     private var lastWidth: CGFloat = 0
-    private var lastThemeFingerprint: String = ""
+    private var lastThemeFingerprint: Int?
     private var lastIsStreaming: Bool = false
     private var lastReflowParagraphs: Bool = false
     private var parseTask: Task<Void, Never>?
@@ -545,7 +545,7 @@ final class NativeMarkdownView: NSView {
         reflowParagraphs: Bool = false
     ) {
         ChatPerfTrace.shared.count("markdown.configure.called")
-        let themeFingerprint = makeThemeFingerprint(theme)
+        let themeFingerprint = theme.renderFingerprint
         let textChanged = text != lastText || reflowParagraphs != lastReflowParagraphs
         let widthChanged = abs(width - lastWidth) > 0.5
         let themeChanged = themeFingerprint != lastThemeFingerprint
@@ -620,7 +620,7 @@ final class NativeMarkdownView: NSView {
         cacheKey: String?,
         isStreaming: Bool = false
     ) {
-        let themeFingerprint = makeThemeFingerprint(theme)
+        let themeFingerprint = theme.renderFingerprint
         let textChanged = blocks != lastBlocks
         let widthChanged = abs(width - lastWidth) > 0.5
         let themeChanged = themeFingerprint != lastThemeFingerprint
@@ -1435,10 +1435,6 @@ final class NativeMarkdownView: NSView {
     }
 
     // MARK: - Theme Fingerprint
-
-    private func makeThemeFingerprint(_ theme: any ThemeProtocol) -> String {
-        "\(theme.primaryFontName)|\(theme.bodySize)|\(theme.codeSize)"
-    }
 
     // MARK: - Streaming Cursor (interpunct)
 

@@ -24,6 +24,7 @@ final class NativeChartView: NSView {
     private var hasDrawn = false
     /// Skip redundant redraws (window focus, resize) when spec hasn't changed.
     private var lastSpec: ChartSpec?
+    private var lastStyleFingerprint: Int?
     /// Chart type chosen by the user via the picker; overrides spec.chartType until a new spec arrives.
     private var chartTypeOverride: String?
     /// Cached theme so the picker action can trigger a redraw with the same theme.
@@ -217,9 +218,22 @@ final class NativeChartView: NSView {
 
         lastTheme = theme
 
-        // Skip chart redraw when spec hasn't changed (handles window focus / resize)
-        guard spec != lastSpec else { return }
+        // Skip chart redraw when neither the spec nor the theme changed
+        // (handles window focus / resize)
+        let specChanged = spec != lastSpec
+        let styleChanged = lastStyleFingerprint != theme.renderFingerprint
+        guard specChanged || styleChanged else { return }
         lastSpec = spec
+        lastStyleFingerprint = theme.renderFingerprint
+        if !specChanged {
+            // Only the theme changed: keep the type the user picked.
+            var updated = spec
+            updated.chartType = chartTypeOverride ?? spec.chartType
+            redraw(
+                spec: updated, bgHex: bgHex, textHex: textColor.hexString, theme: theme,
+                forceFullRedraw: true, animate: false)
+            return
+        }
         chartTypeOverride = nil  // new spec from model — reset any user override
 
         // Sync picker to the spec's chart type

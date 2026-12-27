@@ -126,7 +126,7 @@ final class NativeFileDiffView: NSView {
 
     private var lastDiff: FileDiff?
     private var lastWidth: CGFloat = 0
-    private var lastThemeId = ""
+    private var lastThemeId: Int?
     private var isCollapsed = false
     private var copyResetTask: Task<Void, Never>?
     private var lastTheme: (any ThemeProtocol)?
@@ -153,7 +153,7 @@ final class NativeFileDiffView: NSView {
     // MARK: Configure
 
     func configure(diff: FileDiff, collapsed: Bool, width: CGFloat, theme: any ThemeProtocol) {
-        let themeId = "\(theme.monoFontName)|\(theme.codeSize)|\(theme.isDark)"
+        let themeId = theme.renderFingerprint
         // Only the expensive syntax-highlight pass is gated; header styling and
         // layout always run so every reconfigure reports an accurate height —
         // an early return here let the row get stuck after a few toggles when a

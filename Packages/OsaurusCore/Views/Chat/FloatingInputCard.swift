@@ -225,6 +225,8 @@ struct FloatingInputCard: View {
     /// Width of the toggle-chip region in the selector row; drives
     /// `chipsCompact` (upstream #2038).
     @State private var chipRegionWidth: CGFloat = 0
+    /// Read here only so the row above the card appears with its chip.
+    @AppStorage(ToolApprovalSettings.autoAllowAllDefaultsKey) private var autoAllowAllTools = false
     @State private var slashSelectedIndex: Int = 0
     /// Slash query the user dismissed with Escape. Suppresses the popup for
     /// that exact query so the typed text survives; cleared as soon as the
@@ -516,25 +518,20 @@ struct FloatingInputCard: View {
 
     private var mainContent: some View {
         VStack(spacing: 12) {
-            if (pickerItems.count > 1
-                || contextBudget.displayTokens > 0
-                || isSandboxAvailable
-                || (appConfig.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent))
-                && !showVoiceOverlay
-            {
-                VStack(alignment: .trailing, spacing: 7) {
+            // The row above the card holds status only (1.x): it is there when
+            // something is on, and the composer is just the card otherwise.
+            if (screenContextMayShow || showSelectorRow) && !showVoiceOverlay {
+                VStack(alignment: .trailing, spacing: theme.space.s6) {
                     if screenContextMayShow {
                         ScreenContextIndicator()
                     }
-                    selectorRow
+                    if showSelectorRow {
+                        selectorRow
+                    }
                 }
-                .padding(.top, 8)
+                .padding(.top, theme.space.s8)
                 .padding(.horizontal, ChatShellLayout.columnInset)
-            } else if screenContextMayShow && !showVoiceOverlay {
-                ScreenContextIndicator()
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.top, 8)
-                    .padding(.horizontal, ChatShellLayout.columnInset)
+                .transition(.opacity)
             }
 
             if showVoiceOverlay {
@@ -565,7 +562,7 @@ struct FloatingInputCard: View {
                 inputCard
                 // Lessons point at the composer (upstream #3650). The anchor
                 // is its own view; the card observes nothing for it.
-                .lessonAnchor("lessons.composer", radius: 20)
+                .lessonAnchor("lessons.composer", radius: composerRadius)
                 // Float the slash / "@" menus above the card instead of
                 // stacking them in the layout, so opening one never shifts the
                 // selector row or the transcript (upstream #3017). The `.top`
@@ -575,7 +572,7 @@ struct FloatingInputCard: View {
                         .alignmentGuide(.top) { dimensions in dimensions.height + 4 }
                 }
                 .padding(.horizontal, ChatShellLayout.columnInset)
-                .padding(.bottom, 20)
+                .padding(.bottom, ChatShellLayout.columnInset)
                 .onDrop(of: dropAcceptedTypes, isTargeted: $isDragOver) { providers in
                     handleFileDrop(providers)
                 }
@@ -2076,20 +2073,21 @@ extension FloatingInputCard {
         }
     }
 
-    private var selectorRow: some View {
-        HStack(spacing: 6) {
-            // A registered harness runtime is a picker column even with no
-            // model available, so the chip shows then too. It reads "Select
-            // Model" until the user picks something: nothing is chosen here.
-            if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessProviders.isEmpty
-                || lockedAgentModel != nil
-            {
-                modelSelectorChip
-            }
+    private var isMediaComposerActive: Bool { !isHarnessAgent && selectedPickerItem?.mediaModel != nil }
 
+    private var showsClipboardChip: Bool {
+        appConfig.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent
+    }
+
+    private var hasFolderChip: Bool { folderState.hasActiveFolder || folderState.isRestoring }
+
+    private var showSelectorRow: Bool { isMediaComposerActive || visibleToggleChipCount > 0 }
+
+    private var selectorRow: some View {
+        HStack(spacing: theme.space.s6) {
             // Upstream: an image/video model has no thinking, folder or
             // sandbox semantics, so its options replace the row's chips.
-            if !isHarnessAgent, let media = selectedPickerItem?.mediaModel {
+            if isMediaComposerActive, let media = selectedPickerItem?.mediaModel {
                 MediaComposerChips(
                     media: media,
                     settings: $imageComposerSettings,
@@ -2127,12 +2125,14 @@ extension FloatingInputCard {
 
     /// Chips currently in the row, mirroring `chatSelectorChips`.
     private var visibleToggleChipCount: Int {
-        var count = 1  // folder chip, always shown on Intel
+        var count = 0
         if autoSpeakAssistant { count += 1 }
         if isSandboxAvailable { count += 1 }
-        if AppConfiguration.shared.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent {
+        if ToolApprovalResolver.chatSkipReason(agentId: effectiveAgentId, globalAutoAllow: autoAllowAllTools) != nil {
             count += 1
         }
+        if showsClipboardChip { count += 1 }
+        if hasFolderChip { count += 1 }
         return count
     }
 
@@ -2159,15 +2159,15 @@ extension FloatingInputCard {
         ToolApprovalsChip(agentId: effectiveAgentId, compact: compact)
 
         // Clipboard chip (visible when there's something new on the clipboard and monitoring is enabled)
-        if AppConfiguration.shared.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent {
+        if showsClipboardChip {
             clipboardToggleChip(compact: compact)
         }
 
-        // Folder context selector: always available so the user can
-        // point any chat at a working directory. Mutual exclusion with
-        // sandbox is enforced inside the selection handlers (they
-        // disable autonomous exec before opening the picker).
-        folderContextChip(compact: compact)
+        // The folder is picked from the composer's + menu; the chip shows the
+        // one in use, with change, refresh and clear.
+        if hasFolderChip {
+            folderContextChip(compact: compact)
+        }
     }
 
     // MARK: - Credits chip (upstream)
@@ -2461,10 +2461,7 @@ extension FloatingInputCard {
                     .fixedSize()
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(theme.secondaryBackground.opacity(0.8)))
-        .overlay(Capsule().strokeBorder(theme.primaryBorder.opacity(0.12), lineWidth: 1))
+        .modifier(QuietChipSurface(isActive: showLockedModelOptions, isHovered: false))
     }
 
     @ViewBuilder
@@ -2483,7 +2480,7 @@ extension FloatingInputCard {
         // hover help below (upstream #3595).
         let details = modelSelectorDetails
         let isPickerOpen = modelPicker.isPresented
-        return SelectorChip(isActive: isPickerOpen) {
+        return SelectorChip(isActive: isPickerOpen, quiet: true) {
             if modelPicker.isPresented { dismissModelPicker() } else { openModelPicker() }
         } content: {
             if isHarnessAgent {
@@ -3842,16 +3839,6 @@ extension FloatingInputCard {
         )
     }
 
-    private var keyboardHint: some View {
-        HStack(spacing: 4) {
-            Text("⏎")
-                .font(theme.font(size: CGFloat(theme.captionSize) - 2, weight: .medium))
-            Text("to send", bundle: .module)
-                .font(theme.font(size: CGFloat(theme.captionSize) - 1))
-        }
-        .foregroundColor(theme.tertiaryText.opacity(0.7))
-    }
-
     private func dismissModelPicker() {
         modelPicker.isPresented = false
     }
@@ -3898,40 +3885,45 @@ extension FloatingInputCard {
 
     // MARK: - Input Card
 
+    private var composerRadius: CGFloat { theme.radius.bubble }
+
     private var inputCard: some View {
         let hasChipRow = !pendingAttachments.isEmpty || pendingSkillId != nil || queuedSend != nil
         return VStack(alignment: .leading, spacing: 0) {
             if (suggestCompaction || isCompacting), onCompact != nil {
                 compactionNotice
-                    .padding(.horizontal, 12)
-                    .padding(.top, 10)
+                    .padding(.horizontal, theme.space.s12)
+                    .padding(.top, theme.space.s12)
             }
             if hasChipRow {
-                HStack(alignment: .center, spacing: 6) {
+                HStack(alignment: .center, spacing: theme.space.s6) {
                     queuedSendChipView
                     pendingSkillChipView
                     if !pendingAttachments.isEmpty {
                         inlinePendingAttachmentsPreview
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
+                .padding(.horizontal, theme.space.s12)
+                .padding(.top, theme.space.s12)
             }
 
             textInputArea
-                .padding(.horizontal, 12)
-                .padding(.top, hasChipRow ? 6 : 10)
-                .padding(.bottom, 6)
+                .frame(minHeight: 52, alignment: .topLeading)
+                .padding(.horizontal, theme.space.s8)
+                .padding(.top, theme.space.s8)
+                // Keeps the last visible line clear of the buttons when the
+                // editor reaches its height cap and scrolls.
+                .padding(.bottom, theme.space.s12)
 
             buttonBar
-                .padding(.horizontal, 12)
-                .padding(.vertical, 12)
+                .padding(.horizontal, theme.space.s8)
+                .padding(.bottom, theme.space.s8)
         }
         .fixedSize(horizontal: false, vertical: true)
         .background(cardBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: composerRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: composerRadius, style: .continuous)
                 .strokeBorder(effectiveBorderStyle, lineWidth: isDragOver ? 2 : (inputStyle == .shadow ? 0.75 : (isFocused ? 1.5 : 0.5)))
         )
         .shadow(
@@ -4438,21 +4430,22 @@ extension FloatingInputCard {
     // MARK: - Button Bar
 
     private var buttonBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                mediaButton
-                slashCommandButton
-                if isVoiceConfigured {
-                    voiceInputButton
-                        .disabled(isStreaming)
-                        .opacity(isStreaming ? 0.4 : 1.0)
+        HStack(spacing: theme.space.s8) {
+            HStack(spacing: theme.space.s6) {
+                addToChatMenu
+                // A registered harness runtime is a picker column even with no
+                // model available, so the chip shows then too. It reads "Select
+                // Model" until the user picks something: nothing is chosen here.
+                if !pickerItems.isEmpty || isHarnessAgent || !pickerHarnessProviders.isEmpty
+                    || lockedAgentModel != nil
+                {
+                    modelSelectorChip
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
-                keyboardHint
+            HStack(spacing: theme.space.s8) {
                 // Upstream's credits chip sits beside the context indicator.
                 if showCreditsChip {
                     FloatingCreditsChip(
@@ -4472,13 +4465,19 @@ extension FloatingInputCard {
                             await routerAccount.refreshBalance(ifOlderThan: 300)
                         }
                     }
+                if isVoiceConfigured {
+                    voiceInputButton
+                        .disabled(isStreaming)
+                        .opacity(isStreaming ? 0.4 : 1.0)
+                }
                 if isStreaming {
-                    stopButton
                     if queuedSend != nil {
                         sendNowButton
-                    } else {
+                    } else if canSend {
                         sendQueueButton
                     }
+                    // Send's own place becomes Stop while a reply is running.
+                    stopButton
                 } else {
                     sendButton
                 }
@@ -4488,26 +4487,56 @@ extension FloatingInputCard {
 
     // MARK: - Action Buttons
 
-    private var mediaButton: some View {
-        InputActionButton(
-            icon: "paperclip",
-            help: "Attach file (image, PDF, text, etc.)",
-            action: pickAttachment
-        )
+    /// Everything that can be added to a chat, in one menu (1.x): a working
+    /// folder, files, slash commands, then the recent folders.
+    private var addToChatMenu: some View {
+        Menu {
+            Button(action: selectFolderWithSandboxOff) {
+                Label {
+                    Text("Add folder", bundle: .module)
+                } icon: {
+                    Image(systemName: "folder")
+                }
+            }
+            .disabled(folderLockedByHarnessTurn)
+            Button(action: pickAttachment) {
+                Label {
+                    Text("Attach files", bundle: .module)
+                } icon: {
+                    Image(systemName: "paperclip")
+                }
+            }
+            Button(action: openSlashCommands) {
+                Label {
+                    Text("Slash commands", bundle: .module)
+                } icon: {
+                    Image(systemName: "command")
+                }
+            }
+            if !folderLockedByHarnessTurn {
+                agentDefaultFolderMenuItems
+                recentFolderMenuItems
+            }
+        } label: {
+            AddToChatMenuLabel()
+        }
+        .themedMenu()
+        .fixedSize()
+        .help(Text("Add to chat", bundle: .module))
+        .accessibilityLabel(Text("Add to chat", bundle: .module))
+        .accessibilityIdentifier("composer.addMenu")
     }
 
-    private var slashCommandButton: some View {
-        SlashCommandTriggerButton(isActive: showSlashPopup) {
-            guard !showSlashPopup else { return }
-            if localText.isEmpty {
-                localText = "/"
-            } else if localText.last?.isWhitespace == true {
-                localText += "/"
-            } else {
-                localText += " /"
-            }
-            isFocused = true
+    private func openSlashCommands() {
+        guard !showSlashPopup else { return }
+        if localText.isEmpty {
+            localText = "/"
+        } else if localText.last?.isWhitespace == true {
+            localText += "/"
+        } else {
+            localText += " /"
         }
+        isFocused = true
     }
 
     private var stopButton: some View {
@@ -4544,10 +4573,10 @@ extension FloatingInputCard {
             // the prompt card's own glass toggle is on. The fill above is
             // already semi-transparent so the material shows through.
             if theme.glassInputEnabled {
-                ThemedGlassSurface(cornerRadius: 20)
+                ThemedGlassSurface(cornerRadius: composerRadius)
             }
 
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            RoundedRectangle(cornerRadius: composerRadius, style: .continuous)
                 .fill(theme.primaryBackground.opacity(theme.isDark ? 0.82 : 0.94))
 
             // subtle accent gradient at top (enhanced when focused)
@@ -4559,7 +4588,7 @@ extension FloatingInputCard {
                 startPoint: .top,
                 endPoint: .center
             )
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: composerRadius, style: .continuous))
             .opacity(inputStyle == .gradient ? 1 : 0)
         }
     }
@@ -5793,13 +5822,30 @@ func computeContextBudgetSegmentWidths(
 /// Polished selector chip for model pickers
 struct SelectorChip<Content: View>: View {  // Intel: shared with ComposerWalletViews
     let isActive: Bool
+    /// A text-weight selector (the model picker): no surface at rest, a soft
+    /// fill on hover and while its card is open.
+    var quiet = false
     let action: () -> Void
     @ViewBuilder let content: () -> Content
 
     @State private var isHovered = false
     @Environment(\.theme) private var theme
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if quiet {
+            Button(action: action) {
+                content().modifier(QuietChipSurface(isActive: isActive, isHovered: isHovered))
+            }
+            .buttonStyle(.plain)
+            .onHover { hovering in
+                withAnimation(theme.motion.quick) { isHovered = hovering }
+            }
+        } else {
+            standardChip
+        }
+    }
+
+    private var standardChip: some View {
         Button(action: action) {
             content()
                 .padding(.horizontal, 10)
@@ -5863,61 +5909,44 @@ struct SelectorChip<Content: View>: View {  // Intel: shared with ComposerWallet
 }
 
 
-// MARK: - Input Action Button
-
-/// Polished circular action button for input card (media, voice, etc.)
-private struct SlashCommandTriggerButton: View {
+/// The composer's text-weight control surface.
+private struct QuietChipSurface: ViewModifier {
     let isActive: Bool
-    let action: () -> Void
+    let isHovered: Bool
+    @Environment(\.theme) private var theme
 
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
+        content
+            .padding(.horizontal, theme.space.s8)
+            .frame(height: 28)
+            .background(shape.fill(isActive ? theme.surface.selected : isHovered ? theme.surface.hover : Color.clear))
+            .contentShape(shape)
+    }
+}
+
+// MARK: - Add Menu
+
+/// The round + of the composer's add menu.
+private struct AddToChatMenuLabel: View {
     @State private var isHovered = false
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Button(action: action) {
-            ZStack {
-                Circle()
-                    .fill(theme.tertiaryBackground.opacity(isHovered ? 0.95 : 0.8))
-
-                if isHovered {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [theme.accentColor.opacity(0.1), Color.clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-
-                Text("/")
-                    .font(.system(size: 16, weight: .medium, design: .monospaced))
-                    .foregroundColor(
-                        isActive ? theme.accentColor : (isHovered ? theme.accentColor : theme.secondaryText)
-                    )
-            }
+        Image(systemName: "plus")
+            .glyphSize(.body, weight: .medium)
+            .foregroundColor(isHovered ? theme.accentColor : theme.secondaryText)
             .frame(width: 32, height: 32)
-            .overlay(
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                theme.glassEdgeLight.opacity(isHovered ? 0.25 : 0.15),
-                                theme.primaryBorder.opacity(isHovered ? 0.2 : 0.1),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.5
-                    )
-            )
-        }
-        .buttonStyle(.plain)
-        .localizedHelp("Browse slash commands")
-        .onHover { isHovered = $0 }
+            .background(Circle().fill(theme.tertiaryBackground.opacity(isHovered ? 0.95 : 0.8)))
+            .overlay(Circle().strokeBorder(theme.border.subtle, lineWidth: theme.stroke.default))
+            .contentShape(Circle())
+            .onHover { isHovered = $0 }
     }
 }
 
+// MARK: - Input Action Button
+
+/// Round action button of the input card (voice).
 private struct InputActionButton: View {
     let icon: String
     let help: String
@@ -6054,7 +6083,7 @@ private struct SendButton: View {
 
 // MARK: - Stop Button
 
-/// Polished stop button with red accent
+/// Same footprint as Send, whose place it takes while a reply is running.
 private struct StopButton: View {
     let action: () -> Void
 
@@ -6063,43 +6092,19 @@ private struct StopButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(.white)
-                    .frame(width: 8, height: 8)
-                Text("Stop", bundle: .module)
-                    .font(theme.font(size: CGFloat(theme.captionSize) - 1, weight: .medium))
-            }
-            .foregroundColor(.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(
-                ZStack {
-                    Capsule()
-                        .fill(Color.red.opacity(isHovered ? 1.0 : 0.9))
-
-                    if isHovered {
-                        Capsule()
-                            .fill(Color.white.opacity(0.1))
-                    }
-                }
-            )
-            .overlay(
-                Capsule()
-                    .strokeBorder(Color.white.opacity(isHovered ? 0.3 : 0.15), lineWidth: 1)
-            )
-            .shadow(
-                color: Color.red.opacity(isHovered ? 0.4 : 0.25),
-                radius: isHovered ? 8 : 4,
-                x: 0,
-                y: 2
-            )
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                .fill(.white)
+                .frame(width: 11, height: 11)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color.red.opacity(isHovered ? 1.0 : 0.9)))
+                .overlay(Circle().strokeBorder(Color.white.opacity(isHovered ? 0.35 : 0.2), lineWidth: 1))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .help(Text("Stop", bundle: .module))
+        .accessibilityLabel(Text("Stop", bundle: .module))
         .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.15)) {
-                isHovered = hovering
-            }
+            withAnimation(theme.motion.quick) { isHovered = hovering }
         }
         .transition(.opacity.combined(with: .scale(scale: 0.95)))
     }
