@@ -318,6 +318,7 @@ struct AppleScriptExecutorMappingTests {
             timeout: 0.05
         )
         #expect(result.status == .timedOut)
+        #expect(result.errorMessage?.contains("may still take effect") == true)
         // Worker still holds its heartbeat ref while `delay 1` runs.
         #expect(AppleScriptExecutor.isHeartbeatActiveForTesting == true)
         // After the abandoned worker completes, the ref drains to zero.
@@ -1778,6 +1779,28 @@ struct AppleScriptLoopTests {
         #expect(result.outcome == .failed(reason: AppleScriptLoop.declinedReason))
     }
 
+    @Test("the same script proposed again after a Deny ends the run without a second card")
+    func declinedScriptIsNotAskedTwice() async {
+        let exec = ExecRecorder(result: successResult())
+        let confirm = ConfirmCounter(approve: false)
+        let seq = ScriptSequencer(repeating: validCall())
+        let result = await AppleScriptLoop.run(
+            task: "Set the volume to 30",
+            modelId: "applescript-test",
+            feed: SubagentFeed(toolCallId: "t-declined-twice", kindId: "applescript", title: "task"),
+            interrupt: InterruptToken(),
+            executionMode: .confirmEach,
+            confirm: { _ in await confirm.confirm() },
+            sessionId: "s",
+            mode: .automate,
+            execute: { script, _ in await exec.run(script) },
+            nextScript: { _ in await seq.next() }
+        )
+        #expect(await confirm.count == 1)
+        #expect(await exec.count == 0)
+        #expect(result.outcome == .failed(reason: AppleScriptLoop.declinedReason))
+    }
+
     @Test("the reported run: a lister and a report request still reach the send, then verify")
     func listThenSendThenVerify() async {
         let list = """
@@ -1999,6 +2022,44 @@ struct AppleScriptLoopTests {
         // The mutating write is confirmed; the read-back is auto-run.
         #expect(await confirm.count == 1)
         #expect(result.steps.contains { $0.status == "blocked" } == false)
+    }
+
+    @Test("a task that names a document never takes the front-document shortcut")
+    func namedDocumentSkipsFrontDocumentShortcut() async {
+        for named in [
+            "Replace the entire contents of notes.txt in TextEdit with the provided content.",
+            "Replace the whole document ~/Desktop/notes in TextEdit with the provided content.",
+            "In TextEdit, replace the entire text of the document named Shopping.",
+            "In TextEdit, replace the entire text of document \"Shopping\".",
+        ] { #expect(AppleScriptLoop.namesDocument(named), "\(named)") }
+        for unnamed in [
+            "Change the text in the open TextEdit document. Do not save the document.",
+            "Replace the entire contents of the front document in TextEdit.app.",
+        ] { #expect(!AppleScriptLoop.namesDocument(unnamed), "\(unnamed)") }
+
+        let executed = MutableTexts()
+        let write = call(
+            #"tell application "TextEdit" to set text of document "notes.txt" to {{content}}"#, id: "write")
+        let seq = ScriptSequencer(repeating: write)
+        _ = await AppleScriptLoop.run(
+            task: "Replace the entire contents of notes.txt in TextEdit with the provided content.",
+            modelId: "applescript-test",
+            feed: SubagentFeed(toolCallId: "t-named", kindId: "applescript", title: "task"),
+            interrupt: InterruptToken(),
+            executionMode: .confirmEach,
+            confirm: { _ in true },
+            limits: RunLimits(maxSteps: 2),
+            sessionId: "s",
+            mode: .automate,
+            literals: AppleScriptLiterals(["content": "New"]),
+            execute: { script, _ in
+                executed.append(script)
+                return successResult(nil)
+            },
+            nextScript: { _ in await seq.next() }
+        )
+        #expect(executed.all().contains { $0.contains("document \"notes.txt\"") })
+        #expect(!executed.all().contains { $0.contains("front document") })
     }
 
     @Test("exact TextEdit replacement uses live pre/post read-back and stops after one write")

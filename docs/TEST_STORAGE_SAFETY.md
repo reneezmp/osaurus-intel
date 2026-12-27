@@ -170,6 +170,22 @@ corrupt them.
   on their own (`DEV_MAC_UI_PASS_2026-11-27.md`). Still check the model chip
   before sending.
 
+  **Testing on the dev Mac before a Rosy build (2026-12-27):**
+  - `DEV_SEED=scripts/test/dev-seed zsh scripts/test/run_dev_app.sh` starts
+    past onboarding with a Mock provider (8765), a Relay provider (8766) and a
+    QA Test agent with Mac Automation on. The seed never holds keys.
+  - `mock_provider.py` gives scripted replies at no cost (keywords in its
+    header; `MOCK_DOC` names the TextEdit file).
+  - The dev app cannot store a key (Keychain off). For a real model the key's
+    owner runs `key_relay.py` and types the key there; it stays in memory.
+  - **Before any Mac Automation test, list the windows of the target app and
+    have private documents closed.** Scripts can read any open document and
+    send it to the provider. On 2026-12-27 the plugin signing key was open in
+    TextEdit; nothing read it.
+  - Close the update window it shows; never install from the dev app.
+  - Leave to Rosy: install and update, speed, OCLP graphics, macOS prompts,
+    Mail and anything else that depends on Sonoma. Ventura stays separate.
+
 ## Test Spaces for Rosy testing (2026-12-01, build 78 candidate)
 
 Since build 78 the app has Spaces (`UPSTREAM_SYNC.md` "Test Spaces"). On a

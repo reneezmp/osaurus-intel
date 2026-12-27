@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Local fake OpenAI-compatible provider for testing the Intel dev build.
 Listens on 127.0.0.1 only. The reply depends on a keyword in the latest user
-message. Keywords: WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE.
+message. Keywords: WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE,
+ASK COLOUR (clarify), MAC EDIT / MAC CLOSE (Mac Automation on an open TextEdit
+document named $MOCK_DOC, default qa.txt; it never names another document).
 Every request body is appended to $MOCK_LOG (default
 /tmp/osaurus-gate/mock-requests.jsonl); headers are never logged.
 Run: /usr/bin/python3 -I scripts/test/mock_provider.py, then add a custom
@@ -12,6 +14,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 LOG = os.environ.get("MOCK_LOG", "/tmp/osaurus-gate/mock-requests.jsonl")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
 MODEL = "mock-model"
+DOC = os.environ.get("MOCK_DOC", "qa.txt")
+MAC = {
+    "MAC EDIT": ("Replace the text of the TextEdit document %s with QA two" % DOC,
+                 'tell application "TextEdit" to set text of document "%s" to "QA two"' % DOC),
+    "MAC CLOSE": ("Close the TextEdit document %s without saving" % DOC,
+                  'tell application "TextEdit" to close document "%s" saving no' % DOC),
+}
 
 
 def last_user(msgs):
@@ -94,6 +103,27 @@ class H(BaseHTTPRequestHandler):
 
         try:
             key = text.upper()
+            if "run_applescript" in tools:  # the Mac Automation subagent
+                if not tool_results:
+                    script = next((c for t, c in MAC.values() if t in json.dumps(msgs)), None)
+                    if script:
+                        send(chunk({"role": "assistant", "tool_calls": [
+                            tool_call(0, "run_applescript", {"script": script})]}))
+                        return done("tool_calls")
+                say("The script step is over.")
+                return done()
+            if "ASK COLOUR" in key and not tool_results:
+                send(chunk({"role": "assistant", "tool_calls": [tool_call(0, "clarify", {
+                    "question": "Which colour do you prefer?", "options": ["Red", "Blue"]})]}))
+                return done("tool_calls")
+            mac = next((k for k in MAC if k in key), None)
+            if mac and (msgs or [{}])[-1].get("role") == "user":
+                send(chunk({"role": "assistant", "tool_calls": [
+                    tool_call(0, "applescript", {"task": MAC[mac][0]})]}))
+                return done("tool_calls")
+            if mac and tool_results:
+                say("Tool said: " + str(tool_results[-1].get("content")))
+                return done()
             if "WRITE TWO" in key and not tool_results:
                 send(chunk({"role": "assistant", "tool_calls": [
                     tool_call(0, "file_write", {"path": "mock_a.txt", "content": "A"}),

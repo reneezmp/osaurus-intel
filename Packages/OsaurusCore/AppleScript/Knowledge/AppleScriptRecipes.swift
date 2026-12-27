@@ -44,6 +44,8 @@ public enum AppleScriptRecipeCatalog {
                 "Read or change an open document INSIDE `tell application \"TextEdit\"`: "
                     + "`get text of front document` or `set text of front document to \"…\"`. "
                     + "Never write `... of TextEdit` as though TextEdit were a variable.",
+                "When the task names a document, address it by name everywhere: `document \"notes.txt\"`, "
+                    + "never `front document`, because another document may be in front.",
                 "The unsaved/edited-state property is `modified of front document` (boolean). "
                     + "Do not invent `changed of front document`.",
                 "For a blank new document, do not type placeholder/example text. If TextEdit's "

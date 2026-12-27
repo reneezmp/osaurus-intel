@@ -300,7 +300,9 @@ enum AppleScriptExecutor {
                                 output: nil,
                                 errorNumber: nil,
                                 errorMessage:
-                                    "The AppleScript did not finish within \(Int(timeout))s and was stopped."
+                                    "The AppleScript did not finish within \(Int(timeout))s, so its result is unknown. "
+                                    + "It cannot be cancelled and may still take effect, for example once a macOS "
+                                    + "permission prompt is answered. Check the current state before running it again."
                             )
                         )
                     }

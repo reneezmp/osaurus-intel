@@ -1,0 +1,22 @@
+{
+  "providers": [
+    {
+      "id": "00000000-0000-4000-8000-000000008765",
+      "name": "Mock",
+      "host": "127.0.0.1",
+      "providerProtocol": "http",
+      "port": 8765,
+      "basePath": "/v1",
+      "authType": "none"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000008766",
+      "name": "Relay",
+      "host": "127.0.0.1",
+      "providerProtocol": "http",
+      "port": 8766,
+      "basePath": "/v1",
+      "authType": "none"
+    }
+  ]
+}

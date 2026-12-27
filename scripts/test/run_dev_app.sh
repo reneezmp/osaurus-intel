@@ -3,6 +3,8 @@
 # ~/.osaurus, its preferences, caches or keychain (docs/TEST_STORAGE_SAFETY.md,
 # "Dev-Mac rule"). Build first with PRODUCT_BUNDLE_IDENTIFIER=com.dinoki.osaurus.intel-dev
 # (see the comment at the end). Usage: scripts/test/run_dev_app.sh [path/to/osaurus.app]
+# DEV_SEED=<folder> copies a ready-made setup into the temp data root first
+# (scripts/test/dev-seed: a mock and a relay provider, and a QA Test agent).
 # Quit the app normally; the script then runs the postflight checks and cleans up.
 set -u
 DEV_ID="com.dinoki.osaurus.intel-dev"
@@ -15,6 +17,8 @@ id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info
 
 INTEL_RUN_ROOT="$(mktemp -d /tmp/osaurus-intel-run.XXXXXX)"
 if [[ -z "$INTEL_RUN_ROOT" || ! -d "$INTEL_RUN_ROOT" ]]; then echo "no temp root"; exit 1; fi
+# Optional ready-made setup (providers/remote.json, agents/*.json; never keys).
+if [[ -n "${DEV_SEED:-}" ]]; then cp -R "$DEV_SEED"/. "$INTEL_RUN_ROOT"/ || exit 1; fi
 marker="$INTEL_RUN_ROOT/.marker"; touch "$marker"
 mdat_before="$(security find-generic-password -s com.osaurus.account -a master-key 2>/dev/null | grep mdat)"
 

@@ -1,0 +1,15 @@
+{
+  "id": "00000000-0000-4000-8000-0000000000A1",
+  "name": "QA Test",
+  "description": "",
+  "systemPrompt": "",
+  "isBuiltIn": false,
+  "defaultModel": "relay/deepseek-flash",
+  "createdAt": "2026-12-27T00:00:00Z",
+  "updatedAt": "2026-12-27T00:00:00Z",
+  "settings": {
+    "appleScriptEnabled": true,
+    "appleScriptExecutionMode": "confirmEach",
+    "clarifyEnabled": true
+  }
+}

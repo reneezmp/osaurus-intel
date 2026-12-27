@@ -435,6 +435,7 @@ public enum AppleScriptLoop {
         var consecutiveInvalid = 0
         var consecutiveLiteralFailures = 0
         var consecutiveBlocked = 0
+        var declinedScripts: Set<String> = []
         // Consecutive confirm-gate dry-compile failures. Bounded separately so
         // a model stuck on syntax terminates with the real reason (the compile
         // error) instead of ping-ponging until the wall clock. Reset when a
@@ -1472,6 +1473,11 @@ public enum AppleScriptLoop {
                 step += 1
                 continue
             case .confirm:
+                // The same script again after a Deny: end instead of asking twice.
+                if declinedScripts.contains(script) {
+                    return terminate(
+                        .failed(reason: scriptsExecuted == 0 ? declinedReason : laterDeclinedReason))
+                }
                 // Surface the target app so the confirm card names it AND the
                 // shared prompt queue can offer "don't ask again in {app} this
                 // run" (it scopes that blanket approval on `appName`).
@@ -1521,9 +1527,11 @@ public enum AppleScriptLoop {
 
             guard approved else {
                 record(intent: effect, status: "declined", script: script)
+                declinedScripts.insert(script)
                 let toolResult =
-                    "The user declined to run that script. Try a different approach, or finish with a "
-                    + "short explanation if you can't proceed."
+                    "The user declined to run that script. Do not propose it or another way to make the "
+                    + "same change. Finish now with a short note that they declined and nothing was changed "
+                    + "by it."
                 messages.append(
                     ChatMessage(
                         role: "tool",
@@ -1984,6 +1992,10 @@ public enum AppleScriptLoop {
     static let declinedReason =
         "The user declined the script, so nothing was run and nothing was changed."
 
+    /// The same, when an earlier script of the run did execute.
+    static let laterDeclinedReason =
+        "The user declined the next script, so the rest of the task was not done."
+
     static let nothingSentReason =
         "Nothing was sent: the task asked to send, but no script that sends was run."
 
@@ -2046,7 +2058,9 @@ public enum AppleScriptLoop {
         literals: AppleScriptLiterals
     ) -> ExactTextEditReplacementContract? {
         let normalizedTask = task.lowercased()
-        guard normalizedTask.contains("textedit") else { return nil }
+        // The contract reads and writes the front document, which need not be
+        // the one the task names.
+        guard normalizedTask.contains("textedit"), !namesDocument(normalizedTask) else { return nil }
         let saveRequested = explicitlyRequestsSave(normalizedTask)
 
         if let oldText = literals.value(for: "oldText"),
@@ -2076,6 +2090,14 @@ public enum AppleScriptLoop {
             newText: content,
             saveRequested: saveRequested
         )
+    }
+
+    /// Whether `task` names a document: a file name, a path, or "called ...".
+    static func namesDocument(_ task: String) -> Bool {
+        task.range(
+            of: #"[^\s"'“”‘’(]\.(?!app\b)[a-z][a-z0-9]{1,8}\b|(?:^|[\s"'“(])[~/][^\s]*/|\b(?:document|file|window)\s+(?:is\s+)?(?:named|called|titled|["“'‘])"#,
+            options: [.regularExpression, .caseInsensitive]
+        ) != nil
     }
 
     /// Saving is opt-in. A task may contain the word "save" in an explicit
@@ -2237,8 +2259,8 @@ public enum AppleScriptLoop {
                 )
             )
             return
-                "\(message) It may have been waiting on the app or a dialog. Simplify the script or break "
-                + "the task into smaller steps, then call run_applescript again."
+                "\(message) It may have been waiting on the app or a dialog. If a check shows it had no "
+                + "effect, simplify the script or break the task into smaller steps."
         }
     }
 
