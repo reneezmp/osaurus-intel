@@ -67,6 +67,7 @@ struct RemoteProvidersView: View {
                     }
                 }
                 .padding(24)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -150,11 +151,7 @@ struct RemoteProvidersView: View {
                     .foregroundColor(theme.tertiaryText)
             }
             .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1))
-            )
+            .settingsCardSurface(theme)
         }
         .buttonStyle(.plain)
     }

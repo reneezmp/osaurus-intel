@@ -310,7 +310,7 @@ struct ToolsManagerView: View {
                 }
             }
             .padding(24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
     }
 

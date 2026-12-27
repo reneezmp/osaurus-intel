@@ -616,14 +616,7 @@ private struct AddProviderFlow: View {
                         .padding(16)
                         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: customAuthType)
                     }
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(theme.cardBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(theme.cardBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsCardSurface(theme)
 
                     // Advanced settings toggle
                     advancedSettingsSection
@@ -797,14 +790,7 @@ private struct AddProviderFlow: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private var azureDeploymentsSection: some View {
@@ -970,14 +956,7 @@ private struct AddProviderFlow: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func helpSection(for preset: ProviderPreset) -> some View {
@@ -1001,14 +980,7 @@ private struct AddProviderFlow: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func helpStep(number: Int, text: String) -> some View {
@@ -2086,14 +2058,7 @@ private struct EditProviderFlow: View {
                 .padding(16)
                 .animation(.spring(response: 0.3, dampingFraction: 0.8), value: authType)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
 
             // Advanced settings (timeout + headers only)
             advancedSettingsSection(showConnectionDetails: false)
@@ -2206,14 +2171,7 @@ private struct EditProviderFlow: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     // MARK: - Advanced Settings (Edit)
@@ -2257,14 +2215,7 @@ private struct EditProviderFlow: View {
                         VStack(alignment: .leading, spacing: 0) {
                             connectionFormSection
                         }
-                        .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .fill(theme.cardBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(theme.cardBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsCardSurface(theme)
                     }
 
                     // Timeout
@@ -2674,14 +2625,7 @@ private struct SegmentedToggle<Content: View>: View {
         HStack(spacing: 0) {
             content()
         }
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(themeManager.currentTheme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(themeManager.currentTheme)
     }
 }
 
@@ -2787,14 +2731,7 @@ private struct CompactHeaderRow: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(width: 120)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(themeManager.currentTheme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(themeManager.currentTheme)
                 .foregroundColor(themeManager.currentTheme.primaryText)
 
             Group {
@@ -2812,14 +2749,7 @@ private struct CompactHeaderRow: View {
             .font(.system(size: 12, design: .monospaced))
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(themeManager.currentTheme)
             .foregroundColor(themeManager.currentTheme.primaryText)
 
             Button(
@@ -2884,24 +2814,10 @@ private struct DeploymentNamesEditor: View {
                     .padding(.vertical, 6)
             }
             .frame(minHeight: 82)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 }
 

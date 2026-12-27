@@ -58,8 +58,8 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
         }
         .padding(4)
         .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.tertiaryBackground.opacity(0.6))
+            RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
+                .fill(theme.surface.raised)
         )
     }
 }
@@ -82,13 +82,13 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(tab.title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium, design: .rounded))
+                    .textStyle(.label, theme: theme)
                     .foregroundColor(isSelected ? theme.primaryText : theme.secondaryText)
 
                 if let count = count {
-                    Text("(\(count))", bundle: .module)
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundColor(isSelected ? theme.secondaryText : theme.tertiaryText)
+                    Text("\(count)", bundle: .module)
+                        .textStyle(.footnote, weight: 600, theme: theme)
+                        .foregroundColor(isSelected ? theme.text.secondary : theme.text.tertiary)
                 }
 
                 if let badge = badge, badge > 0 {
@@ -99,13 +99,13 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
                         .padding(.vertical, 2)
                         .background(
                             Capsule()
-                                .fill(Color.orange)
+                                .fill(theme.warningColor)
                         )
                 }
             }
             .fixedSize()
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 24)
             .background(
                 // Previously used `.matchedGeometryEffect(id: "tab_indicator",
                 // in: namespace)` inside the `isSelected` branch. Every
@@ -114,25 +114,27 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
                 // claim to be the geometry source, tripping a Debug-only
                 // precondition (same crash signature as SidebarNavigation).
                 // Switched to a conditional fill + animation: keeps the
-                // selected-fade + shadow, drops the cross-row slide that the
+                // selected fade, drops the cross-row slide that the
                 // geometry effect was providing.
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: segmentRadius, style: .continuous)
                     .fill(
                         isSelected
-                            ? selectedFill
-                            : (isHovering ? theme.secondaryBackground.opacity(0.5) : Color.clear)
+                            ? theme.surface.selected
+                            : (isHovering ? theme.surface.hover : Color.clear)
                     )
-                    .shadow(
-                        color: isSelected
-                            ? theme.shadowColor.opacity(theme.shadowOpacity) : .clear,
-                        radius: isSelected ? 4 : 0,
-                        x: 0,
-                        y: isSelected ? 2 : 0
+                    // Light themes paint the selected fill close to the track,
+                    // so a hairline marks it (upstream).
+                    .overlay(
+                        RoundedRectangle(cornerRadius: segmentRadius, style: .continuous)
+                            .strokeBorder(
+                                isSelected && !theme.isDark ? theme.border.strong : Color.clear,
+                                lineWidth: theme.stroke.default)
                     )
                     .animation(.easeOut(duration: 0.2), value: isSelected)
                     .animation(.easeOut(duration: 0.15), value: isHovering)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 8))
+            .contentShape(RoundedRectangle(cornerRadius: segmentRadius))
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
         .buttonStyle(PlainButtonStyle())
         .onHover { hovering in
@@ -142,11 +144,7 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
         }
     }
 
-    /// Dark card colors sit at or below the track's, so the dark pill is a
-    /// lift of the text color instead.
-    private var selectedFill: Color {
-        theme.isDark ? theme.primaryText.opacity(0.12) : theme.cardBackground
-    }
+    private var segmentRadius: CGFloat { max(0, theme.radius.medium - 4) }
 }
 
 // MARK: - Tools Tab (for ToolsManagerView)

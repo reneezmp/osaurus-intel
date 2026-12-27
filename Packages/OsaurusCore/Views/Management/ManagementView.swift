@@ -251,6 +251,7 @@ private extension ManagementView {
             ThemesView()
         case .insights:
             InsightsView()
+                .settingsPageFillsWidth()
         case .server:
             ServerView()
         case .permissions:

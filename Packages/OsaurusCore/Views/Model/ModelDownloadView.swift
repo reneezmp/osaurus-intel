@@ -1284,14 +1284,7 @@ private struct SkeletonCard: View {
             Spacer()
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .onAppear {
             withAnimation(
                 .easeInOut(duration: 1.2)

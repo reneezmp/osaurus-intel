@@ -122,6 +122,7 @@ struct SchedulesView: View {
                             }
                         }
                         .padding(24)
+                        .settingsPageColumn()
                     }
                     .opacity(hasAppeared ? 1 : 0)
                 }
@@ -2598,14 +2599,7 @@ struct ScheduleEditorSheet: View {
                     .buttonStyle(.plain)
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 Text("The AI will use this folder as its working directory.", bundle: .module)
                     .font(.system(size: 11))
@@ -3284,29 +3278,7 @@ private struct ScheduleEditorSection<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-
-                Text(title.uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
-            }
-
-            content()
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        SettingsTitledCard(theme: theme, title: title, content: content)
     }
 }
 

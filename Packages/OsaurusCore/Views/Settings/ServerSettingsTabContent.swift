@@ -366,7 +366,7 @@ struct ServerSettingsTabContent: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             // Gives `scrollTo(_:anchor: .top)` a breathing-room buffer so
             // anchored sections don't kiss the top edge of the scroll.

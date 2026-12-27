@@ -188,14 +188,7 @@ struct ClaudePluginUserConfigSheet: View {
                 )
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private var footer: some View {

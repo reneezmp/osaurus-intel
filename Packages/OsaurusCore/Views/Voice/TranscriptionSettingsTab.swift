@@ -118,7 +118,7 @@ struct TranscriptionSettingsTab: View {
                 Spacer()
             }
             .padding(24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
         .onAppear {
             if !hasLoadedSettings {
@@ -431,14 +431,7 @@ struct TranscriptionSettingsTab: View {
                     .font(.system(size: 14))
                     .foregroundColor(theme.primaryText)
                     .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
 
                 if case .error(let message) = transcriptionService.state {
                     HStack(spacing: 8) {

@@ -52,6 +52,7 @@ struct IntelSandboxView: View {
                         selfTestCard
                     }
                     .padding(24)
+                    .settingsPageColumn()
                 }
             }
         }
@@ -112,11 +113,7 @@ struct IntelSandboxView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1))
-        )
+        .settingsCardSurface(theme)
     }
 
     private func caption(_ text: String) -> some View {

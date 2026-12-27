@@ -75,6 +75,7 @@ struct ProvidersView: View {
             .padding(.horizontal, 24)
             .padding(.top, 8)
             .padding(.bottom, 32)
+            .settingsPageColumn()
         }
         .opacity(hasAppeared ? 1 : 0)
         .onAppear {
@@ -3363,14 +3364,7 @@ private struct MCPToggleRow: View {
                 .labelsHidden()
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(themeManager.currentTheme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(themeManager.currentTheme)
     }
 }
 

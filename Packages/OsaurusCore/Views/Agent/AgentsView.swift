@@ -337,6 +337,7 @@ struct AgentsView: View {
                             remoteAgentsSection
                                 .padding(.horizontal, 24)
                                 .padding(.bottom, 24)
+                                .settingsPageColumn()
                         }
                     }
                 }
@@ -372,6 +373,7 @@ struct AgentsView: View {
                         }
                     }
                     .padding(24)
+                    .settingsPageColumn()
                     .gridDiffAnimation(token: gridChangeToken)
                 }
                 .opacity(hasAppeared ? 1 : 0)
@@ -1413,6 +1415,7 @@ struct AgentDetailView: View {
                         scrollableTabContent
                     }
                     .padding(24)
+                    .settingsPageColumn()
                     .id(selectedTab)
                     // The anchor views call this from their own onAppear, so the
                     // scroll happens once the control exists inside THIS
@@ -3352,14 +3355,7 @@ struct AgentDetailView: View {
                         .frame(minHeight: 160, maxHeight: 300)
                         .padding(12)
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 Text(
                     "Instructions that define this agent's behavior. Leave empty to use global settings.",
@@ -3400,14 +3396,7 @@ struct AgentDetailView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
                 }
                 .buttonStyle(PlainButtonStyle())
                 .popover(isPresented: $showModelPicker, arrowEdge: .bottom) {
@@ -4405,14 +4394,7 @@ struct AgentDetailView: View {
                 .onChange(of: isOn.wrappedValue) { _ in debouncedSave() }
         }
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - Plugin Tab Content
@@ -4752,14 +4734,7 @@ struct AgentDetailView: View {
                     .frame(minHeight: 80, maxHeight: 160)
                     .padding(10)
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
             .onChange(of: pluginInstructionsMap) { _ in debouncedSave() }
         }
@@ -5148,14 +5123,7 @@ struct AgentDetailView: View {
                         )
                     }
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             }
         }
@@ -5223,14 +5191,7 @@ struct AgentDetailView: View {
                     .labelsHidden()
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 if currentAgent.bonjourEnabled {
                     HStack(spacing: 6) {
@@ -5337,14 +5298,7 @@ struct AgentDetailView: View {
                         )
                     }
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 HStack(spacing: 12) {
@@ -5673,14 +5627,7 @@ struct AgentDetailView: View {
                                 )
                         }
                         .padding(10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.inputBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(theme.inputBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsControlSurface(theme)
                     }
 
                     Button {
@@ -5794,14 +5741,7 @@ struct AgentDetailView: View {
                 )
         }
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - Memory Tab Sections
@@ -6390,14 +6330,7 @@ private struct IntelKnowledgeGrantSection: View {
                     .disabled(selectedIds.isEmpty)
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 if availableCollections.isEmpty {
                     Text(
@@ -6673,14 +6606,7 @@ private struct AgentDetailVoiceSection: View {
                         .onChange(of: autoSpeak) { _ in onSave() }
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 HStack {
                     Text("Voice", bundle: .module)
@@ -6701,14 +6627,7 @@ private struct AgentDetailVoiceSection: View {
                     }
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 Button {
                     NotificationCenter.default.post(name: .openTTSSettingsRequested, object: nil)
@@ -6824,14 +6743,7 @@ private struct AgentDetailRelaySection: View {
                     .labelsHidden()
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
         }
     }
@@ -7291,13 +7203,7 @@ private struct AgentEditorSheet: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
             .buttonStyle(PlainButtonStyle())
             .popover(isPresented: $showModelPicker, arrowEdge: .bottom) {
@@ -7394,13 +7300,7 @@ private struct AgentEditorSheet: View {
                 .localizedHelp("Pick which tools this agent can use")
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
         }
     }
 
@@ -7440,13 +7340,7 @@ private struct AgentEditorSheet: View {
                     .frame(minHeight: 120, maxHeight: 180)
                     .padding(12)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
             Text(
                 "Capabilities, generation overrides, and theme are editable after creation in the Configure tab.",
                 bundle: .module
@@ -7537,14 +7431,7 @@ private struct AgentEditorSheet: View {
         }
         .frame(maxWidth: .infinity, minHeight: 140, alignment: .top)
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .shadow(color: Color.black.opacity(0.04), radius: 5, x: 0, y: 2)
     }
 

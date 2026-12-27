@@ -168,6 +168,7 @@ struct MemoryView: View {
                                 diagnosticsSection
                             }
                             .padding(24)
+                            .settingsPageColumn()
                         }
                     }
                 }
@@ -336,14 +337,7 @@ struct MemoryView: View {
                         .lineLimit(6)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.inputBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(theme.inputBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsControlSurface(theme)
 
                     HStack(spacing: 12) {
                         if identity.version > 0 {
@@ -378,14 +372,7 @@ struct MemoryView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
         }
     }
@@ -1292,7 +1279,7 @@ private struct MemoryIdentityTabContent: View {
                 overridesCard
             }
             .padding(24)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsPageColumn()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.primaryBackground)
@@ -1354,14 +1341,7 @@ private struct MemoryIdentityTabContent: View {
                         .foregroundColor(theme.secondaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.inputBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(theme.inputBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsControlSurface(theme)
 
                     HStack(spacing: 12) {
                         if identity.version > 0 {
@@ -1440,14 +1420,7 @@ private struct MemoryIdentityTabContent: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - Data
@@ -1595,7 +1568,7 @@ private struct MemorySettingsTabContent: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .settingsPageColumn()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.primaryBackground)

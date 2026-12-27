@@ -122,7 +122,7 @@ struct PrivacyView: View {
                 selectedTabContent
                     .padding(.horizontal, 24)
                     .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity, alignment: .top)
+                    .settingsPageColumn()
                     .settingsLandingAnchor("privacy.tab")
             }
             .opacity(hasAppeared ? 1 : 0)

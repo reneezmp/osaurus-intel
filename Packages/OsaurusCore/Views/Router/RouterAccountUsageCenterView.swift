@@ -68,7 +68,7 @@ struct RouterAccountUsageCenterView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -555,14 +555,7 @@ struct RouterAccountUsageCenterView: View {
         }
         .padding(14)
         .frame(minHeight: 96, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func sectionCard<Content: View>(
@@ -586,14 +579,7 @@ struct RouterAccountUsageCenterView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func emptyState(icon: String, title: String, detail: String) -> some View {

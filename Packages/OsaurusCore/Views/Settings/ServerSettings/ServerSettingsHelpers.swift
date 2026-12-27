@@ -46,33 +46,24 @@ struct ServerSettingsCard<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
+        VStack(alignment: .leading, spacing: 8) {
             header
-            content()
+            VStack(alignment: .leading, spacing: spacing) {
+                content()
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .settingsCardSurface(theme)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
-                Image(systemName: section.icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-                    .frame(width: 20)
-
                 Text(LocalizedStringKey(section.title), bundle: .module)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(theme.primaryText)
+                    .textStyle(.label, weight: 600, theme: theme)
+                    .foregroundColor(theme.text.primary)
+                    .accessibilityAddTraits(.isHeader)
 
                 if shouldShowChip {
                     ServerSettingsStatusBadge(status: status)
@@ -83,12 +74,12 @@ struct ServerSettingsCard<Content: View>: View {
 
             if !blurb.isEmpty {
                 Text(LocalizedStringKey(blurb), bundle: .module)
-                    .font(.system(size: 12))
-                    .foregroundColor(theme.secondaryText)
+                    .textStyle(.footnote, theme: theme)
+                    .foregroundColor(theme.text.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.leading, 30)
             }
         }
+        .padding(.leading, 2)
     }
 }
 

@@ -47,7 +47,7 @@ struct AgentRuntimesView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 20)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -138,11 +138,7 @@ struct AgentRuntimesView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1))
-        )
+        .settingsCardSurface(theme)
         .settingsLandingAnchor("agentRuntimes.safety")
     }
 
@@ -512,11 +508,7 @@ struct HarnessRuntimeEditorSheet: View {
             .font(.system(size: 13, design: monospaced ? .monospaced : .default))
             .foregroundColor(theme.primaryText)
             .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.inputBackground)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
-            )
+            .settingsControlSurface(theme)
     }
 
     private func textEditor(text: Binding<String>, placeholder: String) -> some View {
@@ -536,11 +528,7 @@ struct HarnessRuntimeEditorSheet: View {
                 .frame(minHeight: 64, maxHeight: 110)
                 .padding(8)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - Parsing

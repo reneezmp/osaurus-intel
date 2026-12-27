@@ -270,7 +270,7 @@ struct KnowledgeView: View {
         .padding(.horizontal, 24)
         .padding(.top, 20)
         .padding(.bottom, 24)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .settingsPageColumn()
     }
 
     /// Upstream "Sync": pull (fast-forward only) and push; the outcome message
@@ -343,6 +343,7 @@ struct KnowledgeView: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 20)
+            .settingsPageColumn()
         }
     }
 
@@ -472,6 +473,7 @@ struct KnowledgeView: View {
                 }
             }
             .padding(24)
+            .settingsPageColumn()
         }
         .opacity(hasAppeared ? 1 : 0)
     }

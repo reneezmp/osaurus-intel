@@ -325,14 +325,7 @@ struct ClaudeMarketplaceDetailView: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func trustRow(icon: String, title: LocalizedStringKey, value: String) -> some View {
@@ -397,14 +390,7 @@ struct ClaudeMarketplaceDetailView: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     @ViewBuilder
@@ -534,14 +520,7 @@ struct ClaudeMarketplaceDetailView: View {
                 }
             }
             .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
         }
     }
 

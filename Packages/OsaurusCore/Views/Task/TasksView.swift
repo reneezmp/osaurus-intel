@@ -54,8 +54,7 @@ struct TasksView: View {
                     limitsSection
                 }
                 .padding(24)
-                .frame(maxWidth: 760, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -255,11 +254,7 @@ struct TaskRow: View {
                 .buttonStyle(SettingsButtonStyle())
         }
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.cardBackground)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.cardBorder, lineWidth: 1))
-        )
+        .settingsCardSurface(theme)
     }
 
     private var agentName: String? {

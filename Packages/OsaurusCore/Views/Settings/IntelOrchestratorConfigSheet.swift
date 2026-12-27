@@ -259,9 +259,7 @@ struct IntelOrchestratorConfigSheet: View {
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 230)
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground).overlay(
-                        RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                    ))
+                    .settingsControlSurface(theme)
 
                 Text("Planning validates the complete document before producing any mutation. Secret values are never accepted into this surface.", bundle: .module)
                     .font(.system(size: 11))
@@ -324,9 +322,7 @@ struct IntelOrchestratorConfigSheet: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground).overlay(
-            RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-        ))
+        .settingsControlSurface(theme)
     }
 
     private func valueBox(label: String, value: String) -> some View {

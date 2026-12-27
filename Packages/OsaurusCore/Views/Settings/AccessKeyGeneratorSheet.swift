@@ -90,14 +90,7 @@ struct AccessKeyGeneratorSheet: View {
                     .foregroundColor(theme.primaryText)
                     .font(.system(size: 13))
                     .padding(10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
             }
 
             VStack(alignment: .leading, spacing: 6) {

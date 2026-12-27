@@ -140,14 +140,7 @@ struct RecoverFromMnemonicSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .frame(minHeight: 110, maxHeight: 140)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
         }
     }
 

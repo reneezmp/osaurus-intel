@@ -49,7 +49,7 @@ struct OsaurusConnectView: View {
                         handoffSection
                     }
                     .padding(24)
-                    .frame(maxWidth: .infinity)
+                    .settingsPageColumn()
                 }
                 .opacity(hasAppeared ? 1 : 0)
                 .onChange(of: highlightCoordinator.pending) { id in scrollTo(id, proxy: proxy) }

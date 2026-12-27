@@ -184,14 +184,7 @@ struct ShareThemeSheet: View {
             .truncationMode(.middle)
             .padding(8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
     }
 
     private func shareLinkActions(_ outcome: ThemeShareOutcome) -> some View {
@@ -506,14 +499,7 @@ private struct ThemeCopyRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
 
                 Button(action: copy) {
                     Image(systemName: copied ? "checkmark" : "doc.on.doc")

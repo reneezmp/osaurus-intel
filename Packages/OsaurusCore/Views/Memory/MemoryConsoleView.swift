@@ -76,6 +76,7 @@ struct MemoryConsoleTabContent: View {
                 )
             }
             .padding(24)
+            .settingsPageColumn()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.primaryBackground)
@@ -131,14 +132,7 @@ struct MemoryManagementConsoleView: View {
             resultsPanel
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .onAppear {
             if snapshot == nil { refresh() }
         }
@@ -202,14 +196,7 @@ struct MemoryManagementConsoleView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
 
             consoleToggleButton(
                 title: "Storage health",
@@ -299,14 +286,7 @@ struct MemoryManagementConsoleView: View {
                 }
                 .padding(.horizontal, 10)
                 .frame(width: 200, height: 34)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
             .buttonStyle(.plain)
             .menuIndicator(.hidden)

@@ -101,10 +101,9 @@ struct PluginConfigView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
 
-                Text(section.title.uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
+                Text(section.title)
+                    .textStyle(.label, weight: 600, theme: theme)
+                    .foregroundColor(theme.text.primary)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -120,14 +119,7 @@ struct PluginConfigView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     // MARK: - Field Dispatch
@@ -298,14 +290,7 @@ struct PluginConfigView: View {
             .labelsHidden()
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - Select Field
@@ -363,14 +348,7 @@ struct PluginConfigView: View {
                     .padding(.horizontal, 10)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
         }
     }
 
@@ -457,14 +435,7 @@ struct PluginConfigView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(theme)
         }
     }
 

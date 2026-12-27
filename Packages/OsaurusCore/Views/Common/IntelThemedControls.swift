@@ -30,14 +30,7 @@ struct ThemedSegmentedPicker<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
         .opacity(isEnabled ? 1 : 0.5)
     }
 

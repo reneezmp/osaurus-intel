@@ -247,7 +247,7 @@ private struct VoiceModelsTab: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .frame(maxWidth: .infinity, alignment: .top)
+            .settingsPageColumn()
             .settingsLandingAnchor("voice.models")
         }
         .onAppear {
@@ -281,11 +281,7 @@ private struct VoiceModelsTab: View {
                 accessAction
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.inputBackground)
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1))
-            )
+            .settingsControlSurface(theme)
         }
     }
 

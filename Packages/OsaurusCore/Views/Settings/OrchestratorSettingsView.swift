@@ -68,7 +68,7 @@ struct OrchestratorSettingsView: View {
                     declarativeConfigurationSection
                 }
                 .padding(24)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -130,9 +130,7 @@ struct OrchestratorSettingsView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(theme.cardBackground).overlay(
-            RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1)
-        ))
+        .settingsCardSurface(theme)
     }
 
     private var identitySection: some View {
@@ -164,9 +162,7 @@ struct OrchestratorSettingsView: View {
                     .frame(minHeight: 150)
                     .padding(8)
             }
-            .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground).overlay(
-                RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-            ))
+            .settingsControlSurface(theme)
         }
     }
 
@@ -287,9 +283,7 @@ struct OrchestratorSettingsView: View {
                 }
                 .foregroundColor(theme.primaryText)
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground).overlay(
-                    RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                ))
+                .settingsControlSurface(theme)
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showModelPicker, arrowEdge: .bottom) {

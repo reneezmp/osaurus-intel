@@ -78,11 +78,7 @@ struct ModelSearchablePicker: View {
             }
             .padding(.horizontal, 10)
             .frame(width: 250, height: 30)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.inputBackground)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
-            )
+            .settingsControlSurface(theme)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -436,13 +436,7 @@ struct RemoteAgentDetailView: View {
                 .background(Capsule().fill(theme.accentColor.opacity(0.12)))
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func sourceCard(for remote: RemoteAgent) -> some View {
@@ -463,13 +457,7 @@ struct RemoteAgentDetailView: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func noteCard(for remote: RemoteAgent) -> some View {
@@ -502,13 +490,7 @@ struct RemoteAgentDetailView: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12).stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     /// Debounced autosave — mirrors the local-agent header's `debouncedSave`

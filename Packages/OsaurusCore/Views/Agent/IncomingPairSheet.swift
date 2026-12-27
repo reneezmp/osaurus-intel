@@ -177,14 +177,7 @@ struct IncomingPairSheet: View {
             .padding(.top, 4)
         }
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func metadataRow(label: String, value: String, mono: Bool) -> some View {

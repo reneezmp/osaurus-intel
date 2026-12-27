@@ -88,7 +88,7 @@ struct ComputerUseSettingsView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             .settingsLandingScroll(proxy: proxy)
         }

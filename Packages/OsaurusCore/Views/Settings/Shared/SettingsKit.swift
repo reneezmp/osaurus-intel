@@ -53,7 +53,6 @@ extension EnvironmentValues {
 
 /// Shared metrics so the group, its rows, and its dividers line up.
 enum SettingsGroupMetrics {
-    static let cornerRadius: CGFloat = 10
     static let horizontalInset: CGFloat = 16
     static let verticalInset: CGFloat = 12
     /// Rows without a description still get a comfortable hit target.
@@ -82,11 +81,11 @@ struct SettingsGroup<Content: View>: View {
         }
         .environment(\.settingsInGroup, true)
         .background(
-            RoundedRectangle(cornerRadius: SettingsGroupMetrics.cornerRadius)
-                .fill(theme.cardBackground)
+            RoundedRectangle(cornerRadius: theme.radius.large, style: .continuous)
+                .fill(theme.surface.raised)
                 .overlay(
-                    RoundedRectangle(cornerRadius: SettingsGroupMetrics.cornerRadius)
-                        .stroke(theme.cardBorder, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: theme.radius.large, style: .continuous)
+                        .strokeBorder(theme.border.default, lineWidth: theme.stroke.default)
                 )
         )
     }
@@ -120,7 +119,7 @@ struct SettingsGroupDivider: View {
 
     var body: some View {
         Rectangle()
-            .fill(theme.cardBorder)
+            .fill(theme.isDark ? theme.border.subtle : theme.border.default)
             .frame(height: 1)
             .padding(.leading, SettingsGroupMetrics.horizontalInset)
     }
@@ -135,8 +134,9 @@ struct SettingsGroupTitle: View {
 
     var body: some View {
         Text(LocalizedStringKey(title), bundle: .module)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundColor(theme.primaryText)
+            .textStyle(.label, weight: 600, theme: theme)
+            .foregroundColor(theme.text.primary)
+            .accessibilityAddTraits(.isHeader)
             .padding(.leading, 2)
     }
 }
@@ -165,8 +165,8 @@ struct SettingsSectionHeader<Accessory: View>: View {
             SettingsGroupTitle(title: title)
             if let caption, !caption.isEmpty {
                 Text(caption)
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.tertiaryText)
+                    .textStyle(.footnote, theme: theme)
+                    .foregroundColor(theme.text.tertiary)
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -190,8 +190,8 @@ struct SettingsGroupFooter: View {
 
     var body: some View {
         Text(LocalizedStringKey(text), bundle: .module)
-            .font(.system(size: 11))
-            .foregroundColor(theme.tertiaryText)
+            .textStyle(.footnote, theme: theme)
+            .foregroundColor(theme.text.tertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 2)
     }
@@ -235,7 +235,7 @@ struct SettingsPage<Header: View, Content: View>: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 8)
                     .padding(.bottom, 32)
-                    .frame(maxWidth: .infinity)
+                    .settingsPageColumn()
                 }
                 .opacity(hasAppeared ? 1 : 0)
                 .settingsLandingScroll(proxy: proxy)
@@ -290,18 +290,18 @@ struct SettingsRow<Trailing: View, Description: View>: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(LocalizedStringKey(title), bundle: .module)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(theme.primaryText)
+                        .textStyle(.label, theme: theme)
+                        .foregroundStyle(theme.text.primary)
                     if let badge {
                         Text(LocalizedStringKey(badge), bundle: .module)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(theme.accentColor)
+                            .textStyle(.footnote, weight: 500, theme: theme)
+                            .foregroundStyle(theme.text.link)
                     }
                 }
                 if !omitsDescription {
                     description
-                        .font(.system(size: 11))
-                        .foregroundStyle(theme.tertiaryText)
+                        .textStyle(.footnote, theme: theme)
+                        .foregroundStyle(theme.text.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -348,14 +348,7 @@ private struct SettingsRowChrome: ViewModifier {
         } else {
             content
                 .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
         }
     }
 }
@@ -463,23 +456,16 @@ struct SettingsPickerRow<Value: Hashable>: View {
                         LocalizedStringKey(options.first { $0.value == selection }?.label ?? ""),
                         bundle: .module
                     )
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(theme.primaryText)
+                    .textStyle(.caption, weight: 500, theme: theme)
+                    .foregroundColor(theme.text.primary)
                     .lineLimit(1)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundColor(theme.tertiaryText)
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.tertiaryBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 8)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .frame(minHeight: theme.controlSize.compactHeight)
+                .settingsControlSurface(theme)
             }
             .themedMenu()
             .fixedSize()
@@ -582,8 +568,8 @@ struct SettingsAdvancedDisclosure<Content: View>: View {
             } label: {
                 HStack(spacing: 10) {
                     Text(LocalizedStringKey(title), bundle: .module)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(theme.primaryText)
+                        .textStyle(.label, theme: theme)
+                        .foregroundColor(theme.text.primary)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
@@ -675,38 +661,23 @@ struct SettingsDestructiveRow: View {
         self.action = action
     }
 
-    private var tint: Color {
-        severity == .warning ? theme.warningColor : theme.errorColor
-    }
-
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(LocalizedStringKey(title), bundle: .module)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(theme.primaryText)
+                    .textStyle(.label, theme: theme)
+                    .foregroundColor(theme.text.primary)
                 Text(LocalizedStringKey(description), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.tertiaryText)
+                    .textStyle(.footnote, theme: theme)
+                    .foregroundColor(theme.text.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             Button(action: action) {
                 Text(LocalizedStringKey(actionTitle), bundle: .module)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(tint)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7)
-                            .fill(theme.tertiaryBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 7)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(
+                SettingsButtonStyle(isDestructive: severity == .destructive, isCompact: true))
             .pointingHandCursor()
         }
         .settingsRowChrome()

@@ -305,14 +305,7 @@ struct ClaudeCodeSetupStep: View {
                 }
             }
             .padding(.vertical, 4)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
 
             if status.usesSubscription {
                 Text(
@@ -376,14 +369,7 @@ struct ClaudeCodeSetupStep: View {
         content()
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
     }
 
     private func statusRow(

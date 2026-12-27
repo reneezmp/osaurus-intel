@@ -460,13 +460,7 @@ struct ChatSettingsView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
             }
             .buttonStyle(PlainButtonStyle())
             .popover(isPresented: $showCompactionModelPicker, arrowEdge: .bottom) {
@@ -642,14 +636,7 @@ struct StyledSettingsTextArea: View {
                     .frame(minHeight: 100, maxHeight: 160)
                     .padding(10)
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(themeManager.currentTheme)
 
             Text(LocalizedStringKey(hint), bundle: .module)
                 .font(.system(size: 11))

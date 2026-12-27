@@ -126,7 +126,7 @@ private struct OverviewTabContent: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
     }
 }
@@ -163,14 +163,7 @@ private struct ServerStatusCard: View {
                             .foregroundColor(theme.primaryText)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.inputBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(theme.inputBorder, lineWidth: 1)
-                                    )
-                            )
+                            .settingsControlSurface(theme)
 
                         Button(action: {
                             NSPasteboard.general.clearContents()
@@ -845,14 +838,7 @@ private struct CodexCLISetupSection: View {
                 .padding(12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
         .accessibilityIdentifier("server.codexCLI.snippet")
     }
 
@@ -1220,7 +1206,7 @@ private struct APIReferenceTabContent: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
     }
 

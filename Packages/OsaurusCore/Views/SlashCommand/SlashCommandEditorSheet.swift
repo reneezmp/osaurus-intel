@@ -160,14 +160,7 @@ struct SlashCommandEditorSheet: View {
                             .font(.system(size: 13))
                             .foregroundColor(theme.primaryText)
                             .padding(10)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.inputBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(theme.inputBorder, lineWidth: 1)
-                                    )
-                            )
+                            .settingsControlSurface(theme)
                     }
 
                     // Template field
@@ -192,14 +185,7 @@ struct SlashCommandEditorSheet: View {
                                 .frame(minHeight: 80, maxHeight: 120)
                                 .padding(10)
                         }
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.inputBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(theme.inputBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsControlSurface(theme)
 
                         Text(
                             "This text is inserted into the chat input when you select the command. You continue typing after it.",

@@ -329,11 +329,7 @@ struct SpawnConfigurationEditor: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.inputBackground)
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.inputBorder, lineWidth: 1))
-                )
+                .settingsControlSurface(theme)
             }
             .themedMenu()
             .fixedSize()

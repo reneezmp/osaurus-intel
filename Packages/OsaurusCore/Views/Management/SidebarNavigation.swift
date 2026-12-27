@@ -442,7 +442,7 @@ private struct SidebarItemView: View {
         .frame(width: 44, height: 40)
         .background(collapsedBackground)
         .overlay(collapsedBorder)
-        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
         .help(item.label)
         .accessibilityLabel(Text(verbatim: item.label))
     }
@@ -461,7 +461,7 @@ private struct SidebarItemView: View {
     }
 
     private var collapsedBackground: some View {
-        RoundedRectangle(cornerRadius: 10)
+        RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
             .fill(
                 isSelected
                     ? theme.sidebarSelectedBackground
@@ -470,7 +470,7 @@ private struct SidebarItemView: View {
     }
 
     private var collapsedBorder: some View {
-        RoundedRectangle(cornerRadius: 10)
+        RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
             .stroke(isSelected ? theme.accentColor.opacity(0.3) : Color.clear, lineWidth: 1)
     }
 
@@ -496,7 +496,7 @@ private struct SidebarItemView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(expandedBackground)
-        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
     }
 
     private func expandedBadge(count: Int) -> some View {
@@ -523,7 +523,7 @@ private struct SidebarItemView: View {
         // selected-highlight visual (cross-fade between selected / hover / none)
         // without the single-source invariant. We lose the cross-row pill slide,
         // which was subtle enough that it's not worth the crash surface.
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
             .fill(
                 isSelected
                     ? theme.sidebarSelectedBackground
@@ -645,10 +645,10 @@ private struct SettingsSidebarSearchField: View {
     }
 
     private var fieldBackground: some View {
-        RoundedRectangle(cornerRadius: 8)
+        RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
             .fill(theme.tertiaryBackground)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
                     .stroke(
                         isFocused ? theme.accentColor.opacity(0.6) : theme.primaryBorder.opacity(0.5),
                         lineWidth: 1
@@ -708,10 +708,10 @@ struct SidebarUpdateButton: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 10)
+            RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
                 .fill(isHovering ? theme.accentColor.opacity(0.9) : theme.accentColor)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
     }
 
     private var checkForUpdatesContent: some View {
@@ -728,10 +728,10 @@ struct SidebarUpdateButton: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
                 .fill(isHovering ? theme.tertiaryBackground : Color.clear)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
     }
 }
 

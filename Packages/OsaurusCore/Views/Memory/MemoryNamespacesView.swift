@@ -83,7 +83,7 @@
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .settingsPageColumn()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.primaryBackground)

@@ -265,7 +265,7 @@ struct KeysView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }

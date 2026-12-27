@@ -143,7 +143,7 @@ struct ServerModelsTabContent: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
         .task {
             reloadRemoteGroups()
@@ -265,14 +265,7 @@ struct ServerModelsTabContent: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     // MARK: - State
@@ -363,52 +356,23 @@ private struct ModelExposureSection<Content: View>: View {
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-
-                Text(title)
-                    .textCase(.uppercase)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
-
-                if let exposedCount, let totalCount, totalCount > 0 {
-                    Text(L("\(exposedCount) of \(totalCount) exposed"))
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(theme.tertiaryText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
-                        .background(
-                            Capsule().fill(theme.inputBackground)
-                        )
-                }
-
-                Spacer()
-
-                if let bulkAction {
-                    HStack(spacing: 6) {
-                        bulkButton(L("Expose all")) { bulkAction(true) }
-                        bulkButton(L("Hide all")) { bulkAction(false) }
-                    }
+        SettingsTitledCard(theme: theme, title: title, note: exposureNote) {
+            if let bulkAction {
+                HStack(spacing: 6) {
+                    bulkButton(L("Expose all")) { bulkAction(true) }
+                    bulkButton(L("Hide all")) { bulkAction(false) }
                 }
             }
-
+        } content: {
             LazyVStack(alignment: .leading, spacing: 8) {
                 content()
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+    }
+
+    private var exposureNote: String? {
+        guard let exposedCount, let totalCount, totalCount > 0 else { return nil }
+        return L("\(exposedCount) of \(totalCount) exposed")
     }
 
     private func bulkButton(_ label: String, action: @escaping () -> Void) -> some View {

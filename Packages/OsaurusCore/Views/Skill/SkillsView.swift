@@ -150,6 +150,7 @@ struct SkillsView: View {
                             }
                         }
                         .padding(24)
+                        .settingsPageColumn()
                     }
                     .opacity(hasAppeared ? 1 : 0)
                 }
@@ -694,14 +695,7 @@ private struct SkillRow: View {
                         }
                         .frame(maxHeight: 180)
                         .padding(12)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.inputBackground)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .stroke(theme.inputBorder, lineWidth: 1)
-                                )
-                        )
+                        .settingsControlSurface(theme)
                     }
 
                     // Action buttons

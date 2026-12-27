@@ -23,13 +23,13 @@ struct SearchField: View {
     /// Tracks IME composition so the placeholder hides while composing.
     @State private var isComposing: Bool = false
 
-    private var fontSize: CGFloat { compact ? 12 : 14 }
-    private var verticalPadding: CGFloat { compact ? 7 : 8 }
+    private var fontSize: CGFloat { compact ? 12 : 13 }
+    private var height: CGFloat { compact ? theme.controlSize.compactHeight : theme.controlSize.defaultHeight }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: fontSize))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(theme.tertiaryText)
 
             ZStack(alignment: .leading) {
@@ -58,13 +58,10 @@ struct SearchField: View {
                 .buttonStyle(PlainButtonStyle())
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, verticalPadding)
+        .padding(.horizontal, 10)
+        .frame(minHeight: height)
         .frame(width: fillsAvailableWidth ? nil : width)
         .frame(maxWidth: fillsAvailableWidth ? .infinity : nil)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(theme.tertiaryBackground)
-        )
+        .settingsControlSurface(theme)
     }
 }

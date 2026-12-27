@@ -59,6 +59,7 @@ struct SearchView: View {
                     advancedSection
                 }
                 .padding(24)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -332,10 +333,8 @@ struct SearchView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
                 Text("Try it", bundle: .module)
-                    .textCase(.uppercase)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
+                    .textStyle(.label, weight: 600, theme: theme)
+                    .foregroundColor(theme.text.primary)
             }
 
             HStack(spacing: 10) {
@@ -352,14 +351,7 @@ struct SearchView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 9)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
                 Button {
                     runTrySearch()
@@ -398,14 +390,7 @@ struct SearchView: View {
             }
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .settingsLandingAnchor("search.tryIt")
     }
 
@@ -579,10 +564,8 @@ struct SearchView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Your Providers", bundle: .module)
-                    .textCase(.uppercase)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
+                    .textStyle(.label, weight: 600, theme: theme)
+                    .foregroundColor(theme.text.primary)
                 Spacer()
                 Text("Tried top to bottom — if one fails, the next takes over.", bundle: .module)
                     .font(.system(size: 11))
@@ -962,14 +945,7 @@ struct SearchView: View {
                     .localizedHelp("Delete this custom provider")
                 }
                 .padding(10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.cardBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.cardBorder, lineWidth: 1)
-                        )
-                )
+                .settingsCardSurface(theme)
             }
 
             // Dashed full-width add affordance so "add" reads as creating a
@@ -1580,14 +1556,7 @@ private struct SearchProviderConnectSheet: View {
                 .foregroundColor(theme.primaryText)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.inputBorder, lineWidth: 1)
-                        )
-                )
+                .settingsControlSurface(theme)
 
             if let help = field.help {
                 Text(help)
@@ -1782,14 +1751,7 @@ private struct SearchCustomProviderSheet: View {
                     .font(.system(size: 11, design: .monospaced))
                     .scrollContentBackground(.hidden)
                     .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
                     .frame(minHeight: 280)
 
                 if let errorMessage {

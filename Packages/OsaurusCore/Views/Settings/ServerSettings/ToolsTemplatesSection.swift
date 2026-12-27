@@ -66,14 +66,7 @@ struct ToolsTemplatesSection: View {
                     .frame(minHeight: 100, maxHeight: 180)
                     .scrollContentBackground(.hidden)
                     .padding(8)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.inputBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .stroke(theme.inputBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsControlSurface(theme)
             }
             ServerSettingsPlannedBanner(
                 blurb: "Custom chat templates are persisted only; vmlx still renders with the loaded tokenizer's template."

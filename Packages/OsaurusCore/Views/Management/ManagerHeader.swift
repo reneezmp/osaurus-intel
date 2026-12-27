@@ -55,31 +55,7 @@ struct ManagerHeader: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        Text(LocalizedStringKey(title), bundle: .module)
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundColor(theme.primaryText)
-
-                        if let count = count {
-                            Text("\(count)", bundle: .module)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(theme.secondaryText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule()
-                                        .fill(theme.tertiaryBackground)
-                                )
-                        }
-                    }
-
-                    if let subtitle = subtitle, !subtitle.isEmpty {
-                        Text(LocalizedStringKey(subtitle), bundle: .module)
-                            .font(.system(size: 13))
-                            .foregroundColor(theme.secondaryText)
-                    }
-                }
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
 
                 Spacer()
             }
@@ -87,8 +63,47 @@ struct ManagerHeader: View {
         .padding(.horizontal, 24)
         .padding(.top, 24)
         .padding(.bottom, 16)
+        .settingsPageColumn()
         // Same surface as the content below: no header band (upstream #2950).
         .background(theme.primaryBackground)
+    }
+}
+
+/// Title, collection size and one-line explanation, shared by the headers.
+private struct ManagerHeaderIdentity: View {
+    @Environment(\.theme) private var theme
+
+    let title: String
+    let subtitle: String?
+    let count: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                Text(LocalizedStringKey(title), bundle: .module)
+                    .textStyle(.title, theme: theme)
+                    .foregroundColor(theme.text.primary)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+
+                if let count, count > 0 {
+                    Text("\(count)", bundle: .module)
+                        .textStyle(.footnote, weight: 600, theme: theme)
+                        .foregroundColor(theme.text.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(theme.surface.disabled))
+                }
+            }
+
+            if let subtitle, !subtitle.isEmpty {
+                Text(LocalizedStringKey(subtitle), bundle: .module)
+                    .textStyle(.bodySmall, theme: theme)
+                    .foregroundColor(theme.text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .layoutPriority(1)
     }
 }
 
@@ -118,35 +133,11 @@ struct ManagerHeaderWithActions<Actions: View>: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        Text(LocalizedStringKey(title), bundle: .module)
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundColor(theme.primaryText)
-
-                        if let count = count {
-                            Text("\(count)", bundle: .module)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(theme.secondaryText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule()
-                                        .fill(theme.tertiaryBackground)
-                                )
-                        }
-                    }
-
-                    if let subtitle = subtitle, !subtitle.isEmpty {
-                        Text(LocalizedStringKey(subtitle), bundle: .module)
-                            .font(.system(size: 13))
-                            .foregroundColor(theme.secondaryText)
-                    }
-                }
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
 
                 Spacer()
 
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     actions
                 }
             }
@@ -154,6 +145,7 @@ struct ManagerHeaderWithActions<Actions: View>: View {
         .padding(.horizontal, 24)
         .padding(.top, 24)
         .padding(.bottom, 16)
+        .settingsPageColumn()
         // Same surface as the content below: no header band (upstream #2950).
         .background(theme.primaryBackground)
     }
@@ -188,35 +180,11 @@ struct ManagerHeaderWithTabs<Actions: View, TabsRow: View>: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
-                        Text(LocalizedStringKey(title), bundle: .module)
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundColor(theme.primaryText)
-
-                        if let count = count {
-                            Text("\(count)", bundle: .module)
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(theme.secondaryText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule()
-                                        .fill(theme.tertiaryBackground)
-                                )
-                        }
-                    }
-
-                    if let subtitle = subtitle, !subtitle.isEmpty {
-                        Text(LocalizedStringKey(subtitle), bundle: .module)
-                            .font(.system(size: 13))
-                            .foregroundColor(theme.secondaryText)
-                    }
-                }
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
 
                 Spacer()
 
-                HStack(spacing: 12) {
+                HStack(spacing: 8) {
                     actions
                 }
             }
@@ -226,6 +194,7 @@ struct ManagerHeaderWithTabs<Actions: View, TabsRow: View>: View {
         .padding(.horizontal, 24)
         .padding(.top, 24)
         .padding(.bottom, 16)
+        .settingsPageColumn()
         // Same surface as the content below: no header band (upstream #2950).
         .background(theme.primaryBackground)
     }
@@ -236,14 +205,10 @@ struct ManagerHeaderWithTabs<Actions: View, TabsRow: View>: View {
 /// Accent-filled button for primary actions (Create, Add, etc.)
 struct HeaderPrimaryButton: View {
     @Environment(\.theme) private var theme
-    /// Greys the button out when a caller attaches `.disabled(...)` (upstream #2950).
-    @Environment(\.isEnabled) private var isEnabled
 
     let title: String
     let icon: String?
     let action: () -> Void
-
-    @State private var isHovering = false
 
     init(_ title: String, icon: String? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -259,27 +224,24 @@ struct HeaderPrimaryButton: View {
                         .font(.system(size: 12, weight: .semibold))
                 }
                 Text(LocalizedStringKey(title), bundle: .module)
-                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
             }
-            .foregroundColor(isEnabled ? .white : theme.tertiaryText)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isEnabled ? theme.accentColor : theme.tertiaryBackground)
-                    .opacity(isEnabled && isHovering ? 0.9 : 1)
-            )
         }
-        .buttonStyle(PlainButtonStyle())
-        .disabled(!isEnabled)
-        .onHover { hovering in
-            guard isEnabled else { return }
-            withAnimation(.easeOut(duration: 0.15)) {
-                isHovering = hovering
-            }
-        }
+        .buttonStyle(HeaderButtonStyle(theme: theme, kind: .primary))
+    }
+}
+
+/// The shared 1.x button surface, on the header's own theme.
+private struct HeaderButtonStyle: ButtonStyle {
+    let theme: ThemeProtocol
+    let kind: ThemeActionKind
+    var isSquare = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        SettingsButtonSurface(
+            theme: theme, kind: kind, isPressed: configuration.isPressed, isSquare: isSquare,
+            label: configuration.label)
     }
 }
 
@@ -288,14 +250,10 @@ struct HeaderPrimaryButton: View {
 /// Subtle background button for secondary actions (Import, Reset, etc.)
 struct HeaderSecondaryButton: View {
     @Environment(\.theme) private var theme
-    /// Greys the button out when a caller attaches `.disabled(...)` (upstream #2950).
-    @Environment(\.isEnabled) private var isEnabled
 
     let title: String
     let icon: String?
     let action: () -> Void
-
-    @State private var isHovering = false
 
     init(_ title: String, icon: String? = nil, action: @escaping () -> Void) {
         self.title = title
@@ -311,30 +269,11 @@ struct HeaderSecondaryButton: View {
                         .font(.system(size: 12, weight: .medium))
                 }
                 Text(LocalizedStringKey(title), bundle: .module)
-                    .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
             }
-            .foregroundColor(isEnabled ? theme.primaryText : theme.tertiaryText)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.tertiaryBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(theme.inputBorder, lineWidth: 1)
-                    )
-                    .opacity(isEnabled && isHovering ? 0.8 : 1)
-            )
         }
-        .buttonStyle(PlainButtonStyle())
-        .onHover { hovering in
-            guard isEnabled else { return }
-            withAnimation(.easeOut(duration: 0.15)) {
-                isHovering = hovering
-            }
-        }
+        .buttonStyle(HeaderButtonStyle(theme: theme, kind: .secondary))
     }
 }
 
@@ -343,15 +282,11 @@ struct HeaderSecondaryButton: View {
 /// Icon-only button for compact actions (Refresh, etc.)
 struct HeaderIconButton: View {
     @Environment(\.theme) private var theme
-    /// Greys the button out when a caller attaches `.disabled(...)` (upstream #2950).
-    @Environment(\.isEnabled) private var isEnabled
 
     let icon: String
     let action: () -> Void
     var isLoading: Bool = false
     var help: String? = nil
-
-    @State private var isHovering = false
 
     init(_ icon: String, isLoading: Bool = false, help: String? = nil, action: @escaping () -> Void) {
         self.icon = icon
@@ -362,32 +297,18 @@ struct HeaderIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if isLoading {
-                    ProgressView()
-                        .scaleEffect(0.6)
-                        .frame(width: 16, height: 16)
-                } else {
-                    Image(systemName: icon)
-                        .font(.system(size: 13, weight: .medium))
-                }
+            if isLoading {
+                ProgressView()
+                    .scaleEffect(0.6)
+                    .frame(width: 16, height: 16)
+            } else {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .medium))
             }
-            .foregroundColor(isEnabled ? theme.secondaryText : theme.tertiaryText)
-            .frame(width: 32, height: 32)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.tertiaryBackground)
-                    .opacity(isEnabled && isHovering ? 0.8 : 1)
-            )
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(HeaderButtonStyle(theme: theme, kind: .secondary, isSquare: true))
         .disabled(isLoading)
         .help(help.map { Text(LocalizedStringKey($0), bundle: .module) } ?? Text(""))
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.15)) {
-                isHovering = hovering
-            }
-        }
     }
 }
 

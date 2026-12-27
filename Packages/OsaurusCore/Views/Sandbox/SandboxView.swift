@@ -150,6 +150,7 @@ private extension SandboxView {
                     dangerZoneCard
                 }
                 .padding(24)
+                .settingsPageColumn()
             }
             .onAppear {
                 refreshInfo()
@@ -361,14 +362,7 @@ private extension SandboxView {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 
     func formatUptime(_ raw: String) -> String {
@@ -554,14 +548,7 @@ private struct SandboxLogConsoleCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .onAppear { refreshVisibleEntries() }
         .onDisappear {
             visibleRefreshTask?.cancel()
@@ -711,14 +698,7 @@ private extension SandboxView {
                 .padding(.vertical, 6)
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.inputBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.inputBorder, lineWidth: 1)
-                )
-        )
+        .settingsControlSurface(theme)
     }
 }
 
@@ -1016,14 +996,7 @@ private extension SandboxView {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     func toggleRow(title: String, description: String, isOn: Binding<Bool>) -> some View {
@@ -1178,14 +1151,7 @@ private struct SandboxProvisionSheet: View {
                     }
                 }
                 .padding(16)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.cardBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.cardBorder, lineWidth: 1)
-                        )
-                )
+                .settingsCardSurface(theme)
             }
             .padding(20)
 

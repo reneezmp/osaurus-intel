@@ -554,6 +554,7 @@ struct ThemesView: View {
                 }
             }
             .padding(24)
+            .settingsPageColumn()
         }
     }
 

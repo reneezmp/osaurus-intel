@@ -582,11 +582,7 @@ private struct ModelStep: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.inputBackground)
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1))
-                )
+                .settingsControlSurface(theme)
             }
             .buttonStyle(PlainButtonStyle())
             .popover(isPresented: $showPicker, arrowEdge: .bottom) {

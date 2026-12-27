@@ -59,8 +59,7 @@ struct ApprovalsView: View {
                     routingSection
                 }
                 .padding(24)
-                .frame(maxWidth: 760, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }
@@ -333,11 +332,7 @@ private struct ApprovalRow: View {
             }
         }
         .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.cardBackground)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.cardBorder, lineWidth: 1))
-        )
+        .settingsCardSurface(theme)
     }
 
     private var model: AttentionAnswerModel { AttentionAnswerModel(item: item) }

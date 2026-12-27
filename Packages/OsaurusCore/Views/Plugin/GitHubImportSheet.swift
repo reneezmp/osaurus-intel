@@ -358,14 +358,7 @@ struct GitHubImportSheet: View {
                     .background(Capsule().fill(theme.accentColor.opacity(0.1)))
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 8)
@@ -471,14 +464,7 @@ struct GitHubImportSheet: View {
                     .background(Capsule().fill(theme.accentColor.opacity(0.1)))
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .padding(.bottom, 8)
@@ -627,14 +613,7 @@ struct GitHubImportSheet: View {
                     )
                 }
                 .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.cardBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.cardBorder, lineWidth: 1)
-                        )
-                )
+                .settingsCardSurface(theme)
 
                 if !report.allSchedulesNeedingCron.isEmpty {
                     InstallReportPendingSchedulesNotice(

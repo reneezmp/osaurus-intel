@@ -39,14 +39,7 @@ struct AgentToolApprovalsCard: View {
             policiesRow
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .themedAlert(
             ToolApprovalEducation.neverAskConfirmTitle(agentName: agent?.displayName ?? L("This Agent")),
             isPresented: $showNeverAskConfirm,

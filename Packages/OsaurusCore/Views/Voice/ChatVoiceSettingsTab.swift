@@ -59,7 +59,7 @@ struct ChatVoiceSettingsTab: View {
                 Spacer()
             }
             .padding(24)
-            .frame(maxWidth: .infinity)
+            .settingsPageColumn()
         }
         .onAppear {
             if !hasLoadedSettings {

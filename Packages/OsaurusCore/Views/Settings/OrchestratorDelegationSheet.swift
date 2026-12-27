@@ -465,9 +465,7 @@ struct OrchestratorDelegationSheet: View {
                         .scrollContentBackground(.hidden)
                         .frame(minHeight: 120)
                         .padding(8)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(theme.inputBackground).overlay(
-                            RoundedRectangle(cornerRadius: 10).stroke(theme.inputBorder, lineWidth: 1)
-                        ))
+                        .settingsControlSurface(theme)
                 }
             }
 

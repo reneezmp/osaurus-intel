@@ -111,6 +111,7 @@ struct VoiceSetupTab: View {
                     .opacity(hasAppeared ? 1 : 0)
                     .animation(.easeOut(duration: 0.25).delay(0.05), value: hasAppeared)
                     .padding(.horizontal, 24)
+                    .settingsPageColumn()
 
                 Spacer()
             }
@@ -158,14 +159,7 @@ struct VoiceSetupTab: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private var microphoneRequirementItem: some View {
@@ -648,14 +642,7 @@ struct VoiceSetupTab: View {
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .fill(theme.inputBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 10)
-                                            .stroke(theme.inputBorder, lineWidth: 1)
-                                    )
-                            )
+                            .settingsControlSurface(theme)
                         }
                         .themedMenu()
                     }

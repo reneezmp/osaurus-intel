@@ -324,6 +324,7 @@ struct PluginsView: View {
         .padding(.horizontal, 24)
         .padding(.top, 12)
         .padding(.bottom, 8)
+        .settingsPageColumn()
     }
 
     @ViewBuilder private var headerActions: some View {
@@ -433,6 +434,7 @@ struct PluginsView: View {
                         #endif
                     }
                     .padding(24)
+                    .settingsPageColumn()
                 }
             }
         }
@@ -504,6 +506,7 @@ struct PluginsView: View {
                     offlineBanner(message: errorMessage)
                         .padding(.horizontal, 24)
                         .padding(.top, 16)
+                        .settingsPageColumn()
                     browseGrid
                 }
             } else if isRepoRefreshing && filteredPlugins.isEmpty {
@@ -546,6 +549,7 @@ struct PluginsView: View {
                 }
             }
             .padding(24)
+            .settingsPageColumn()
         }
     }
 
@@ -1931,28 +1935,14 @@ private struct PluginDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func detailCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
     }
 
     // MARK: - Data Loading

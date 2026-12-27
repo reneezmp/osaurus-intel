@@ -63,8 +63,8 @@ struct SettingsField<Content: View>: View {
 
             if let hint = hint {
                 Text(LocalizedStringKey(hint), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(themeManager.currentTheme.tertiaryText)
+                    .textStyle(.footnote, theme: themeManager.currentTheme)
+                    .foregroundColor(themeManager.currentTheme.text.tertiary)
             }
         }
     }
@@ -118,8 +118,8 @@ struct StyledSettingsTextField: View {
     @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(LocalizedStringKey(label), bundle: .module)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(themeManager.currentTheme.primaryText)
+                .textStyle(.label, theme: themeManager.currentTheme)
+                .foregroundColor(themeManager.currentTheme.text.primary)
 
             HStack(spacing: 10) {
                 ZStack(alignment: .leading) {
@@ -145,26 +145,14 @@ struct StyledSettingsTextField: View {
                     .foregroundColor(themeManager.currentTheme.primaryText)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(
-                                isFocused
-                                    ? themeManager.currentTheme.accentColor.opacity(0.5)
-                                    : themeManager.currentTheme.inputBorder,
-                                lineWidth: isFocused ? 1.5 : 1
-                            )
-                    )
-            )
+            .padding(.horizontal, 10)
+            .frame(minHeight: themeManager.currentTheme.controlSize.defaultHeight)
+            .settingsControlSurface(themeManager.currentTheme, isFocused: isFocused)
 
             if !help.isEmpty {
                 Text(LocalizedStringKey(help), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(themeManager.currentTheme.tertiaryText)
+                    .textStyle(.footnote, theme: themeManager.currentTheme)
+                    .foregroundColor(themeManager.currentTheme.text.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -206,8 +194,8 @@ struct SettingsSliderField: View {
     @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(LocalizedStringKey(label), bundle: .module)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(themeManager.currentTheme.primaryText)
+                .textStyle(.label, theme: themeManager.currentTheme)
+                .foregroundColor(themeManager.currentTheme.text.primary)
 
             HStack(spacing: 12) {
                 Text(String(format: formatString, range.lowerBound))
@@ -248,19 +236,12 @@ struct SettingsSliderField: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                    )
-            )
+            .settingsControlSurface(themeManager.currentTheme)
 
             if !help.isEmpty {
                 Text(LocalizedStringKey(help), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(themeManager.currentTheme.tertiaryText)
+                    .textStyle(.footnote, theme: themeManager.currentTheme)
+                    .foregroundColor(themeManager.currentTheme.text.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -309,8 +290,8 @@ struct SettingsStepperField: View {
     @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(LocalizedStringKey(label), bundle: .module)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(themeManager.currentTheme.primaryText)
+                .textStyle(.label, theme: themeManager.currentTheme)
+                .foregroundColor(themeManager.currentTheme.text.primary)
 
             HStack(spacing: 0) {
                 ZStack(alignment: .leading) {
@@ -373,24 +354,12 @@ struct SettingsStepperField: View {
                 }
             }
             .padding(.vertical, 2)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(themeManager.currentTheme.inputBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(
-                                isFocused
-                                    ? themeManager.currentTheme.accentColor.opacity(0.5)
-                                    : themeManager.currentTheme.inputBorder,
-                                lineWidth: isFocused ? 1.5 : 1
-                            )
-                    )
-            )
+            .settingsControlSurface(themeManager.currentTheme, isFocused: isFocused)
 
             if !help.isEmpty {
                 Text(LocalizedStringKey(help), bundle: .module)
-                    .font(.system(size: 11))
-                    .foregroundColor(themeManager.currentTheme.tertiaryText)
+                    .textStyle(.footnote, theme: themeManager.currentTheme)
+                    .foregroundColor(themeManager.currentTheme.text.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -536,35 +505,18 @@ struct SettingsDivider: View {
 
 struct SettingsButtonStyle: ButtonStyle {
     @ObservedObject private var themeManager = ThemeManager.shared
-    let isPrimary: Bool
-    let isDestructive: Bool
+    let kind: ThemeActionKind
+    let isCompact: Bool
 
-    init(isPrimary: Bool = false, isDestructive: Bool = false) {
-        self.isPrimary = isPrimary
-        self.isDestructive = isDestructive
+    init(isPrimary: Bool = false, isDestructive: Bool = false, isCompact: Bool = false) {
+        kind = isDestructive ? .destructive : (isPrimary ? .primary : .secondary)
+        self.isCompact = isCompact
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .medium))
-            .foregroundColor(
-                isDestructive
-                    ? .red
-                    : (isPrimary ? .white : themeManager.currentTheme.primaryText)
-            )
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(
-                        isPrimary ? themeManager.currentTheme.accentColor : themeManager.currentTheme.tertiaryBackground
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(isPrimary ? Color.clear : themeManager.currentTheme.inputBorder, lineWidth: 1)
-                    )
-            )
-            .opacity(configuration.isPressed ? 0.8 : 1.0)
+        SettingsButtonSurface(
+            theme: themeManager.currentTheme, kind: kind, isPressed: configuration.isPressed,
+            isCompact: isCompact, label: configuration.label)
     }
 }
 

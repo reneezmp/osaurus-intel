@@ -49,14 +49,7 @@ struct PermissionsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(theme.cardBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(theme.cardBorder, lineWidth: 1)
-                            )
-                    )
+                    .settingsCardSurface(theme)
 
                     // Permissions list
                     VStack(spacing: 10) {
@@ -67,7 +60,7 @@ struct PermissionsView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 24)
-                .frame(maxWidth: .infinity)
+                .settingsPageColumn()
             }
             .opacity(hasAppeared ? 1 : 0)
         }

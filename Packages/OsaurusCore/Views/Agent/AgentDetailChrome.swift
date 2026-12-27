@@ -233,7 +233,7 @@ struct AgentDetailIdentityLabel: View {
 
 // MARK: - Detail Section Card
 
-/// Icon + UPPERCASE-title card used for every content block on both detail
+/// Titled card used for every content block on both detail
 /// views. The optional `trailing` slot hosts per-section affordances (a refresh
 /// button, a "Saved" pill, a "View in Insights" link) on the title row.
 struct AgentDetailSection<Trailing: View, Content: View>: View {
@@ -260,45 +260,7 @@ struct AgentDetailSection<Trailing: View, Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-                    .frame(width: 20)
-
-                Text(title.uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(theme.primaryText)
-                    .tracking(0.5)
-
-                if let subtitle = subtitle {
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundColor(theme.tertiaryText)
-                }
-
-                Spacer()
-
-                trailing()
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-
-            VStack(alignment: .leading, spacing: 12) {
-                content()
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.cardBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        SettingsTitledCard(theme: theme, title: title, note: subtitle, trailing: trailing, content: content)
     }
 }
 

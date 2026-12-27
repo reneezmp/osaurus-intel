@@ -123,7 +123,9 @@ struct SlashCommandsView: View {
                     commandRow(cmd, index: index)
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 20)
+            .settingsPageColumn()
         }
     }
 
