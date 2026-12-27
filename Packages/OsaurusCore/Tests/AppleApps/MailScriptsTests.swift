@@ -268,6 +268,7 @@ struct MailScriptsTests {
             try MailScripts.resolve(messageId: "<x@y>", cached: nil, scan: (path: "INBOX", since: Self.since)),
             try MailScripts.resolve(messageId: "<x@y>", cached: nil, scan: (path: "Work/INBOX", since: Self.since)),
             MailScripts.movedLookup(dest: "inbox", messageId: "<x@y>"),
+            MailScripts.sendConfirmation(subject: "Hi", since: Self.since),
         ]
         for script in scripts {
             for part in script.components(separatedBy: "whose ").dropFirst() {
@@ -348,7 +349,7 @@ struct MailScriptsTests {
         #expect(!script.contains("reply msg"))
         #expect(script.contains("make new outgoing message with properties {"))
         #expect(script.contains("subject:\"Re: Project update\""))
-        #expect(script.contains("visible:false"))
+        #expect(script.contains("visible:true"))
         #expect(script.contains("sender:\"Me Person <me@example.com>\""))
         #expect(script.contains("make new to recipient at end of to recipients with properties {address:\"alice@example.com\"}"))
         #expect(script.contains("make new to recipient at end of to recipients with properties {address:\"bob@example.com\"}"))
@@ -410,13 +411,36 @@ struct MailScriptsTests {
             kind: "message"
         )
         let script = MailScripts.outgoingMessage(spec)
-        #expect(script.contains("make new outgoing message with properties {subject:\"Hello\", content:\"Body line 1\\nBody line 2\", visible:false}"))
+        #expect(script.contains("make new outgoing message with properties {subject:\"Hello\", content:\"Body line 1\\nBody line 2\", visible:true}"))
         #expect(!script.contains("sender:"))
         let verifyRange = try #require(script.range(of: "actualBody does not contain \"Body line 1\\nBody line 2\""))
         let deleteRange = try #require(script.range(of: "delete newMsg"))
         let sendRange = try #require(script.range(of: "set ok to send newMsg"))
         #expect(verifyRange.lowerBound < deleteRange.lowerBound)
         #expect(deleteRange.lowerBound < sendRange.lowerBound)
+    }
+
+    @Test("a send settles first and counts only when the message is in Sent")
+    func sendConfirmation() throws {
+        let sending = MailScripts.outgoingMessage(
+            .init(to: ["a@b.com"], subject: "Hi", content: "x", expectedBody: "x", send: true))
+        let settle = try #require(sending.range(of: "delay \(MailScripts.settleBeforeSend)"))
+        let send = try #require(sending.range(of: "set ok to send newMsg"))
+        #expect(settle.lowerBound < send.lowerBound)
+
+        let script = MailScripts.sendConfirmation(subject: "Re: \"Hi\"", since: Self.since)
+        let sent = try #require(script.range(of: "messages of sent mailbox whose"))
+        let outbox = try #require(script.range(of: "messages of outbox whose"))
+        let drafts = try #require(script.range(of: "messages of drafts mailbox whose"))
+        #expect(sent.lowerBound < outbox.lowerBound && outbox.lowerBound < drafts.lowerBound)
+        #expect(script.contains(AppleScriptBridge.literal("Re: \"Hi\"")))
+        #expect(script.hasSuffix("return \"unknown\""))
+
+        #expect(MailScripts.SendOutcome.sent.problem(kind: "reply") == nil)
+        for outcome in [MailScripts.SendOutcome.outbox, .drafts, .unknown] {
+            let problem = try #require(outcome.problem(kind: "reply"))
+            #expect(problem.contains("Do not send it again"))
+        }
     }
 
     @Test("replySubject prefixes Re: unless already prefixed")

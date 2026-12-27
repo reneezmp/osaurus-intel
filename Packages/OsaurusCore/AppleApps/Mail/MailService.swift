@@ -536,7 +536,9 @@ enum MailScripts {
         var props: [String] = [
             "subject:\(AppleScriptBridge.literal(spec.subject))",
             "content:\(AppleScriptBridge.literal(normalizedContent))",
-            "visible:\(spec.send ? "false" : "true")",
+            // Visible for sends too: a hidden message sent right after it was
+            // made stayed in Drafts while `send` returned true (Rosy, build 104).
+            "visible:true",
         ]
         if let sender = spec.sender?.trimmingCharacters(in: .whitespacesAndNewlines), !sender.isEmpty {
             props.append("sender:\(AppleScriptBridge.literal(sender))")
@@ -590,6 +592,7 @@ enum MailScripts {
         if spec.send {
             lines.append(
                 """
+                    delay \(settleBeforeSend)
                     set ok to send newMsg
                     if ok is false then error \(AppleScriptBridge.literal("Mail refused to send the \(spec.kind).")) number -10000
                     return "sent"
@@ -600,6 +603,63 @@ enum MailScripts {
         }
         lines.append("end tell")
         return lines.joined(separator: "\n")
+    }
+
+    /// Seconds Mail gets to register a new message before `send`.
+    static let settleBeforeSend = 2
+    /// How long `sendConfirmation` waits for the message to reach Sent.
+    static let confirmSeconds = 20
+
+    /// Where a message was found after Mail accepted `send`.
+    enum SendOutcome: String, Sendable, Equatable {
+        case sent, outbox, drafts, unknown
+
+        /// Nil only for `.sent`. The others leave the outcome open: Mail can
+        /// send late, and can keep a draft copy of a message it did send.
+        func problem(kind: String) -> String? {
+            let advice =
+                " Do not send it again: tell the user it is not confirmed as sent and ask them to check Mail."
+            switch self {
+            case .sent: return nil
+            case .outbox: return "The \(kind) is still in Mail's Outbox, so it has not gone out yet." + advice
+            case .drafts:
+                return "Mail accepted the \(kind), but it is in Drafts and not in Sent, so it was probably not sent."
+                    + advice
+            case .unknown: return "Mail accepted the \(kind), but it did not appear in Sent." + advice
+            }
+        }
+    }
+
+    /// Script that looks for a message just handed to `send`. Mail's `send`
+    /// returns true even when the message never leaves, so only a copy in
+    /// Sent counts. `since` is taken before the message was made, so an older
+    /// message with the same subject cannot match.
+    static func sendConfirmation(subject: String, since: Date) -> String {
+        func check(_ mailbox: String, _ outcome: SendOutcome) -> String {
+            """
+            try
+                set foundSubjects to subject of (messages of \(mailbox) whose date received is greater than or equal to sinceDate or date sent is greater than or equal to sinceDate)
+                repeat with s in foundSubjects
+                    if (s as text) is wantedSubject then return "\(outcome.rawValue)"
+                end repeat
+            end try
+            """
+        }
+        return """
+            set sinceDate to \(AppleScriptBridge.dateExpression(since))
+            set wantedSubject to \(AppleScriptBridge.literal(subject))
+            set stopAt to (current date) + \(confirmSeconds)
+            tell application "Mail"
+                repeat
+                    \(check("sent mailbox", .sent))
+                    if (current date) is greater than or equal to stopAt then exit repeat
+                    delay 2
+                end repeat
+                \(check("outbox", .outbox))
+                \(check("drafts mailbox", .drafts))
+            end tell
+            return "\(SendOutcome.unknown.rawValue)"
+            """
     }
 
     /// Script that reads the original message's headers, body, and receiving
@@ -878,6 +938,8 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     /// column read takes 3-7 s, a row about 0.15 s, a cache-miss resolve
     /// about 4 s.
     static let columnsTimeout: TimeInterval = 45
+    /// `MailScripts.confirmSeconds` of polling plus slow last lookups.
+    static let confirmTimeout: TimeInterval = 60
     static let readTimeout: TimeInterval = 45
     static func rowsTimeout(_ count: Int) -> TimeInterval { min(90, 15 + Double(count) * 0.4) }
 
@@ -1435,7 +1497,9 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
         // the script reads back `content` of the outgoing message and deletes
         // it instead of sending if Mail failed to retain the body. `send`
         // returns a boolean; `false` means Mail refused (no account, offline
-        // queue disabled, …) and must not be reported as sent.
+        // queue disabled, …), and `true` only that Mail took the message, so
+        // it is looked up in Sent before it is reported as sent.
+        let started = Date()
         let out: String
         do {
             out = try await run(MailScripts.outgoingMessage(spec), isWrite: true)
@@ -1453,6 +1517,17 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
         if spec.send {
             guard status == "sent" else {
                 throw AppleToolError.execution("Mail did not confirm that the \(spec.kind) was sent.")
+            }
+            // A failed lookup says nothing about the message, so it must not
+            // read as a failed send.
+            let found = try? await run(
+                MailScripts.sendConfirmation(subject: spec.subject, since: started), timeout: Self.confirmTimeout)
+            let outcome =
+                found.flatMap {
+                    MailScripts.SendOutcome(rawValue: $0.trimmingCharacters(in: .whitespacesAndNewlines))
+                } ?? .unknown
+            if let problem = outcome.problem(kind: spec.kind) {
+                throw AppleToolError.timeout(problem, outcomeUnknown: true, retryable: false)
             }
             return true
         }
