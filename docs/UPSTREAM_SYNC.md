@@ -27,6 +27,8 @@
 
 ---
 
+> **Interface revamp (1.x look and layout), started 2026-12-27:** plan and rules in [`INTERFACE_REVAMP_INTEL.md`](INTERFACE_REVAMP_INTEL.md).
+
 ## Chat import review, 2026-12-02 (after build 78)
 
 Checklist: the lettered round appended to [`ROSY_BUILD_78_SHORT_LIST.md`](ROSY_BUILD_78_SHORT_LIST.md)

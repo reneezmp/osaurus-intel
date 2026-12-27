@@ -9,6 +9,21 @@
 import AppKit
 import SwiftUI
 
+extension NSFont {
+    /// The same face with tabular digits, so live counters don't jitter.
+    func withMonospacedDigits() -> NSFont {
+        let descriptor = fontDescriptor.addingAttributes([
+            .featureSettings: [
+                [
+                    NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
+                    NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector,
+                ]
+            ]
+        ])
+        return NSFont(descriptor: descriptor, size: pointSize) ?? self
+    }
+}
+
 /// Decides whether a theme font-family name means "use the system font".
 ///
 /// `font(size:weight:)` and `monoFont(size:weight:)` used to lowercase the
@@ -30,17 +45,71 @@ enum ThemeFontNameClassifier {
         lock.unlock()
         if let cached { return cached }
 
-        let result = name.lowercased().contains(needle)
+        let lower = name.lowercased()
+        let result = lower == "system" || lower == "systemmonospaced" || lower.contains(needle)
         lock.lock()
         memo[key] = result
         lock.unlock()
         return result
     }
+
+    /// How a design-library family name renders. The library stores Figma
+    /// names ("SF Pro", "SF Mono"); those are the system faces, and a name
+    /// that is not installed must not reach `Font.custom`, which silently
+    /// falls back to Helvetica.
+    enum FamilyKind: Equatable {
+        case system
+        case monospaced
+        case named(String)
+    }
+
+    nonisolated(unsafe) private static var kindMemo: [String: FamilyKind] = [:]
+
+    static func kind(of family: String) -> FamilyKind {
+        lock.lock()
+        let cached = kindMemo[family]
+        lock.unlock()
+        if let cached { return cached }
+
+        let lower = family.lowercased()
+        let kind: FamilyKind
+        if lower == "systemmonospaced" || lower.contains("sf mono") {
+            kind = .monospaced
+        } else if isSystemFamily(family, matching: "sf pro") {
+            kind = .system
+        } else if NSFont(name: family, size: 13) != nil {
+            kind = .named(family)
+        } else {
+            kind = .system
+        }
+        lock.lock()
+        kindMemo[family] = kind
+        lock.unlock()
+        return kind
+    }
+
+    static func font(family: String, size: CGFloat, weight: Font.Weight) -> Font {
+        switch kind(of: family) {
+        case .system: return .system(size: size, weight: weight)
+        case .monospaced: return .system(size: size, weight: weight, design: .monospaced)
+        case .named(let name): return .custom(name, size: size).weight(weight)
+        }
+    }
+
+    static func nsFont(family: String, size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        switch kind(of: family) {
+        case .system: return .systemFont(ofSize: size, weight: weight)
+        case .monospaced: return .monospacedSystemFont(ofSize: size, weight: weight)
+        case .named(let name):
+            guard let base = NSFont(name: name, size: size) else { return .systemFont(ofSize: size, weight: weight) }
+            return NSFontManager.shared.convert(base, toHaveTrait: weight >= .semibold ? .boldFontMask : .unboldFontMask)
+        }
+    }
 }
 
 // MARK: - Theme Protocol
 
-protocol ThemeProtocol {
+protocol ThemeProtocol: Sendable {
     // Primary colors
     var primaryText: Color { get }
     var secondaryText: Color { get }
@@ -163,6 +232,9 @@ protocol ThemeProtocol {
     var cardCornerRadius: Double { get }
     var inputCornerRadius: Double { get }
     var borderOpacity: Double { get }
+
+    /// The 1.x role view of this theme (`ThemeRoleBridge.swift`).
+    var roles: ThemeRoleSet { get }
 }
 
 // MARK: - Default Protocol Extensions
@@ -267,6 +339,9 @@ extension ThemeProtocol {
 // MARK: - Light Theme
 
 struct LightTheme: ThemeProtocol {
+    private static let sharedRoles = ThemeRoleSet(flat: LightTheme())
+    var roles: ThemeRoleSet { Self.sharedRoles }
+
     // Primary colors - Warm, rich blacks (WCAG AA compliant)
     let primaryText = Color(hex: "1a1a18")  // ~17:1 contrast ✓
     let secondaryText = Color(hex: "555550")  // ~7:1 contrast ✓ (was #6b6b66)
@@ -346,6 +421,9 @@ struct LightTheme: ThemeProtocol {
 // MARK: - Dark Theme
 
 struct DarkTheme: ThemeProtocol {
+    private static let sharedRoles = ThemeRoleSet(flat: DarkTheme())
+    var roles: ThemeRoleSet { Self.sharedRoles }
+
     // Primary colors - Warm off-white (WCAG AA compliant)
     let primaryText = Color(hex: "f5f5f2")  // ~17:1 contrast ✓
     let secondaryText = Color(hex: "a8a8a3")  // ~8.5:1 contrast ✓
@@ -432,6 +510,9 @@ struct CustomizableTheme: ThemeProtocol {
     /// construction; ThemeManager rebuilds live theme instances when it changes.
     let fontScale: Double
 
+    private let roleBox: RoleBox
+    var roles: ThemeRoleSet { roleBox.value(for: self) }
+
     init(config: CustomTheme, fontScale: Double = ThemeManager.fontScale) {
         // Substituting here covers every construction site (startup,
         // appearance resolution, custom apply, per-agent chat themes,
@@ -444,6 +525,23 @@ struct CustomizableTheme: ThemeProtocol {
         }
         self.config = config
         self.fontScale = fontScale
+        self.roleBox = RoleBox()
+    }
+
+    /// Derives the roles on first use and keeps them for the life of the
+    /// theme: views read them many times per render.
+    private final class RoleBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var roles: ThemeRoleSet?
+
+        func value(for theme: CustomizableTheme) -> ThemeRoleSet {
+            lock.lock()
+            defer { lock.unlock() }
+            if let roles { return roles }
+            let made = ThemeRoleSet(flat: theme, fontScale: theme.fontScale)
+            roles = made
+            return made
+        }
     }
 
     // Primary colors

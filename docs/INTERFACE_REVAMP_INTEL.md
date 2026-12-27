@@ -1,0 +1,56 @@
+# Interface revamp (1.x look and layout on Intel)
+
+Started 2026-12-27 on the branch `interface-revamp`. Upstream reference:
+`upstream/main` at `a7a95ebcb`. Build 105 (1.0.65) passed on Rosy and stays
+on `intel-fork`, unreleased; the revamp does not block an urgent release.
+
+## Renée's decisions (2026-12-27)
+
+- **Look:** 1.x's structure, spacing and components, with cozy colours. The
+  user's current theme stays the default; the 1.x themes are offered beside it.
+- **Layout:** one window. A narrow rail (Chat, Settings), the chat sidebar, and
+  Settings inside the main window. No Home page yet.
+- **Branch:** separate, so `intel-fork` stays releasable.
+- macOS 13 stays the target. No workflows, Sync, Spaces or Channels.
+
+## How it fits together
+
+1.x views read colours by role (`theme.surface.canvas`); Intel's themes, theme
+editor and about 200 views use Classic's flat names (`theme.primaryBackground`).
+`Models/Theme/Roles/ThemeRoleBridge.swift` derives the roles from the flat
+theme, so both kinds of view work side by side and show the same colours.
+
+**Do not port `ClassicThemeMigrator`.** Upstream maps a Classic theme to the
+nearest 1.x accent and tone, so its colours change. On Intel they must not.
+
+- `ThemeRoles`, `ThemeTokens`, `ThemeStatusInk`, `ThemeTextStyleModifier` and
+  `ThemeRoleHelpers` are upstream's, without the design inspector. Upstream's
+  `ThemeTypography` is `ThemeRoleTypography` here: Classic owns the first name.
+- Only text sizes a theme changed move the 1.x type scale.
+- Skip `DevelopmentDesign`, `Inspector*`, `Catalog*` and `design-library.json`:
+  they exist for upstream's design tool. Where a ported view calls an
+  `Assigned*` control, use the plain control or Intel's themed one.
+
+## Stages
+
+| Stage | Content | State |
+|---|---|---|
+| 0 | Role vocabulary, bridge, tests | Done 2026-12-27 (90 theme tests) |
+| 1 | Shell: rail, `ChatShellLayout`, Settings in the main window. `AppDelegate.showManagementWindow` is the single way into Settings, so redirect there | |
+| 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | |
+| 3 | Chat: sidebar, header, message column, composer, prompt cards | |
+| 4 | Settings pages, one group at a time | |
+| 5 | 1.x themes as extra built-ins (Osaurus light and dark, Graphite, Nord, Paper, Terminal); check names against Intel's own | |
+| 6 | Onboarding tour text, guide, screenshots, Rosy and Ventura lists | |
+
+## Watch for
+
+- macOS 14/15 calls in upstream views: two-parameter `onChange` (about 400; use
+  `onChangeWithPrevious`), `onKeyPress` (41), `focusEffectDisabled` (23),
+  `symbolEffect` (9), `pointerStyle` (3). `IntelVenturaControlGuardTests`
+  rejects segmented and bordered system controls.
+- Rosy is a Core m3: upstream made the chat window opaque because an idle
+  see-through window cost about half the GPU (#3622). Measure on Rosy before
+  adding blur, and keep the thread's explicit height (see `ChatContentView`).
+- Check every stage in the dev app on the M4 first (`TEST_STORAGE_SAFETY.md`),
+  in a light and a dark theme.
