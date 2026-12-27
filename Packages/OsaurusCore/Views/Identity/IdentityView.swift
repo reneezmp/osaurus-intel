@@ -625,7 +625,7 @@ private struct DangerZoneSection: View {
     let onReset: () -> Void
 
     var body: some View {
-        IdentitySection(title: "DANGER ZONE", icon: "exclamationmark.triangle.fill") {
+        IdentitySection(title: "Danger Zone", icon: "exclamationmark.triangle.fill") {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -934,7 +934,7 @@ private struct MasterAddressSection: View {
     @State private var copied = false
 
     var body: some View {
-        IdentitySection(title: "MASTER ADDRESS", icon: "person.badge.key.fill") {
+        IdentitySection(title: "Master Address", icon: "person.badge.key.fill") {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
@@ -1060,7 +1060,7 @@ private struct AgentAddressesSection: View {
     }
 
     var body: some View {
-        IdentitySection(title: "AGENT ADDRESSES", icon: "person.badge.key.fill") {
+        IdentitySection(title: "Agent addresses", icon: "person.badge.key.fill") {
             VStack(alignment: .leading, spacing: 10) {
                 if customAgents.isEmpty {
                     Text("No agents yet — create one in the Agents tab", bundle: .module)
@@ -1379,7 +1379,7 @@ private struct DeviceSection: View {
     let deviceId: String
 
     var body: some View {
-        IdentitySection(title: "DEVICES", icon: "desktopcomputer") {
+        IdentitySection(title: "Devices", icon: "desktopcomputer") {
             HStack(spacing: 12) {
                 Image(systemName: "desktopcomputer")
                     .font(.system(size: 20))

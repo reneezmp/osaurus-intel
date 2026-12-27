@@ -303,7 +303,10 @@ struct IntelVenturaControlGuardTests {
                     for match in regex.matches(in: line, range: range) {
                         guard let r = Range(match.range(at: 1), in: line) else { continue }
                         let name = String(line[r])
-                        if needsNewerThanVentura(name) {
+                        // A name no macOS has draws nothing, silently (the
+                        // watcher editor's empty circle, 2026-12-27).
+                        let isMissing = line.contains("Image(systemName:") && symbols[name] == nil
+                        if isMissing || needsNewerThanVentura(name) {
                             offenders.append("\(path):\(lineNumber + 1) \(name)")
                         }
                     }

@@ -41,9 +41,9 @@ nearest 1.x accent and tone, so its colours change. On Intel they must not.
 |---|---|---|
 | 0 | Role vocabulary, bridge, tests | Done 2026-12-27 (90 theme tests) |
 | 1 | Shell: rail, Settings in the main window | Built and checked in the dev app 2026-12-27 |
-| 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | |
-| 3 | Chat: sidebar, header, message column, composer, prompt cards | |
-| 4 | Settings pages, one group at a time | |
+| 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | Ongoing: Intel's shared Settings kit is restyled in place instead of copied |
+| 3 | Chat: sidebar, header, message column, composer, prompt cards | Done 2026-12-27 |
+| 4 | Settings pages, one group at a time | Done 2026-12-27 (dev app, dark and light); not seen: agent detail page, loaded plugin/knowledge/schedule lists, hover effects, Rosy |
 | 5 | 1.x themes as extra built-ins (Osaurus light and dark, Graphite, Nord, Paper, Terminal); check names against Intel's own | |
 | 6 | Onboarding tour text, guide, screenshots, Rosy and Ventura lists | |
 
@@ -157,6 +157,40 @@ Built and checked in the dev app 2026-12-27.
   upstream's in-app support, which Intel does not have.
 - Checked 2026-12-27: one and two tabs, inspector open, project page and back,
   Settings and back, sidebar hidden, small window, all with the traffic lights.
+
+## Settings pages (stage 4)
+
+The shared kit was restyled in place, so all pages changed together. New or
+ported pages use the helpers in `Views/Settings/Shared/SettingsChromeIntel.swift`:
+
+- `.settingsPageColumn()` on the page's content (and on every tab): 24 pt
+  insets, at most 952 pt wide, centred. Insights alone fills the width
+  (`.settingsPageFillsWidth()`).
+- `SettingsTitledCard`: the title sits above the card, buttons on its right.
+  Never put the title inside the card.
+- `.settingsCardSurface(theme)`, `.settingsControlSurface(theme)` and
+  `SettingsButtonStyle(isPrimary:isDestructive:isCompact:)` instead of
+  hand-made backgrounds. Titles are sentence case, not uppercase.
+- **A Settings page must not size the window.** The main window takes its
+  minimum from SwiftUI, and AppKit measures at zero width, where wrapping text
+  with a vertical `fixedSize` is one letter per line. The window grew to 1,123
+  and then 2,759 points on a 923-point screen (2026-12-27).
+  `withoutWindowSizeDemands()` on `SettingsMainDestination` stops it. If a
+  window looks oddly tall, compare `app_list_windows` bounds with the screen.
+- Example text in fields is drawn with `Text(verbatim: LCached(...))`:
+  `LocalizedStringKey` turned example addresses into red links.
+- Full screen draws its own header (`ChatFullScreenHeaderView`). Without tabs
+  (Settings, project pages) nothing filled the row and the sidebar button moved
+  to the middle; a spacer holds it now. Check full screen on those pages too.
+- An SF Symbol name that no macOS has draws nothing, without an error (watcher
+  editor). `IntelVenturaControlGuardTests` now rejects such names in
+  `Image(systemName:)` lines, besides ones newer than Ventura.
+- Settings search covers Server's port, Expose to Network, allowed origins and
+  proxy; a new setting needs an entry in `SettingsSearchIndex` and an anchor.
+- `theme.secondaryBackground` as a card fill looks grey in the light theme; use
+  `settingsCardSurface`.
+- When testing by coordinates: the Settings list re-centres on the chosen row
+  after every click, so take a new screenshot first.
 
 ## Theme changes in an open chat
 

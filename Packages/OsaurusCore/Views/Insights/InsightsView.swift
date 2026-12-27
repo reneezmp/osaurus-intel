@@ -978,9 +978,8 @@ private struct InsightsFilterPopover: View {
     private func group<Content: View>(_ title: Text, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             title
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .textCase(.uppercase)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

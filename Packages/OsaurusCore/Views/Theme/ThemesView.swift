@@ -1047,14 +1047,7 @@ struct ThemesView: View {
         )
         .frame(minHeight: 440)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(theme.secondaryBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(theme.primaryBorder.opacity(0.6), lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private var noResultsView: some View {
@@ -1146,14 +1139,7 @@ struct ThemesView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(theme.secondaryBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(theme.primaryBorder.opacity(0.6), lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(PlainButtonStyle())

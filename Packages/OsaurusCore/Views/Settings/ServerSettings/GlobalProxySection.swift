@@ -32,6 +32,7 @@ struct GlobalProxySection: View {
                     "Supports http, https, socks, and socks5 URLs with an explicit host and port. Credentials are not accepted here."
             )
             .onChange(of: proxyText) { _ in commitProxy() }
+            .settingsLandingAnchor("server.proxy")
 
             proxyStatusRow
 

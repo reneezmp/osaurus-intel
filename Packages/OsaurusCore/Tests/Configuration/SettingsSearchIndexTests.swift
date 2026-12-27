@@ -165,6 +165,18 @@ struct SettingsSearchIndexTests {
         #expect(missing.isEmpty, "anchors without a search entry: \(Set(missing).sorted())")
     }
 
+    @Test("Server connection settings are findable")
+    func serverConnectionIsSearchable() {
+        for (query, id) in [
+            ("expose to network", "server.connection.expose"),
+            ("listening port", "server.connection.port"), ("cors", "server.cors"),
+            ("proxy", "server.proxy"),
+        ] {
+            let hit = SettingsSearchIndex.search(query).first { $0.id == id }
+            #expect(hit?.subTab.flatMap(ServerSettingsSection.init(rawValue:)) != nil, "\(query)")
+        }
+    }
+
     /// The local access-key switch: found by search, anchored on its row, and
     /// the result opens Server → Settings.
     @Test("The local access key switch is findable")

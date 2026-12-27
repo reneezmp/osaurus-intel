@@ -625,7 +625,6 @@ private extension SandboxPluginEditorView {
                     Text(title)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(theme.secondaryText)
-                        .textCase(.uppercase)
                     if isCollapsed, let count = itemCount {
                         Text("\(count)", bundle: .module)
                             .font(.system(size: 10, weight: .medium))
@@ -681,7 +680,7 @@ private extension SandboxPluginEditorView {
     func codeField(text: Binding<String>, placeholder: String, minHeight: CGFloat = 40) -> some View {
         ZStack(alignment: .topLeading) {
             if text.wrappedValue.isEmpty {
-                Text(LocalizedStringKey(placeholder), bundle: .module)
+                Text(verbatim: LCached(placeholder))
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(theme.tertiaryText.opacity(0.5))
                     .padding(.top, 8)

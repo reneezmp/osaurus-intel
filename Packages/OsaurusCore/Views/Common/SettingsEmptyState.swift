@@ -50,14 +50,15 @@ struct SettingsEmptyState: View {
 
             VStack(spacing: 8) {
                 Text(LocalizedStringKey(title), bundle: .module)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundColor(theme.primaryText)
+                    .textStyle(.heading, theme: theme)
+                    .foregroundColor(theme.text.primary)
 
                 Text(LocalizedStringKey(subtitle), bundle: .module)
                     .font(.system(size: 14))
                     .foregroundColor(theme.secondaryText)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 560)
             }
             .opacity(hasAppeared ? 1 : 0)
             .offset(y: hasAppeared ? 0 : 15)

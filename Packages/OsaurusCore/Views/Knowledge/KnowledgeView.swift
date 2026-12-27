@@ -860,14 +860,7 @@ private struct KnowledgeCollectionCard: View {
             .foregroundColor(theme.secondaryText)
         }
         .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(theme.cardBorder.opacity(0.7), lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
         .opacity(hasAppeared ? 1 : 0)
         .offset(y: hasAppeared ? 0 : 12)
         .animation(
@@ -1318,7 +1311,6 @@ private struct KnowledgeCollectionDetailSheet: View {
         Text(title, bundle: .module)
             .font(.system(size: 12, weight: .semibold))
             .foregroundColor(theme.secondaryText)
-            .textCase(.uppercase)
     }
 
     private var locationSection: some View {

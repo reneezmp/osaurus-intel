@@ -439,18 +439,16 @@ struct ThemeEditorView: View {
             editorSection("Advanced Colors", itemCount: 7) {
                 colorRowOptional("Placeholder", hex: $editingTheme.colors.placeholderText)
 
-                Text("Status", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Status", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
                 )
-                .textCase(.uppercase)
                 colorRow("Success", hex: $editingTheme.colors.successColor)
                 colorRow("Warning", hex: $editingTheme.colors.warningColor)
                 colorRow("Error", hex: $editingTheme.colors.errorColor)
 
-                Text("Components", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Components", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
                 )
-                .textCase(.uppercase)
                 colorRow("Card BG", hex: $editingTheme.colors.cardBackground)
                 colorRow("Card Border", hex: $editingTheme.colors.cardBorder)
                 colorRow("Button BG", hex: $editingTheme.colors.buttonBackground)
@@ -466,25 +464,25 @@ struct ThemeEditorView: View {
     private var messagesSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             editorSection("Messages") {
-                Text("User Bubble", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("User Bubble", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
                 colorRowOptional("Bubble Color", hex: $editingTheme.messages.userBubbleColor)
                 sliderRow("Opacity", value: $editingTheme.messages.userBubbleOpacity, range: 0 ... 1)
 
                 Divider().opacity(0.3)
 
-                Text("Assistant Bubble", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Assistant Bubble", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
                 colorRowOptional("Bubble Color", hex: $editingTheme.messages.assistantBubbleColor)
                 sliderRow("Opacity", value: $editingTheme.messages.assistantBubbleOpacity, range: 0 ... 1)
 
                 Divider().opacity(0.3)
 
-                Text("Agent Avatar", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Agent Avatar", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
                 toggleRow("Show in chat", isOn: $editingTheme.messages.showInlineAvatar)
                 sliderRow("Size", value: $editingTheme.messages.inlineAvatarSize, range: 16 ... 108)
                     .disabled(!editingTheme.messages.showInlineAvatar)
@@ -492,9 +490,9 @@ struct ThemeEditorView: View {
 
                 Divider().opacity(0.3)
 
-                Text("Agent Name", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Agent Name", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
                 toggleRow("Show in chat", isOn: $editingTheme.messages.showAgentName)
                 sliderRow("Name Size", value: $editingTheme.messages.agentNameSize, range: 12.5 ... 18)
                     .disabled(!editingTheme.messages.showAgentName)
@@ -569,10 +567,9 @@ struct ThemeEditorView: View {
 
                 Divider().opacity(0.3)
 
-                Text("Borders", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Borders", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
                 )
-                .textCase(.uppercase)
                 colorRow("Border Color", hex: $editingTheme.colors.primaryBorder)
                     .settingsLandingAnchor("themes.borders.color")
                 sliderRow("Border Width", value: $editingTheme.borders.defaultWidth, range: 0 ... 4)
@@ -582,9 +579,9 @@ struct ThemeEditorView: View {
 
                 Divider().opacity(0.3)
 
-                Text("Corner Radius", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Corner Radius", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
                 sliderRow("Input Radius", value: $editingTheme.borders.inputCornerRadius, range: 0 ... 20)
             }
         }
@@ -592,10 +589,10 @@ struct ThemeEditorView: View {
 
     private var imageBackgroundControls: some View {
         VStack(spacing: 12) {
-            Text("Background Image", bundle: .module).font(.system(size: 11, weight: .semibold))
+            Text("Background Image", bundle: .module).font(.system(size: 12, weight: .medium))
                 .foregroundColor(
                     currentTheme.tertiaryText
-                ).textCase(.uppercase)
+                )
 
             if editingTheme.background.imageData != nil {
                 if let nsImage = backgroundPreviewImage {
@@ -679,9 +676,8 @@ struct ThemeEditorView: View {
 
             Divider().opacity(0.3)
 
-            Text("Overlay", bundle: .module).font(.system(size: 11, weight: .semibold))
+            Text("Overlay", bundle: .module).font(.system(size: 12, weight: .medium))
                 .foregroundColor(currentTheme.tertiaryText)
-                .textCase(.uppercase)
             colorRowOptional("Overlay Color", hex: $editingTheme.background.overlayColor)
             if editingTheme.background.overlayColor != nil {
                 sliderRow(
@@ -701,10 +697,9 @@ struct ThemeEditorView: View {
     private var advancedSection: some View {
         VStack(alignment: .leading, spacing: 16) {
             editorSection("Advanced") {
-                Text("Animation", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                Text("Animation", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
                 )
-                .textCase(.uppercase)
 
                 VStack(spacing: 12) {
                     HStack {
@@ -741,10 +736,10 @@ struct ThemeEditorView: View {
                 if editingTheme.background.type == .solid {
                     Divider().opacity(0.3)
 
-                    Text("Solid Background", bundle: .module).font(.system(size: 11, weight: .semibold))
+                    Text("Solid Background", bundle: .module).font(.system(size: 12, weight: .medium))
                         .foregroundColor(
                             currentTheme.tertiaryText
-                        ).textCase(.uppercase)
+                        )
                     colorRow(
                         "Color",
                         hex: Binding(
@@ -757,9 +752,9 @@ struct ThemeEditorView: View {
                 if editingTheme.background.type == .gradient {
                     Divider().opacity(0.3)
 
-                    Text("Gradient", bundle: .module).font(.system(size: 11, weight: .semibold)).foregroundColor(
+                    Text("Gradient", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                         currentTheme.tertiaryText
-                    ).textCase(.uppercase)
+                    )
                     VStack(spacing: 8) {
                         ForEach(
                             Array((editingTheme.background.gradientColors ?? ["#000000", "#333333"]).enumerated()),
@@ -1025,7 +1020,6 @@ struct ThemeEditorView: View {
                     Text(LocalizedStringKey(title), bundle: .module)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(currentTheme.secondaryText)
-                        .textCase(.uppercase)
 
                     if isCollapsed, let count = itemCount {
                         Text("\(count)", bundle: .module)

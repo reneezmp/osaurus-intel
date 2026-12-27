@@ -326,12 +326,11 @@ struct CreditsView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Image(systemName: "creditcard.fill")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundColor(theme.accentColor.opacity(0.85))
                         Text("Wallet", bundle: .module)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundColor(theme.secondaryText)
-                            .textCase(.uppercase)
                             .kerning(0.8)
                     }
                     .padding(.bottom, 6)

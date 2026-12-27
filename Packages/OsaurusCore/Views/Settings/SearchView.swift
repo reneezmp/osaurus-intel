@@ -327,16 +327,7 @@ struct SearchView: View {
     // MARK: - Try it
 
     private var tryItCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-                Text("Try it", bundle: .module)
-                    .textStyle(.label, weight: 600, theme: theme)
-                    .foregroundColor(theme.text.primary)
-            }
-
+        SettingsTitledCard(theme: theme, title: L("Try it")) {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
@@ -356,25 +347,13 @@ struct SearchView: View {
                 Button {
                     runTrySearch()
                 } label: {
-                    Group {
-                        if trySearching {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Text("Search", bundle: .module)
-                                .font(.system(size: 12, weight: .semibold))
-                        }
+                    if trySearching {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("Search", bundle: .module)
                     }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(
-                                trySearching || tryQueryEmpty
-                                    ? theme.tertiaryBackground : theme.accentColor)
-                    )
                 }
-                .buttonStyle(PlainButtonStyle())
+                .buttonStyle(SettingsButtonStyle(isPrimary: true))
                 .disabled(trySearching || tryQueryEmpty)
             }
 
@@ -389,8 +368,6 @@ struct SearchView: View {
                 .foregroundColor(theme.tertiaryText)
             }
         }
-        .padding(16)
-        .settingsCardSurface(theme)
         .settingsLandingAnchor("search.tryIt")
     }
 

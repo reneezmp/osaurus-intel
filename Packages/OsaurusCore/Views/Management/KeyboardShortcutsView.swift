@@ -167,10 +167,7 @@ struct KeyboardShortcutsView: View {
                     .padding(.vertical, 9)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.secondaryBackground)
-            )
+            .settingsCardSurface(theme)
         }
     }
 }

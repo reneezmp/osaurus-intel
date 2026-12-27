@@ -158,8 +158,8 @@ struct AgentGenerationSettingsEditor: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(title).textCase(.uppercase)
-                    .font(.system(size: 10, weight: .bold)).tracking(0.7).foregroundColor(theme.accentColor)
+                Text(title)
+                    .font(.system(size: 12, weight: .medium)).tracking(0.7).foregroundColor(theme.accentColor)
                 Spacer()
                 if !subtitle.isEmpty {
                     Text(subtitle).font(.system(size: 11)).foregroundColor(theme.tertiaryText)

@@ -70,7 +70,7 @@ struct ManagerHeader: View {
 }
 
 /// Title, collection size and one-line explanation, shared by the headers.
-private struct ManagerHeaderIdentity: View {
+struct ManagerHeaderIdentity: View {
     @Environment(\.theme) private var theme
 
     let title: String

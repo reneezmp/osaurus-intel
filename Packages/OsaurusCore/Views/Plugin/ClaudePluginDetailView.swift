@@ -274,10 +274,7 @@ struct ClaudePluginDetailView: View {
             }
         }
         .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(theme.secondaryBackground)
-        )
+        .settingsCardSurface(theme)
     }
 
     private func heroStatBadge(icon: String, text: String, color: Color) -> some View {

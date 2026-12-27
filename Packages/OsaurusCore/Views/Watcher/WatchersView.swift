@@ -527,7 +527,7 @@ struct WatcherEditorSheet: View {
                             endPoint: .bottomTrailing
                         )
                     )
-                Image(systemName: isEditing ? "pencil.circle.fill" : "eye.badge.clock.fill")
+                Image(systemName: isEditing ? "pencil.circle.fill" : "eye.fill")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(
                         LinearGradient(

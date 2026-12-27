@@ -462,10 +462,9 @@ extension MemoryView {
     var recentProcessingLogGroup: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("RECENT PROCESSING LOG", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Recent processing log", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.4)
                 Spacer()
                 if !recentLogs.isEmpty {
                     Text("\(recentLogs.count) row\(recentLogs.count == 1 ? "" : "s")")

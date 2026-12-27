@@ -133,11 +133,13 @@ struct ConnectionSection: View {
                 defaultValue: 1337
             )
             .onChange(of: portText) { _ in commitPort() }
+            .settingsLandingAnchor("server.connection.port")
 
             SettingsToggle(
                 title: L("Expose to Network"),
                 description:
                     "Off binds to 127.0.0.1 (this Mac only). On binds to 0.0.0.0 so phones, iPads, and other devices on your network can connect.",
+                anchorId: "server.connection.expose",
                 isOn: $draft.exposeToNetwork
             )
 
@@ -161,6 +163,7 @@ struct ConnectionSection: View {
                     "Browser apps only. Loopback is always allowed. Empty disables CORS entirely; use * to allow any origin, or a comma-separated list otherwise."
             )
             .onChange(of: corsText) { _ in commitCors() }
+            .settingsLandingAnchor("server.cors")
         }
         .onAppear {
             guard !initialized else { return }

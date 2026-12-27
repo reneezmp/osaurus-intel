@@ -142,15 +142,7 @@ private struct ServerStatusCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text("Status", bundle: .module)
-            } icon: {
-                Image(systemName: "antenna.radiowaves.left.and.right")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("Status")) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Server URL", bundle: .module)
@@ -214,11 +206,6 @@ private struct ServerStatusCard: View {
                 .buttonStyle(PlainButtonStyle())
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
     }
 }
 
@@ -244,49 +231,21 @@ private struct AccessKeysSection: View {
     @State private var didLoadAccessKeys = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Label {
-                    Text("Access Keys", bundle: .module)
-                } icon: {
-                    Image(systemName: "key.horizontal")
-                }
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(theme.primaryText)
-
-                Spacer()
-
-                Button(action: { Task { await reloadAccessKeys(readKeychain: true) } }) {
-                    Text("Refresh", bundle: .module)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.secondaryText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(theme.primaryBorder.opacity(0.6), lineWidth: 1)
-                        )
-                }
-                .buttonStyle(PlainButtonStyle())
-
-                Button(action: { showingKeyGenerator = true }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 10, weight: .semibold))
-                        Text("Generate Key", bundle: .module)
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(theme.accentColor)
-                    )
-                }
-                .buttonStyle(PlainButtonStyle())
+        SettingsTitledCard(theme: theme, title: L("Access Keys")) {
+            Button(action: { Task { await reloadAccessKeys(readKeychain: true) } }) {
+                Text("Refresh", bundle: .module)
             }
+            .buttonStyle(SettingsButtonStyle(isCompact: true))
 
+            Button(action: { showingKeyGenerator = true }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text("Generate Key", bundle: .module)
+                }
+            }
+            .buttonStyle(SettingsButtonStyle(isPrimary: true, isCompact: true))
+        } content: {
             Text(verbatim: accessKeySummaryText)
                 .font(.system(size: 11))
                 .foregroundColor(theme.secondaryText)
@@ -339,11 +298,6 @@ private struct AccessKeysSection: View {
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
         .sheet(isPresented: $showingKeyGenerator) {
             AccessKeyGeneratorSheet(
                 theme: theme,
@@ -688,15 +642,7 @@ private struct CodexCLISetupSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text("Use with Codex CLI", bundle: .module)
-            } icon: {
-                Image(systemName: "terminal")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("Use with Codex CLI")) {
             Text(
                 "Run OpenAI's Codex CLI against the models this server shares. Osaurus registers itself as a Codex model provider and adds an `osaurus` profile; nothing else in your Codex config is touched.",
                 bundle: .module
@@ -769,11 +715,6 @@ private struct CodexCLISetupSection: View {
                     ))
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
         .settingsLandingAnchor("server.codexCLI")
         .task { await loadModels() }
         .onChange(of: selectedModelId) { newValue in
@@ -942,15 +883,7 @@ private struct RelaysSectionView: View {
     @State private var copiedRelayURL: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text("Relays", bundle: .module)
-            } icon: {
-                Image(systemName: "globe")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("Relays")) {
             Text("Expose agents to the public internet via relay tunnels.", bundle: .module)
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
@@ -980,11 +913,6 @@ private struct RelaysSectionView: View {
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
         .alert(Text("Expose Agent to Internet?", bundle: .module), isPresented: $showRelayConfirmation) {
             Button(role: .destructive) {
                 if let id = pendingRelayAgentId {
@@ -1239,15 +1167,7 @@ private struct APIReferenceTabContent: View {
     }
 
     private var endpointsCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text("API Endpoints", bundle: .module)
-            } icon: {
-                Image(systemName: "arrow.left.arrow.right")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("API Endpoints")) {
             Text("Available endpoints on your Osaurus server. Expand to test directly.", bundle: .module)
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
@@ -1273,11 +1193,6 @@ private struct APIReferenceTabContent: View {
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
     }
 
     private func endpointCategoryGroup(
@@ -1337,15 +1252,7 @@ private struct APIReferenceTabContent: View {
     }
 
     private var documentationSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label {
-                Text("Documentation", bundle: .module)
-            } icon: {
-                Image(systemName: "book")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("Documentation")) {
             Text("Learn how to integrate Osaurus into your applications.", bundle: .module)
                 .font(.system(size: 12))
                 .foregroundColor(theme.secondaryText)
@@ -1371,11 +1278,6 @@ private struct APIReferenceTabContent: View {
             }
             .buttonStyle(PlainButtonStyle())
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
     }
 
     // MARK: - Actions

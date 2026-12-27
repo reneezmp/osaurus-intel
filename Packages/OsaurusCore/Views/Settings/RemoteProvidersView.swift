@@ -922,17 +922,7 @@ private struct ProviderCardView: View {
                 ProviderDiagnosticsRowsView(report: report.diagnostics, maxRows: 3)
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(theme.secondaryBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(
-                            isConnected ? theme.successColor.opacity(0.4) : theme.primaryBorder,
-                            lineWidth: 1
-                        )
-                )
-        )
+        .settingsCardSurface(theme)
         .scaleEffect(isHovered ? 1.005 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
         .onHover { hovering in

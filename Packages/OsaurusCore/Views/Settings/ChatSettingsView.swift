@@ -621,7 +621,7 @@ struct StyledSettingsTextArea: View {
 
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(LocalizedStringKey(placeholder), bundle: .module)
+                    Text(verbatim: LCached(placeholder))
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundColor(themeManager.currentTheme.placeholderText)
                         .padding(.top, 12)

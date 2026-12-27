@@ -34,7 +34,9 @@ struct ServerSettingsSidebarNav: View {
                     groupBlock(group)
                 }
             }
-            .padding(.horizontal, 18)
+            // The row marker lines up with the page title.
+            .padding(.leading, 24)
+            .padding(.trailing, 8)
             .padding(.vertical, 18)
             .frame(maxWidth: .infinity, alignment: .leading)
         }

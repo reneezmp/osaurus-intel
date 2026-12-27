@@ -1943,6 +1943,9 @@ private struct ChatFullScreenHeaderView: View {
             // Trailing fallback: two 36pt buttons, the HStack
             // spacing and the row's horizontal padding — until measured.
             ChatTabStripView(windowState: windowState, leadingChromeWidth: 76, trailingChromeWidth: 92)
+            // Settings and project pages have no tabs to fill the row: the
+            // sidebar button drifted to the middle (2026-12-27).
+            if !windowState.isChatOnScreen { Spacer(minLength: 0) }
             IntelToolbarTrailingView(windowState: windowState)
         }
         .padding(.horizontal, 12)

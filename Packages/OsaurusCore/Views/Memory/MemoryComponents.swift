@@ -310,10 +310,9 @@ struct MemorySectionCard<Trailing: View, Content: View>: View {
                     .foregroundColor(theme.accentColor)
                     .frame(width: 20)
 
-                Text(title.uppercased())
-                    .font(.system(size: 11, weight: .bold))
+                Text(title)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.primaryText)
-                    .tracking(0.5)
 
                 if let count {
                     Text("\(count)", bundle: .module)

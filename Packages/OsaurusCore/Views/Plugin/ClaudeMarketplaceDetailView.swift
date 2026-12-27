@@ -187,10 +187,7 @@ struct ClaudeMarketplaceDetailView: View {
             installControl
         }
         .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(theme.secondaryBackground)
-        )
+        .settingsCardSurface(theme)
     }
 
     @ViewBuilder

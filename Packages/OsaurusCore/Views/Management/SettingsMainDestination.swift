@@ -36,8 +36,22 @@ struct SettingsMainDestination: View {
         .environmentObject(AppDelegate.shared?.updater ?? Self.fallbackUpdater)
         // ServerView and IdentityView read the shared server.
         .environmentObject(ServerController.shared)
+        .withoutWindowSizeDemands()
     }
 
     /// Only for a view tree without an app delegate (tests).
     private static let fallbackUpdater = UpdaterViewModel()
+}
+
+extension View {
+    /// Fills the space it is given and asks the window for nothing.
+    ///
+    /// The main window takes its minimum size from its SwiftUI content, which
+    /// AppKit measures at zero width. Wrapping text with a vertical
+    /// `fixedSize` then answers one letter per line, and the window grew to
+    /// 2,759 points, off the screen (2026-12-27). The chat's own frame
+    /// states the window's real minimum.
+    func withoutWindowSizeDemands() -> some View {
+        frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+    }
 }

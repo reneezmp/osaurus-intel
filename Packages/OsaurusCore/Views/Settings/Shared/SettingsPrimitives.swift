@@ -124,7 +124,7 @@ struct StyledSettingsTextField: View {
             HStack(spacing: 10) {
                 ZStack(alignment: .leading) {
                     if text.isEmpty && !placeholder.isEmpty {
-                        Text(LocalizedStringKey(placeholder), bundle: .module)
+                        Text(verbatim: LCached(placeholder))
                             .font(.system(size: 13, design: .monospaced))
                             .foregroundColor(themeManager.currentTheme.placeholderText)
                             .allowsHitTesting(false)

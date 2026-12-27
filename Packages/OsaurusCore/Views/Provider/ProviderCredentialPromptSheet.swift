@@ -381,11 +381,9 @@ struct ProviderCredentialPromptSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(requiresApiKey ? L("API KEY *") : L("API KEY (optional)"))
-                    .textCase(.uppercase)
-                    .font(.system(size: 10, weight: .bold))
+                Text(requiresApiKey ? L("API key *") : L("API key (optional)"))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.5)
 
                 ProviderSecureField(
                     placeholder: "sk-…",

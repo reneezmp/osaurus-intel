@@ -4598,9 +4598,8 @@ struct AgentDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text(label, bundle: .module)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .textCase(.uppercase)
                 Spacer()
                 trailing()
             }
@@ -5759,10 +5758,9 @@ struct AgentDetailView: View {
                             Image(systemName: "bubble.left.and.bubble.right.fill")
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundColor(theme.accentColor)
-                            Text("RECENT CHATS", bundle: .module)
-                                .font(.system(size: 10, weight: .bold))
+                            Text("Recent chats", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundColor(theme.secondaryText)
-                                .tracking(0.3)
                         }
                         Spacer()
                         Button {
@@ -6449,10 +6447,9 @@ private struct AgentDataWipeDialogContent: View {
             VStack(alignment: .leading, spacing: 12) {
                 row(L("Chat history"), count: chatCount, isOn: $selection.chats)
 
-                Text(L("Memory").uppercased())
-                    .font(.system(size: 10, weight: .bold))
+                Text(L("Memory"))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                    .tracking(0.3)
                     .padding(.top, 10)
 
                 row(L("Pinned facts"), count: factCount, isOn: $selection.pinnedFacts)

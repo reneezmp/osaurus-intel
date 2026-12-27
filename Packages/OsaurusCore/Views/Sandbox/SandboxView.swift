@@ -352,8 +352,6 @@ private extension SandboxView {
                 Text(label)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .textCase(.uppercase)
-                    .tracking(0.3)
             }
             Text(value)
                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
@@ -1119,10 +1117,9 @@ private struct SandboxProvisionSheet: View {
                     .foregroundColor(theme.secondaryText)
 
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("RESOURCES", bundle: .module)
-                        .font(.system(size: 11, weight: .bold))
+                    Text("Resources", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.secondaryText)
-                        .tracking(0.5)
 
                     HStack {
                         Text("CPUs", bundle: .module)

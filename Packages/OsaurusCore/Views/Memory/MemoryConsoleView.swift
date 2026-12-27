@@ -347,12 +347,11 @@ struct MemoryManagementConsoleView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "eye")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.accentColor)
-                Text("BOUNDED CONTEXT PREVIEW", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Bounded context preview", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.3)
                 Spacer()
                 Text("~\(previewTokenLimit) tokens", bundle: .module)
                     .font(.system(size: 11, weight: .medium))
@@ -522,13 +521,12 @@ struct MemoryManagementConsoleView: View {
     private var resultsPanel: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("RESULTS", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Results", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.3)
                 if let count = snapshot?.items.count {
                     Text("\(count)", bundle: .module)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.secondaryText)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -841,10 +839,9 @@ private struct MemoryConsoleInspectSheet: View {
 
                     if item.detail.redactionCount > 0 {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("REDACTIONS", bundle: .module)
-                                .font(.system(size: 10, weight: .bold))
+                            Text("Redactions", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundColor(theme.tertiaryText)
-                                .tracking(0.3)
                             ForEach(item.detail.redactionCounts.keys.sorted(), id: \.self) { key in
                                 Text("\(key): \(item.detail.redactionCounts[key] ?? 0)", bundle: .module)
                                     .font(.system(size: 12))
@@ -864,10 +861,9 @@ private struct MemoryConsoleInspectSheet: View {
 
     private var metadataGrid: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("METADATA", bundle: .module)
-                .font(.system(size: 10, weight: .bold))
+            Text("Metadata", bundle: .module)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .tracking(0.3)
 
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], spacing: 8) {
                 metadataTile("Storage ID", item.storageId)
@@ -903,10 +899,9 @@ private struct MemoryConsoleInspectSheet: View {
 
     private func inspectBlock(_ title: String, _ text: String, monospaced: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title.uppercased())
-                .font(.system(size: 10, weight: .bold))
+            Text(title)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .tracking(0.3)
 
             Text(text)
                 .font(monospaced ? .system(size: 12, design: .monospaced) : .system(size: 13))

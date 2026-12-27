@@ -465,14 +465,12 @@ private struct AddProviderFlow: View {
         }
     }
 
-    /// Small uppercase label above a group of picker rows. `title` is a
+    /// Small label above a group of picker rows. `title` is a
     /// localization key.
     private func pickerSectionHeader(_ title: String) -> some View {
         Text(LocalizedStringKey(title), bundle: .module)
-            .font(.system(size: 10, weight: .bold))
+            .font(.system(size: 12, weight: .medium))
             .foregroundColor(theme.tertiaryText)
-            .tracking(0.5)
-            .textCase(.uppercase)
             .padding(.horizontal, 4)
     }
 
@@ -592,10 +590,9 @@ private struct AddProviderFlow: View {
                                 Image(systemName: "key.fill")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(theme.accentColor)
-                                Text("AUTHENTICATION", bundle: .module)
-                                    .font(.system(size: 11, weight: .bold))
+                                Text("Authentication", bundle: .module)
+                                    .font(.system(size: 12, weight: .medium))
                                     .foregroundColor(theme.secondaryText)
-                                    .tracking(0.5)
                             }
 
                             SegmentedToggle {
@@ -721,18 +718,16 @@ private struct AddProviderFlow: View {
                 Image(systemName: "network")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
-                Text("AZURE ENDPOINT", bundle: .module)
-                    .font(.system(size: 11, weight: .bold))
+                Text("Azure endpoint", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
             }
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("PROTOCOL", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
+                    Text("Protocol", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .tracking(0.5)
 
                     SegmentedToggle {
                         SegmentedToggleButton("HTTPS", isSelected: knownProtocol == .https) { knownProtocol = .https }
@@ -796,7 +791,7 @@ private struct AddProviderFlow: View {
     private var azureDeploymentsSection: some View {
         DeploymentNamesEditor(
             text: $manualModelIdsText,
-            title: "DEPLOYMENT NAMES",
+            title: "Deployment names",
             placeholder: "gpt-5.4\nmy-prod-chat",
             theme: theme
         )
@@ -832,12 +827,11 @@ private struct AddProviderFlow: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "network")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.accentColor)
-                Text("ENDPOINT", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Endpoint", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.5)
             }
 
             Text(
@@ -849,10 +843,9 @@ private struct AddProviderFlow: View {
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("PROTOCOL", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
+                    Text("Protocol", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .tracking(0.5)
                     SegmentedToggle {
                         SegmentedToggleButton("HTTPS", isSelected: knownProtocol == .https) { knownProtocol = .https }
                         SegmentedToggleButton("HTTP", isSelected: knownProtocol == .http) { knownProtocol = .http }
@@ -910,10 +903,9 @@ private struct AddProviderFlow: View {
     private var apiKeySection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(selectedPreset == .openai ? "OPENAI PLATFORM API KEY" : "API KEY", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text(selectedPreset == .openai ? "OpenAI Platform API key" : "API key", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.5)
                 Spacer()
                 HStack(spacing: 4) {
                     Image(systemName: "lock.fill")
@@ -1003,20 +995,18 @@ private struct AddProviderFlow: View {
                 Image(systemName: "network")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
-                Text("CONNECTION", bundle: .module)
-                    .font(.system(size: 11, weight: .bold))
+                Text("Connection", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
             }
 
             ProviderTextField(label: "Name", placeholder: "e.g. My Provider", text: $customName)
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("PROTOCOL", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
+                    Text("Protocol", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .tracking(0.5)
 
                     SegmentedToggle {
                         SegmentedToggleButton("HTTPS", isSelected: customProtocol == .https) { customProtocol = .https }
@@ -1138,10 +1128,9 @@ private struct AddProviderFlow: View {
                     // Custom headers
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("CUSTOM HEADERS", bundle: .module)
-                                .font(.system(size: 10, weight: .bold))
+                            Text("Custom Headers", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundColor(theme.tertiaryText)
-                                .tracking(0.5)
                             Spacer()
                             Button(
                                 action: {
@@ -1183,10 +1172,9 @@ private struct AddProviderFlow: View {
     private var timeoutSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("REQUEST TIMEOUT", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Request timeout", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.5)
                 Spacer()
                 Text(disableTimeout ? "No limit" : "\(Int(timeout))s", bundle: .module)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
@@ -1838,10 +1826,9 @@ private struct EditProviderFlow: View {
             // API Key section
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("API KEY", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
+                    Text("API key", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .tracking(0.5)
                     Spacer()
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill")
@@ -1866,7 +1853,7 @@ private struct EditProviderFlow: View {
             if preset == .azureOpenAI {
                 DeploymentNamesEditor(
                     text: $manualModelIdsText,
-                    title: "DEPLOYMENT NAMES",
+                    title: "Deployment names",
                     placeholder: "gpt-5.4\nmy-prod-chat",
                     theme: theme
                 )
@@ -1890,10 +1877,9 @@ private struct EditProviderFlow: View {
     /// written into the `apiKey` field and persisted via the usual Save path.
     private var openRouterReauthorizeSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ACCOUNT", bundle: .module)
-                .font(.system(size: 10, weight: .bold))
+            Text("Account", bundle: .module)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .tracking(0.5)
 
             HStack(spacing: 12) {
                 Image(systemName: "person.crop.circle.badge.checkmark")
@@ -2003,10 +1989,9 @@ private struct EditProviderFlow: View {
                         Image(systemName: "key.fill")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(theme.accentColor)
-                        Text("AUTHENTICATION", bundle: .module)
-                            .font(.system(size: 11, weight: .bold))
+                        Text("Authentication", bundle: .module)
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundColor(theme.secondaryText)
-                            .tracking(0.5)
                     }
 
                     if authType == .openAICodexOAuth {
@@ -2073,20 +2058,18 @@ private struct EditProviderFlow: View {
                 Image(systemName: "network")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
-                Text("CONNECTION", bundle: .module)
-                    .font(.system(size: 11, weight: .bold))
+                Text("Connection", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.secondaryText)
-                    .tracking(0.5)
             }
 
             ProviderTextField(label: "Name", placeholder: "e.g. My Provider", text: $name)
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("PROTOCOL", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
+                    Text("Protocol", bundle: .module)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .tracking(0.5)
 
                     SegmentedToggle {
                         SegmentedToggleButton("HTTPS", isSelected: providerProtocol == .https) {
@@ -2224,10 +2207,9 @@ private struct EditProviderFlow: View {
                     // Custom headers
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("CUSTOM HEADERS", bundle: .module)
-                                .font(.system(size: 10, weight: .bold))
+                            Text("Custom Headers", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundColor(theme.tertiaryText)
-                                .tracking(0.5)
                             Spacer()
                             Button(
                                 action: {
@@ -2269,10 +2251,9 @@ private struct EditProviderFlow: View {
     private var timeoutSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("REQUEST TIMEOUT", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
+                Text("Request timeout", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .tracking(0.5)
                 Spacer()
                 Text(disableTimeout ? "No limit" : "\(Int(timeout))s", bundle: .module)
                     .font(.system(size: 12, weight: .medium, design: .monospaced))

@@ -177,10 +177,7 @@ struct AcknowledgementsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
+        .settingsCardSurface(theme)
     }
 
     private func licenseSection(title: String, packages: [Acknowledgement]) -> some View {

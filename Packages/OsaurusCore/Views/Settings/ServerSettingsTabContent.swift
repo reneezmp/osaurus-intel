@@ -305,7 +305,8 @@ struct ServerSettingsTabContent: View {
 
                     contentPane
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .settingsPageColumn()
+                .frame(maxHeight: .infinity)
 
                 ServerSettingsActionBar(
                     hasUnsavedChanges: hasUnsavedChanges,

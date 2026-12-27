@@ -865,14 +865,7 @@ private struct ScheduleHistorySheet: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 36)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.secondaryBackground)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(theme.cardBorder, lineWidth: 1)
-                        )
-                )
+                .settingsCardSurface(theme)
             } else {
                 VStack(spacing: 8) {
                     ForEach(summary.runs) { run in
@@ -948,14 +941,7 @@ private struct ScheduleHistoryMetric: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.secondaryBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 }
 
@@ -1010,14 +996,7 @@ private struct ScheduleRunHistoryRow: View {
             }
         }
         .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(theme.secondaryBackground)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(theme.cardBorder, lineWidth: 1)
-                )
-        )
+        .settingsCardSurface(theme)
     }
 
     private func formatDate(_ date: Date) -> String {

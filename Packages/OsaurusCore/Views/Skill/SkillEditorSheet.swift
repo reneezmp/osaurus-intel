@@ -356,10 +356,9 @@ struct SkillEditorSheet: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(themeManager.currentTheme.accentColor)
 
-                Text("INSTRUCTIONS", bundle: .module)
-                    .font(.system(size: 11, weight: .bold))
+                Text("Instructions", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(themeManager.currentTheme.secondaryText)
-                    .tracking(0.5)
 
                 Spacer()
 

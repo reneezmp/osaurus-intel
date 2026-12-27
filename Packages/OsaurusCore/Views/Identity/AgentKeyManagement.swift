@@ -192,9 +192,8 @@ struct AgentKeyManagementRow: View {
     private var accessKeysBlock: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text("ACCESS KEYS", bundle: .module)
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(0.6)
+                Text("Access Keys", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
                 Spacer(minLength: 0)
                 Button(action: onGenerateAccessKey) {

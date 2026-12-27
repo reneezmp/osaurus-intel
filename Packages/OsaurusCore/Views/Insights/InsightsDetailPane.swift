@@ -1790,7 +1790,6 @@ private struct FactsGrid: View {
                     Text(fact.label)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .textCase(.uppercase)
                     Text(fact.value)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.primaryText)

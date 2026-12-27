@@ -27,15 +27,13 @@ struct ProviderTextField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(LocalizedStringKey(label), bundle: .module)
-                .textCase(.uppercase)
-                .font(.system(size: 10, weight: .bold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(themeManager.currentTheme.tertiaryText)
-                .tracking(0.5)
 
             HStack(spacing: 10) {
                 ZStack(alignment: .leading) {
                     if text.isEmpty {
-                        Text(LocalizedStringKey(placeholder), bundle: .module)
+                        Text(verbatim: LCached(placeholder))
                             .font(.system(size: 13, design: isMonospaced ? .monospaced : .default))
                             .foregroundColor(themeManager.currentTheme.placeholderText)
                             .allowsHitTesting(false)
@@ -90,7 +88,7 @@ struct ProviderSecureField: View {
         HStack(spacing: 10) {
             ZStack(alignment: .leading) {
                 if text.isEmpty {
-                    Text(LocalizedStringKey(placeholder), bundle: .module)
+                    Text(verbatim: LCached(placeholder))
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundColor(themeManager.currentTheme.placeholderText)
                         .allowsHitTesting(false)

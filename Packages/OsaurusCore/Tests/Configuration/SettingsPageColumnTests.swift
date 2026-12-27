@@ -54,4 +54,18 @@ struct SettingsPageColumnTests {
     func workspace() {
         #expect(contentFrame(windowWidth: 1600, fillsWidth: true).width == 1552)
     }
+
+    /// The window grew to 2,759 points on Schedules: AppKit measures the
+    /// content at zero width, where wrapping text is one letter per line.
+    @Test("a Settings page never stretches the window")
+    func noWindowDemands() {
+        let text = Text(verbatim: String(repeating: "wrapping words ", count: 40))
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 560)
+        let bare = NSHostingController(rootView: text).sizeThatFits(in: .zero)
+        #expect(bare.height > 1_000)
+        let page = NSHostingController(rootView: text.withoutWindowSizeDemands())
+            .sizeThatFits(in: .zero)
+        #expect(page == .zero)
+    }
 }

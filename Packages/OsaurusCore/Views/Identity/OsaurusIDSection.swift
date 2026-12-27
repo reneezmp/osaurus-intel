@@ -62,7 +62,7 @@ struct OsaurusIDSection: View {
     }
 
     var body: some View {
-        IdentitySection(title: L("OSAURUS ID"), icon: "at") {
+        IdentitySection(title: L("Osaurus ID"), icon: "at") {
             content
         }
         .task {

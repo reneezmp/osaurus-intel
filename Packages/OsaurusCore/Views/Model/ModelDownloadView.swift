@@ -349,10 +349,8 @@ struct ModelDownloadView: View {
     private var sortPopoverView: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sort by", bundle: .module)
-                .font(.system(size: 10, weight: .bold))
-                .tracking(0.6)
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .textCase(.uppercase)
                 .padding(.horizontal, 12)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
@@ -426,10 +424,8 @@ struct ModelDownloadView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Text("Filters", bundle: .module)
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(0.6)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.tertiaryText)
-                        .textCase(.uppercase)
                     Spacer()
                     if filterState.isActive {
                         Button {
@@ -547,10 +543,8 @@ struct ModelDownloadView: View {
         var body: some View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(title)
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(0.6)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
-                    .textCase(.uppercase)
                 content
             }
         }
@@ -619,7 +613,6 @@ struct ModelDownloadView: View {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(theme.tertiaryText)
-                .textCase(.uppercase)
                 .padding(.horizontal, 2)
                 .padding(.top, isFirst ? 0 : 16)
             modelGrid(models: models)
@@ -1552,9 +1545,8 @@ private struct HuggingFaceImportSheet: View {
     private var inputField: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Repository", bundle: .module)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.tertiaryText)
-                .textCase(.uppercase)
 
             TextField(
                 "OsaurusAI/gemma-4-E2B-it-8bit",

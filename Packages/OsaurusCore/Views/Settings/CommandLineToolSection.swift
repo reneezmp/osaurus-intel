@@ -23,16 +23,7 @@ struct CommandLineToolSection: View {
     @State private var installSucceeded: Bool = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text("Command Line Tool", bundle: .module)
-            } icon: {
-                // Intel: `apple.terminal` is macOS 14+ (blank on Ventura).
-                Image(systemName: "terminal")
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(theme.primaryText)
-
+        SettingsTitledCard(theme: theme, title: L("Command Line Tool")) {
             Text(
                 "Install the `osaurus` CLI into your PATH for terminal access. If installed to ~/.local/bin, make sure that folder is in your PATH.",
                 bundle: .module
@@ -71,11 +62,6 @@ struct CommandLineToolSection: View {
         // Intel: nothing inside this card stretches, so without this it hugs
         // its text and is narrower than the Overview cards around it.
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(theme.secondaryBackground)
-        )
         .settingsLandingAnchor("server.cli")
     }
 }

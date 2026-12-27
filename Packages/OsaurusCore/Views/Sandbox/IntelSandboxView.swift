@@ -98,22 +98,9 @@ struct IntelSandboxView: View {
     // MARK: - Cards
 
     private func card<Content: View>(
-        title: String, icon: String, @ViewBuilder content: () -> Content
+        title: String, @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(theme.accentColor)
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(theme.primaryText)
-            }
-            content()
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .settingsCardSurface(theme)
+        SettingsTitledCard(theme: theme, title: title, content: content)
     }
 
     private func caption(_ text: String) -> some View {
@@ -131,26 +118,14 @@ struct IntelSandboxView: View {
                 Image(systemName: icon)
                     .font(.system(size: 10, weight: .semibold))
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
             }
-            .foregroundColor(theme.accentColor)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(theme.accentColor.opacity(0.08))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(theme.accentColor.opacity(0.2), lineWidth: 1))
-            )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SettingsButtonStyle(isCompact: true))
         .disabled(disabled)
-        .opacity(disabled ? 0.45 : 1)
     }
 
     private var statusCard: some View {
-        card(title: L("Status"), icon: "shippingbox") {
+        card(title: L("Status")) {
             caption(
                 L(
                     "Agent commands run on this Mac inside a macOS sandbox profile. They can read system tools and write only in the sandbox workspace folder; nothing outside it is visible to them."
@@ -174,7 +149,7 @@ struct IntelSandboxView: View {
     }
 
     private var networkCard: some View {
-        card(title: L("Network Access"), icon: "network") {
+        card(title: L("Network Access")) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Allow agents to use the network"))
@@ -199,7 +174,7 @@ struct IntelSandboxView: View {
     }
 
     private var processesCard: some View {
-        card(title: L("Background Processes"), icon: "gearshape.2") {
+        card(title: L("Background Processes")) {
             caption(
                 L(
                     "Processes an agent started in the background. They stop when the agent's run ends, when the sandbox stops, and when Osaurus quits."
@@ -232,7 +207,7 @@ struct IntelSandboxView: View {
     }
 
     private var selfTestCard: some View {
-        card(title: L("Self-Test"), icon: "checkmark.shield") {
+        card(title: L("Self-Test")) {
             caption(
                 L(
                     "Checks that commands run, that writes outside the workspace are blocked, and that the network is blocked. It never leaves this Mac."

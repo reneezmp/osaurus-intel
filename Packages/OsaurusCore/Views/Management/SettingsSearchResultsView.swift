@@ -45,22 +45,17 @@ struct SettingsSearchResultsView: View {
     }
 
     private func header(count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Search Results", bundle: .module)
-                .font(.system(size: 22, weight: .bold))
-                .foregroundColor(theme.primaryText)
-            Text(
-                count == 1
-                    ? L("1 setting matches \"\(query)\"")
-                    : L("\(count) settings match \"\(query)\"")
-            )
-                .font(.system(size: 13))
-                .foregroundColor(theme.secondaryText)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 24)
-        .padding(.top, 28)
-        .padding(.bottom, 16)
+        ManagerHeaderIdentity(
+            title: "Search Results",
+            subtitle: count == 1
+                ? L("1 setting matches \"\(query)\"")
+                : L("\(count) settings match \"\(query)\""),
+            count: nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MainPageLayout.pageInset)
+            .padding(.top, 28)
+            .padding(.bottom, 16)
+            .settingsPageColumn()
     }
 
     private func resultsList(_ groups: [TabGroup]) -> some View {
@@ -75,21 +70,20 @@ struct SettingsSearchResultsView: View {
                     }
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, MainPageLayout.pageInset)
             .padding(.bottom, 24)
+            .settingsPageColumn()
         }
     }
 
     private func groupHeader(_ tab: ManagementTab) -> some View {
         HStack(spacing: 6) {
             Image(systemName: tab.icon)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.accentColor)
             Text(tab.label)
-                .textCase(.uppercase)
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 12, weight: .medium))
                 .foregroundColor(theme.secondaryText)
-                .tracking(0.5)
         }
         .padding(.bottom, 2)
     }
@@ -122,14 +116,7 @@ struct SettingsSearchResultsView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(theme.cardBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10)
-                            .stroke(theme.cardBorder, lineWidth: 1)
-                    )
-            )
+            .settingsCardSurface(theme)
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)

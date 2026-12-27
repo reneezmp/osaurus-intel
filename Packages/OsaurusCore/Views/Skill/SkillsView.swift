@@ -869,10 +869,7 @@ private struct SkillCatalogSuggestionsRow: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.secondaryBackground.opacity(0.6))
-            )
+            .settingsCardSurface(theme)
             .task { await catalog.refresh() }
         }
     }

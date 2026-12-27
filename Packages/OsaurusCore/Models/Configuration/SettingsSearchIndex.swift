@@ -1205,6 +1205,19 @@ public enum SettingsSearchIndex {
             id: "server.accessKeys", tab: .server, title: "Access Keys",
             keywords: ["api keys", "tokens", "authentication", "revoke"]),
         .init(
+            id: "server.connection.port", tab: .server, section: "Connection", title: "Listening Port",
+            keywords: ["port", "host", "bind", "1337"], subTab: "connection"),
+        .init(
+            id: "server.connection.expose", tab: .server, section: "Connection", title: "Expose to Network",
+            keywords: ["network", "lan", "0.0.0.0", "127.0.0.1", "other devices", "local network"],
+            subTab: "connection"),
+        .init(
+            id: "server.cors", tab: .server, section: "Connection", title: "Allowed Origins (CORS)",
+            keywords: ["cors", "browser origin", "allowed origins"], subTab: "connection"),
+        .init(
+            id: "server.proxy", tab: .server, section: "Global Proxy", title: "Proxy URL",
+            keywords: ["proxy", "socks", "http proxy", "network proxy"], subTab: "globalProxy"),
+        .init(
             id: "server.localAccessKey", tab: .server, section: "Connection",
             title: "Require an access key for local apps",
             keywords: [
