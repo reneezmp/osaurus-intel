@@ -32,7 +32,7 @@ enum MessageSection: Hashable {
 /// NSScrollView subclass that centers message content at up to `maxContentWidth`
 /// while keeping the scrollbar pinned to the view's right edge.
 final class CenteredMessageScrollView: NSScrollView {
-    var maxContentWidth: CGFloat = 1100
+    var maxContentWidth: CGFloat = ChatShellLayout.readableColumnWidth
 
     /// On macOS 13 (Ventura), SwiftUI's NSViewRepresentable hosting sizes this scroll
     /// view from the document view's CONTENT height instead of honoring the explicit

@@ -6620,6 +6620,10 @@ extension ChatView {
             return nil
         }
 
+        // A drawer or the inspector floats over a small window's chat: Esc
+        // closes it, like a click beside it (upstream 1.x).
+        if windowState.dismissShellOverlay() { return nil }
+
         // Escape cancels visible work: a streaming reply or running tools.
         if windowState.stopActiveRun() { return nil }
 

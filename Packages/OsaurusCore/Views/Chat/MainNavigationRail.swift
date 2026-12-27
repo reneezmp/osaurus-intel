@@ -12,8 +12,7 @@
 import SwiftUI
 
 struct MainNavigationRail: View {
-    /// Upstream `ChatShellLayout.railWidth`.
-    static let width: CGFloat = 44
+    static let width = ChatShellLayout.railWidth
 
     @ObservedObject var windowState: ChatWindowState
     @Environment(\.theme) private var theme

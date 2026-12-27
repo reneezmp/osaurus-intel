@@ -40,7 +40,7 @@ nearest 1.x accent and tone, so its colours change. On Intel they must not.
 | Stage | Content | State |
 |---|---|---|
 | 0 | Role vocabulary, bridge, tests | Done 2026-12-27 (90 theme tests) |
-| 1 | Shell: rail, Settings in the main window | Built and checked in the dev app 2026-12-27; compact widths (`ChatShellLayout`) still to do |
+| 1 | Shell: rail, Settings in the main window | Built and checked in the dev app 2026-12-27 |
 | 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | |
 | 3 | Chat: sidebar, header, message column, composer, prompt cards | |
 | 4 | Settings pages, one group at a time | |
@@ -88,6 +88,20 @@ Built and checked in the dev app 2026-12-27.
 - Projects keep Intel's own page (folder button), not Settings > Projects.
   Deleting an agent stays in Settings.
 - An agent's group moves as one when reordered (upstream moves only the row).
+
+## Column layout (`ChatShellLayout`, stage 3)
+
+- One pure type decides every column's width. Below 760 pt beside the rail the
+  sidebar and the right rail float over the chat, one at a time; Esc or a click
+  beside them closes them. From 760 they dock.
+- Narrowing closes open panes and folds the Settings list; widening brings back
+  what was docked. The remembered choices (`showSidebar`,
+  `showProjectInspector`) are never rewritten by a small window.
+- Thread, composer, notices and prompt cards share one column, 952 pt of text
+  at most (Classic: 1100). Intel's inset is 16, not 20, because the message
+  cells already draw 16; `FloatingInputCard` insets itself by the same constant.
+- `ChatContentView` sits beside the rail, so it passes `railWidth: 0`, and
+  `designMinimumContentSize` is upstream's 560 x 480 less the rail.
 
 ## Watch for
 

@@ -33,8 +33,8 @@ struct ChatWindowMinimumSizeTests {
         let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
         let design = ChatWindowState.designMinimumContentSize
 
-        window.updateMinimumContentSize(availableContentSize: CGSize(width: 1024, height: 573))
-        #expect(window.minimumContentSize == CGSize(width: design.width, height: 573))
+        window.updateMinimumContentSize(availableContentSize: CGSize(width: 1024, height: 460))
+        #expect(window.minimumContentSize == CGSize(width: design.width, height: 460))
 
         window.updateMinimumContentSize(availableContentSize: CGSize(width: 1440, height: 800))
         #expect(window.minimumContentSize == design)

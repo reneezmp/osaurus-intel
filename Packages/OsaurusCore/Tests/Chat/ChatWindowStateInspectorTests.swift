@@ -191,17 +191,6 @@ struct ChatWindowStateInspectorTests {
         #expect(ChatContentView.visibleInspectorPane(requested: .fileChanges, isProjectPageOpen: false) == .fileChanges)
     }
 
-    @Test("the sidebar steps aside only when both rails plus a readable chat column do not fit")
-    func sidebarStepsAside() {
-        // 260 sidebar + 440 chat + 300 inspector floor = 1000.
-        #expect(ChatContentView.sidebarStepsAside(windowWidth: 800, sidebarWidth: 260, inspectorOpen: true) == true)
-        #expect(ChatContentView.sidebarStepsAside(windowWidth: 800, sidebarWidth: 260, inspectorOpen: false) == false)
-        #expect(ChatContentView.sidebarStepsAside(windowWidth: 1000, sidebarWidth: 260, inspectorOpen: true) == false)
-        // A wider sidebar needs a wider window before both stay up.
-        #expect(ChatContentView.sidebarStepsAside(windowWidth: 1100, sidebarWidth: 400, inspectorOpen: true) == true)
-        #expect(ChatContentView.sidebarStepsAside(windowWidth: 1140, sidebarWidth: 400, inspectorOpen: true) == false)
-    }
-
     @Test("the chrome reports the sidebar actually on screen, and asking for it back closes the inspector")
     func sidebarVisibilityFollowsAutoHide() async throws {
         try await ChatHistoryTestStorage.run {
@@ -234,18 +223,50 @@ struct ChatWindowStateInspectorTests {
         }
     }
 
-    @Test("the inspector keeps the user's width until the chat column would drop below its floor")
-    func inspectorWidth() {
-        #expect(ChatContentView.changesPanelWidth(totalWidth: 1400, sidebarWidth: 260, preferredWidth: 380) == 380)
-        #expect(ChatContentView.changesPanelWidth(totalWidth: 1400, sidebarWidth: 260, preferredWidth: 480) == 480)
-        // 800pt window, sidebar stepped aside: 800 - 0 - 440 = 360 available.
-        #expect(ChatContentView.changesPanelWidth(totalWidth: 800, sidebarWidth: 0, preferredWidth: 380) == 360)
-        // Never narrower than the floor even when the chat column has to give.
-        #expect(ChatContentView.changesPanelWidth(totalWidth: 700, sidebarWidth: 0, preferredWidth: 380) == 300)
-        // A stale out-of-range stored width is clamped, like the sidebar's.
-        #expect(ChatContentView.clampInspectorWidth(100) == 300)
-        #expect(ChatContentView.clampInspectorWidth(900) == 520)
-        #expect(ChatContentView.changesPanelWidth(totalWidth: 1400, sidebarWidth: 260, preferredWidth: 900) == 520)
+    @Test("a small window floats one side pane at a time and restores the docked ones when it widens")
+    func compactWindow() async throws {
+        try await ChatHistoryTestStorage.run {
+            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
+            defer { window.cleanup() }
+            window.toggleInspector()
+
+            window.updateShellBreakpoint(.compact)
+            #expect(window.inspectorPane == nil, "nothing covers the chat as the window narrows")
+            #expect(window.isSidebarVisible == false)
+            #expect(window.isSettingsSidebarCollapsed)
+            #expect(window.dismissShellOverlay() == false, "Esc goes on to the run")
+
+            window.toggleSidebar()
+            #expect(window.isSidebarVisible)
+            window.toggleInspector()
+            #expect(window.isSidebarVisible == false, "History replaces the drawer")
+            window.toggleSidebar()
+            #expect(window.inspectorPane == nil, "and the drawer replaces History")
+            #expect(window.dismissShellOverlay())
+            #expect(window.isSidebarVisible == false)
+
+            window.updateShellBreakpoint(.wide)
+            #expect(window.showSidebar && window.isSidebarVisible, "the docked choice is untouched")
+            #expect(window.inspectorPane == .history)
+            #expect(window.isSettingsSidebarCollapsed == false)
+        }
+    }
+
+    @Test("Project Settings floats in a small window without changing the remembered choice")
+    func compactProjectInspector() async throws {
+        try await ChatHistoryTestStorage.run {
+            let window = ChatWindowState(windowId: UUID(), agentId: Agent.defaultId)
+            defer { window.cleanup() }
+            let docked = window.showProjectInspector
+            window.openProjectId = UUID()
+            window.updateShellBreakpoint(.compact)
+            #expect(window.isRightRailOpen == false)
+            window.toggleProjectInspector()
+            #expect(window.isRightRailOpen)
+            #expect(window.dismissShellOverlay())
+            #expect(window.isRightRailOpen == false)
+            #expect(window.showProjectInspector == docked)
+        }
     }
 
     @Test("the tab strip stops at the chat column: inset by each rail less the chrome already beside it")

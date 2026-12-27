@@ -365,11 +365,11 @@ struct PromptOverlayHost<Card: View>: View {
             Spacer()
 
             card()
-                .frame(maxWidth: 720)
+                .frame(maxWidth: ChatShellLayout.readableTextWidth)
                 .opacity(isAppearing ? 1 : 0)
                 .offset(y: isAppearing ? 0 : (reduceMotion ? 0 : 30))
                 .scaleEffect(isAppearing ? 1.0 : (reduceMotion ? 1.0 : 0.985))
-                .padding(.horizontal, 20)
+                .padding(.horizontal, ChatShellLayout.columnInset)
                 .padding(.bottom, 20)
         }
         // Center the capped-width card horizontally so it sits in the

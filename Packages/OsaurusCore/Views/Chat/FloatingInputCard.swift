@@ -529,12 +529,12 @@ struct FloatingInputCard: View {
                     selectorRow
                 }
                 .padding(.top, 8)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, ChatShellLayout.columnInset)
             } else if screenContextMayShow && !showVoiceOverlay {
                 ScreenContextIndicator()
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(.top, 8)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, ChatShellLayout.columnInset)
             }
 
             if showVoiceOverlay {
@@ -574,7 +574,7 @@ struct FloatingInputCard: View {
                     composerPopupOverlay
                         .alignmentGuide(.top) { dimensions in dimensions.height + 4 }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, ChatShellLayout.columnInset)
                 .padding(.bottom, 20)
                 .onDrop(of: dropAcceptedTypes, isTargeted: $isDragOver) { providers in
                     handleFileDrop(providers)

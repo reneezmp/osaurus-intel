@@ -125,7 +125,7 @@ public struct VoiceInputOverlay: View {
         .padding(PickerCardMetrics.padding)
         .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
         .pickerCardSurface(elevated: true)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, ChatShellLayout.columnInset)
         .padding(.bottom, 20)
     }
 

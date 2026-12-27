@@ -679,17 +679,87 @@ final class ChatWindowState: ObservableObject {
     /// of `inspectorColumnWidth` (upstream #2963).
     @Published var sidebarColumnWidth: CGFloat = 0
 
+    /// Width class of the window's content area (`ChatContentView` sets it
+    /// from its geometry). Compact windows turn the sidebar into a drawer
+    /// and the inspector into an overlay. Upstream 1.x.
+    @Published private(set) var shellBreakpoint: ChatShellBreakpoint = .regular
+
+    /// Whether the sidebar drawer is open over a compact window's content.
+    /// Separate from `showSidebar` so narrowing the window never rewrites
+    /// the docked choice, and so the drawer always starts closed.
+    @Published var isCompactSidebarPresented = false
+    /// The same for Project Settings, whose docked choice is remembered
+    /// across launches.
+    @Published var isCompactProjectInspectorPresented = false
+    /// What to restore when the window widens out of compact.
+    private var inspectorWantedBeforeCompact = false
+    private var settingsSidebarCollapsedBeforeCompact: Bool?
+
+    /// Record the window's breakpoint. Crossing into compact closes the
+    /// side panes: one left open from a wide layout would cover the
+    /// conversation the moment the window narrows. Widening brings back
+    /// what was docked. Upstream.
+    func updateShellBreakpoint(_ breakpoint: ChatShellBreakpoint) {
+        guard breakpoint != shellBreakpoint else { return }
+        let crossesCompact = (breakpoint == .compact) != (shellBreakpoint == .compact)
+        shellBreakpoint = breakpoint
+        guard crossesCompact else { return }
+        isCompactSidebarPresented = false
+        isCompactProjectInspectorPresented = false
+        if breakpoint == .compact {
+            inspectorWantedBeforeCompact = inspectorPane != nil
+            inspectorPane = nil
+            settingsSidebarCollapsedBeforeCompact = isSettingsSidebarCollapsed
+            isSettingsSidebarCollapsed = true
+        } else {
+            if inspectorWantedBeforeCompact { inspectorPane = lastInspectorPane }
+            if let before = settingsSidebarCollapsedBeforeCompact {
+                isSettingsSidebarCollapsed = before
+                settingsSidebarCollapsedBeforeCompact = nil
+            }
+        }
+    }
+
+    /// Esc or a click beside an open compact overlay. Returns whether
+    /// anything closed, so Esc is only swallowed when it did something.
+    @discardableResult
+    func dismissShellOverlay() -> Bool {
+        guard shellBreakpoint == .compact else { return false }
+        if isCompactSidebarPresented {
+            isCompactSidebarPresented = false
+        } else if isProjectPageVisible, isCompactProjectInspectorPresented {
+            isCompactProjectInspectorPresented = false
+        } else if !isProjectPageVisible, inspectorPane != nil {
+            inspectorPane = nil
+        } else {
+            return false
+        }
+        return true
+    }
+
     /// Whether the sidebar is on screen. The toolbar toggle and the tab
     /// strip inset read this, not `showSidebar`.
-    var isSidebarVisible: Bool { showSidebar && !isSidebarAutoHidden }
+    var isSidebarVisible: Bool {
+        if shellBreakpoint == .compact { return isCompactSidebarPresented }
+        return showSidebar && !isSidebarAutoHidden
+    }
 
     /// Toolbar button / ⌃⌘S (⌘B). When the sidebar is stepping aside for the
     /// inspector, the user asking for it wins: the inspector closes and the
     /// sidebar (still "shown") comes back — a plain flip would hide nothing
-    /// visible and leave the button looking broken.
+    /// visible and leave the button looking broken. In a compact window it
+    /// opens or closes the drawer, which replaces any open overlay.
     func toggleSidebar() {
         if mainSurface == .settings {
             isSettingsSidebarCollapsed.toggle()
+            return
+        }
+        if shellBreakpoint == .compact {
+            isCompactSidebarPresented.toggle()
+            if isCompactSidebarPresented {
+                inspectorPane = nil
+                isCompactProjectInspectorPresented = false
+            }
             return
         }
         if showSidebar && isSidebarAutoHidden {
@@ -752,7 +822,12 @@ final class ChatWindowState: ObservableObject {
 
     /// Which pane the right-hand inspector shows, or nil while it is closed.
     @Published var inspectorPane: ChatInspectorPane? {
-        didSet { if let inspectorPane { lastInspectorPane = inspectorPane } }
+        didSet {
+            guard let inspectorPane else { return }
+            lastInspectorPane = inspectorPane
+            // A compact window shows one overlay at a time.
+            if isCompactSidebarPresented { isCompactSidebarPresented = false }
+        }
     }
 
     /// The pane the inspector reopens on. History by default.
@@ -778,13 +853,23 @@ final class ChatWindowState: ObservableObject {
 
     /// Toolbar toggle while a project is open (mirror of `toggleInspector()`).
     func toggleProjectInspector() {
-        showProjectInspector.toggle()
+        if shellBreakpoint == .compact {
+            isCompactProjectInspectorPresented.toggle()
+            if isCompactProjectInspectorPresented { isCompactSidebarPresented = false }
+        } else {
+            showProjectInspector.toggle()
+        }
+    }
+
+    /// Whether Project Settings is wanted on screen, docked or floating.
+    var isProjectInspectorRequested: Bool {
+        shellBreakpoint == .compact ? isCompactProjectInspectorPresented : showProjectInspector
     }
 
     /// True when a right rail is on screen for the current content: the
     /// chat inspector for a chat, Project Settings for a project.
     var isRightRailOpen: Bool {
-        isProjectPageVisible ? showProjectInspector : isInspectorOpen
+        isProjectPageVisible ? isProjectInspectorRequested : isInspectorOpen
     }
 
     // MARK: File Changes (upstream #2907 part A)
@@ -1098,8 +1183,12 @@ final class ChatWindowState: ObservableObject {
 
     /// The chat layout's design floor. Screens that can show it use it
     /// verbatim; smaller ones clamp it so the composer never hangs off the
-    /// bottom (e.g. a scaled 1024x640 display).
-    static let designMinimumContentSize = CGSize(width: 800, height: 575)
+    /// bottom (e.g. a scaled 1024x640 display). Side panes float below the
+    /// compact breakpoint, so the composer and greeting set it (upstream
+    /// 1.x). The navigation rail sits outside this view.
+    static let designMinimumContentSize = CGSize(
+        width: ChatShellLayout.minimumWindowSize.width - ChatShellLayout.railWidth,
+        height: ChatShellLayout.minimumWindowSize.height)
     @Published private(set) var minimumContentSize: CGSize = ChatWindowState.designMinimumContentSize
 
     /// Clamp the design floor to `available` (the root view's largest area

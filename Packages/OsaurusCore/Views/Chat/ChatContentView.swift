@@ -71,7 +71,8 @@ struct ChatContentView: View {
     /// Allowed range for the resizable sidebar. The floor keeps the header
     /// controls usable; the ceiling stops the sidebar from crowding out the
     /// chat on narrow windows.
-    static let sidebarWidthRange: ClosedRange<Double> = 260...460
+    static let sidebarWidthRange: ClosedRange<Double> =
+        Double(ChatShellLayout.sidebarWidthRange.lowerBound)...Double(ChatShellLayout.sidebarWidthRange.upperBound)
 
     /// Clamp a raw width to the allowed range.
     private func clampSidebarWidth(_ raw: Double) -> Double {
@@ -105,18 +106,13 @@ struct ChatContentView: View {
 
     /// Allowed range for the resizable inspector. Same floor as the
     /// inspector's squeeze limit; the ceiling keeps the chat column readable.
-    static let inspectorWidthRange: ClosedRange<Double> = 300...520
+    static let inspectorWidthRange: ClosedRange<Double> =
+        Double(ChatShellLayout.contextWidthRange.lowerBound)...Double(ChatShellLayout.contextWidthRange.upperBound)
     /// Design width the inspector opens at before the user resizes it.
-    static let defaultInspectorWidth: Double = 380
-    /// Chat column kept readable beside the inspector.
-    private static let chatColumnMinWidthWithPanel: CGFloat = 440
-
-    static func clampInspectorWidth(_ raw: Double) -> Double {
-        min(max(raw, inspectorWidthRange.lowerBound), inspectorWidthRange.upperBound)
-    }
+    static let defaultInspectorWidth = Double(ChatShellLayout.defaultContextWidth)
 
     private var clampedInspectorWidth: CGFloat {
-        CGFloat(Self.clampInspectorWidth(liveInspectorWidth ?? storedInspectorWidth))
+        ChatShellLayout.clampContextWidth(CGFloat(liveInspectorWidth ?? storedInspectorWidth))
     }
 
     private var inspectorResizeHandle: some View {
@@ -138,25 +134,90 @@ struct ChatContentView: View {
         return requested
     }
 
-    /// Whether the sidebar steps aside (not persisted) for the inspector:
-    /// both only stay up once the window can hold the sidebar at its
-    /// current width, a readable chat column and the inspector at its floor.
-    nonisolated static func sidebarStepsAside(
-        windowWidth: CGFloat, sidebarWidth: CGFloat, inspectorOpen: Bool
-    ) -> Bool {
-        inspectorOpen
-            && windowWidth < sidebarWidth + chatColumnMinWidthWithPanel + CGFloat(inspectorWidthRange.lowerBound)
+    /// The column model for a window with `width` beside the navigation
+    /// rail, which sits outside this view. In a compact window the sidebar
+    /// is a drawer with its own open state. Upstream `shellLayout`.
+    private func shellLayout(width: CGFloat, inspectorRequested: Bool) -> ChatShellLayout {
+        let isCompact = ChatShellLayout.breakpoint(forAvailableWidth: width) == .compact
+        return ChatShellLayout(
+            windowWidth: width,
+            sidebarRequested: isCompact ? windowState.isCompactSidebarPresented : windowState.showSidebar,
+            preferredSidebarWidth: clampedSidebarWidth,
+            contextRequested: inspectorRequested,
+            preferredContextWidth: clampedInspectorWidth,
+            railWidth: 0)
     }
 
-    /// Inspector width for a window of `totalWidth`: the user's chosen width
-    /// when it fits, otherwise squeezed down to its floor before the chat
-    /// column gives.
-    nonisolated static func changesPanelWidth(
-        totalWidth: CGFloat, sidebarWidth: CGFloat, preferredWidth: CGFloat
-    ) -> CGFloat {
-        let available = totalWidth - sidebarWidth - chatColumnMinWidthWithPanel
-        let preferred = CGFloat(clampInspectorWidth(Double(preferredWidth)))
-        return min(preferred, max(CGFloat(inspectorWidthRange.lowerBound), available))
+    /// Compact windows: the sidebar or the inspector slides over the content
+    /// above a scrim that dismisses it. Upstream `compactSidebarOverlay`;
+    /// Intel's inspector (History, Project Settings) floats the same way.
+    private func compactOverlay(layout: ChatShellLayout, inspectorPane: ChatInspectorPane?) -> some View {
+        let sidebarOpen = layout.sidebarMode == .overlay
+        let inspectorOpen = layout.contextMode == .overlay && !sidebarOpen
+        return ZStack {
+            if sidebarOpen || inspectorOpen {
+                theme.scrimSubtle
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(theme.animationQuick()) { _ = windowState.dismissShellOverlay() }
+                    }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+            if sidebarOpen {
+                navigatorRail(width: layout.sidebarWidth)
+                    .frame(width: layout.sidebarWidth)
+                    .background(theme.primaryBackground)
+                    .shadow(color: .black.opacity(theme.isDark ? 0.4 : 0.18), radius: 18, x: 4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            if inspectorOpen {
+                inspectorRail(pane: inspectorPane, width: layout.contextWidth)
+                    .frame(width: layout.contextWidth)
+                    .background(theme.primaryBackground)
+                    .shadow(color: .black.opacity(theme.isDark ? 0.4 : 0.18), radius: 18, x: -4)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(theme.animationQuick(), value: sidebarOpen)
+        .animation(theme.animationQuick(), value: inspectorOpen)
+    }
+
+    /// Right-hand rail: this chat's inspector (History, File Changes) or,
+    /// while a project is on screen, that project's settings. One toolbar
+    /// toggle, one width, one resize seam.
+    @ViewBuilder
+    private func inspectorRail(pane: ChatInspectorPane?, width: CGFloat) -> some View {
+        if windowState.isProjectPageVisible {
+            if let project = projectManager.project(for: windowState.openProjectId) {
+                ProjectInspectorPanel(
+                    project: project,
+                    currentAgentId: windowState.agentId,
+                    width: width
+                )
+                // Intel: a fresh instance per project, like the page.
+                .id(project.id)
+            }
+        } else if let pane {
+            ChatInspectorPanel(
+                windowState: windowState,
+                pane: pane,
+                width: width,
+                sessionId: session.sessionId,
+                focusSetId: $windowState.changesPanelFocusSetId,
+                userPrompt: { userPromptExcerpt(for: $0) },
+                // Same route as a sidebar row: the chat opens in the current
+                // tab. A docked rail stays up; a floating one makes way.
+                onSelectSession: { [weak windowState] data in
+                    windowState?.openProjectId = nil
+                    windowState?.loadSession(data)
+                    windowState?.dismissShellOverlay()
+                    isPinnedToBottom = true
+                }
+            )
+        }
     }
 
     /// The left rail (agents, pinned chats and projects), with every window-level handoff
@@ -184,6 +245,7 @@ struct ChatContentView: View {
                 windowState?.openProjectId = nil
                 windowState?.loadSession(data)
                 isPinnedToBottom = true
+                windowState?.isCompactSidebarPresented = false
             },
             onDeleteProject: { [weak windowState] id in
                 ChatSessionsManager.shared.deleteProject(id: id)
@@ -197,11 +259,13 @@ struct ChatContentView: View {
             },
             onOpenProject: { [weak windowState] project in
                 windowState?.openProjectId = project.id
+                windowState?.isCompactSidebarPresented = false
             },
             openProjectId: windowState.openProjectId,
             onNewChatInProject: { [weak windowState] project in
                 windowState?.startNewChat(in: project)
                 isPinnedToBottom = true
+                windowState?.isCompactSidebarPresented = false
             },
             onStop: { [weak windowState] id in
                 let shown = windowState?.session
@@ -210,10 +274,12 @@ struct ChatContentView: View {
             onOpenInNewTab: { [weak windowState] data in
                 windowState?.openProjectId = nil
                 windowState?.openSessionInNewTab(data)
+                windowState?.isCompactSidebarPresented = false
             },
             onNewChatWithAgent: { [weak windowState] newAgentId in
                 windowState?.showNewChat(with: newAgentId)
                 isPinnedToBottom = true
+                windowState?.isCompactSidebarPresented = false
             },
             onShowHistory: { [weak windowState] agentId, query in
                 windowState?.showHistory(agentId.map(ChatHistoryScope.agent) ?? .everyone, query: query)
@@ -223,12 +289,14 @@ struct ChatContentView: View {
     }
 
     private struct RailGeometry: Equatable {
+        let breakpoint: ChatShellBreakpoint
         let sidebarAutoHidden: Bool
         let sidebarWidth: CGFloat
         let inspectorWidth: CGFloat
     }
 
     private func publishRailGeometry(_ geometry: RailGeometry) {
+        windowState.updateShellBreakpoint(geometry.breakpoint)
         if windowState.isSidebarAutoHidden != geometry.sidebarAutoHidden {
             windowState.isSidebarAutoHidden = geometry.sidebarAutoHidden
         }
@@ -351,37 +419,27 @@ struct ChatContentView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let windowWidth: CGFloat = proxy.size.width
             let inspectorPane = Self.visibleInspectorPane(
                 requested: windowState.effectiveInspectorPane,
                 isProjectPageOpen: windowState.openProjectId != nil)
-            let projectInspectorVisible = windowState.isProjectPageVisible && windowState.showProjectInspector
-            let inspectorVisible = inspectorPane != nil || projectInspectorVisible
-            let sidebarAutoHidden =
-                windowState.showSidebar
-                && Self.sidebarStepsAside(
-                    windowWidth: windowWidth,
-                    sidebarWidth: clampedSidebarWidth,
-                    inspectorOpen: inspectorVisible)
-            let sidebarVisible = windowState.showSidebar && !sidebarAutoHidden
-            let sidebarWidth: CGFloat = sidebarVisible ? clampedSidebarWidth : 0
-            let inspectorWidth: CGFloat =
-                inspectorVisible
-                ? Self.changesPanelWidth(
-                    totalWidth: windowWidth,
-                    sidebarWidth: sidebarWidth,
-                    preferredWidth: clampedInspectorWidth) : 0
+            let inspectorVisible =
+                windowState.isProjectPageVisible ? windowState.isProjectInspectorRequested : inspectorPane != nil
+            let layout = shellLayout(width: proxy.size.width, inspectorRequested: inspectorVisible)
+            let sidebarDocked = layout.sidebarMode == .docked
+            let inspectorDocked = layout.contextMode == .docked
+            // What the docked columns take; a floating pane takes nothing.
+            let sidebarWidth: CGFloat = sidebarDocked ? layout.sidebarWidth : 0
+            let inspectorWidth: CGFloat = inspectorDocked ? layout.contextWidth : 0
             let railGeometry = RailGeometry(
-                sidebarAutoHidden: sidebarAutoHidden, sidebarWidth: sidebarWidth, inspectorWidth: inspectorWidth)
-            let chatWidth = windowWidth - sidebarWidth - inspectorWidth
-            let effectiveContentWidth = min(chatWidth, 1100)
+                breakpoint: layout.breakpoint, sidebarAutoHidden: layout.sidebarStepsAside,
+                sidebarWidth: sidebarWidth, inspectorWidth: inspectorWidth)
             let chromeHeight = measuredHeaderHeight + measuredComposerHeight
             let threadHeight = max(80, proxy.size.height - chromeHeight)
 
             HStack(alignment: .top, spacing: 0) {
                 // Sidebar (navigator)
                 VStack(alignment: .leading, spacing: 0) {
-                    if sidebarVisible {
+                    if sidebarDocked {
                         navigatorRail(width: sidebarWidth)
                     }
                 }
@@ -389,7 +447,7 @@ struct ChatContentView: View {
                 .frame(maxHeight: .infinity, alignment: .top)
                 .clipped()
                 .overlay(alignment: .trailing) {
-                    if sidebarVisible {
+                    if sidebarDocked {
                         sidebarResizeHandle
                     }
                 }
@@ -460,7 +518,7 @@ struct ChatContentView: View {
                                 // messageThread self-sizes to `threadHeight` and
                                 // clips its scroll view internally (overlays float
                                 // outside that clip). (Renée, 2026-06-13.)
-                                messageThread(effectiveContentWidth, threadHeight)
+                                messageThread(layout.readableWidth, threadHeight)
                                     .frame(maxWidth: .infinity)
                                     // Run-liveness notice (slow / stalled, upstream).
                                     // Intel overlays it on the thread's bottom edge:
@@ -475,8 +533,7 @@ struct ChatContentView: View {
                                                 lockedModelUnavailableNotice(locked)
                                             }
                                         }
-                                            .frame(maxWidth: 1100)
-                                            .padding(.horizontal, 16)
+                                            .readableColumnRow()
                                             .animation(
                                                 theme.springAnimation(),
                                                 value: observedSession.runProgress.state
@@ -519,9 +576,7 @@ struct ChatContentView: View {
                             focusTrigger: focusTrigger,
                             agentId: windowState.agentId,
                             windowId: windowState.windowId,
-                            // Compact when a side column (sidebar or
-                            // inspector) narrows the chat.
-                            isCompact: sidebarVisible || inspectorVisible,
+                            isCompact: layout.usesCompactComposer,
                             // Never wired up: FloatingInputCard's built-in /clear
                             // handler falls back to a "pass a handler" toast
                             // without this. Mirrors the Cmd+N "New Chat" action
@@ -572,7 +627,10 @@ struct ChatContentView: View {
                             isRouterBilledSession: observedSession.isOsaurusRouterSession,
                             onAddCredits: { showCreditsTopUp = true }
                         )
-                        .padding(.horizontal, 12)
+                        // The card insets itself by `columnInset`, so its
+                        // edges land on the thread's.
+                        .frame(maxWidth: ChatShellLayout.readableColumnWidth)
+                        .frame(maxWidth: .infinity)
                         .padding(.bottom, 12)
                         .background(
                             GeometryReader { g in
@@ -599,50 +657,24 @@ struct ChatContentView: View {
                 .onPreferenceChange(ChatHeaderHeightKey.self) { measuredHeaderHeight = $0 }
                 .onPreferenceChange(ChatComposerHeightKey.self) { measuredComposerHeight = $0 }
 
-                // Right-hand rail: this chat's inspector (History; File
-                // Changes once file history is ported) or, while a project
-                // is on screen, that project's settings. One toolbar toggle,
-                // one width, one resize seam.
+                // Right-hand rail (docked).
                 VStack(alignment: .leading, spacing: 0) {
-                    if projectInspectorVisible,
-                        let project = projectManager.project(for: windowState.openProjectId)
-                    {
-                        ProjectInspectorPanel(
-                            project: project,
-                            currentAgentId: windowState.agentId,
-                            width: inspectorWidth
-                        )
-                        // Intel: a fresh instance per project, like the page.
-                        .id(project.id)
-                    } else if let inspectorPane {
-                        ChatInspectorPanel(
-                            windowState: windowState,
-                            pane: inspectorPane,
-                            width: inspectorWidth,
-                            sessionId: session.sessionId,
-                            focusSetId: $windowState.changesPanelFocusSetId,
-                            userPrompt: { userPromptExcerpt(for: $0) },
-                            // Same route as a sidebar row: the chat opens in
-                            // the current tab and the rail stays up.
-                            onSelectSession: { [weak windowState] data in
-                                windowState?.openProjectId = nil
-                                windowState?.loadSession(data)
-                                isPinnedToBottom = true
-                            }
-                        )
+                    if inspectorDocked {
+                        inspectorRail(pane: inspectorPane, width: inspectorWidth)
                     }
                 }
                 .frame(width: inspectorWidth, alignment: .top)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .clipped()
                 .overlay(alignment: .leading) {
-                    if inspectorVisible {
+                    if inspectorDocked {
                         inspectorResizeHandle
                     }
                 }
                 .zIndex(1)
             }
-            .animation(theme.animationQuick(), value: inspectorVisible)
+            .overlay { compactOverlay(layout: layout, inspectorPane: inspectorPane) }
+            .animation(theme.animationQuick(), value: inspectorDocked)
             // Publish the geometry-driven step-aside so the toolbar toggle
             // and tab strip describe the sidebar actually on screen.
             // Intel: single-value `onChange` plus `onAppear` (macOS 13).
