@@ -58,7 +58,9 @@
 - **Passed:** install, I3 in a scheduled run, AC5 and AC8 (one Deny, no second card), AC4 (window gone 5 s later), and both real mails: `mail_reply` and `mail_compose` with `send: true` each arrived once with one copy in Sent.
 - **AC6 partly tested:** the right document changed and the other kept its text, but TextEdit had the named document in front again before the card appeared, twice. The model's script used `front document` behind a check of its name, which stops on a mismatch. The case with the other document in front passed on the dev Mac only.
 - **Build 104's `mail_reply` was late, not lost:** its reply shows as sent at 23:59. So Mail can keep a message in Drafts for a while and still send it, and "do not send it again" in the not-confirmed text matters. The 2 s pause and visible window were added for a stuck draft and may not be what helped.
-- **Raw mail tool results were not captured.** The step row's time (1 min 5 s for the reply) runs from the model's call to the result, so it includes the wait for Allow; it is not the tool's run time. For that, read the `[CloudChatEngine] tool '...' finished in` lines in the system log, and keep the chat until the results are written down.
+- **Both mail tools returned "sent"**, worked out from the system log: `mail_reply` finished with a 180-character result and `mail_compose` with 152, while any not-confirmed result is at least 227. They finished 19 s and 17 s after the copy's time in Sent.
+- **Next build (small, safe as it is):** that is close to `MailScripts.confirmSeconds` (20). A slower send would arrive and still be reported as not confirmed. Consider 40 s, with `confirmTimeout` raised to match.
+- **Tool times include the wait for Allow**, both on the step row (1 min 5 s for the reply) and in the log's `[CloudChatEngine] tool '...' finished in` lines (65.2 s and 76.9 s). Keep the chat until a tool's raw result is written down.
 - "Result unknown" after 45 s was not triggered (slowest script about 34 s).
 
 ## Results, build 104 (Rosy session, 2026-12-26)
