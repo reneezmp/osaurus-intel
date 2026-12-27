@@ -2,7 +2,7 @@
 
 **Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. Tested the same day, see the results below.
 
-**Test build 1.0.65 (105), cut 2026-12-27 from `9e489fd90`; Rosy results pending; not a release.** `Osaurus-Intel-RC-1.0.65-105-2026-12-27.zip`, 124,141,821 bytes, SHA-256 `4a1370abb28ed7bc761342abfdf1333c797faf4eb34b9ff2bf43291e876aea0d`. Test I3 (in a scheduled run), AC4, AC5, AC6, AC8 and B4 (called M in the plan) below. The next build number must be above 105.
+**Test build 1.0.65 (105), cut 2026-12-27 from `9e489fd90`; tested on Rosy the same day (results below); not a release.** `Osaurus-Intel-RC-1.0.65-105-2026-12-27.zip`, 124,141,821 bytes, SHA-256 `4a1370abb28ed7bc761342abfdf1333c797faf4eb34b9ff2bf43291e876aea0d`. Test I3 (in a scheduled run), AC4, AC5, AC6, AC8 and B4 (called M in the plan) below. The next build number must be above 105.
 
 **Test build 1.0.65 (104), cut 2026-12-26 from `ac89efd54`; all passed except sending with `mail_reply` (B3); not a release.** `Osaurus-Intel-RC-1.0.65-104-2026-12-26.zip`, 124,130,058 bytes, SHA-256 `61a0799adf05a058734c52a75d1afbc29c0b8328843702c7e926794d545e1677`. Retest L2, I2, A2, Q2, AC, B2, and B3 (`mail_reply` with the Mail tools on). What changed and why: [`UPSTREAM_AUDIT_1X_2026-12-26.md`](UPSTREAM_AUDIT_1X_2026-12-26.md). Ventura checks stay in [`VENTURA_TEST_LIST.md`](VENTURA_TEST_LIST.md).
 
@@ -52,6 +52,14 @@
 - **Not run:** O (no Anthropic provider on Rosy), P (no Google MCP server set up).
 - **B tested Mac Automation, not `mail_reply`:** QA Test had the Mail tools off, so #3831's rebuilt reply is still untested. Repeat B with the Mail tools on.
 - **Approval gap closed after 103 (AC, Rosy session, a QA note or TextEdit document only):** with "Confirm each script", ask the agent to replace the text of an open QA document: a card appears before anything changes. Then ask for the document's name: no card. Inside `tell note 1`, `set body to "x"` looked like a local assignment and ran without a card (inherited from upstream); `move`, `close`, `play`, `print`, `copy ... to <property>`, `set sound volume to` and `run script` were missed too. The classifier now treats any `set` or `copy` target that is not clearly a local variable as a write. Cost: a harmless script with a variable named like a property (`name`, `title`) inside a `tell <object>` block shows a card, and in `mac_query` it is refused with a hint to rename it.
+
+## Results, build 105 (Rosy session, 2026-12-27)
+
+- **Passed:** install, I3 in a scheduled run, AC5 and AC8 (one Deny, no second card), AC4 (window gone 5 s later), and both real mails: `mail_reply` and `mail_compose` with `send: true` each arrived once with one copy in Sent.
+- **AC6 partly tested:** the right document changed and the other kept its text, but TextEdit had the named document in front again before the card appeared, twice. The model's script used `front document` behind a check of its name, which stops on a mismatch. The case with the other document in front passed on the dev Mac only.
+- **Build 104's `mail_reply` was late, not lost:** its reply shows as sent at 23:59. So Mail can keep a message in Drafts for a while and still send it, and "do not send it again" in the not-confirmed text matters. The 2 s pause and visible window were added for a stuck draft and may not be what helped.
+- **Raw mail tool results were not captured.** The step row's time (1 min 5 s for the reply) runs from the model's call to the result, so it includes the wait for Allow; it is not the tool's run time. For that, read the `[CloudChatEngine] tool '...' finished in` lines in the system log, and keep the chat until the results are written down.
+- "Result unknown" after 45 s was not triggered (slowest script about 34 s).
 
 ## Results, build 104 (Rosy session, 2026-12-26)
 
