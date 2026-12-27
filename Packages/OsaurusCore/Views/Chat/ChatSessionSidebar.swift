@@ -109,7 +109,7 @@ struct ChatSessionSidebar: View {
     }
 
     var body: some View {
-        SidebarContainer(attachedEdge: .leading, topPadding: 40, width: width) {
+        SidebarContainer(attachedEdge: .leading, topPadding: 40, width: width, cornerRadius: 0) {
             // Agents | Projects lens switcher, above the section header so
             // the lens is the first thing the eye lands on. As the first
             // child it owns the window-control clearance the header used to
@@ -137,9 +137,6 @@ struct ChatSessionSidebar: View {
                 projectListView
             }
 
-            // Settings lives at the foot of the sidebar (moved out of the
-            // title bar so it stays tabs + chat controls).
-            sidebarFooter
         }
         // Switching lenses is a context change: the query belonged to
         // the previous list.
@@ -366,22 +363,6 @@ struct ChatSessionSidebar: View {
             ),
             scope: scope
         )
-    }
-
-    // MARK: - Footer
-
-    /// Settings at the foot of the rail, in the row anatomy: the glyph sits
-    /// in the 26pt avatar column so the label lines up with the row titles
-    /// above, and a hairline separates it from the list.
-    private var sidebarFooter: some View {
-        VStack(spacing: 0) {
-            Divider().opacity(0.4).padding(.horizontal, 12)
-            SidebarFooterRow(icon: "gearshape", title: "Settings") {
-                AppDelegate.shared?.showManagementWindow(initialTab: nil)
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 8)
-        }
     }
 
     // MARK: - Header and search rows
@@ -941,50 +922,6 @@ private struct ProjectRow: View {
             Divider()
             Button(role: .destructive, action: onDelete) { Text("Delete", bundle: .module) }
         }
-    }
-}
-
-// MARK: - Footer Row
-
-/// A row-shaped button (icon in the avatar column, 12pt label, the rows'
-/// hover fill). Hover is cleared whenever the window stops being key, so
-/// clicking through to another window never leaves the row lit.
-private struct SidebarFooterRow: View {
-    let icon: String
-    let title: LocalizedStringKey
-    let action: () -> Void
-
-    @Environment(\.theme) private var theme
-    @Environment(\.controlActiveState) private var controlActiveState
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(theme.secondaryText)
-                    .frame(width: 26, height: 26)
-                Text(title, bundle: .module)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(theme.primaryText)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(SidebarRowBackground(isSelected: false, isHovered: isHovered))
-            .clipShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: SidebarStyle.rowCornerRadius, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .pointingHandCursor()
-        .onHover { hovering in
-            withAnimation(theme.springAnimation(responseMultiplier: 0.8)) { isHovered = hovering }
-        }
-        .onChange(of: controlActiveState) { state in
-            if state != .key { isHovered = false }
-        }
-        .localizedHelp(title)
     }
 }
 

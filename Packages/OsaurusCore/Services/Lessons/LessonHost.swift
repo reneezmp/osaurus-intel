@@ -82,8 +82,8 @@ struct IntelLessonHostSources {
     /// Schedules the person made (`ScheduleManager`).
     var scheduleCount: () -> Int
     var grantedPermissions: () -> Set<SystemPermission>
-    /// The tab shown by the Settings window while it is the key window;
-    /// nil when the person is in a chat window.
+    /// The Settings page on screen in the key window; nil while it shows
+    /// the chat.
     var managementTab: () -> ManagementTab?
     /// Whether the agent runs in a harness, which owns reasoning itself.
     var harnessActive: (UUID) -> Bool
@@ -97,7 +97,7 @@ struct IntelLessonHostSources {
             Set(SystemPermissionService.shared.permissionStates.compactMap { $0.value ? $0.key : nil })
         },
         managementTab: {
-            AppDelegate.shared?.isManagementWindowKey == true ? ManagementStateManager.shared.selectedTab : nil
+            ChatWindowManager.shared.isShowingSettingsInKeyWindow ? ManagementStateManager.shared.selectedTab : nil
         },
         harnessActive: { AgentManager.shared.effectiveHarness(for: $0) != nil }
     )
@@ -171,9 +171,8 @@ final class IntelLessonHost: LessonHost {
         return snapshot
     }
 
-    /// Where the person is: a Settings tab while that window is in front,
-    /// else a chat. Intel's Settings window is separate from the chat
-    /// windows, so there is no main-window surface to read.
+    /// Where the person is: the Settings page on screen in the key
+    /// window, else a chat.
     static func surface(for tab: ManagementTab?) -> LessonSurface {
         guard let tab else { return .chat }
         switch tab {

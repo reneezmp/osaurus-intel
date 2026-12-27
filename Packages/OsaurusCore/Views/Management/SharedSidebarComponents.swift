@@ -51,6 +51,9 @@ struct SidebarContainer<Content: View>: View {
     /// Fixed width of the container. Defaults to the shared constant; callers
     /// that support a user-resizable rail pass a live width instead.
     let width: CGFloat
+    /// Corner radius of the attached edge's corners. 0 beside the main
+    /// window's navigation rail, which holds the window's edge instead.
+    let cornerRadius: CGFloat
 
     @ViewBuilder let content: () -> Content
     @Environment(\.theme) private var theme
@@ -59,11 +62,13 @@ struct SidebarContainer<Content: View>: View {
         attachedEdge: Edge? = nil,
         topPadding: CGFloat = 0,
         width: CGFloat = SidebarStyle.width,
+        cornerRadius: CGFloat = SidebarStyle.cornerRadius,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.attachedEdge = attachedEdge
         self.topPadding = topPadding
         self.width = width
+        self.cornerRadius = cornerRadius
         self.content = content
     }
 
@@ -76,11 +81,11 @@ struct SidebarContainer<Content: View>: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background { SidebarBackground() }
         .clipShape(containerShape)
-        .overlay(SidebarBorder(attachedEdge: attachedEdge))
+        .overlay(SidebarBorder(attachedEdge: attachedEdge, cornerRadius: cornerRadius))
     }
 
     private var containerShape: UnevenRoundedRectangle {
-        let radius = SidebarStyle.cornerRadius
+        let radius = cornerRadius
         switch attachedEdge {
         case .leading:
             // Attached to leading edge - round only leading corners
@@ -160,9 +165,11 @@ struct SidebarBorder: View {
     @Environment(\.theme) private var theme
 
     let attachedEdge: Edge?
+    let cornerRadius: CGFloat
 
-    init(attachedEdge: Edge? = nil) {
+    init(attachedEdge: Edge? = nil, cornerRadius: CGFloat = SidebarStyle.cornerRadius) {
         self.attachedEdge = attachedEdge
+        self.cornerRadius = cornerRadius
     }
 
     var body: some View {
@@ -186,7 +193,7 @@ struct SidebarBorder: View {
     }
 
     private var borderShape: UnevenRoundedRectangle {
-        let radius = SidebarStyle.cornerRadius
+        let radius = cornerRadius
         switch attachedEdge {
         case .leading:
             return UnevenRoundedRectangle(

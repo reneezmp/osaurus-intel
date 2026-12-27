@@ -19,29 +19,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     public static weak var shared: AppDelegate?
     private var statusItem: NSStatusItem?
     private var popover: NSPopover?
-    private var managementWindow: NSWindow?
-    /// `NSToolbar` holds its delegate weakly. Keep the Settings delegate alive
-    /// exactly as `ChatWindowManager` retains each chat toolbar delegate.
-    private var managementToolbarDelegate: IntelManagementToolbarDelegate?
-    /// Own the Settings window's AppKit lifecycle. Ventura can rebuild its
-    /// titlebar after the SwiftUI host and toolbar are attached, so installing
-    /// replacement controls only during construction is not sufficient.
-    private var managementWindowLifecycle: IntelManagementWindowLifecycle?
-    private var managementScreenObserver: NSObjectProtocol?
-    /// Keeps the Settings hosting controller fed with the clamped floor its
-    /// SwiftUI root enforces (upstream #3079, `WindowManager.makeHostingController`).
-    private var managementFloorSubscription: AnyCancellable?
-
-    /// Largest content area a titled window can show on `screen` (visible
-    /// frame minus titlebar chrome). `.zero` when no screen is known, which
-    /// `ManagementStateManager` treats as "keep the design minimum".
-    static func managementAvailableContentSize(on screen: NSScreen?) -> CGSize {
-        guard let screen else { return .zero }
-        return NSWindow.contentRect(
-            forFrameRect: screen.visibleFrame,
-            styleMask: [.titled, .closable, .miniaturizable, .resizable]
-        ).size
-    }
     private var cancellables: Set<AnyCancellable> = []
     let updater = UpdaterViewModel()
     private let server = OsaurusServer()
@@ -897,30 +874,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     }
 
     @MainActor
-    /// The Settings window's hosting controller: AppKit owns the frame (no
-    /// `NSHostingSizingOptions`) and the floor `ManagementStateManager`
-    /// publishes (re-clamped per screen) is forwarded into it, so the
-    /// window's `contentMinSize` follows the same value the SwiftUI root
-    /// applies. Upstream's `WindowManager.makeHostingController(for: .management)`.
-    static func makeManagementHostingController<Content: View>(
-        rootView: Content
-    ) -> (AppKitOwnedWindowHostingController<Content>, AnyCancellable) {
-        let host = AppKitOwnedWindowHostingController(
-            rootView: rootView,
-            minimumContentSize: ManagementStateManager.shared.minimumContentSize
-        )
-        let subscription = ManagementStateManager.shared.$minimumContentSize
-            .receive(on: RunLoop.main)
-            .sink { [weak host] size in
-                host?.minimumContentSize = size
-            }
-        return (host, subscription)
-    }
-
-    /// The Settings window is the key window, so the person is looking at
-    /// `ManagementStateManager.selectedTab` (read by Lessons).
-    var isManagementWindowKey: Bool { managementWindow?.isKeyWindow == true }
-
+    /// Settings in the main window (upstream 1.x: one window). The single way
+    /// into Settings: menus, links, toasts and buttons all come through here.
     public func showManagementWindow(
         initialTab: ManagementTab? = nil,
         deeplinkAgentId: UUID? = nil,
@@ -935,145 +890,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         if let deeplinkAgentId, AgentManager.shared.agent(for: deeplinkAgentId)?.isBuiltIn == false {
             ManagementStateManager.shared.pendingAgentDetailId = deeplinkAgentId
         }
+        // Before Settings appears, so it opens on the right page.
+        if let initialTab { ManagementStateManager.shared.selectedTab = initialTab }
         NSApp.unhide(nil)
-        _ = NSRunningApplication.current.activate(options: .activateIgnoringOtherApps)
-
-        // Re-use the existing window if we already opened one this
-        // session — Cmd+, on a window that's already open should bring
-        // it forward, not spawn a duplicate.
-        if let existing = managementWindow {
-            if let tab = initialTab {
-                ManagementStateManager.shared.selectedTab = tab
-            }
-            // Upstream #2154: the reused window may still sit on a display
-            // that has since been unplugged.
-            let available = Self.managementAvailableContentSize(on: NSScreen.main)
-            IntelWindowFrameRecovery.recoverIfNeeded(
-                existing,
-                fallbackSize: NSSize(
-                    width: available.width > 0 ? min(1000, available.width) : 1000,
-                    height: available.height > 0 ? min(700, available.height) : 700
-                ),
-                label: "Settings window"
-            )
-            existing.makeKeyAndOrderFront(nil)
-            managementWindowLifecycle?.repairAfterPresentation(reason: "reuse")
-            return
-        }
-
-        let root = ManagementView(
-            initialTab: initialTab
-        )
-        .environmentObject(updater)
-        // ServerView + IdentityView (Group A/B, M11) declare
-        // `@EnvironmentObject var server: ServerController`. SwiftUI
-        // resolves environment objects lazily, so IdentityView survived
-        // without this (it only touches `server` in a key-rotation
-        // method), but ServerView reads `server.serverHealth` in its
-        // body and crashed the window on open ("No ObservableObject of
-        // type ServerController found"). Inject the shared instance so
-        // both are satisfied.
-        .environmentObject(ServerController.shared)
-
-        // Mirror the upstream `WindowManager.createWindow` construction
-        // order: build the window with an explicit `contentRect` first,
-        // attach the hosting controller second, then a final
-        // `setContentSize` so the SwiftUI tree doesn't render against a
-        // 0x0 frame on first show (which produced an empty black window in
-        // Phase 11.0's first launch). See `Packages/OsaurusCore/Managers/WindowManager.swift`
-        // L257-326 for the upstream reference (excluded on Intel but
-        // readable on disk).
-        // Fit the window to small screens (upstream 210685eb9, #2761): clamp
-        // both the design minimum and the default size to the screen's
-        // visible area so the title bar never hides under the menu bar.
-        let available = Self.managementAvailableContentSize(on: NSScreen.main)
-        ManagementStateManager.shared.updateMinimumContentSize(availableContentSize: available)
-        let defaultSize = NSSize(
-            width: available.width > 0 ? min(1000, available.width) : 1000,
-            height: available.height > 0 ? min(700, available.height) : 700
-        )
-        // AppKit owns this window's frame (upstream #3079, Sentry 1ZM): a
-        // hosting controller with sizing options lets SwiftUI resize the
-        // window from `windowDidLayout`, and when the size it wants is one
-        // the window can't hold, the constraint passes exhaust AppKit's
-        // budget. The floor is mirrored into `contentMinSize` instead.
-        let (host, floorSubscription) = Self.makeManagementHostingController(rootView: root)
-        managementFloorSubscription = floorSubscription
-
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: defaultSize),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Osaurus Settings"
-        // `contentMinSize` is mirrored from the hosting controller's floor
-        // (`AppKitOwnedWindowHostingController.preferredMinimumSize`), the
-        // same value the SwiftUI root applies. Intel used to set it here as
-        // `min(900, width)`, below the root's own 940-point floor.
-        window.isReleasedWhenClosed = false
-        window.isRestorable = false
-
-        // Use the complete chat-window titlebar contract: full-size content
-        // plus a real unified NSToolbar. The earlier Settings experiment used
-        // full-size content alone, which let SwiftUI paint over Ventura's
-        // traffic-light images while leaving their hit regions active.
-        let toolbarDelegate = IntelManagementToolbarDelegate()
-        managementToolbarDelegate = toolbarDelegate
-        IntelNativeWindowRendering.configureUnifiedTitlebar(
-            in: window,
-            toolbarIdentifier: "IntelManagementToolbar",
-            delegate: toolbarDelegate
-        )
-
-        // Phase 11.0-ter: mirror the appearance + opacity + background
-        // contract that `ChatWindowManager.createChatPanel` sets on the
-        // chat window (which renders correctly on Intel). Without
-        // these three lines the Settings window was painting solid
-        // black: SwiftUI's semantic colors (`.foregroundStyle(.tertiary)`
-        // in `AppleSiliconOnlyTab`, `theme.primaryBackground` etc.)
-        // were resolving against an indeterminate appearance, and the
-        // window's default transparent background showed through to
-        // nothing. Pinning the appearance to the current theme's
-        // light/dark mode forces SwiftUI to pick the right colors.
-        window.isOpaque = true
-        window.backgroundColor = .windowBackgroundColor
-        window.appearance = IntelNativeWindowRendering.appearance(
-            declaredDark: ThemeManager.shared.currentTheme.isDark,
-            backgroundColor: NSColor(ThemeManager.shared.currentTheme.primaryBackground)
-        )
-
-        window.contentViewController = host
-        IntelNativeWindowRendering.restoreManagementTitlebarControls(in: window)
-
-        let windowLifecycle = IntelManagementWindowLifecycle(window: window)
-        managementWindowLifecycle = windowLifecycle
-
-        // Explicitly set the content size so the window starts at the
-        // intended dimensions rather than 0x0 before SwiftUI's first layout
-        // pass. Upstream #3130 dropped the synchronous pre-layout pass that
-        // used to precede this: it hung the main thread creating windows.
-        window.setContentSize(defaultSize)
-
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        managementWindow = window
-        // Re-fit after the window moves to another display.
-        if let previous = managementScreenObserver {
-            NotificationCenter.default.removeObserver(previous)
-        }
-        managementScreenObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
-        ) { [weak window] _ in
-            MainActor.assumeIsolated {
-                guard let window else { return }
-                let size = AppDelegate.managementAvailableContentSize(on: window.screen)
-                // The floor subscription forwards the re-clamped value into
-                // the hosting controller, which mirrors it into `contentMinSize`.
-                ManagementStateManager.shared.updateMinimumContentSize(availableContentSize: size)
-            }
-        }
-        windowLifecycle.repairAfterPresentation(reason: "initial-presentation")
+        ChatWindowManager.shared.showSettings()
     }
 
     // MARK: - NSPopoverDelegate
@@ -1520,8 +1340,6 @@ extension AppDelegate {
             ChatWindowManager.shared.getNSWindow(id: chatId)?.isVisible == true
         {
             scope = .chat(chatId)
-        } else if managementWindow?.isVisible == true {
-            scope = .management
         } else {
             scope = .toastOverlay
         }
@@ -1750,8 +1568,6 @@ extension AppDelegate {
             ChatWindowManager.shared.getNSWindow(id: chatId) != nil
         {
             scope = .chat(chatId)
-        } else if managementWindow?.isVisible == true {
-            scope = .management
         } else {
             scope = .toastOverlay
         }

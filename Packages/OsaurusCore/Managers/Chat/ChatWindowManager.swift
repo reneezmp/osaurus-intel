@@ -981,7 +981,6 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         // gives each window its own scope (no cross-window dialog bleed).
         let chatView = IntelChatWindowRootView(windowState: state)
             .themedAlertScope(.chat(info.id))
-            .overlay(ThemedAlertHost(scope: .chat(info.id)))
         window.contentView = NSHostingView(rootView: chatView)
         DispatchQueue.main.async { [weak window] in
             guard let window else { return }
@@ -1435,8 +1434,27 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
             NSLog("[ChatWindowManager] showWindow: no window for id \(id)")
             return
         }
+        // Every caller wants the chat it just opened or asked for, so a
+        // window that was on Settings goes back to it.
+        windowStates[id]?.showMainSurface(.chat)
         bringToFront(window)
     }
+
+    /// Settings in the last used window, opening one when there is none.
+    func showSettings() {
+        let id = preferredWindowId() ?? createWindow()
+        guard let window = nsWindows[id], let state = windowStates[id] else { return }
+        state.showMainSurface(.settings)
+        bringToFront(window)
+    }
+
+    /// Settings shows in one window at a time.
+    func leaveSettings(except windowId: UUID) {
+        for (id, state) in windowStates where id != windowId { state.showMainSurface(.chat) }
+    }
+
+    /// The person is looking at Settings (read by Lessons).
+    var isShowingSettingsInKeyWindow: Bool { keyChatWindowState?.mainSurface == .settings }
 
     /// Start a new chat in the frontmost chat window, mirroring the sidebar
     /// "New Chat" button. Targets the last-focused window as long as it still
@@ -1530,19 +1548,20 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
 
     /// File ▸ Reopen Closed Tab (⇧⌘T).
     public func reopenLastClosedTabInFocusedWindow() {
-        guard let state = shortcutTargetState, !state.isProjectPageVisible else { return }
+        guard let state = shortcutTargetState, state.isChatOnScreen else { return }
         state.reopenLastClosedTab()
     }
 
     /// Window ▸ Show Next Tab (+1) / Show Previous Tab (-1).
     public func selectAdjacentTabInFocusedWindow(offset: Int) {
-        guard let state = shortcutTargetState, !state.isProjectPageVisible else { return }
+        guard let state = shortcutTargetState, state.isChatOnScreen else { return }
         state.selectAdjacentTab(offset: offset)
     }
 
     /// Edit ▸ Find ▸ Find… (⌘F).
     public func showFindInFocusedWindow() {
-        keyChatWindowState?.showFindBar()
+        guard let state = keyChatWindowState else { return }
+        if state.mainSurface == .settings { state.focusSettingsSearch() } else { state.showFindBar() }
     }
 
     /// Edit ▸ Find ▸ Find Next (+1) / Find Previous (-1).
@@ -1553,13 +1572,14 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
     /// Edit ▸ Find ▸ Search Chats (⌥⌘F): the History pane's search field.
     public func searchChatsInFocusedWindow() {
         guard let state = shortcutTargetState else { return }
+        state.showMainSurface(.chat)
         withAnimation(state.theme.animationQuick()) { state.focusHistorySearch() }
     }
 
     /// View ▸ Toggle Inspector (⌃⌘I): the toolbar's right rail button (the
     /// inspector, or Project Settings on a project page).
     public func toggleContextPanelInFocusedWindow() {
-        guard let state = shortcutTargetState else { return }
+        guard let state = shortcutTargetState, state.mainSurface == .chat else { return }
         withAnimation(state.theme.animationQuick()) {
             if state.isProjectPageVisible {
                 state.toggleProjectInspector()
@@ -1583,7 +1603,7 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
     /// wrapping at both ends, but leaves a project route alone.
     public func cycleAgentInFocusedWindow(offset: Int = 1) {
         guard let state = shortcutTargetState,
-              !state.isProjectPageVisible,
+              state.isChatOnScreen,
               state.selectedDiscoveredAgent == nil,
               state.selectedRelayAgent == nil,
               state.agents.count > 1,
@@ -1669,7 +1689,10 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         guard !window.styleMask.contains(.fullScreen),
             let screen = window.screen ?? NSScreen.main
         else { return }
-        state.updateMinimumContentSize(availableContentSize: Self.chatAvailableContentSize(on: screen))
+        // The floor is the chat's; the navigation rail sits beside it.
+        var available = Self.chatAvailableContentSize(on: screen)
+        available.width = max(0, available.width - MainNavigationRail.width)
+        state.updateMinimumContentSize(availableContentSize: available)
         guard NSEvent.pressedMouseButtons == 0 else { return }
         let visible = screen.visibleFrame
         var frame = window.frame
@@ -1880,9 +1903,29 @@ private struct IntelChatWindowRootView: View {
             if windowState.isFullScreen {
                 ChatFullScreenHeaderView(windowState: windowState)
             }
-            ChatView(windowState: windowState)
-                .id(ObjectIdentifier(windowState.session))
+            HStack(spacing: 0) {
+                MainNavigationRail(windowState: windowState)
+                    .padding(.top, windowState.titlebarInset)
+                    .background { SidebarBackground() }
+                ZStack {
+                    // Stays mounted behind Settings: a reply keeps
+                    // streaming and the thread keeps its scroll position.
+                    let showsChat = windowState.mainSurface == .chat
+                    ChatView(windowState: windowState)
+                        .id(ObjectIdentifier(windowState.session))
+                        .opacity(showsChat ? 1 : 0)
+                        .allowsHitTesting(showsChat)
+                        .disabled(!showsChat)
+                        .accessibilityHidden(!showsChat)
+                    if !showsChat {
+                        SettingsMainDestination(windowState: windowState)
+                    }
+                }
+            }
+            .ignoresSafeArea()
         }
+        // Inside the theme: outside it, dialogs drew light in a dark window.
+        .overlay(ThemedAlertHost(scope: .chat(windowState.windowId)))
         .environment(\.theme, windowState.theme)
     }
 }
@@ -1921,6 +1964,12 @@ final class IntelChatWindow: NSWindow {
     override func cancelOperation(_ sender: Any?) {}
 
     override func performClose(_ sender: Any?) {
+        // ⌘W on Settings goes back to the chat; it never closes a tab the
+        // person can't see.
+        if let state = chatWindowState, state.mainSurface == .settings {
+            state.showMainSurface(.chat)
+            return
+        }
         if let state = chatWindowState, state.closeActiveTabIfPossible() {
             return
         }
@@ -1930,7 +1979,7 @@ final class IntelChatWindow: NSWindow {
     /// The red traffic light: close the window itself, tabs and all (they are
     /// remembered and come back with the next window, mid-run ones keep
     /// running), still through `windowShouldClose`'s streaming confirmation.
-    func closeWindowWithAllTabs(_ sender: Any?) {
+    @objc func closeWindowWithAllTabs(_ sender: Any?) {
         super.performClose(sender)
     }
 
@@ -1966,7 +2015,7 @@ final class IntelChatWindow: NSWindow {
 enum ChatWindowShortcutHandler {
     @MainActor
     static func handleBeforeViews(_ event: NSEvent, state: ChatWindowState) -> Bool {
-        guard !state.isProjectPageVisible else { return false }
+        guard state.isChatOnScreen else { return false }
         switch AppShortcut.matching(event, among: [.showNextTab, .showPreviousTab]) {
         case .showNextTab? where AppShortcut.showNextTab.keys.matches(event):
             state.selectAdjacentTab(offset: 1)
@@ -1986,7 +2035,7 @@ enum ChatWindowShortcutHandler {
             ChatWindowManager.shared.toggleSidebarInFocusedWindow()
             return true
         }
-        guard !state.isProjectPageVisible else { return false }
+        guard state.isChatOnScreen else { return false }
         if AppShortcut.matching(event, among: [.selectTabByNumber]) != nil {
             if let index = AppShortcut.tabIndex(for: event, tabCount: state.scopedTabs.count) {
                 state.selectTab(atScopedIndex: index)
@@ -2110,10 +2159,15 @@ final class IntelChatToolbarDelegate: NSObject, NSToolbarDelegate {
 private struct IntelToolbarSidebarView: View {
     @ObservedObject var windowState: ChatWindowState
 
+    private var isSidebarOpen: Bool {
+        windowState.mainSurface == .settings
+            ? !windowState.isSettingsSidebarCollapsed : windowState.isSidebarVisible
+    }
+
     var body: some View {
         HeaderActionButton(
             icon: "sidebar.left",
-            help: windowState.isSidebarVisible ? "Hide sidebar" : "Show sidebar",
+            help: isSidebarOpen ? "Hide sidebar" : "Show sidebar",
             action: {
                 withAnimation(windowState.theme.animationQuick()) {
                     windowState.toggleSidebar()
@@ -2134,6 +2188,14 @@ private struct IntelToolbarTrailingView: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            if windowState.mainSurface == .chat { chatButtons }
+        }
+        .environment(\.theme, windowState.theme)
+    }
+
+    @ViewBuilder
+    private var chatButtons: some View {
+        Group {
             let isProject = windowState.isProjectPageVisible
             let isOpen = windowState.isRightRailOpen
             HeaderActionButton(

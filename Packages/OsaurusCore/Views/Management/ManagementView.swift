@@ -43,6 +43,7 @@ struct ManagementView: View {
 
     // MARK: Properties
 
+    let column: SidebarNavigationColumn
     let deeplinkModelId: String?
     let deeplinkFile: String?
 
@@ -52,6 +53,7 @@ struct ManagementView: View {
 
     init(
         initialTab: ManagementTab? = nil,
+        column: SidebarNavigationColumn = SidebarNavigationColumn(),
         deeplinkModelId: String? = nil,
         deeplinkFile: String? = nil
     ) {
@@ -59,6 +61,7 @@ struct ManagementView: View {
         if let tab = initialTab {
             ManagementStateManager.shared.selectedTab = tab
         }
+        self.column = column
         self.deeplinkModelId = deeplinkModelId
         self.deeplinkFile = deeplinkFile
     }
@@ -67,34 +70,12 @@ struct ManagementView: View {
 
     var body: some View {
         sidebarNavigation
-            // The floor is clamped to the window's screen by `WindowManager`
-            // so a small display can still show the whole window (#2761).
-            .frame(
-                minWidth: stateManager.minimumContentSize.width,
-                maxWidth: .infinity,
-                minHeight: stateManager.minimumContentSize.height,
-                maxHeight: .infinity
-            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(theme.primaryBackground)
             .environment(\.theme, themeManager.currentTheme)
             .tint(theme.accentColor)
             .intelControlRendering(theme: themeManager.currentTheme)
-            .themedAlertScope(.management)
-            // The `.environment(\.theme, ...)` applied above propagates
-            // to descendants of `sidebarNavigation` but NOT to siblings
-            // — and SwiftUI treats `.overlay()` content as a sibling
-            // of the modified view, not a child. Without an explicit
-            // env injection here, `ThemedAlertHost`'s
-            // `@Environment(\.theme)` falls back to `LightTheme()`
-            // (the env key's default value at Theme.swift:849), which
-            // produced the white-background-on-dark-window alert
-            // surfaced during M11 Phase 11.A.1 click-through on
-            // 2026-06-01. Mirror the theme env onto the overlay
-            // explicitly so the dialog inherits the active theme.
-            .overlay(
-                ThemedAlertHost(scope: .management)
-                    .environment(\.theme, themeManager.currentTheme)
-            )
+            // Alerts use the main window's scope and host (one window).
             .onAppear(perform: handleAppear)
             .onChange(of: stateManager.selectedTab) { newTab in handleTabChange(to: newTab) }
             .onChange(of: searchText) { newText in handleSearchChange(to: newText) }
@@ -144,7 +125,8 @@ private extension ManagementView {
         SidebarNavigation(
             selection: selectedTabBinding,
             searchText: $searchText,
-            sections: sidebarSections
+            sections: sidebarSections,
+            column: column
         ) { tabId in
             Group {
                 // A live query takes over the content pane with cross-tab
@@ -350,6 +332,8 @@ private extension ManagementView {
 private extension ManagementView {
 
     func handleAppear() {
+        // An invite can arrive before Settings is on screen.
+        if let invite = pairCoordinator.pendingInvite { presentingInvite = invite }
         // Delay fade-in to prevent initial layout jank
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             withAnimation(.easeOut(duration: 0.2)) {

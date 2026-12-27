@@ -678,6 +678,10 @@ final class ChatWindowState: ObservableObject {
     /// sidebar (still "shown") comes back — a plain flip would hide nothing
     /// visible and leave the button looking broken.
     func toggleSidebar() {
+        if mainSurface == .settings {
+            isSettingsSidebarCollapsed.toggle()
+            return
+        }
         if showSidebar && isSidebarAutoHidden {
             if isProjectPageVisible {
                 showProjectInspector = false
@@ -692,6 +696,42 @@ final class ChatWindowState: ObservableObject {
     /// True while the active chat was entered from its project's page (or
     /// started there via ⌘N); keeps the navigator on its Projects lens.
     @Published var enteredChatFromProjectPage: Bool = false
+
+    // MARK: Main destinations (upstream 1.x)
+
+    /// What the main window shows beside its navigation rail. The chat stays
+    /// mounted behind Settings, so a running reply is never interrupted.
+    enum MainSurface: String { case chat, settings }
+    @Published private(set) var mainSurface: MainSurface = .chat
+
+    /// Whether the chat, and not a project page or Settings, is on screen.
+    /// Tab, find and stop shortcuts belong to the visible chat only.
+    var isChatOnScreen: Bool { mainSurface == .chat && !isProjectPageVisible }
+
+    /// The Settings sidebar shows icons only (toolbar sidebar button).
+    @Published var isSettingsSidebarCollapsed = false
+    /// Bumped by ⌘F while Settings is on screen.
+    @Published private(set) var settingsSearchFocusRequestID = 0
+
+    /// Room content keeps clear for the titlebar strip; the full-screen
+    /// header is a row of its own.
+    var titlebarInset: CGFloat { isFullScreen ? 12 : 52 }
+
+    func showMainSurface(_ surface: MainSurface) {
+        guard surface != mainSurface else { return }
+        // Settings is one shared page with one-shot requests (open this
+        // agent, focus this section), so only one window shows it.
+        if surface == .settings { ChatWindowManager.shared.leaveSettings(except: windowId) }
+        // The covered page must not keep the keyboard.
+        ChatWindowManager.shared.getNSWindow(id: windowId)?.makeFirstResponder(nil)
+        mainSurface = surface
+        if surface == .chat { focusComposer() }
+    }
+
+    func focusSettingsSearch() {
+        isSettingsSidebarCollapsed = false
+        settingsSearchFocusRequestID &+= 1
+    }
 
     /// Floating window (Pin Window in the toolbar).
     @Published var isWindowPinned: Bool = false
@@ -945,7 +985,7 @@ final class ChatWindowState: ObservableObject {
     /// Find (⌘F): the conversation's find bar. The project page has no
     /// conversation to find in.
     func showFindBar() {
-        guard !isProjectPageVisible else { return }
+        guard isChatOnScreen else { return }
         isFindBarVisible = true
         // Also when the bar is already open, so Find always returns
         // keyboard focus to the search field.
@@ -955,7 +995,7 @@ final class ChatWindowState: ObservableObject {
     /// Find Next (+1) / Find Previous (-1). Opens the bar first when it is
     /// closed, the way Find Next does in a document.
     func stepFindMatch(by delta: Int) {
-        guard !isProjectPageVisible else { return }
+        guard isChatOnScreen else { return }
         guard isFindBarVisible else {
             showFindBar()
             return
@@ -965,7 +1005,7 @@ final class ChatWindowState: ObservableObject {
 
     /// Focus Message Field (⌘L).
     func focusComposer() {
-        guard !isProjectPageVisible else { return }
+        guard isChatOnScreen else { return }
         composerFocusRequestID &+= 1
     }
 
@@ -991,7 +1031,7 @@ final class ChatWindowState: ObservableObject {
     /// chat on screen. False when nothing is running.
     @discardableResult
     func stopActiveRun() -> Bool {
-        guard !isProjectPageVisible else { return false }
+        guard isChatOnScreen else { return false }
         guard session.isStreaming || session.activeRunId != nil else { return false }
         session.stop()
         return true

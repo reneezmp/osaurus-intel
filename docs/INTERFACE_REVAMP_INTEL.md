@@ -36,12 +36,33 @@ nearest 1.x accent and tone, so its colours change. On Intel they must not.
 | Stage | Content | State |
 |---|---|---|
 | 0 | Role vocabulary, bridge, tests | Done 2026-12-27 (90 theme tests) |
-| 1 | Shell: rail, `ChatShellLayout`, Settings in the main window. `AppDelegate.showManagementWindow` is the single way into Settings, so redirect there | |
+| 1 | Shell: rail, Settings in the main window | Built and checked in the dev app 2026-12-27; compact widths (`ChatShellLayout`) still to do |
 | 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | |
 | 3 | Chat: sidebar, header, message column, composer, prompt cards | |
 | 4 | Settings pages, one group at a time | |
 | 5 | 1.x themes as extra built-ins (Osaurus light and dark, Graphite, Nord, Paper, Terminal); check names against Intel's own | |
 | 6 | Onboarding tour text, guide, screenshots, Rosy and Ventura lists | |
+
+## The shell (stage 1)
+
+- `ChatWindowState.mainSurface` (`chat`, `settings`) picks what the main window
+  shows beside `MainNavigationRail`. The chat stays mounted behind Settings, so
+  a reply keeps streaming. There is no separate Settings window any more;
+  `AppDelegate.showManagementWindow` is the single way in and opens a window
+  when there is none.
+- Only one window shows Settings at a time: its one-shot requests (open this
+  agent, focus this section) would otherwise be taken by the wrong window.
+- `ChatWindowManager.showWindow(id:)` always goes back to Chat. State changes
+  such as `newTab()` do not: deleting an agent's data from Settings makes a new
+  blank chat, which must not close Settings.
+- On Settings, ⌘W returns to the chat, ⌘F goes to the settings search, Escape
+  never stops the hidden run, and the toolbar's sidebar button folds the list.
+- Dialogs use the window's alert scope. Their host sits inside the theme;
+  outside it they drew light in a dark window.
+- macOS 26 and later: the toolbar takes the space of hidden or transparent
+  window buttons (measured on macOS 27: first item at 22 pt instead of 92), so
+  the sidebar button was under the replacement strip. The native buttons are
+  used there. Older systems keep the strip; re-check on Rosy.
 
 ## Watch for
 

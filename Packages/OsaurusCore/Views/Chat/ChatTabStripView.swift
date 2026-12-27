@@ -87,7 +87,7 @@ struct ChatTabStripView: View {
     /// here instead made the tabs lag the rail until the drag released.
     private var leadingInset: CGFloat {
         let inset = Self.leadingInset(
-            sidebarWidth: windowState.sidebarColumnWidth,
+            sidebarWidth: MainNavigationRail.width + windowState.sidebarColumnWidth,
             chromeWidth: measuredChromeX ?? leadingChromeWidth)
         return inset > 0 ? inset + Self.edgeGap : 0
     }
@@ -114,7 +114,7 @@ struct ChatTabStripView: View {
     var body: some View {
         // Tabs are chat chrome; the project detail page hides them along
         // with the rest of the chat-specific toolbar items.
-        if !windowState.isProjectPageVisible {
+        if windowState.isChatOnScreen {
             GeometryReader { proxy in
                 let width = stripWidth(in: proxy.size.width)
                 // Every tab renders at `maxTabWidth`, computed so the tabs

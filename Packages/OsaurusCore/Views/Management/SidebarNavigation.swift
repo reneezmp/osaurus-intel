@@ -85,7 +85,7 @@ enum SidebarSectionExpansion {
 
 // MARK: - Layout Constants
 
-private enum SidebarLayout {
+enum SidebarLayout {
     // Wide enough for the longest tab labels ("Local Models", "Cloud
     // Models") to render on one line next to their badges.
     static let expandedWidth: CGFloat = 240
@@ -102,6 +102,18 @@ private enum SidebarLayout {
 
 /// A sidebar navigation container that displays a list of items with selection state,
 /// optional badges, and a content area that changes based on selection.
+/// The main window's column the Settings sidebar lives in (upstream): the
+/// window's toolbar toggles it, and it takes the chat sidebar's width.
+struct SidebarNavigationColumn {
+    /// Room kept clear for the window's titlebar strip.
+    var topInset: CGFloat = SidebarLayout.topPadding
+    var expandedWidth: CGFloat = SidebarLayout.expandedWidth
+    var isCollapsed = false
+    var resizeHandle: AnyView?
+    /// Bumped by ⌘F to put the cursor in the search field.
+    var searchFocusRequest = 0
+}
+
 struct SidebarNavigation<Content: View, Footer: View>: View {
 
     // MARK: Properties
@@ -110,18 +122,20 @@ struct SidebarNavigation<Content: View, Footer: View>: View {
     @Binding var selection: String
     @Binding var searchText: String
     let sections: [SidebarSectionData]
+    let column: SidebarNavigationColumn
     let content: (String) -> Content
     let footer: () -> Footer
 
-    @State private var isCollapsed = false
     @State private var canScrollDown = true
     @State private var expandedCollapsibleSections: Set<String> = Set(
         UserDefaults.standard.stringArray(forKey: SidebarSectionExpansion.defaultsKey) ?? []
     )
     @Namespace private var sidebarNamespace
 
+    private var isCollapsed: Bool { column.isCollapsed }
+
     private var sidebarWidth: CGFloat {
-        isCollapsed ? SidebarLayout.collapsedWidth : SidebarLayout.expandedWidth
+        isCollapsed ? SidebarLayout.collapsedWidth : column.expandedWidth
     }
 
     /// Non-empty sections, in order. Filtering here (rather than requiring
@@ -137,12 +151,14 @@ struct SidebarNavigation<Content: View, Footer: View>: View {
         selection: Binding<String>,
         searchText: Binding<String>,
         sections: [SidebarSectionData],
+        column: SidebarNavigationColumn = SidebarNavigationColumn(),
         @ViewBuilder content: @escaping (String) -> Content,
         @ViewBuilder footer: @escaping () -> Footer
     ) {
         self._selection = selection
         self._searchText = searchText
         self.sections = sections
+        self.column = column
         self.content = content
         self.footer = footer
     }
@@ -169,6 +185,10 @@ struct SidebarNavigation<Content: View, Footer: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             sidebar
+                .overlay(alignment: .trailing) {
+                    if !isCollapsed, let handle = column.resizeHandle { handle }
+                }
+                .zIndex(1)
             divider
             contentArea
         }
@@ -182,7 +202,6 @@ private extension SidebarNavigation {
 
     var sidebar: some View {
         VStack(alignment: isCollapsed ? .center : .leading, spacing: 0) {
-            collapseToggle
             if !isCollapsed { searchField }
             itemList
             if !isCollapsed {
@@ -191,40 +210,20 @@ private extension SidebarNavigation {
                     .overlay(alignment: .top) { footerScrollShadow }
             }
         }
-        .padding(.top, SidebarLayout.topPadding)
+        .padding(.top, column.topInset)
         .padding(.bottom, SidebarLayout.bottomPadding)
         .padding(
             .horizontal,
             isCollapsed ? SidebarLayout.collapsedHorizontalPadding : SidebarLayout.expandedHorizontalPadding
         )
         .frame(width: sidebarWidth)
-        .background(theme.sidebarBackground)
+        // The chat sidebar's fill, so both destinations match the rail.
+        .background { SidebarBackground() }
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isCollapsed)
     }
 
-    var collapseToggle: some View {
-        Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                isCollapsed.toggle()
-            }
-        } label: {
-            Image(systemName: "sidebar.left")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundColor(theme.secondaryText)
-                .frame(width: isCollapsed ? 44 : 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(theme.tertiaryBackground.opacity(0.5))
-                )
-        }
-        .buttonStyle(.plain)
-        .help(isCollapsed ? Text(localized: "Expand Sidebar") : Text(localized: "Collapse Sidebar"))
-        .frame(maxWidth: .infinity, alignment: isCollapsed ? .center : .trailing)
-        .padding(.bottom, isCollapsed ? 12 : 8)
-    }
-
     var searchField: some View {
-        SettingsSidebarSearchField(text: $searchText)
+        SettingsSidebarSearchField(text: $searchText, focusRequest: column.searchFocusRequest)
             .padding(.bottom, 8)
     }
 
@@ -263,6 +262,8 @@ private extension SidebarNavigation {
                 .padding(.bottom, 8)
             }
             .scrollIndicators(.hidden)
+            // Scrolled rows never draw up into the window's titlebar.
+            .clipped()
             .onChange(of: selection) { newValue in
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                     proxy.scrollTo(newValue, anchor: .center)
@@ -361,6 +362,8 @@ private extension SidebarNavigation {
                 .id(selection)
                 .transition(.opacity.animation(.easeOut(duration: 0.15)))
         }
+        // Pages start below the window's titlebar strip (upstream).
+        .padding(.top, column.topInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .animation(.easeOut(duration: 0.2), value: selection)
     }
@@ -441,6 +444,7 @@ private struct SidebarItemView: View {
         .overlay(collapsedBorder)
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .help(item.label)
+        .accessibilityLabel(Text(verbatim: item.label))
     }
 
     private var collapsedBadge: some View {
@@ -589,6 +593,7 @@ struct SidebarCollapsibleSectionHeader: View {
 private struct SettingsSidebarSearchField: View {
     @Environment(\.theme) private var theme
     @Binding var text: String
+    var focusRequest = 0
     @FocusState private var isFocused: Bool
     @State private var isClearHovering = false
 
@@ -602,6 +607,7 @@ private struct SettingsSidebarSearchField: View {
         .padding(.vertical, 7)
         .background(fieldBackground)
         .animation(.easeOut(duration: 0.15), value: isFocused)
+        .onChange(of: focusRequest) { _ in isFocused = true }
     }
 
     private var searchIcon: some View {

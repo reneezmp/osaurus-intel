@@ -173,114 +173,6 @@ final class IntelTrafficLightStripView: NSView {
     @objc private func zoomWindow() { window?.performZoom(nil) }
 }
 
-/// Retained by `AppDelegate` for the lifetime of the Settings window.
-/// `NSToolbar.delegate` is weak, and Ventura collapses a nominally-present
-/// toolbar that has no delegate-backed custom item.  Chat already follows
-/// this contract; Settings must do the same for its native traffic lights to
-/// occupy a real titlebar region.
-@MainActor
-final class IntelManagementToolbarDelegate: NSObject, NSToolbarDelegate {
-    static let chromeAnchor = NSToolbarItem.Identifier("IntelManagementToolbar.chromeAnchor")
-
-    private static let identifiers: [NSToolbarItem.Identifier] = [
-        chromeAnchor, .flexibleSpace,
-    ]
-
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        Self.identifiers
-    }
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        Self.identifiers
-    }
-
-    func toolbar(
-        _ toolbar: NSToolbar,
-        itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
-        willBeInsertedIntoToolbar flag: Bool
-    ) -> NSToolbarItem? {
-        guard itemIdentifier == Self.chromeAnchor else { return nil }
-
-        let item = NSToolbarItem(itemIdentifier: itemIdentifier)
-        // A clear, fixed-height anchor gives AppKit a genuine toolbar item
-        // without adding duplicate Settings controls. The existing sidebar
-        // affordance remains in the SwiftUI shell.
-        let anchor = NSHostingView(rootView: Color.clear.frame(width: 1, height: 28))
-        anchor.sizingOptions = [.intrinsicContentSize]
-        anchor.frame = NSRect(origin: .zero, size: anchor.fittingSize)
-        item.view = anchor
-        return item
-    }
-}
-
-/// Retained owner for the Settings window's post-presentation titlebar repair.
-///
-/// The native close button's superview is an AppKit implementation detail. On
-/// Ventura, attaching the SwiftUI hosting controller, materializing the unified
-/// toolbar, and making the window key can replace that view after the initial
-/// strip was installed. Chat's hierarchy happens to remain stable; Settings
-/// needs an explicit lifecycle reconciliation instead of another coordinate
-/// special case in the shared renderer.
-@MainActor
-final class IntelManagementWindowLifecycle: NSObject, NSWindowDelegate {
-    private weak var window: NSWindow?
-    private var repairScheduled = false
-
-    init(window: NSWindow) {
-        self.window = window
-        super.init()
-        window.delegate = self
-        repairNow(reason: "attach")
-    }
-
-    /// Repair immediately after order-front and once more after AppKit has had
-    /// another main-loop turn to finalize the titlebar hierarchy.
-    func repairAfterPresentation(reason: String) {
-        repairNow(reason: reason)
-        scheduleSettledRepair(reason: reason)
-    }
-
-    /// Internal so the focused regression test can prove recovery after the
-    /// initial strip is deliberately removed.
-    func repairNow(reason: String) {
-        guard let window else { return }
-        window.contentView?.superview?.layoutSubtreeIfNeeded()
-        IntelNativeWindowRendering.restoreManagementTitlebarControls(in: window)
-        NSLog(
-            "[Osaurus Intel][SettingsChrome] %@ %@",
-            reason,
-            IntelNativeWindowRendering.titlebarDiagnosticSummary(in: window)
-        )
-    }
-
-    private func scheduleSettledRepair(reason: String) {
-        guard !repairScheduled else { return }
-        repairScheduled = true
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            self.repairScheduled = false
-            self.repairNow(reason: "\(reason)-settled")
-        }
-    }
-
-    func windowDidBecomeKey(_ notification: Notification) {
-        repairAfterPresentation(reason: "did-become-key")
-    }
-
-    func windowDidResize(_ notification: Notification) {
-        scheduleSettledRepair(reason: "did-resize")
-    }
-
-    func windowDidEndLiveResize(_ notification: Notification) {
-        repairAfterPresentation(reason: "did-end-live-resize")
-    }
-
-    func windowDidChangeOcclusionState(_ notification: Notification) {
-        guard window?.occlusionState.contains(.visible) == true else { return }
-        scheduleSettledRepair(reason: "did-become-visible")
-    }
-}
-
 /// A small hosting-view bridge for settings-style windows.
 ///
 /// The AppDelegate creates the Management window before SwiftUI has rendered
@@ -517,6 +409,18 @@ enum IntelNativeWindowRendering {
 
     static func restoreTitlebarControls(in window: NSWindow) {
         guard window.styleMask.contains(.titled) else { return }
+        // macOS 26 and later give the space of hidden or transparent window
+        // buttons to the toolbar, which put the sidebar button under the
+        // strip (measured on macOS 27: 22 pt from the edge instead of 92).
+        // The native buttons draw correctly there, so they stay; only red is
+        // redirected, to close the whole window like the strip's.
+        if #available(macOS 26.0, *) {
+            if window is IntelChatWindow, let close = window.standardWindowButton(.closeButton) {
+                close.target = window
+                close.action = #selector(IntelChatWindow.closeWindowWithAllTabs(_:))
+            }
+            return
+        }
         // The native buttons remain the semantic source of the window's style
         // mask, but their Ventura rendering is unreliable below full-size
         // SwiftUI content. Hide only their drawing and install one shared,
@@ -569,6 +473,9 @@ enum IntelNativeWindowRendering {
     /// adding the strip last places it above both without changing chat's
     /// already-correct native-titlebar installation.
     static func restoreManagementTitlebarControls(in window: NSWindow) {
+        // The main window installs and owns its traffic lights itself, and
+        // Settings lives inside it: a second strip would cover the first.
+        guard !(window is IntelChatWindow) else { return }
         guard window.styleMask.contains(.titled) else { return }
         // Sheets run this bridge too and must never grow traffic lights. A
         // resizable sheet still reports a close button, and its first pass can
@@ -645,32 +552,6 @@ enum IntelNativeWindowRendering {
             + "parentVisible=\(parentVisible) "
             + "stripInFrameRoot=\((strip?.superview === frameRoot).description) "
             + "stripFrame=\(stripFrame)"
-    }
-
-    /// Installs the same native chrome contract used by chat: full-size
-    /// content under a transparent titlebar, anchored by a real unified
-    /// toolbar so Ventura owns and paints the traffic-light region.
-    static func configureUnifiedTitlebar(
-        in window: NSWindow,
-        toolbarIdentifier: String,
-        delegate: IntelManagementToolbarDelegate
-    ) {
-        window.styleMask.insert(.fullSizeContentView)
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent = true
-        window.titlebarSeparatorStyle = .none
-
-        if window.toolbar == nil {
-            let toolbar = NSToolbar(identifier: toolbarIdentifier)
-            toolbar.allowsUserCustomization = false
-            toolbar.autosavesConfiguration = false
-            toolbar.displayMode = .iconOnly
-            toolbar.showsBaselineSeparator = false
-            toolbar.delegate = delegate
-            window.toolbar = toolbar
-        }
-        window.toolbarStyle = .unified
-        restoreManagementTitlebarControls(in: window)
     }
 }
 

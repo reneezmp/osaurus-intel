@@ -24,6 +24,7 @@ enum KnowledgeTab: String, CaseIterable, AnimatedTabItem {
 }
 
 struct KnowledgeView: View {
+    @Environment(\.themedAlertScope) private var alertScope
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var integration = KnowledgeUIIntegration.shared
     @ObservedObject private var managementState = ManagementStateManager.shared
@@ -476,7 +477,7 @@ struct KnowledgeView: View {
     }
 
     private func presentDeleteConfirmation(for collection: KnowledgeUICollection) {
-        KnowledgeDeleteConfirmation.present(collectionName: collection.name) {
+        KnowledgeDeleteConfirmation.present(collectionName: collection.name, scope: alertScope) {
             integration.deleteCollection(collection.id)
             showToast(L("Deleted \"\(collection.name)\""))
         }
@@ -571,7 +572,7 @@ struct KnowledgeView: View {
 enum KnowledgeDeleteConfirmation {
     static func present(
         collectionName: String,
-        scope: ThemedAlertScope = .management,
+        scope: ThemedAlertScope,
         onConfirm: @escaping () -> Void
     ) {
         let requestId = UUID()

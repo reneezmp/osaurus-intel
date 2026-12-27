@@ -6559,6 +6559,9 @@ extension ChatView {
             return nil
         }
 
+        // The rest is the chat's own; Settings handles its fields itself.
+        if windowState.mainSurface == .settings { return event }
+
         // Inline message editor / @ completion belongs to its text view.
         if let focused = ourWindow.firstResponder as? CustomNSTextView, focused.handlesEscapeLocally {
             return event

@@ -30,7 +30,7 @@ struct SettingsSearchTypingTests {
         return nil
     }
 
-    /// Built like `AppDelegate.showManagementWindow`, reporting itself key
+    /// Hosts the Settings view on its own, reporting itself key
     /// without ever being ordered in.
     private final class FakeKeyWindow: NSWindow {
         override var isKeyWindow: Bool { true }
@@ -61,23 +61,16 @@ struct SettingsSearchTypingTests {
         let previousTab = ManagementStateManager.shared.selectedTab
         ManagementStateManager.shared.selectedTab = tab
         let root = ManagementView().environmentObject(UpdaterViewModel()).environmentObject(ServerController.shared)
-        let (controller, subscription) = AppDelegate.makeManagementHostingController(rootView: root)
+        let controller = NSHostingController(rootView: root)
+        controller.sizingOptions = []
         let window = FakeKeyWindow(
             contentRect: NSRect(x: -20000, y: -20000, width: 1000, height: 700),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let toolbar = IntelManagementToolbarDelegate()
-        IntelNativeWindowRendering.configureUnifiedTitlebar(
-            in: window, toolbarIdentifier: "test.typing", delegate: toolbar)
         window.contentViewController = controller
         window.setContentSize(NSSize(width: 1000, height: 700))
-        let lifecycle = IntelManagementWindowLifecycle(window: window)
         defer {
-            _ = lifecycle
-            _ = toolbar
-            subscription.cancel()
-            window.delegate = nil
             window.contentViewController = nil
             window.close()
             ManagementStateManager.shared.selectedTab = previousTab
