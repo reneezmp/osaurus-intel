@@ -594,14 +594,14 @@ private struct SkillPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .medium))
-            .foregroundColor(isEnabled ? .white : themeManager.currentTheme.tertiaryText)
+            .foregroundColor(isEnabled ? themeManager.currentTheme.action.primary.default.foreground : themeManager.currentTheme.tertiaryText)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(
                         isEnabled
-                            ? themeManager.currentTheme.accentColor
+                            ? themeManager.currentTheme.action.primary.default.background
                             : themeManager.currentTheme.tertiaryBackground
                     )
             )

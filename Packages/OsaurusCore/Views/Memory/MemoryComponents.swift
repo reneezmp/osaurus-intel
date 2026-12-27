@@ -601,10 +601,10 @@ struct IdentityEditSheet: View {
                 } label: {
                     Text("Save", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
                 .disabled(editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -713,10 +713,10 @@ struct AddOverrideSheet: View {
                 } label: {
                     Text("Add", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
                 .disabled(trimmedText.isEmpty)
@@ -1028,10 +1028,10 @@ struct IdentityEditSheet: View {
                 } label: {
                     Text("Save", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
                 .disabled(editText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -1142,10 +1142,10 @@ struct AddOverrideSheet: View {
                 } label: {
                     Text("Add", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
                 .disabled(trimmedText.isEmpty)

@@ -307,11 +307,11 @@ struct MCPProviderCategoryChips: View {
         Button(action: action) {
             Text(LocalizedStringKey(title), bundle: .module)
                 .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
-                .foregroundColor(isSelected ? .white : theme.secondaryText)
+                .foregroundColor(isSelected ? theme.action.primary.default.foreground : theme.secondaryText)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
-                    Capsule().fill(isSelected ? theme.accentColor : theme.tertiaryBackground)
+                    Capsule().fill(isSelected ? theme.action.primary.default.background : theme.tertiaryBackground)
                 )
                 .overlay(
                     Capsule().stroke(isSelected ? Color.clear : theme.primaryBorder, lineWidth: 1)

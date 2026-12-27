@@ -50,13 +50,13 @@ struct VoiceRequirementRow: View {
                 Button(action: action) {
                     Text("Fix", bundle: .module)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(isHovered ? .white : theme.accentColor)
+                        .foregroundColor(isHovered ? theme.action.primary.default.foreground : theme.accentColor)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(
                             ZStack {
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .fill(isHovered ? theme.accentColor : Color.clear)
+                                    .fill(isHovered ? theme.action.primary.default.background : Color.clear)
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .strokeBorder(theme.accentColor, lineWidth: 1)
                             }

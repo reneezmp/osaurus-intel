@@ -102,12 +102,12 @@ struct AccessKeyGeneratorSheet: View {
                         Button(action: { expiration = option }) {
                             Text(option.displayName)
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(expiration == option ? .white : theme.primaryText)
+                                .foregroundColor(expiration == option ? theme.action.primary.default.foreground : theme.primaryText)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .fill(expiration == option ? theme.accentColor : theme.tertiaryBackground)
+                                        .fill(expiration == option ? theme.action.primary.default.background : theme.tertiaryBackground)
                                 )
                         }
                         .buttonStyle(PlainButtonStyle())
@@ -159,15 +159,15 @@ struct AccessKeyGeneratorSheet: View {
                         Text("Generate", bundle: .module)
                             .font(.system(size: 13, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
                             .fill(
                                 label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    ? theme.accentColor.opacity(0.4)
-                                    : theme.accentColor
+                                    ? theme.action.primary.default.background.opacity(0.4)
+                                    : theme.action.primary.default.background
                             )
                     )
                 }

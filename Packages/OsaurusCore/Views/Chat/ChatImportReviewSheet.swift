@@ -137,12 +137,12 @@ struct ChatImportReviewSheet: View {
                 Button(action: onImport) {
                     Text(importTitle)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(theme.isDark ? theme.primaryBackground : .white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(theme.accentColor.opacity(model.selection.isEmpty ? 0.35 : 1))
+                                .fill(theme.action.primary.default.background.opacity(model.selection.isEmpty ? 0.35 : 1))
                         )
                 }
                 .buttonStyle(PlainButtonStyle())

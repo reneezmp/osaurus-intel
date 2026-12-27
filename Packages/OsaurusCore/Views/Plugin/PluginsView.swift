@@ -1505,10 +1505,10 @@ private struct PluginDetailView: View {
                             Image(systemName: "arrow.up.circle.fill").font(.system(size: 12))
                             Text("Update", bundle: .module).font(.system(size: 13, weight: .semibold))
                         }
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.ink(on: theme.warningColor))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.warningColor))
                     }
                     .buttonStyle(PlainButtonStyle())
                 } else if !plugin.isInstalled {
@@ -1544,10 +1544,10 @@ private struct PluginDetailView: View {
                                 Image(systemName: "arrow.down.circle.fill").font(.system(size: 12))
                                 Text("Install", bundle: .module).font(.system(size: 13, weight: .semibold))
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                            .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                         }
                         .buttonStyle(PlainButtonStyle())
                     }
@@ -1638,10 +1638,10 @@ private struct PluginDetailView: View {
                                     Image(systemName: "checkmark.shield.fill").font(.system(size: 10))
                                     Text("Approve", bundle: .module).font(.system(size: 12, weight: .semibold))
                                 }
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.action.primary.default.foreground)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(theme.accentColor))
+                                .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
@@ -1672,10 +1672,10 @@ private struct PluginDetailView: View {
                                     Image(systemName: "arrow.clockwise").font(.system(size: 11))
                                     Text("Retry", bundle: .module).font(.system(size: 12, weight: .semibold))
                                 }
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.action.primary.default.foreground)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(Color.blue))
+                                .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
@@ -1712,10 +1712,10 @@ private struct PluginDetailView: View {
                         Image(systemName: "key.fill").font(.system(size: 10))
                         Text("Configure", bundle: .module).font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(theme.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
             }
@@ -1756,10 +1756,10 @@ private struct PluginDetailView: View {
                                     .system(size: 11, weight: .medium)
                                 )
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(theme.accentColor))
+                            .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
                         }
                         .buttonStyle(PlainButtonStyle())
                     }

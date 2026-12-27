@@ -150,9 +150,9 @@ struct RemoteAvatarBadge: View {
     var body: some View {
         Image(systemName: "antenna.radiowaves.left.and.right")
             .font(.system(size: glyphSize, weight: .bold))
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(padding)
-            .background(Circle().fill(theme.accentColor))
+            .background(Circle().fill(theme.action.primary.default.background))
             .overlay(Circle().strokeBorder(ringColor ?? theme.cardBackground, lineWidth: 1.5))
     }
 }

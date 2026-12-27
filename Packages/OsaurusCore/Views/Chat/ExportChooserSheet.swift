@@ -250,13 +250,13 @@ struct ExportChooserSheet: View {
 
     private func actionTextColor(isPrimary: Bool, isDisabled: Bool) -> Color {
         if isDisabled { return theme.tertiaryText }
-        if isPrimary { return theme.isDark ? theme.primaryBackground : .white }
+        if isPrimary { return theme.action.primary.default.foreground }
         return theme.primaryText
     }
 
     private func actionBackground(isPrimary: Bool, isDisabled: Bool) -> Color {
         if isDisabled { return theme.tertiaryBackground.opacity(0.5) }
-        if isPrimary { return theme.accentColor }
+        if isPrimary { return theme.action.primary.default.background }
         return theme.tertiaryBackground.opacity(0.8)
     }
 }

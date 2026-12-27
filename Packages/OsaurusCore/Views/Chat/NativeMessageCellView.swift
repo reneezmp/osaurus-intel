@@ -1611,15 +1611,15 @@ private final class UserMessageInlineEditView: NSView, NSTextViewDelegate {
             )
             confirmButton.contentTintColor = NSColor(theme.secondaryText)
         } else {
-            confirmButton.layer?.backgroundColor = NSColor(theme.accentColor).cgColor
+            confirmButton.layer?.backgroundColor = NSColor(theme.action.primary.default.background).cgColor
             confirmButton.attributedTitle = NSAttributedString(
                 string: L("Save & Regenerate"),
                 attributes: [
-                    .foregroundColor: NSColor.white,
+                    .foregroundColor: NSColor(theme.action.primary.default.foreground),
                     .font: NSFont.systemFont(ofSize: cap, weight: .semibold),
                 ]
             )
-            confirmButton.contentTintColor = .white
+            confirmButton.contentTintColor = NSColor(theme.action.primary.default.foreground)
         }
 
         let padH = max(12, cap + 4)
@@ -2286,8 +2286,8 @@ final class NativeMessageCellView: NSTableCellView {
             label = l
         }
         let font =
-            NSFont(name: context.theme.primaryFontName, size: CGFloat(context.theme.bodySize))
-            ?? .systemFont(ofSize: CGFloat(context.theme.bodySize))
+            ThemeFontNameClassifier.nsFont(
+                family: context.theme.primaryFontName, size: CGFloat(context.theme.bodySize), weight: .regular)
         label.configure(
             text: text,
             font: font,
@@ -2553,8 +2553,8 @@ final class NativeMessageCellView: NSTableCellView {
                 return maxBubbleWidth
             }
             let font =
-                NSFont(name: theme.primaryFontName, size: CGFloat(theme.bodySize))
-                ?? NSFont.systemFont(ofSize: CGFloat(theme.bodySize))
+                ThemeFontNameClassifier.nsFont(
+                    family: theme.primaryFontName, size: CGFloat(theme.bodySize), weight: .regular)
             let measured = (text as NSString).boundingRect(
                 with: NSSize(width: maxBubbleWidth - 24, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],

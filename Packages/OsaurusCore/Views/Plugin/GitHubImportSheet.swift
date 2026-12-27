@@ -1067,7 +1067,7 @@ private struct GitHubSkillSelectionRow: View {
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.ink(on: theme.accentColor))
                     }
                 }
 
@@ -1153,7 +1153,7 @@ private struct ClaudePluginRow: View {
                     if isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.ink(on: theme.accentColor))
                     }
                 }
                 .padding(.top, 3)
@@ -1433,12 +1433,12 @@ private struct GitHubPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(theme.accentColor)
+                    .fill(theme.action.primary.default.background)
             )
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1.0) : 0.5)
     }

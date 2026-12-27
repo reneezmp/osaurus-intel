@@ -684,7 +684,7 @@ private struct TestButton: View {
                 Text(isActive ? L("Stop Test") : L("Start Test"))
                     .font(.system(size: 14, weight: .medium))
             }
-            .foregroundColor(.white)
+            .foregroundColor(theme.ink(on: isActive ? theme.errorColor : theme.accentColor))
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .background(buttonBackground)

@@ -1,0 +1,60 @@
+# Rosy test list: interface revamp
+
+For the first Rosy build cut from `interface-revamp` (none yet; the number must
+be above 105). Background: [`INTERFACE_REVAMP_INTEL.md`](INTERFACE_REVAMP_INTEL.md).
+
+**Who clicks what.** The Rosy session may click Osaurus's own Allow, Deny and
+"Don't ask again for this folder" in QA test folders (Renée, 2026-12-25). Left for
+Renée: real mail, credits and billing, macOS settings, passwords, and deleting
+anything of theirs. Read the model chip before every send.
+
+## 1. Window buttons (Renée asks for this after every change)
+Rosy draws its own strip of window buttons, so the M4 checks don't cover it.
+In each state the red, yellow and green buttons are in their place, all three
+work, and nothing beside them is covered, cut off or moved: new chat, chat with
+two tabs, project page, Settings, sidebar hidden, inspector open, narrow window,
+full screen and back. Also after going from one state to another. Yellow and
+green first; red last.
+
+## 2. Speed (Core m3)
+- With the window open and idle, note Osaurus's and WindowServer's CPU and GPU in
+  Activity Monitor, and compare with build 105.
+- A long chat scrolls smoothly, and typing keeps up while a reply streams.
+- Going between Chat and Settings feels immediate. Themes may take some seconds.
+
+## 3. First start
+- The four-stop tour appears once: list, tabs, inspector, gear. Each frame is
+  around the right thing. After a restart it does not come back; Help, Chat
+  Layout Tour replays it, also when started from Settings.
+- The theme is the one used before, with the same colours.
+
+## 4. Chat
+- Sidebar: every old chat is findable (its agent, Pinned, its project, or All
+  chats). New chat, rename, pin, delete, move to a project and drag work.
+- "+" in the message box: open it, add a folder, attach a file, open the slash
+  commands, pick a recent folder. **Its open menu was not seen on the M4.**
+- Send, Stop, queue a message during a run, and Send Now. The Send arrow is
+  visible with an empty box too.
+- Under a message, Copy, Edit, Delete and "..." appear on hover and nothing moves.
+- Message map: hover the ticks at the side; the panel opens and jumps. **Not
+  seen on the M4.**
+- A question with several answers; one too tall for the window scrolls inside.
+- A secret card (an agent asking for a key; cancel it). **Not seen on the M4.**
+- Folder row, Approvals Off chip, microphone, a locked agent's model chip.
+- Narrow window: sidebar and inspector float over the chat, and Esc closes them.
+
+## 5. Settings
+- The gear, Cmd-comma, and links from a chat open Settings in the same window. A
+  reply keeps streaming behind it. The speech bubble and Cmd-W go back.
+- Open every page, in light and in dark: nothing overlaps, is cut off or empty,
+  and the window does not grow. Look closely at pages with real content that the
+  M4 copy lacks: an agent's page, schedules, watchers (the eye icon), plugins,
+  knowledge, Insights.
+- Search finds "port" and "Expose to Network" and jumps there. Don't turn it on.
+
+## 6. Themes
+- Settings, Themes lists Classic's eight first, then the eight 1.x ones.
+- Apply Osaurus 1.x Light and Dark, Graphite Dark, Nord 1.x, Paper 1.x and
+  Terminal 1.x with a chat open. The chat changes at once and every button's text
+  is readable. Terminal uses a typewriter font.
+- An own or imported theme still looks as before. Go back to the usual theme.

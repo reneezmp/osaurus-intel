@@ -133,11 +133,11 @@ public struct WhatsNewModal: View {
                 } label: {
                     Text(label)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(theme.action.primary.default.foreground)
                         .padding(.horizontal, 14)
                         .frame(height: 30)
                         .background(
-                            Capsule().fill(theme.accentColor)
+                            Capsule().fill(theme.action.primary.default.background)
                         )
                 }
                 .buttonStyle(.plain)
@@ -166,14 +166,14 @@ public struct WhatsNewModal: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(
                     prominent
-                        ? Color.white
+                        ? theme.action.primary.default.foreground
                         : (disabled ? theme.tertiaryText : theme.primaryText)
                 )
                 .frame(width: 34, height: 34)
                 .background(
                     Circle().fill(
                         prominent
-                            ? theme.accentColor
+                            ? theme.action.primary.default.background
                             : theme.secondaryBackground
                     )
                 )

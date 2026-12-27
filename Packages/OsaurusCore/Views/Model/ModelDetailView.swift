@@ -540,12 +540,12 @@ struct ModelDetailView: View, Identifiable {
                     Text("Download", bundle: .module)
                         .font(.system(size: 14, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 9)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.accentColor)
+                        .fill(theme.action.primary.default.background)
                 )
             }
             .buttonStyle(PlainButtonStyle())
@@ -660,12 +660,12 @@ struct ModelDetailView: View, Identifiable {
             Button(action: { dismiss() }) {
                 Text("Done", bundle: .module)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
             }
             .buttonStyle(PlainButtonStyle())

@@ -62,6 +62,12 @@ extension ThemeProtocol {
     var scrim: Color { roles.colors.scrim }
     var scrimSubtle: Color { roles.colors.scrim.opacity(0.2) }
     var shadow: Color { roles.colors.shadow }
+
+    /// Text or an icon on a filled `background` (red, orange, the accent):
+    /// white as in Classic, or dark where white would be hard to read.
+    func ink(on background: Color) -> Color {
+        ThemeRoleSet.ink(on: background, preferring: [primaryBackground, primaryText])
+    }
 }
 
 // MARK: - Flat theme → roles
@@ -111,7 +117,7 @@ extension ThemeRoleSet {
             theme.secondaryBackground, theme.tertiaryBackground, theme.cardBackground, theme.codeBlockBackground,
             theme.accentColor, theme.accentColorLight, theme.primaryBorder, theme.secondaryBorder, theme.cardBorder,
             theme.selectionColor, theme.cursorColor, theme.successColor, theme.warningColor, theme.errorColor,
-            theme.infoColor,
+            theme.infoColor, theme.actionColor ?? theme.accentColor, theme.actionTextColor ?? theme.primaryText,
         ] {
             hasher.combine(hex(color))
         }
@@ -133,8 +139,9 @@ extension ThemeRoleSet {
         let accent = theme.accentColor
         let ink = theme.primaryText
         let canvas = theme.primaryBackground
-        let onAccent = legible(on: accent, preferring: [canvas, ink])
-        let onError = legible(on: theme.errorColor, preferring: [canvas, ink])
+        let button = theme.actionColor ?? accent
+        let onButton = theme.actionTextColor ?? Self.ink(on: button, preferring: [canvas, ink])
+        let onError = Self.ink(on: theme.errorColor, preferring: [canvas, ink])
         let faded = theme.tertiaryText.opacity(0.6)
 
         func filled(_ color: Color, _ foreground: Color) -> ThemeActionVariant<Color> {
@@ -164,7 +171,7 @@ extension ThemeRoleSet {
                 assistantBackground: (theme.assistantBubbleColor ?? theme.secondaryBackground)
                     .opacity(theme.assistantBubbleOpacity)),
             action: ThemeActionRoles(
-                primary: filled(accent, onAccent),
+                primary: filled(button, onButton),
                 secondary: ThemeActionVariant(
                     default: ThemeActionState(background: theme.tertiaryBackground, foreground: ink),
                     hover: ThemeActionState(background: theme.sidebarSelectedBackground, foreground: ink),
@@ -217,6 +224,15 @@ extension ThemeRoleSet {
         carry(theme.codeSize, classicDefault: ClassicDefault.code, exact: [.code], shifted: [])
         return ThemeRoleTypography(
             families: ThemeFontFamilies(ui: theme.primaryFontName, code: theme.monoFontName), styles: styles)
+    }
+
+    /// White at 3:1 or better (button labels are bold, and macOS puts white on
+    /// its own accents, blue at 4:1), else the most legible choice.
+    static func ink(on background: Color, preferring candidates: [Color]) -> Color {
+        if ThemeContrast.ratio(ThemeContrast.luminance(.white), ThemeContrast.luminance(background)) >= 3 {
+            return .white
+        }
+        return legible(on: background, preferring: candidates)
     }
 
     /// The first preferred colour with enough contrast on `background` (WCAG

@@ -1492,7 +1492,7 @@ private struct WeekdayButton: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(
                     isSelected
-                        ? .white
+                        ? theme.ink(on: theme.accentColor)
                         : (isHovering ? theme.primaryText : theme.secondaryText)
                 )
                 .frame(width: 34, height: 34)
@@ -2826,7 +2826,7 @@ struct ScheduleEditorSheet: View {
                                 )
                                 .foregroundColor(
                                     selectedIntervalMinutes == interval
-                                        ? .white
+                                        ? theme.ink(on: theme.accentColor)
                                         : theme.secondaryText
                                 )
                                 .frame(minWidth: 40, minHeight: 34)
@@ -3334,12 +3334,12 @@ private struct SchedulePrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .medium))
-            .foregroundColor(isEnabled ? .white : theme.tertiaryText)
+            .foregroundColor(isEnabled ? theme.action.primary.default.foreground : theme.tertiaryText)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isEnabled ? theme.accentColor : theme.tertiaryBackground)
+                    .fill(isEnabled ? theme.action.primary.default.background : theme.tertiaryBackground)
             )
             .opacity(configuration.isPressed ? 0.8 : 1.0)
     }

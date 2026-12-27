@@ -156,7 +156,7 @@ struct ProviderRowCard: View {
             case .symbol(let symbol):
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(isHovered ? .white : theme.secondaryText)
+                    .foregroundColor(isHovered ? theme.ink(on: theme.accentColor) : theme.secondaryText)
             case .brandedSymbol(let symbol, _):
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .semibold))

@@ -383,7 +383,7 @@ struct ThemedCheckboxToggleStyle: ToggleStyle {
                         if configuration.isOn {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.ink(on: theme.accentColor))
                         }
                     }
                     .frame(width: 15, height: 15)

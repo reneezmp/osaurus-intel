@@ -849,12 +849,12 @@ private struct ComputerUsePermissionRow: View {
             Text(title)
                 .font(.system(size: 12, weight: .medium))
         }
-        .foregroundColor(filled ? .white : theme.secondaryText)
+        .foregroundColor(filled ? theme.action.primary.default.foreground : theme.secondaryText)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .surface(
             cornerRadius: 6,
-            fill: filled ? theme.accentColor : theme.tertiaryBackground,
+            fill: filled ? theme.action.primary.default.background : theme.tertiaryBackground,
             stroke: filled ? .clear : theme.inputBorder
         )
     }

@@ -104,14 +104,14 @@ struct CreditsTopUpSheet: View {
             Text(verbatim: "$\(micro / 1_000_000)")
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundColor(
-                    isSelected ? (theme.isDark ? theme.primaryBackground : .white) : theme.primaryText
+                    isSelected ? theme.action.primary.default.foreground : theme.primaryText
                 )
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(
                     RoundedRectangle(cornerRadius: 9, style: .continuous)
                         .fill(
-                            isSelected ? theme.accentColor : theme.tertiaryBackground.opacity(0.5)
+                            isSelected ? theme.action.primary.default.background : theme.tertiaryBackground.opacity(0.5)
                         )
                 )
                 .overlay(
@@ -231,7 +231,7 @@ struct CreditsTopUpSheet: View {
     ) -> some View {
         let isHovered = hoveredButton == title && isEnabled
         let foreground: Color =
-            isPrimary ? (theme.isDark ? theme.primaryBackground : .white) : theme.primaryText
+            isPrimary ? theme.action.primary.default.foreground : theme.primaryText
         return Button(action: action) {
             // Keep the label in the layout (just hidden) while loading so the
             // spinner overlays in place instead of resizing the button.
@@ -245,7 +245,7 @@ struct CreditsTopUpSheet: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(
                             isPrimary
-                                ? theme.accentColor.opacity(isHovered ? 0.9 : 1.0)
+                                ? theme.action.primary.default.background.opacity(isHovered ? 0.9 : 1.0)
                                 : theme.tertiaryBackground.opacity(isHovered ? 0.8 : 0.5)
                         )
                 )

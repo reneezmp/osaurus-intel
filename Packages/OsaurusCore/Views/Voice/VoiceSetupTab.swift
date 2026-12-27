@@ -356,7 +356,7 @@ struct VoiceSetupTab: View {
                         .font(.system(size: 32, weight: .medium))
                         .foregroundColor(
                             isSetupComplete
-                                ? (isTestingVoice ? .white : (theme.isDark ? theme.primaryBackground : .white))
+                                ? theme.ink(on: isTestingVoice ? theme.errorColor : theme.accentColor)
                                 : theme.tertiaryText
                         )
                 }
@@ -474,7 +474,7 @@ struct VoiceSetupTab: View {
                                     .font(.system(size: 13, weight: sensitivity == level ? .semibold : .medium))
                                     .foregroundColor(
                                         sensitivity == level
-                                            ? (theme.isDark ? theme.primaryBackground : .white)
+                                            ? theme.ink(on: theme.accentColor)
                                             : theme.primaryText
                                     )
                                     .frame(maxWidth: .infinity)
@@ -573,7 +573,7 @@ struct VoiceSetupTab: View {
                                     isDisabled
                                         ? theme.tertiaryText
                                         : (isSelected
-                                            ? (theme.isDark ? theme.primaryBackground : .white) : theme.primaryText)
+                                            ? theme.ink(on: theme.accentColor) : theme.primaryText)
                                 )
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)

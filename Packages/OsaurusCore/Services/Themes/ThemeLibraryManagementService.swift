@@ -265,6 +265,12 @@ public enum ThemeLibraryManagementService {
         if let placeholder = colors.placeholderText {
             validateHex(placeholder, field: "colors.placeholderText", issues: &issues)
         }
+        if let action = colors.actionColor {
+            validateHex(action, field: "colors.actionColor", issues: &issues)
+        }
+        if let actionText = colors.actionTextColor {
+            validateHex(actionText, field: "colors.actionTextColor", issues: &issues)
+        }
     }
 
     private static func validateBackground(

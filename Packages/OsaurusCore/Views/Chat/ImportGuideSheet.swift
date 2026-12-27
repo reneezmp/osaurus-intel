@@ -140,12 +140,12 @@ struct ImportGuideSheet: View {
                 Button(action: onChooseFile) {
                     Text("Choose File…", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(theme.isDark ? theme.primaryBackground : .white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 18)
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(theme.accentColor)
+                                .fill(theme.action.primary.default.background)
                         )
                 }
                 .buttonStyle(PlainButtonStyle())

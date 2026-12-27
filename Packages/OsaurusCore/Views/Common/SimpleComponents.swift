@@ -85,7 +85,7 @@ struct GradientButton: View {
         if isDestructive {
             return theme.errorColor
         }
-        return theme.accentColor
+        return isPrimary ? theme.action.primary.default.background : theme.accentColor
     }
 
     var body: some View {
@@ -98,7 +98,7 @@ struct GradientButton: View {
                 Text(LocalizedStringKey(title), bundle: .module)
                     .font(.system(size: 14, weight: .semibold))
             }
-            .foregroundColor(isPrimary ? .white : buttonColor)
+            .foregroundColor(isPrimary ? theme.ink(on: buttonColor) : buttonColor)
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .background(

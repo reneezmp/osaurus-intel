@@ -867,15 +867,15 @@ struct ModelDownloadView: View {
                     modelManager.cancelDownload(notice.newId)
                 }
             case .paused:
-                pillButton("Resume", color: .white, bg: theme.accentColor) {
+                pillButton("Resume", color: theme.action.primary.default.foreground, bg: theme.action.primary.default.background) {
                     modelManager.resumeDownload(notice.newId)
                 }
             case .failed:
-                pillButton("Retry", color: .white, bg: theme.accentColor) {
+                pillButton("Retry", color: theme.action.primary.default.foreground, bg: theme.action.primary.default.background) {
                     modelManager.downloadModel(withRepoId: notice.newId)
                 }
             case .notStarted:
-                pillButton("Download", color: .white, bg: theme.accentColor) {
+                pillButton("Download", color: theme.action.primary.default.foreground, bg: theme.action.primary.default.background) {
                     modelManager.downloadModel(withRepoId: notice.newId)
                 }
             }
@@ -1605,19 +1605,19 @@ private struct HuggingFaceImportSheet: View {
                 HStack(spacing: 6) {
                     if isResolving {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            .progressViewStyle(CircularProgressViewStyle(tint: theme.action.primary.default.foreground))
                             .scaleEffect(0.5)
                             .frame(width: 12, height: 12)
                     }
                     Text("Import", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(canSubmit ? theme.accentColor : theme.accentColor.opacity(0.4))
+                        .fill(canSubmit ? theme.action.primary.default.background : theme.action.primary.default.background.opacity(0.4))
                 )
             }
             .buttonStyle(PlainButtonStyle())

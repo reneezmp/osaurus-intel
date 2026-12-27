@@ -484,7 +484,7 @@ private struct SidebarItemView: View {
                 .frame(width: 24)
 
             Text(item.label)
-                .font(.system(size: 13, weight: isSelected ? .semibold : .regular, design: .rounded))
+                .font(theme.font(size: 13, weight: isSelected ? .semibold : .regular, systemDesign: .rounded))
                 .foregroundColor(isSelected ? theme.primaryText : theme.secondaryText)
 
             Spacer()
@@ -502,10 +502,10 @@ private struct SidebarItemView: View {
     private func expandedBadge(count: Int) -> some View {
         Text("\(count)", bundle: .module)
             .font(.system(size: 10, weight: .semibold, design: .rounded))
-            .foregroundColor(item.badgeHighlight ? .white : theme.secondaryText)
+            .foregroundColor(item.badgeHighlight ? theme.action.primary.default.foreground : theme.secondaryText)
             .padding(.horizontal, 5)
             .padding(.vertical, 1)
-            .background(Capsule().fill(item.badgeHighlight ? theme.accentColor : theme.tertiaryBackground))
+            .background(Capsule().fill(item.badgeHighlight ? theme.action.primary.default.background : theme.tertiaryBackground))
     }
 
     private var expandedBackground: some View {
@@ -704,12 +704,12 @@ struct SidebarUpdateButton: View {
 
             Spacer()
         }
-        .foregroundColor(.white)
+        .foregroundColor(theme.action.primary.default.foreground)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
-                .fill(isHovering ? theme.accentColor.opacity(0.9) : theme.accentColor)
+                .fill(isHovering ? theme.action.primary.default.background.opacity(0.9) : theme.action.primary.default.background)
         )
         .contentShape(RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous))
     }

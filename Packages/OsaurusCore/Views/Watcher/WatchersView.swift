@@ -1204,12 +1204,12 @@ private struct WatcherPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .medium))
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.accentColor)
+                    .fill(theme.action.primary.default.background)
             )
             .opacity(configuration.isPressed ? 0.8 : 1.0)
     }

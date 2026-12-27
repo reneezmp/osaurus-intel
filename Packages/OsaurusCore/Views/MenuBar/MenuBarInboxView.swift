@@ -173,11 +173,11 @@ struct MenuBarSectionHeader<Trailing: View>: View {
             if badge > 0 {
                 Text(verbatim: "\(badge)")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(prominent ? .white : theme.secondaryText)
+                    .foregroundColor(prominent ? theme.action.primary.default.foreground : theme.secondaryText)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background(
-                        Capsule().fill(prominent ? theme.accentColor : theme.tertiaryBackground)
+                        Capsule().fill(prominent ? theme.action.primary.default.background : theme.tertiaryBackground)
                     )
             }
             Spacer(minLength: 8)

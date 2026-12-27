@@ -564,7 +564,7 @@ struct ThemesView: View {
         // renders even if the disk built-ins failed to install.
         themesSection(
             title: L("Built-in Themes"),
-            count: builtInThemes.count + 1,
+            count: builtInThemes.count,
             themes: builtInThemes,
             showsSystemCard: true
         )
@@ -1168,7 +1168,11 @@ struct ThemesView: View {
         let sorted = themes.sorted {
             $0.metadata.name.localizedCaseInsensitiveCompare($1.metadata.name) == .orderedAscending
         }
-        let built = sorted.filter { $0.isBuiltIn }
+        // Classic's own themes first, then the 1.x ones.
+        let modern = Set(CustomTheme.modernPresets.map(\.metadata.id))
+        let builtIn = sorted.filter { $0.isBuiltIn }
+        let built =
+            builtIn.filter { !modern.contains($0.metadata.id) } + builtIn.filter { modern.contains($0.metadata.id) }
         let custom = sorted.filter { !$0.isBuiltIn }
 
         Task {
@@ -1572,10 +1576,10 @@ struct ThemePreviewCard: View {
             Text("Active", bundle: .module)
                 .font(.system(size: 9, weight: .bold))
         }
-        .foregroundColor(.white)
+        .foregroundColor(currentTheme.action.primary.default.foreground)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(Capsule().fill(currentTheme.accentColor))
+        .background(Capsule().fill(currentTheme.action.primary.default.background))
         .padding(8)
     }
 
@@ -1637,11 +1641,11 @@ struct ThemePreviewCard: View {
                     .font(.system(size: 12, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
-            .foregroundColor(isActive ? currentTheme.successColor : Color.white)
+            .foregroundColor(isActive ? currentTheme.successColor : currentTheme.action.primary.default.foreground)
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isActive ? currentTheme.successColor.opacity(0.14) : currentTheme.accentColor)
+                    .fill(isActive ? currentTheme.successColor.opacity(0.14) : currentTheme.action.primary.default.background)
             )
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -2133,10 +2137,10 @@ private struct SystemThemeCard: View {
             Text("Active", bundle: .module)
                 .font(.system(size: 9, weight: .bold))
         }
-        .foregroundColor(.white)
+        .foregroundColor(currentTheme.action.primary.default.foreground)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(Capsule().fill(currentTheme.accentColor))
+        .background(Capsule().fill(currentTheme.action.primary.default.background))
         .padding(8)
     }
 
@@ -2186,11 +2190,11 @@ private struct SystemThemeCard: View {
                     .font(.system(size: 12, weight: .semibold))
             }
             .frame(maxWidth: .infinity)
-            .foregroundColor(isActive ? currentTheme.successColor : Color.white)
+            .foregroundColor(isActive ? currentTheme.successColor : currentTheme.action.primary.default.foreground)
             .padding(.vertical, 8)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isActive ? currentTheme.successColor.opacity(0.14) : currentTheme.accentColor)
+                    .fill(isActive ? currentTheme.successColor.opacity(0.14) : currentTheme.action.primary.default.background)
             )
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }

@@ -105,6 +105,11 @@ public struct ThemeColors: Codable, Equatable, Sendable {
     // Accent colors
     public var accentColor: String
     public var accentColorLight: String
+    /// Main buttons, when they differ from the accent (1.x's dark theme has
+    /// lime buttons and teal links). nil = the accent colour.
+    public var actionColor: String?
+    /// Text on main buttons. nil = white, or dark where white is unreadable.
+    public var actionTextColor: String?
 
     // Border colors
     public var primaryBorder: String
@@ -169,7 +174,9 @@ public struct ThemeColors: Codable, Equatable, Sendable {
         shadowColor: String = "#000000",
         selectionColor: String = "#3b82f680",
         cursorColor: String = "#3b82f6",
-        placeholderText: String? = "#a1a1aa"  // Matches secondaryText for better visibility
+        placeholderText: String? = "#a1a1aa",  // Matches secondaryText for better visibility
+        actionColor: String? = nil,
+        actionTextColor: String? = nil
     ) {
         self.primaryText = primaryText
         self.secondaryText = secondaryText
@@ -200,6 +207,8 @@ public struct ThemeColors: Codable, Equatable, Sendable {
         self.selectionColor = selectionColor
         self.cursorColor = cursorColor
         self.placeholderText = placeholderText
+        self.actionColor = actionColor
+        self.actionTextColor = actionTextColor
     }
 
     /// Create colors from dark theme defaults
@@ -262,6 +271,9 @@ extension ThemeColors {
 
         var derived = self
         derived.accentColor = accentString
+        // Main buttons follow a newly picked accent.
+        derived.actionColor = nil
+        derived.actionTextColor = nil
         derived.focusBorder = accentString
         derived.cursorColor = accentString
         derived.accentColorLight = Self.formatHexRGB(Self.blend(accent, toward: white, fraction: 0.4))
@@ -1544,7 +1556,7 @@ public struct CustomTheme: Codable, Equatable, Sendable {
         [
             .darkDefault, .lightDefault, .neonPreset, .nordPreset, .paperPreset, .terminalPreset,
             .osaurusDarkPreset, .osaurusLightPreset,
-        ]
+        ] + modernPresets
     }
 }
 

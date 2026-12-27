@@ -1742,15 +1742,15 @@ private struct ProviderEditSheet: View {
                 }
                 .font(.system(size: 14, weight: .semibold))
             }
-            .foregroundColor(.white)
+            .foregroundColor(themeManager.currentTheme.action.primary.default.foreground)
             .padding(.horizontal, 22)
             .padding(.vertical, 12)
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .fill(
                         enabled
-                            ? themeManager.currentTheme.accentColor
-                            : themeManager.currentTheme.accentColor.opacity(0.4)
+                            ? themeManager.currentTheme.action.primary.default.background
+                            : themeManager.currentTheme.action.primary.default.background.opacity(0.4)
                     )
             )
         }
@@ -3379,12 +3379,12 @@ private struct MCPPrimaryButtonStyle: ButtonStyle {
             // height as its neighbors).
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            .foregroundColor(.white)
+            .foregroundColor(themeManager.currentTheme.action.primary.default.foreground)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(themeManager.currentTheme.accentColor)
+                    .fill(themeManager.currentTheme.action.primary.default.background)
             )
             .opacity(configuration.isPressed ? 0.8 : 1.0)
     }

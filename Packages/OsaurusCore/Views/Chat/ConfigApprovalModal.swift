@@ -310,10 +310,10 @@ struct ConfigApprovalModal: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
         }
         .buttonStyle(PlainButtonStyle())
         // Themed-alert convention: Return activates the primary action.

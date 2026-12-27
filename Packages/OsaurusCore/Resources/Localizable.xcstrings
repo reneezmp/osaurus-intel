@@ -356,6 +356,40 @@
     "Don't ask again for this folder…" : {
       "comment" : "Button on the too-large-to-snapshot approval card that stops asking for shell commands in this folder."
     },
+    "Each chat sits under its agent. Pinned chats and projects are further down the same list.\n\nUse New chat to start fresh with an agent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder Chat steht unter seinem Agenten. Angeheftete Chats und Projekte findest du weiter unten in derselben Liste.\n\nMit „Neuer Chat“ beginnst du mit einem Agenten von vorn."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 채팅은 해당 에이전트 아래에 있습니다. 고정된 채팅과 프로젝트는 같은 목록의 아래쪽에 있습니다.\n\n새 채팅을 누르면 에이전트와 새로 시작할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждый чат находится под своим агентом. Закреплённые чаты и проекты — ниже в том же списке.\n\nНажмите «Новый чат», чтобы начать с агентом заново."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个聊天都位于其智能体下方。置顶的聊天和项目在同一列表的更下方。\n\n使用“新聊天”即可与智能体重新开始。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個聊天都位於其智能體下方。置頂的聊天和專案在同一列表的更下方。\n\n使用「新聊天」即可與智能體重新開始。"
+          }
+        }
+      }
+    },
     "No API key is saved for %@. Re-enter it in Settings → Providers." : {
       "localizations" : {
         "de" : {
@@ -669,6 +703,40 @@
     },
     "Run Commands in This Folder Without Snapshots?" : {
       "comment" : "Title of the confirmation shown after choosing to stop asking about snapshots for a folder."
+    },
+    "Settings open in this window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Einstellungen öffnen sich in diesem Fenster"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정이 이 창에서 열립니다"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки открываются в этом окне"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置在此窗口中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定在此視窗中打開"
+          }
+        }
+      }
     },
     "Shell commands in %@ will run without asking when the folder is too large to snapshot, and their changes can't be reverted from File Changes. You can remove the folder under General → Advanced → Data & Storage → File History." : {
       "comment" : "Confirmation message. The placeholder is one or more folder paths."
@@ -66085,6 +66153,40 @@
         }
       }
     },
+    "The gear opens Settings right here. The speech bubble at the top takes you back to your chat, and a running answer keeps going." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Zahnrad öffnet die Einstellungen direkt hier. Die Sprechblase oben bringt dich zurück zu deinem Chat, und eine laufende Antwort läuft weiter."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "톱니바퀴를 누르면 설정이 바로 여기에서 열립니다. 위쪽의 말풍선을 누르면 채팅으로 돌아가며, 진행 중인 답변은 계속됩니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шестерёнка открывает настройки прямо здесь. Значок сообщения вверху возвращает к чату, а начатый ответ продолжается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "齿轮会在此处直接打开设置。顶部的对话气泡可带你返回聊天，正在进行的回答会继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "齒輪會在此處直接打開設定。頂部的對話氣泡可帶你返回聊天，正在進行的回答會繼續。"
+          }
+        }
+      }
+    },
     "The Keychain didn't accept the change: %@" : {
       "comment" : "Keys (credentials) UI.",
       "extractionState" : "manual",
@@ -76718,6 +76820,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You.com API 金鑰"
+          }
+        }
+      }
+    },
+    "Your chats, all in one list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle deine Chats in einer Liste"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 채팅을 한 목록에서"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все ваши чаты в одном списке"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有聊天都在一个列表中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有聊天都在一個列表中"
           }
         }
       }
@@ -114567,40 +114703,6 @@
         }
       }
     },
-    "Chats are now organized by agent" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats sind jetzt nach Agent sortiert"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이제 채팅이 에이전트별로 정리됩니다"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Чаты теперь сгруппированы по агентам"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "聊天现在按智能体整理"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "聊天現在按智能體整理"
-          }
-        }
-      }
-    },
     "Chats in this project will build shared memory here." : {
       "localizations" : {
         "de" : {
@@ -115454,34 +115556,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇一個 SKILL.md 文件或 ZIP 包導入"
-          }
-        }
-      }
-    },
-    "Choose an agent to continue your conversation.\n\nYou can start a new chat with that agent anytime." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle einen Agenten, um deine Unterhaltung fortzusetzen.\n\nDu kannst jederzeit einen neuen Chat mit diesem Agenten beginnen."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "에이전트를 선택하여 대화를 이어가세요.\n\n언제든지 해당 에이전트와 새 채팅을 시작할 수 있습니다."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите агента, чтобы продолжить беседу.\n\nНовый чат с этим агентом можно начать в любой момент."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择一个智能体以继续对话。\n\n你可以随时与该智能体开始新的聊天。"
           }
         }
       }

@@ -66,9 +66,9 @@ private struct MarketplaceCategoryChips: View {
                     .font(.system(size: 12, weight: .semibold))
                 Text("\(count)")
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    .foregroundColor(isSelected ? .white.opacity(0.85) : theme.tertiaryText)
+                    .foregroundColor(isSelected ? theme.ink(on: color).opacity(0.85) : theme.tertiaryText)
             }
-            .foregroundColor(isSelected ? .white : theme.secondaryText)
+            .foregroundColor(isSelected ? theme.ink(on: color) : theme.secondaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(

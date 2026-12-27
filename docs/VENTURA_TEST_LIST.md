@@ -32,4 +32,9 @@ copy of `~/.osaurus`. See `VENTURA_UI_GUIDELINES.md` for the known layout traps.
 - **AX, AY, BG, BM.** Image gallery, model picker speed and its info cards.
 - **U, V, W.** Mail and AppleScript tools (Renée's own mail, so only with her).
 
-Full wording of each item: `ROSY_BUILD_88_SHORT_LIST.md`.
+## When a build with the interface revamp exists
+Run `ROSY_INTERFACE_REVAMP_TEST_LIST.md` on Ventura too. Most likely to differ: the
+window buttons in every state, the "+" menu, the floating sidebar in a narrow
+window, full screen, and switching themes with a chat open.
+
+Full wording of each item above: `ROSY_BUILD_88_SHORT_LIST.md`.

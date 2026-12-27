@@ -3680,10 +3680,10 @@ struct AgentDetailView: View {
         } label: {
             Text(label, bundle: .module)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(selected ? .white : theme.secondaryText)
+                .foregroundColor(selected ? theme.action.primary.default.foreground : theme.secondaryText)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 7)
-                .background(Capsule().fill(selected ? theme.accentColor : Color.clear))
+                .background(Capsule().fill(selected ? theme.action.primary.default.background : Color.clear))
         }
         .buttonStyle(.plain)
     }
@@ -6527,7 +6527,7 @@ private struct AgentDataWipeDialogContent: View {
     private var deleteButton: some View {
         let disabled = isDeleting || nothingSelected
         let isHovered = hoveredButton == "delete" && !disabled
-        let labelColor: Color = theme.isDark ? theme.primaryBackground : .white
+        let labelColor = theme.ink(on: theme.errorColor)
         return Button {
             guard !isDeleting else { return }
             isDeleting = true
@@ -7614,7 +7614,7 @@ fileprivate struct AgentSecretRow: View {
                 .frame(maxWidth: 200)
             secretField(placeholder: L("value"), text: $editValue, secure: !showValue)
             visibilityButton
-            iconButton("checkmark", color: .white, bg: theme.accentColor) {
+            iconButton("checkmark", color: theme.action.primary.default.foreground, bg: theme.action.primary.default.background) {
                 onCommit(editKey, editValue)
             }
             deleteButton

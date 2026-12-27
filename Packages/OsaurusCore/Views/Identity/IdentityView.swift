@@ -533,12 +533,12 @@ private struct IdentityDriftBanner: View {
                         Text("Recover from phrase", bundle: .module)
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -762,12 +762,12 @@ private struct IdentitySetupCard: View {
                     Text("Generate Identity", bundle: .module)
                         .font(.system(size: 14, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(theme.accentColor)
+                        .fill(theme.action.primary.default.background)
                 )
             }
             .buttonStyle(PlainButtonStyle())
@@ -876,12 +876,12 @@ private struct RecoveryPhraseSheet: View {
                 Button(action: onClose) {
                     Text("Done", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 9)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.accentColor)
+                                .fill(theme.action.primary.default.background)
                         )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -1155,12 +1155,12 @@ private struct AgentAddressesSection: View {
                     Text("Generate", bundle: .module)
                         .font(.system(size: 11, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
                     RoundedRectangle(cornerRadius: 5)
-                        .fill(theme.accentColor)
+                        .fill(theme.action.primary.default.background)
                 )
             }
             .buttonStyle(PlainButtonStyle())
@@ -1333,12 +1333,12 @@ private struct GeneratedAccessKeyBanner: View {
                         Text("Copy", bundle: .module)
                             .font(.system(size: 11, weight: .medium))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())

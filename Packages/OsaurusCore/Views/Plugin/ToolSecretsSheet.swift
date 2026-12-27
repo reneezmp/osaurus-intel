@@ -272,12 +272,12 @@ struct ToolSecretsSheet: View {
             Button(action: save) {
                 Text("Save", bundle: .module)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
             }
             .buttonStyle(PlainButtonStyle())

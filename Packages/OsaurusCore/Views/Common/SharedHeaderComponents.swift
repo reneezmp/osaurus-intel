@@ -73,10 +73,10 @@ struct HeaderActionButton: View {
                     if let badge, badge > 0 {
                         Text(badge > 99 ? "99+" : "\(badge)")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, badge > 9 ? 4 : 0)
                             .frame(minWidth: 14, minHeight: 14)
-                            .background(Capsule().fill(theme.accentColor))
+                            .background(Capsule().fill(theme.action.primary.default.background))
                             .overlay(Capsule().strokeBorder(theme.primaryBackground, lineWidth: 1.5))
                             .offset(x: 4, y: -3)
                             .accessibilityHidden(true)

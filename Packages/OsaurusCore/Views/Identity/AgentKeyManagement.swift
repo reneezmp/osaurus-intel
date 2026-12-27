@@ -203,12 +203,12 @@ struct AgentKeyManagementRow: View {
                         Text("Generate", bundle: .module)
                             .font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(
                         RoundedRectangle(cornerRadius: 5)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())

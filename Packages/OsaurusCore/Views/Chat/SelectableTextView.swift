@@ -965,8 +965,9 @@ struct SelectableTextView: NSViewRepresentable {
         let fontName = theme.primaryFontName
 
         // System font
-        if fontName.lowercased().contains("sf pro") || fontName.isEmpty {
-            var font = NSFont.systemFont(ofSize: size, weight: weight)
+        let kind = ThemeFontNameClassifier.kind(of: fontName)
+        if kind == .system || kind == .monospaced {
+            var font = ThemeFontNameClassifier.nsFont(family: fontName, size: size, weight: weight)
             if italic {
                 font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
             }

@@ -284,6 +284,10 @@ struct ChatWindowStateInspectorTests {
 
         // Inspector closed: nothing to clear.
         #expect(ChatTabStripView.trailingInset(inspectorWidth: 0, chromeWidth: 80) == 0)
+        // Measured mid-way through leaving full screen (2026-12-27): it left
+        // only the tab's icon.
+        #expect(ChatTabStripView.trailingInset(inspectorWidth: 0, chromeWidth: -665) == 0)
+        #expect(ChatTabStripView.trailingInset(inspectorWidth: 380, chromeWidth: -665) == 380)
         // Inspector at its 380 default with the pin / toggle chrome after the strip.
         #expect(ChatTabStripView.trailingInset(inspectorWidth: 380, chromeWidth: 80) == 300)
         // Squeezed to its 300 floor at a narrow window.

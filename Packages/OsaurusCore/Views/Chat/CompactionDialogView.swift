@@ -276,9 +276,9 @@ struct CompactionDialogView: View {
                         .background(
                             Capsule().fill(
                                 selectedModelId == nil
-                                    ? theme.accentColor.opacity(0.35) : theme.accentColor)
+                                    ? theme.action.primary.default.background.opacity(0.35) : theme.action.primary.default.background)
                         )
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                 }
                 .buttonStyle(.plain)
                 .disabled(selectedModelId == nil)
@@ -304,8 +304,8 @@ struct CompactionDialogView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(theme.accentColor))
-                        .foregroundColor(.white)
+                        .background(Capsule().fill(theme.action.primary.default.background))
+                        .foregroundColor(theme.action.primary.default.foreground)
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
@@ -334,8 +334,8 @@ struct CompactionDialogView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(theme.accentColor))
-                        .foregroundColor(.white)
+                        .background(Capsule().fill(theme.action.primary.default.background))
+                        .foregroundColor(theme.action.primary.default.foreground)
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)

@@ -162,11 +162,11 @@ struct AgentTemplatesIntroCard: View {
             HStack(alignment: .center, spacing: 10) {
                 ZStack {
                     Circle()
-                        .fill(selected ? theme.accentColor : theme.secondaryText.opacity(0.18))
+                        .fill(selected ? theme.action.primary.default.background : theme.secondaryText.opacity(0.18))
                         .frame(width: 16, height: 16)
                     Text(verbatim: "\(candidate.rawValue + 1)")
                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .foregroundStyle(selected ? Color.white : theme.secondaryText)
+                        .foregroundStyle(selected ? theme.action.primary.default.foreground : theme.secondaryText)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(candidate.title)

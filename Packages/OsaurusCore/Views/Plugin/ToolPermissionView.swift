@@ -607,8 +607,8 @@ private struct PermissionButton: View {
             VStack(spacing: 4) {
                 Label(title, systemImage: icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isPrimary ? .white : theme.primaryText)
-                KeyboardShortcutBadge(shortcut: shortcutHint, isPrimary: isPrimary)
+                    .foregroundColor(isPrimary ? theme.ink(on: color) : theme.primaryText)
+                KeyboardShortcutBadge(shortcut: shortcutHint, isPrimary: isPrimary, ink: theme.ink(on: color))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
@@ -636,18 +636,19 @@ private struct PermissionButton: View {
 private struct KeyboardShortcutBadge: View {
     let shortcut: String
     let isPrimary: Bool
+    let ink: Color
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         Text(shortcut)
             .font(.system(size: 9, weight: .medium))
-            .foregroundColor(isPrimary ? Color.white.opacity(0.7) : theme.secondaryText.opacity(0.7))
+            .foregroundColor(isPrimary ? ink.opacity(0.7) : theme.secondaryText.opacity(0.7))
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
                 Capsule()
-                    .fill(isPrimary ? Color.white.opacity(0.15) : theme.tertiaryBackground.opacity(0.5))
+                    .fill(isPrimary ? ink.opacity(0.15) : theme.tertiaryBackground.opacity(0.5))
             )
     }
 }

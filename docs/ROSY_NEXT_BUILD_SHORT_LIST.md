@@ -1,5 +1,7 @@
 # Rosy short list for the next test build (after 1.0.64, build 102)
 
+**Builds from the branch `interface-revamp` have their own list:** [`ROSY_INTERFACE_REVAMP_TEST_LIST.md`](ROSY_INTERFACE_REVAMP_TEST_LIST.md).
+
 **Test build 1.0.65 (103), cut 2026-12-26 from `a906ab762`; not a release.** `Osaurus-Intel-RC-1.0.65-103-2026-12-26.zip`, 124,099,772 bytes, SHA-256 `97eb6a9da8d705ebe69ee326d96e4fde05f446a7fb85033335edb9dc78b47058`. Tested the same day, see the results below.
 
 **Test build 1.0.65 (105), cut 2026-12-27 from `9e489fd90`; tested on Rosy the same day (results below); not a release.** `Osaurus-Intel-RC-1.0.65-105-2026-12-27.zip`, 124,141,821 bytes, SHA-256 `4a1370abb28ed7bc761342abfdf1333c797faf4eb34b9ff2bf43291e876aea0d`. Test I3 (in a scheduled run), AC4, AC5, AC6, AC8 and B4 (called M in the plan) below. The next build number must be above 105.

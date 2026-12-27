@@ -276,7 +276,7 @@ struct MorphingStatusIcon: View {
 
             Image(systemName: "xmark")
                 .font(.system(size: size * 0.5, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.ink(on: theme.errorColor))
         }
     }
 }

@@ -312,11 +312,11 @@ struct ClaudePluginDetailView: View {
             Button(action: onConfigure) {
                 Text("Configure", bundle: .module)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(
-                        RoundedRectangle(cornerRadius: 6).fill(theme.accentColor)
+                        RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background)
                     )
             }
             .buttonStyle(PlainButtonStyle())

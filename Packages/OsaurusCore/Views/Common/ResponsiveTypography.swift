@@ -67,12 +67,7 @@ enum Typography {
     /// Creates a font from a font name, falling back to system font for SF fonts
     private static func customFont(_ fontName: String, size: CGFloat, weight: Font.Weight) -> Font {
         // System fonts - use native SwiftUI fonts for best rendering
-        if fontName.lowercased().contains("sf pro") || fontName.isEmpty {
-            return .system(size: size, weight: weight)
-        }
-
-        // Use Font.custom with the family name - SwiftUI handles weight variants
-        return .custom(fontName, size: size).weight(weight)
+        ThemeFontNameClassifier.font(family: fontName, size: size, weight: weight)
     }
 
     /// Creates a monospace font from a font name

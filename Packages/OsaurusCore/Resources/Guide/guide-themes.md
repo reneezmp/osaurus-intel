@@ -12,6 +12,11 @@ Osaurus's look is fully customizable: appearance mode, built-in and custom theme
 
 System / Light / Dark. Pick the System card, Light, or Dark in the Themes tab (or View → Theme in the menu bar). The built-in Dark and Light themes follow your Mac's accent colour.
 
+## Built-in themes
+
+- **Classic**: Dark, Light, Osaurus Dark, Osaurus Light, Neon, Nord, Paper and Terminal.
+- **Osaurus 1.x**: the looks of the newer Osaurus, each as a light or a dark theme: Osaurus 1.x (cream or near-black, with teal), Graphite (black and white), Nord 1.x, Paper 1.x (light) and Terminal 1.x (dark, typewriter font). They keep the mode they were made for; only System follows macOS between light and dark.
+
 ## Theme library
 
 - Settings… (⌘,) → Themes: filter (All, Built-in, Local, Imported, Shared, plus Needs Review and Duplicates when present), search, Apply, Edit, Duplicate, Export, Share, Delete.

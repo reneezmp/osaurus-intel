@@ -319,7 +319,7 @@ private struct ElicitationButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(isPrimary ? .white : color)
+                .foregroundColor(isPrimary ? theme.ink(on: color) : color)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)

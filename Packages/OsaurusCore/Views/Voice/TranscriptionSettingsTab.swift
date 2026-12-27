@@ -455,8 +455,8 @@ struct TranscriptionSettingsTab: View {
                         }
                         .foregroundColor(
                             transcriptionService.state == .transcribing
-                                ? Color.white
-                                : (theme.isDark ? theme.primaryBackground : Color.white)
+                                ? theme.ink(on: theme.errorColor)
+                                : theme.ink(on: theme.accentColor)
                         )
                         .padding(.horizontal, 20)
                         .padding(.vertical, 10)

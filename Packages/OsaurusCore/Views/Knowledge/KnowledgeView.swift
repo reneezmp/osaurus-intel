@@ -208,11 +208,11 @@ struct KnowledgeView: View {
                 Label(localized: "Add Collection", systemImage: "plus")
             }
             .buttonStyle(.plain)
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .font(.system(size: 13, weight: .semibold))
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+            .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
         }
     }
 

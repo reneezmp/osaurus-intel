@@ -3,7 +3,7 @@
 //  osaurus
 //
 //  Coachmark tour for the agent-first chat layout: spotlights the live UI
-//  (sidebar, tab strip, history and pin buttons, settings) with a short
+//  (sidebar, tab strip, inspector button, Settings) with a short
 //  callout per stop so users updating from the old layout learn that nothing was removed, only
 //  moved. Self-contained: its own once-per-user gate, its own auto-trigger
 //  when a chat window first appears, and a Help-menu replay. Independent of
@@ -28,6 +28,8 @@ public enum ChatTourAnchor: String, Sendable {
     case sidebarAgents
     case tabStrip
     case historyButton
+    /// The gear at the foot of the main window's rail.
+    case settingsButton
 }
 
 struct ChatTourStop: Identifiable {
@@ -38,16 +40,16 @@ struct ChatTourStop: Identifiable {
 }
 
 extension ChatTourStop {
-    /// The three stops, in order. Copy leads with "moved / still here" so the
+    /// The four stops, in order. Copy leads with "moved / still here" so the
     /// message is reassurance, not a feature pitch.
     @MainActor static var all: [ChatTourStop] {
         [
             ChatTourStop(
                 id: "agents",
                 anchor: .sidebarAgents,
-                title: L("Chats are now organized by agent"),
+                title: L("Your chats, all in one list"),
                 body: L(
-                    "Choose an agent to continue your conversation.\n\nYou can start a new chat with that agent anytime."
+                    "Each chat sits under its agent. Pinned chats and projects are further down the same list.\n\nUse New chat to start fresh with an agent."
                 )
             ),
             ChatTourStop(
@@ -66,6 +68,14 @@ extension ChatTourStop {
                     "Open the inspector to search past chats with this agent and review, or undo, every file a chat changed."
                 )
             ),
+            ChatTourStop(
+                id: "settings",
+                anchor: .settingsButton,
+                title: L("Settings open in this window"),
+                body: L(
+                    "The gear opens Settings right here. The speech bubble at the top takes you back to your chat, and a running answer keeps going."
+                )
+            ),
         ]
     }
 }
@@ -76,8 +86,10 @@ extension ChatTourStop {
 public final class ChatLayoutTour: ObservableObject {
     public static let shared = ChatLayoutTour()
 
-    /// Once-per-user gate. Set when the tour finishes or is dismissed.
-    private static let completedKey = "chatLayoutTourCompleted"
+    /// Once-per-user gate. Set when the tour finishes or is dismissed. Intel:
+    /// a new key for the 1.x layout, so people who took the old tour see
+    /// where things went ("chatLayoutTourCompleted" was the Classic one).
+    private static let completedKey = "mainWindowTourCompleted"
 
     /// Serial queue owning the deferred `completedKey` write.
     private static let completionWriteQueue = DispatchQueue(
@@ -219,6 +231,8 @@ public final class ChatLayoutTour: ObservableObject {
         guard let state = manager.windowState(id: targetId) else { return }
         // Stop 1 points at the sidebar; make sure it is open. The project
         // page hides the tabs and trims the menu, so leave it too.
+        // Settings covers all of it.
+        state.showMainSurface(.chat)
         state.openProjectId = nil
         withAnimation(state.theme.animationQuick()) { state.showSidebar = true }
         windowId = targetId
@@ -639,10 +653,10 @@ struct ChatTourOverlayView: View {
                     Button { tour.next() } label: {
                         Text(isLast ? "Done" : "Next", bundle: .module)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
-                            .background(Capsule().fill(theme.accentColor))
+                            .background(Capsule().fill(theme.action.primary.default.background))
                     }
                     .buttonStyle(.plain)
                     .pointingHandCursor()

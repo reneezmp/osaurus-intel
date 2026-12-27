@@ -81,12 +81,12 @@ struct GitHubTokenPromptSheet: View {
                         Text("Save token", bundle: .module)
                             .font(.system(size: 13, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor.opacity(trimmedToken.isEmpty ? 0.4 : 1.0))
+                            .fill(theme.action.primary.default.background.opacity(trimmedToken.isEmpty ? 0.4 : 1.0))
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -197,10 +197,10 @@ struct GitHubTokenCard: View {
                         Text("Add token", bundle: .module)
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(theme.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
                 }
                 .buttonStyle(PlainButtonStyle())
             }
@@ -274,13 +274,13 @@ struct GitHubTokenCard: View {
                         Button(action: replaceToken) {
                             Text("Save", bundle: .module)
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.action.primary.default.foreground)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
                                 .background(
                                     RoundedRectangle(cornerRadius: 6)
                                         .fill(
-                                            theme.accentColor.opacity(
+                                            theme.action.primary.default.background.opacity(
                                                 trimmedReplace.isEmpty ? 0.4 : 1.0
                                             )
                                         )

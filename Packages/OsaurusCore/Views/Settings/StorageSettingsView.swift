@@ -778,7 +778,7 @@ public struct StorageSettingsView: View {
                 Text(LocalizedStringKey(label), bundle: .module)
                     .font(.system(size: 12, weight: .semibold))
             }
-            .foregroundColor(isPrimary ? .white : theme.primaryText)
+            .foregroundColor(isPrimary ? theme.action.primary.default.foreground : theme.primaryText)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(actionButtonBackground(isPrimary: isPrimary, isDisabled: isDisabled))
@@ -797,7 +797,7 @@ public struct StorageSettingsView: View {
     private func actionButtonBackground(isPrimary: Bool, isDisabled: Bool) -> some View {
         if isPrimary {
             RoundedRectangle(cornerRadius: 6)
-                .fill(theme.accentColor.opacity(isDisabled ? 0.4 : 1.0))
+                .fill(theme.action.primary.default.background.opacity(isDisabled ? 0.4 : 1.0))
         } else {
             RoundedRectangle(cornerRadius: 6)
                 .fill(theme.tertiaryBackground)

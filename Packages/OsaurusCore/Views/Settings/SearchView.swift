@@ -996,7 +996,7 @@ private struct SearchPresetRowCard: View {
                         .frame(width: 42, height: 42)
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(isHovered ? .white : theme.secondaryText)
+                        .foregroundColor(isHovered ? theme.ink(on: theme.accentColor) : theme.secondaryText)
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -1597,12 +1597,12 @@ private struct SearchProviderConnectSheet: View {
                 } label: {
                     Text("Done", bundle: .module)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(theme.accentColor)
+                                .fill(theme.action.primary.default.background)
                         )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -1826,10 +1826,10 @@ private struct SearchCustomProviderSheet: View {
             } label: {
                 Text("Validate & Save", bundle: .module)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
             }
             .buttonStyle(PlainButtonStyle())
             .keyboardShortcut(.defaultAction)

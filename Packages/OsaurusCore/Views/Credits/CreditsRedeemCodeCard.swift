@@ -135,15 +135,15 @@ struct CreditsRedeemCodeCard: View {
                 if redemption.isSubmitting {
                     ProgressView()
                         .controlSize(.small)
-                        .tint(theme.isDark ? theme.primaryBackground : .white)
+                        .tint(theme.action.primary.default.foreground)
                 }
             }
-            .foregroundColor(enabled ? (theme.isDark ? theme.primaryBackground : .white) : theme.tertiaryText)
+            .foregroundColor(enabled ? theme.action.primary.default.foreground : theme.tertiaryText)
             .padding(.horizontal, 13)
             .frame(height: 32)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(enabled ? theme.accentColor : theme.tertiaryBackground.opacity(0.65))
+                    .fill(enabled ? theme.action.primary.default.background : theme.tertiaryBackground.opacity(0.65))
             )
         }
         .buttonStyle(.plain)

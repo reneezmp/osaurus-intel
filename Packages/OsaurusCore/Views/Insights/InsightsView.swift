@@ -766,10 +766,10 @@ private struct InsightsToolbar: View {
                         .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
                         .lineLimit(1)
                         .fixedSize()
-                        .foregroundColor(isSelected ? .white : theme.secondaryText)
+                        .foregroundColor(isSelected ? theme.action.primary.default.foreground : theme.secondaryText)
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? theme.accentColor.opacity(0.9) : Color.clear))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? theme.action.primary.default.background.opacity(0.9) : Color.clear))
                         .contentShape(RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain)
@@ -791,10 +791,10 @@ private struct InsightsToolbar: View {
                 if hidden > 0 {
                     Text("\(hidden)")
                         .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1)
-                        .background(Capsule().fill(theme.accentColor))
+                        .background(Capsule().fill(theme.action.primary.default.background))
                 }
             }
             .foregroundColor(hidden > 0 ? theme.accentColor : theme.secondaryText)
@@ -998,10 +998,10 @@ private struct InsightsFilterPopover: View {
                     Text(label(item))
                         .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
                         .lineLimit(1)
-                        .foregroundColor(isSelected ? .white : theme.secondaryText)
+                        .foregroundColor(isSelected ? theme.action.primary.default.foreground : theme.secondaryText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? theme.accentColor.opacity(0.9) : Color.clear))
+                        .background(RoundedRectangle(cornerRadius: 5).fill(isSelected ? theme.action.primary.default.background.opacity(0.9) : Color.clear))
                         .contentShape(RoundedRectangle(cornerRadius: 5))
                 }
                 .buttonStyle(.plain)
@@ -1015,10 +1015,10 @@ private struct InsightsFilterPopover: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundColor(isOn ? .white : theme.secondaryText)
+                .foregroundColor(isOn ? theme.action.primary.default.foreground : theme.secondaryText)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(Capsule().fill(isOn ? theme.accentColor.opacity(0.9) : theme.tertiaryBackground))
+                .background(Capsule().fill(isOn ? theme.action.primary.default.background.opacity(0.9) : theme.tertiaryBackground))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

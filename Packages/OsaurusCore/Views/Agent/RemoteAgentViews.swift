@@ -117,9 +117,9 @@ struct RemoteAgentCard: View {
             // Reads at a glance even when the card is dense.
             Image(systemName: "antenna.radiowaves.left.and.right")
                 .font(.system(size: 8, weight: .bold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(3)
-                .background(Circle().fill(theme.accentColor))
+                .background(Circle().fill(theme.action.primary.default.background))
                 .overlay(Circle().strokeBorder(theme.cardBackground, lineWidth: 1.5))
                 .offset(x: 12, y: 12)
         }

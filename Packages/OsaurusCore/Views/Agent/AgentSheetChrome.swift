@@ -210,7 +210,7 @@ struct AgentSheetFooter: View {
                             if primary.isLoading {
                                 ProgressView()
                                     .controlSize(.small)
-                                    .tint(.white)
+                                    .tint(theme.action.primary.default.foreground)
                             }
                             Text(primary.label, bundle: .module)
                         }
@@ -382,14 +382,14 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 
     func makeBody(configuration: Configuration) -> some View {
-        LoadingLabel(isLoading: isLoading, tint: .white, label: configuration.label)
+        LoadingLabel(isLoading: isLoading, tint: theme.action.primary.default.foreground, label: configuration.label)
             .font(size.font)
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(.horizontal, size.horizontalPadding)
             .padding(.vertical, size.verticalPadding)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(theme.accentColor)
+                    .fill(theme.action.primary.default.background)
             )
             .opacity(opacity(for: configuration))
     }

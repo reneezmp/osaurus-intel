@@ -94,7 +94,7 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
                 if let badge = badge, badge > 0 {
                     Text("\(badge)", bundle: .module)
                         .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.ink(on: theme.warningColor))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
                         .background(

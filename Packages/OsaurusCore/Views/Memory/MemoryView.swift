@@ -263,10 +263,10 @@ struct MemoryView: View {
             } label: {
                 Text("Enable", bundle: .module)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 7)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
             }
             .buttonStyle(PlainButtonStyle())
         }

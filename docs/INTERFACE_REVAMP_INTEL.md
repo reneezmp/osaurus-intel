@@ -44,8 +44,8 @@ nearest 1.x accent and tone, so its colours change. On Intel they must not.
 | 2 | Components: `Views/DesignSystem` (31 files, 12k lines), taken as pages need them | Ongoing: Intel's shared Settings kit is restyled in place instead of copied |
 | 3 | Chat: sidebar, header, message column, composer, prompt cards | Done 2026-12-27 |
 | 4 | Settings pages, one group at a time | Done 2026-12-27 (dev app, dark and light); not seen: agent detail page, loaded plugin/knowledge/schedule lists, hover effects, Rosy |
-| 5 | 1.x themes as extra built-ins (Osaurus light and dark, Graphite, Nord, Paper, Terminal); check names against Intel's own | |
-| 6 | Onboarding tour text, guide, screenshots, Rosy and Ventura lists | |
+| 5 | 1.x themes as extra built-ins | Done 2026-12-27; see "1.x themes" |
+| 6 | Tour, in-app guide, test lists | Done 2026-12-27; Rosy: `ROSY_INTERFACE_REVAMP_TEST_LIST.md` |
 
 ## The shell (stage 1)
 
@@ -200,6 +200,42 @@ sizes, so applying a light theme left the open chat in white text on white
 (found 2026-12-27; also in 1.0.64 and earlier). A new colour or size that chat
 rows draw with must be added to the fingerprint. Test: `ThemeSwitchRepaintTests`.
 
+## 1.x themes (stage 5)
+
+Eight extra built-ins in `Models/Theme/ModernThemePresets.swift`, listed after
+Classic's eight: Osaurus 1.x Light and Dark, Graphite Light and Dark, Nord 1.x
+Light and Dark, Paper 1.x (light) and Terminal 1.x (dark). The user's theme is
+never switched to one of them.
+
+- The colours are exactly what upstream's generator gives. Never edit them by
+  hand: run `scripts/upstream/theme_presets/generate.sh [ref]`. On 2026-12-27 it
+  reproduced the file byte for byte. Its line ranges fit `a7a95ebcb`.
+- Differences: 1.x changes one theme between light and dark with the system;
+  here each is its own theme. They are opaque, without 1.x's frosted side panels
+  (see the GPU note in "Watch for").
+- `ThemeColors.actionColor` and `actionTextColor` are new and optional: 1.x fills
+  buttons with a colour that is not the link colour. Missing means the accent, so
+  old and shared themes look as before. The theme editor has no row for them; a
+  copied 1.x theme keeps them until its accent is changed.
+- **Never write `.white` on a coloured fill.** Graphite Dark's accent is nearly
+  white. Use `theme.action.primary.default` for a main button and
+  `theme.ink(on: fill)` elsewhere (white from 3:1 contrast, else dark or light).
+- **Never pass a theme's font name to `Font.custom` or `NSFont(name:)`.** "SF
+  Mono" and "SF Pro" are not installed fonts, and a silent fallback follows:
+  Classic's own Terminal theme was never drawn in a typewriter font until
+  2026-12-27. Use `theme.font(size:weight:)` or
+  `ThemeFontNameClassifier.nsFont(family:...)`. Views with `.font(.system(...))`
+  still ignore the theme's font, as before.
+
+## Tour and guide (stage 6)
+
+- The tour has four stops; the new one points at the gear. It has a new
+  once-only key (`mainWindowTourCompleted`), so people who took Classic's tour
+  see it once more. It leaves Settings and project pages before it starts.
+- `Resources/Guide` is what the assistant quotes to users. Texts about the
+  paperclip and folder buttons, the Agents | Projects switch and a separate
+  Settings window were corrected; check it whenever a control moves.
+
 ## Watch for
 
 - **A new chat in the dev copy starts on the default model, which is the real
@@ -218,6 +254,11 @@ rows draw with must be added to the fingerprint. Test: `ThemeSwitchRepaintTests`
   Pressing red crashed the app on macOS 26 and later (not on Rosy, which uses
   the drawn strip): our action called `performClose`, which clicks the red
   button again, without end. `closeWindowWithAllTabs` now closes directly.
+- Leaving full screen into a narrow window squeezed the tab to its icon until the
+  next layout (2026-12-27): `WindowEdgeReader` read the window's new width with
+  its own old position. It now measures after the layout pass and again on
+  `didExitFullScreen`, and a closed rail never insets the tabs. To repeat: Move &
+  Resize Left, Return to Previous Size, at once Enter Full Screen, then exit.
 - Computer use in the dev copy: if clicks report "raw input on AXGroup" and the
   model picker closes on any click without choosing, restart the copy. Seen once
   on 2026-12-27, in a run where the invisible toast panel existed from launch;

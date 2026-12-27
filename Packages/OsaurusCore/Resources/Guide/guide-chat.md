@@ -18,15 +18,17 @@ Every chat is an agent loop: the model thinks, calls tools, tracks progress, and
 
 ## Sidebar and inspector
 
-The chat window has a rail on each side, both toggled from the ends of the toolbar (sidebar button on the left, inspector button on the right) and both resizable by dragging their inner edge.
+Everything happens in one window. The narrow bar at the far left has two buttons: the speech bubble (**Chat**) and the gear (**Settings**, at the foot). Settings covers the chat; a running answer keeps going, and Chat brings you back to it.
 
-- The **sidebar** (left) is where you choose what to open: its lens bar switches between **Agents** (one row per agent — pick one to chat with it, or use the row's + for a fresh chat) and **Projects**. Under the lens bar, a header row counts what the lens holds (“8 agents”, “3 projects”) with the lens's **+** (New Agent, New Project) on the right, and a search field narrows the list by name. **Settings** sits at the foot of the rail.
+Beside the chat there is a sidebar on the left and an inspector on the right. Both are toggled from the ends of the toolbar (sidebar button on the left, inspector button on the right) and can be resized by dragging their inner edge.
+
+- The **sidebar** (left) is one list. At the top, a search field finds agents and chats, and **All chats** opens History. Below it come the chosen agent with **New chat** and its recent chats (**All … chats** shows the rest), then **Pinned** chats, your other **Agents** (the + creates one), and each **project** with its chats: the folder button opens the project's page, the + starts a chat in it. **New Project…** is at the end.
 - The **inspector** (right) is about what is on screen. For a chat, its lens bar switches between **File Changes** (this chat's edits, see below) and **History** — the past conversations of this chat's agent, with search, a **Filter** for source, project and archived chats, and **New Chat** and **Import Conversations** in its header. While a chat has no file changes yet, opening the inspector shows History; File Changes takes over once the first change lands (or when you pick it in the lens bar). Selecting a past chat opens it in the current tab and the rail stays open; the row's actions offer a new tab or window. Switch to a tab with a different agent and History follows.
-- Open a **project** from the sidebar and the content area shows the project as a folder of chats — the same list and search as History, with **New Chat** and **Add Chats** in its header row — while the inspector shows **Project Settings**: instructions, knowledge collections, working folder, shared memory and the default agent. The same toolbar button shows and hides it, and it keeps the inspector's width.
+- Open a **project** with its folder button in the sidebar and the content area shows the project as a folder of chats — the same list and search as History, with **New Chat** and **Add Chats** in its header row — while the inspector shows **Project Settings**: instructions, knowledge collections, working folder, shared memory and the default agent. The same toolbar button shows and hides it, and it keeps the inspector's width.
 
 ## Working folder
 
-The folder selector on the chat input bar grants the current chat access to one folder: file read/write/edit/search, shell, and undo/history tools (plus git tools if it's a repo). It's per-chat, persists across relaunch, and new chats start folder-less. When a chat has no folder and the agent needs one, the agent can ask for it directly: its `prompt_working_folder` tool opens the same folder picker as the chip, with the agent's reason shown in the dialog. Picking a folder attaches it to the chat (and remembers it on the agent, like the chip) and the agent continues on its own with the file tools; cancelling leaves the chat folder-less and ends that turn with a short notice, so nothing is written and the picker is not re-opened until you ask again. On the **Orchestrator** the same chip sets its working folder, and agents it delegates to work from the text it passes them.
+**+** → **Add folder** in the message box grants the current chat access to one folder: file read/write/edit/search, shell, and undo/history tools (plus git tools if it's a repo). It's per-chat, persists across relaunch, and new chats start folder-less. When a chat has no folder and the agent needs one, the agent can ask for it directly: its `prompt_working_folder` tool opens the same folder picker, with the agent's reason shown in the dialog. Picking a folder attaches it to the chat (and remembers it on the agent, as choosing it yourself does) and the agent continues on its own with the file tools; cancelling leaves the chat folder-less and ends that turn with a short notice, so nothing is written and the picker is not re-opened until you ask again. On the **Orchestrator** the same command sets its working folder, and agents it delegates to work from the text it passes them.
 
 ### File formats the folder tools handle
 
@@ -59,6 +61,7 @@ Settings → General → Advanced → Data & Storage → **File History** contro
 
 ## Useful chat extras
 
+- The **+** in the message box adds things to a chat: **Add folder**, **Attach files**, **Slash commands**, and your recent folders. You can also drop or paste files.
 - `/screenshot` captures your main display into the chat's artifacts (needs Screen Recording permission).
 - `/skill-name` force-loads a skill for one message.
 - Voice: the mic button dictates with Apple Speech (see the Voice topic); the speaker button reads replies aloud when text-to-speech is enabled.

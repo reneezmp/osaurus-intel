@@ -55,7 +55,7 @@ struct ChatTabStripView: View {
     /// the chrome (sidebar button, toolbar padding) already ahead of the
     /// strip. Zero when the sidebar is narrower than that chrome.
     static func leadingInset(sidebarWidth: CGFloat, chromeWidth: CGFloat) -> CGFloat {
-        max(0, sidebarWidth - chromeWidth)
+        max(0, sidebarWidth - max(0, chromeWidth))
     }
 
     /// Mirror image for the right rail: the inspector's width less the
@@ -64,7 +64,10 @@ struct ChatTabStripView: View {
     /// instead of running under the rail. Zero while the rail is closed or
     /// narrower than that chrome.
     static func trailingInset(inspectorWidth: CGFloat, chromeWidth: CGFloat) -> CGFloat {
-        max(0, inspectorWidth - chromeWidth)
+        // A closed rail never insets the tabs, whatever was measured: during
+        // the full-screen animation the measurement went far below zero and
+        // squeezed them to one icon (Intel, 2026-12-27).
+        inspectorWidth > 0 ? max(0, inspectorWidth - max(0, chromeWidth)) : 0
     }
 
     /// Hover is tracked at strip level (not per item) so separators can
@@ -1095,7 +1098,7 @@ private struct WindowEdgeReader: NSViewRepresentable {
         // `nonisolated(unsafe)`: deinit is nonisolated and only removes the
         // observer; all writes happen on the main thread (same pattern as
         // ChatWindowState's notificationObservers).
-        private nonisolated(unsafe) var resizeObserver: NSObjectProtocol?
+        private nonisolated(unsafe) var windowObservers: [NSObjectProtocol] = []
 
         init(edge: Edge, onChange: @escaping (CGFloat) -> Void) {
             self.edge = edge
@@ -1106,26 +1109,21 @@ private struct WindowEdgeReader: NSViewRepresentable {
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
         deinit {
-            if let resizeObserver {
-                NotificationCenter.default.removeObserver(resizeObserver)
-            }
+            windowObservers.forEach { NotificationCenter.default.removeObserver($0) }
         }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let resizeObserver {
-                NotificationCenter.default.removeObserver(resizeObserver)
-                self.resizeObserver = nil
-            }
+            windowObservers.forEach { NotificationCenter.default.removeObserver($0) }
+            windowObservers = []
             // Entering or leaving full screen moves the leading chrome
             // without necessarily re-laying out this zero-width view.
             if let window {
-                resizeObserver = NotificationCenter.default.addObserver(
-                    forName: NSWindow.didResizeNotification,
-                    object: window,
-                    queue: .main
-                ) { [weak self] _ in
-                    self?.report()
+                windowObservers = [NSWindow.didResizeNotification, NSWindow.didExitFullScreenNotification].map {
+                    NotificationCenter.default.addObserver(forName: $0, object: window, queue: .main) {
+                        [weak self] _ in
+                        self?.report()
+                    }
                 }
             }
             report()
@@ -1137,19 +1135,17 @@ private struct WindowEdgeReader: NSViewRepresentable {
         }
 
         func report() {
-            guard let window else { return }
-            let x = convert(CGPoint.zero, to: nil).x
-            let value: CGFloat
-            switch edge {
-            case .leading: value = x
-            case .trailing: value = window.frame.width - x
-            }
-            let callback = onChange
             // Defer: `layout` runs mid-layout-pass, and mutating SwiftUI
             // @State from inside it is undefined (AttributeGraph reentrancy).
             // The value only depends on the chrome beside the strip, so the
             // one runloop of lag never shows during a resize.
-            DispatchQueue.main.async { callback(value) }
+            // Measured then, not now: mid-animation the window already has its
+            // new width while this view is still at its old place.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let window = self.window else { return }
+                let x = self.convert(CGPoint.zero, to: nil).x
+                self.onChange(self.edge == .leading ? x : window.frame.width - x)
+            }
         }
     }
 }

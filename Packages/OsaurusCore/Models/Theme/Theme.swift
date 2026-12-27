@@ -128,6 +128,9 @@ protocol ThemeProtocol: Sendable {
     // Accent colors
     var accentColor: Color { get }
     var accentColorLight: Color { get }
+    /// Main buttons and their text; nil = derived from the accent.
+    var actionColor: Color? { get }
+    var actionTextColor: Color? { get }
 
     // Border colors
     var primaryBorder: Color { get }
@@ -241,6 +244,9 @@ protocol ThemeProtocol: Sendable {
 
 extension ThemeProtocol {
     // Provide defaults for new properties so existing themes don't break
+    var actionColor: Color? { nil }
+    var actionTextColor: Color? { nil }
+
     var glassEnabled: Bool { false }
     var glassSidebarEnabled: Bool { false }
     var glassInputEnabled: Bool { false }
@@ -289,11 +295,16 @@ extension ThemeProtocol {
 
     /// Creates a font using the theme's primary font family
     func font(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        if ThemeFontNameClassifier.isSystemFamily(primaryFontName, matching: "sf pro") {
-            return .system(size: size, weight: weight)
+        // "SF Mono" (Terminal) is no installed font: `.custom` would fall back.
+        ThemeFontNameClassifier.font(family: primaryFontName, size: size, weight: weight)
+    }
+
+    /// The theme's font, in `systemDesign` when that is the system font.
+    func font(size: CGFloat, weight: Font.Weight = .regular, systemDesign: Font.Design) -> Font {
+        guard ThemeFontNameClassifier.kind(of: primaryFontName) == .system else {
+            return font(size: size, weight: weight)
         }
-        // Use Font.custom with family name - SwiftUI handles weight variants
-        return .custom(primaryFontName, size: size).weight(weight)
+        return .system(size: size, weight: weight, design: systemDesign)
     }
 
     /// Creates a monospace font using the theme's mono font family
@@ -567,6 +578,8 @@ struct CustomizableTheme: ThemeProtocol {
     // Accent colors
     var accentColor: Color { Color(themeHex: config.colors.accentColor) }
     var accentColorLight: Color { Color(themeHex: config.colors.accentColorLight) }
+    var actionColor: Color? { config.colors.actionColor.map { Color(themeHex: $0) } }
+    var actionTextColor: Color? { config.colors.actionTextColor.map { Color(themeHex: $0) } }
 
     // Border colors
     var primaryBorder: Color { Color(themeHex: config.colors.primaryBorder) }

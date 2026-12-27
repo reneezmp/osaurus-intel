@@ -1263,12 +1263,12 @@ private struct AddProviderFlow: View {
                     Text(actionButtonTitle)
                         .font(.system(size: 13, weight: .medium))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.ink(on: actionButtonColor))
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(canProceed ? actionButtonColor : theme.accentColor.opacity(0.4))
+                        .fill(canProceed ? actionButtonColor : theme.action.primary.default.background.opacity(0.4))
                 )
             }
             .buttonStyle(PlainButtonStyle())
@@ -1331,7 +1331,7 @@ private struct AddProviderFlow: View {
     private var actionButtonColor: Color {
         if testResult?.isSuccess == true || canSaveKnownProviderWithoutSuccessfulTest { return theme.successColor }
         if case .failure = testResult { return theme.errorColor }
-        return theme.accentColor
+        return theme.action.primary.default.background
     }
 
     private var canTestCustom: Bool {
@@ -1908,12 +1908,12 @@ private struct EditProviderFlow: View {
                         Text(signingIn ? "Signing in..." : "Sign in", bundle: .module)
                             .font(.system(size: 12, weight: .medium))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(signingIn ? theme.accentColor.opacity(0.6) : theme.accentColor)
+                            .fill(signingIn ? theme.action.primary.default.background.opacity(0.6) : theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -2336,12 +2336,12 @@ private struct EditProviderFlow: View {
             Button(action: save) {
                 Text("Save Changes", bundle: .module)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(canSave ? theme.accentColor : theme.accentColor.opacity(0.4))
+                            .fill(canSave ? theme.action.primary.default.background : theme.action.primary.default.background.opacity(0.4))
                     )
             }
             .buttonStyle(PlainButtonStyle())

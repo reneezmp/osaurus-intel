@@ -256,7 +256,7 @@ struct RecoverFromMnemonicSheet: View {
                 Button(action: { restore(forceOverride: true) }) {
                     Text("Restore Anyway", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.ink(on: theme.warningColor))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 9)
                         .background(
@@ -300,12 +300,12 @@ struct RecoverFromMnemonicSheet: View {
                     Text("Restore", bundle: .module)
                         .font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 9)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(canRestore ? theme.accentColor : theme.accentColor.opacity(0.4))
+                        .fill(canRestore ? theme.action.primary.default.background : theme.action.primary.default.background.opacity(0.4))
                 )
             }
             .buttonStyle(PlainButtonStyle())

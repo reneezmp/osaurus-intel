@@ -6029,8 +6029,8 @@ private struct SendButton: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                theme.accentColor,
-                                theme.accentColor.opacity(0.85),
+                                theme.action.primary.default.background,
+                                theme.action.primary.default.background.opacity(0.85),
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -6045,7 +6045,9 @@ private struct SendButton: View {
 
                 Image(systemName: "arrow.up")
                     .font(theme.font(size: CGFloat(theme.bodySize) + 1, weight: .semibold))
-                    .foregroundColor(.white)
+                    // The empty box fades the button, and a dark arrow with it.
+                    .foregroundColor(
+                        canSend ? theme.action.primary.default.foreground : theme.ink(on: theme.primaryBackground))
             }
             .frame(width: 32, height: 32)
             .overlay(
@@ -6180,8 +6182,8 @@ private struct SendNowButton: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                theme.accentColor,
-                                theme.accentColor.opacity(0.85),
+                                theme.action.primary.default.background,
+                                theme.action.primary.default.background.opacity(0.85),
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -6195,7 +6197,7 @@ private struct SendNowButton: View {
 
                 Image(systemName: "bolt.fill")
                     .font(theme.font(size: CGFloat(theme.bodySize) + 1, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
             }
             .frame(width: 32, height: 32)
             .overlay(

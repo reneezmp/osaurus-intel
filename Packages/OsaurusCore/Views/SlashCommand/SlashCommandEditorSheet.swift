@@ -278,14 +278,14 @@ struct SlashCommandButtonStyle: ButtonStyle {
 
     private var primaryForeground: Color {
         if isPrimary {
-            return isEnabled ? .white : theme.tertiaryText
+            return isEnabled ? theme.action.primary.default.foreground : theme.tertiaryText
         }
         return theme.primaryText
     }
 
     private var primaryFill: Color {
         if isPrimary {
-            return isEnabled ? theme.accentColor : theme.tertiaryBackground
+            return isEnabled ? theme.action.primary.default.background : theme.tertiaryBackground
         }
         return theme.tertiaryBackground
     }

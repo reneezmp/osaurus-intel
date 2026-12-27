@@ -193,10 +193,10 @@ private extension SandboxView {
             Button(action: performReset) {
                 Text("Restart sandbox", bundle: .module)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .frame(height: 28)
-                    .background(Capsule().fill(theme.accentColor))
+                    .background(Capsule().fill(theme.action.primary.default.background))
             }
             .buttonStyle(.plain)
         }
@@ -450,12 +450,12 @@ private struct SandboxLogConsoleCard: View {
                     Button(action: { logLevelFilter = nil }) {
                         Text("ALL", bundle: .module)
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundColor(logLevelFilter == nil ? .white : theme.secondaryText)
+                            .foregroundColor(logLevelFilter == nil ? theme.action.primary.default.foreground : theme.secondaryText)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 4)
-                                    .fill(logLevelFilter == nil ? theme.accentColor : theme.inputBackground)
+                                    .fill(logLevelFilter == nil ? theme.action.primary.default.background : theme.inputBackground)
                             )
                     }
                     .buttonStyle(.plain)
@@ -464,12 +464,12 @@ private struct SandboxLogConsoleCard: View {
                         Button(action: { logLevelFilter = level }) {
                             Text(level.rawValue.uppercased())
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundColor(logLevelFilter == level ? .white : theme.secondaryText)
+                                .foregroundColor(logLevelFilter == level ? theme.action.primary.default.foreground : theme.secondaryText)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(
                                     RoundedRectangle(cornerRadius: 4)
-                                        .fill(logLevelFilter == level ? theme.accentColor : theme.inputBackground)
+                                        .fill(logLevelFilter == level ? theme.action.primary.default.background : theme.inputBackground)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -653,10 +653,10 @@ private extension SandboxView {
                             Text(isRunningDiag ? "Running..." : "Run Diagnostics")
                                 .font(.system(size: 12, weight: .medium))
                         }
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.action.primary.default.foreground)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                        .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
                     }
                     .buttonStyle(PlainButtonStyle())
                     .disabled(isRunningDiag)
@@ -1054,10 +1054,10 @@ private extension SandboxView {
                 Text(LocalizedStringKey(title), bundle: .module)
                     .font(.system(size: 12, weight: .medium))
             }
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+            .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -1179,12 +1179,12 @@ private struct SandboxProvisionSheet: View {
                         Image(systemName: "shippingbox")
                     }
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 10)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(.plain)

@@ -6,13 +6,13 @@ order: 120
 
 # Settings Overview
 
-Settings… (⌘,) opens the Management window. Type a name in the sidebar search to jump to a control. The built-in assistant uses the same catalog through `osaurus_help` `{action: find}`: it quotes a breadcrumb instead of inventing a path.
+Settings… (⌘,), or the gear at the foot of the bar on the left, opens Settings inside the main window; the speech bubble at the top of that bar goes back to the chat. Type a name in the Settings search to jump to a control. The built-in assistant uses the same catalog through `osaurus_help` `{action: find}`: it quotes a breadcrumb instead of inventing a path.
 
 Ask the assistant to change declarative settings in chat (`osaurus_config`); every change shows a plan in a **Review configuration changes** window first, and nothing is applied until you approve it (see the Declarative Configuration topic).
 
-## Management sidebar
+## Settings sidebar
 
-General (General, Conversation, Voice, Themes, Credits, Identity, Permissions), Models (Cloud Models), Agents (Orchestrator, Agents, Runtimes), Capabilities (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), Automation (Schedules, Watchers), Developer Tools (Server, Insights). Local Models and Sandbox are listed under "Not Available on This Mac".
+General (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys, Identity, Permissions, Privacy), Models (Cloud Models, Model Defaults), Agents (Orchestrator, Agents, Runtimes), Capabilities (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), Automation (Schedules, Watchers, Computer Use, Browser Use), Developer Tools (Tasks, Server, Sandbox, Insights). Local Models is listed under "Not Available on This Mac".
 
 ## What the assistant can change in chat
 
@@ -43,7 +43,7 @@ General (General, Conversation, Voice, Themes, Credits, Identity, Permissions), 
 |---|---|---|
 | Memory budget / token budget (memories) | Memory Budget | Settings… (⌘,) → Memory |
 | Max tokens (reply length) | Max Output Tokens | Settings… (⌘,) → Orchestrator → Generation |
-| Orchestrator folder / file access | The chat's Folder chip (a working folder belongs to the chat) | The chat window's input bar |
+| Orchestrator folder / file access | Add folder (a working folder belongs to the chat) | The **+** in the chat's message box |
 | Ask before delegating / who it can delegate to | Delegation | Settings… (⌘,) → Orchestrator → Delegation |
 | Audit log / activity history | Insights (dashboard) and Keep Activity History (policy) | Settings… (⌘,) → Insights; Settings… (⌘,) → General → Advanced |
 | Undo agent file changes / how long to keep them | Keep File History | Settings… (⌘,) → General → Advanced → Data & Storage |

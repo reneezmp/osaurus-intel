@@ -213,7 +213,7 @@ struct ClaudeMarketplaceDetailView: View {
                     Image(systemName: "arrow.down.circle.fill").font(.system(size: 12))
                     Text("Install", bundle: .module).font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundColor(trustPreview.importabilityStatus == .requiresReview ? theme.warningColor : .white)
+                .foregroundColor(trustPreview.importabilityStatus == .requiresReview ? theme.warningColor : theme.ink(on: accent))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(

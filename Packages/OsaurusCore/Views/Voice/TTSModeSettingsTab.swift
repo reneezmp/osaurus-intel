@@ -296,7 +296,7 @@ struct TTSModeSettingsTab: View {
                 ZStack {
                     Text("Test Connection", bundle: .module)
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.isDark ? theme.primaryBackground : .white)
+                        .foregroundColor(theme.ink(on: theme.accentColor))
                         .opacity(connectionTest == .testing ? 0 : 1)
                     if connectionTest == .testing {
                         ProgressView()
@@ -386,7 +386,7 @@ struct TTSModeSettingsTab: View {
                             )
                         }
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(theme.isDark ? theme.primaryBackground : .white)
+                        .foregroundColor(theme.ink(on: theme.accentColor))
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(

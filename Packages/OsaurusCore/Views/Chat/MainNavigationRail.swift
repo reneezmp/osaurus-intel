@@ -22,6 +22,7 @@ struct MainNavigationRail: View {
             destination(.chat, symbol: "message", label: "Chat")
             Spacer(minLength: theme.space.s8)
             destination(.settings, symbol: "gearshape", label: "Settings")
+                .background(TourAnchorMarker(anchor: .settingsButton))
         }
         .padding(.horizontal, theme.space.s6)
         .padding(.vertical, theme.space.s8)

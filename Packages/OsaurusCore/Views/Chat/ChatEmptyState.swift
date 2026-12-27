@@ -466,7 +466,7 @@ struct QuickActionButton: View {
                 // shrinks the type as a last resort. `fixedSize(vertical)`
                 // grows the row instead of clipping when wrapping fires.
                 Text(action.text)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(theme.font(size: 13, weight: .medium))
                     .foregroundColor(theme.primaryText)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
@@ -527,7 +527,7 @@ private struct GetStartedButton: View {
                     .font(.system(size: 12, weight: .semibold))
                     .offset(x: isHovered ? 2 : 0)
             }
-            .foregroundColor(.white)
+            .foregroundColor(theme.action.primary.default.foreground)
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
             .background(
@@ -535,8 +535,8 @@ private struct GetStartedButton: View {
                     .fill(
                         LinearGradient(
                             colors: [
-                                theme.accentColor,
-                                theme.accentColor.opacity(0.85),
+                                theme.action.primary.default.background,
+                                theme.action.primary.default.background.opacity(0.85),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing

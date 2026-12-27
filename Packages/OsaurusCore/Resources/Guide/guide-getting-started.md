@@ -16,7 +16,7 @@ Osaurus is a macOS AI app: agents, memory, tools, and identity that live on your
 ## Finding your way around
 
 - Chat window: global hotkey (none until you set one in Settings), the Dock icon, or the menu bar icon.
-- Settings… (⌘,) opens the Management window. Its sidebar groups: **General** (General, Conversation, Voice, Themes, Credits, Identity, Permissions), **Models** (Cloud Models), **Agents** (Orchestrator, Agents), **Capabilities** (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), **Automation** (Schedules, Watchers), **Developer Tools** (Server, Insights). Local Models and Sandbox are listed under "Not Available on This Mac". Type a setting name in the sidebar search to jump to it.
+- Settings… (⌘,), or the gear at the foot of the bar on the left, opens Settings inside the main window. Its sidebar groups: **General** (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys, Identity, Permissions, Privacy), **Models** (Cloud Models, Model Defaults), **Agents** (Orchestrator, Agents, Runtimes), **Capabilities** (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), **Automation** (Schedules, Watchers, Computer Use, Browser Use), **Developer Tools** (Tasks, Server, Sandbox, Insights). Local Models is listed under "Not Available on This Mac". Type a setting name in the sidebar search to jump to it.
 
 ## First steps
 

@@ -211,15 +211,15 @@ private struct PairingActionButton: View {
             VStack(spacing: 4) {
                 Label(title, systemImage: icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isPrimary ? (theme.isDark ? theme.primaryBackground : .white) : theme.primaryText)
+                    .foregroundColor(isPrimary ? theme.ink(on: color) : theme.primaryText)
                 Text(shortcutHint)
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundColor(isPrimary ? Color.white.opacity(0.7) : theme.secondaryText.opacity(0.7))
+                    .foregroundColor(isPrimary ? theme.ink(on: color).opacity(0.7) : theme.secondaryText.opacity(0.7))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(
                         Capsule()
-                            .fill(isPrimary ? Color.white.opacity(0.15) : theme.tertiaryBackground.opacity(0.5))
+                            .fill(isPrimary ? theme.ink(on: color).opacity(0.15) : theme.tertiaryBackground.opacity(0.5))
                     )
             }
             .frame(maxWidth: .infinity)

@@ -266,12 +266,12 @@ private struct SystemPermissionRow: View {
                                 Text("Grant", bundle: .module)
                                     .font(.system(size: 12, weight: .medium))
                             }
-                            .foregroundColor(.white)
+                            .foregroundColor(themeManager.currentTheme.action.primary.default.foreground)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 6)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(themeManager.currentTheme.accentColor)
+                                    .fill(themeManager.currentTheme.action.primary.default.background)
                             )
                         }
                         .buttonStyle(PlainButtonStyle())

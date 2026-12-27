@@ -295,12 +295,12 @@ struct InsightsDetailPane: View {
                         tab.label
                             .font(.system(size: 12, weight: selectedTab == tab ? .semibold : .medium))
                     }
-                    .foregroundColor(selectedTab == tab ? .white : theme.secondaryText)
+                    .foregroundColor(selectedTab == tab ? theme.action.primary.default.foreground : theme.secondaryText)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 7)
-                            .fill(selectedTab == tab ? theme.accentColor.opacity(0.85) : Color.clear)
+                            .fill(selectedTab == tab ? theme.action.primary.default.background.opacity(0.85) : Color.clear)
                     )
                     .contentShape(Rectangle())
                 }
@@ -981,12 +981,12 @@ private struct BodyTab: View {
                 label
                     .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
             }
-            .foregroundColor(isSelected ? .white : theme.secondaryText)
+            .foregroundColor(isSelected ? theme.action.primary.default.foreground : theme.secondaryText)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(isSelected ? theme.accentColor.opacity(0.85) : Color.clear)
+                    .fill(isSelected ? theme.action.primary.default.background.opacity(0.85) : Color.clear)
             )
             .contentShape(Rectangle())
         }

@@ -194,13 +194,13 @@ private struct ServerStatusCard: View {
                         Text("Start Server", bundle: .module)
                             .font(.system(size: 13, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -346,12 +346,12 @@ private struct AccessKeysSection: View {
                         Text("Copy", bundle: .module)
                             .font(.system(size: 11, weight: .medium))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(theme.accentColor)
+                            .fill(theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -681,12 +681,12 @@ private struct CodexCLISetupSection: View {
                         Text(verbatim: String(format: L("Add to %@"), CodexCLIConfiguration.displayPath(codexHome)))
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(selectedModelId.isEmpty ? theme.accentColor.opacity(0.4) : theme.accentColor)
+                            .fill(selectedModelId.isEmpty ? theme.action.primary.default.background.opacity(0.4) : theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -1268,12 +1268,12 @@ private struct APIReferenceTabContent: View {
                     Text("Open Documentation", bundle: .module)
                         .font(.system(size: 13, weight: .medium))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.accentColor)
+                        .fill(theme.action.primary.default.background)
                 )
             }
             .buttonStyle(PlainButtonStyle())
@@ -2177,12 +2177,12 @@ private struct EndpointRow: View {
                         Text(LocalizedStringKey(isLoading ? "Sending..." : "Send Request"), bundle: .module)
                             .font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(isLoading ? theme.tertiaryText : theme.accentColor)
+                            .fill(isLoading ? theme.tertiaryText : theme.action.primary.default.background)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -2328,12 +2328,12 @@ private struct TranscriptionTestRow: View {
                         Text(LocalizedStringKey(isLoading ? "Sending..." : "Send Request"), bundle: .module)
                             .font(.system(size: 11, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .frame(maxWidth: .infinity, minHeight: 18)
                     .padding(.vertical, 8)
                     .background(
                         RoundedRectangle(cornerRadius: 6)
-                            .fill(audioData != nil && !isLoading ? theme.accentColor : theme.tertiaryText)
+                            .fill(audioData != nil && !isLoading ? theme.action.primary.default.background : theme.tertiaryText)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())

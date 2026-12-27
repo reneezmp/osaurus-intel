@@ -203,10 +203,10 @@ struct ClaudeCodeSetupStep: View {
                     )
                     .font(.system(size: 13, weight: .semibold))
                 }
-                .foregroundColor(.white)
+                .foregroundColor(theme.action.primary.default.foreground)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 10).fill(theme.accentColor))
+                .background(RoundedRectangle(cornerRadius: 10).fill(theme.action.primary.default.background))
             }
             .buttonStyle(.plain)
             .disabled(isSigningIn)
@@ -349,10 +349,10 @@ struct ClaudeCodeSetupStep: View {
             Button(action: onDone) {
                 Text(completionTitle, bundle: .module)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.accentColor))
+                    .background(RoundedRectangle(cornerRadius: 8).fill(theme.action.primary.default.background))
             }
             .buttonStyle(.plain)
             .disabled(requiresUsableCLI && !canComplete)

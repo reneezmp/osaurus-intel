@@ -68,12 +68,12 @@ struct PluginConfigView: View {
                     } label: {
                         Text("Save Changes", bundle: .module)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
                             .background(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.accentColor)
+                                    .fill(theme.action.primary.default.background)
                             )
                     }
                     .buttonStyle(PlainButtonStyle())
@@ -521,12 +521,12 @@ struct PluginConfigView: View {
                     } label: {
                         Text("Connect", bundle: .module)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.action.primary.default.foreground)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 6)
                             .background(
                                 RoundedRectangle(cornerRadius: 6)
-                                    .fill(theme.accentColor)
+                                    .fill(theme.action.primary.default.background)
                             )
                     }
                     .buttonStyle(PlainButtonStyle())

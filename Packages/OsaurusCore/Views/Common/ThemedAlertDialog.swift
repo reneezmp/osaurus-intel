@@ -558,7 +558,7 @@ private struct ThemedAlertDialogContent: View {
         } label: {
             Text(config.title)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(buttonTextColor(isPrimary: isPrimary))
+                .foregroundColor(buttonTextColor(isPrimary: isPrimary, isDestructive: isDestructive))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
                 .background(buttonBackground(isPrimary: isPrimary, isDestructive: isDestructive, isHovered: isHovered))
@@ -619,14 +619,15 @@ private struct ThemedAlertDialogContent: View {
         buttons.contains { $0.role == .destructive }
     }
 
-    private func buttonTextColor(isPrimary: Bool) -> Color {
-        isPrimary ? (theme.isDark ? theme.primaryBackground : .white) : theme.primaryText
+    private func buttonTextColor(isPrimary: Bool, isDestructive: Bool) -> Color {
+        guard isPrimary else { return theme.primaryText }
+        return isDestructive ? theme.ink(on: theme.errorColor) : theme.action.primary.default.foreground
     }
 
     private func buttonBackground(isPrimary: Bool, isDestructive: Bool, isHovered: Bool) -> some ShapeStyle {
         let hoverOpacity = isHovered ? 0.9 : 1.0
         if isPrimary {
-            let color = isDestructive ? theme.errorColor : theme.accentColor
+            let color = isDestructive ? theme.errorColor : theme.action.primary.default.background
             return AnyShapeStyle(color.opacity(hoverOpacity))
         }
         return AnyShapeStyle(theme.tertiaryBackground.opacity(isHovered ? 0.8 : 0.5))
