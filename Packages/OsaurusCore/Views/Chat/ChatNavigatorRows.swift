@@ -167,7 +167,9 @@ struct NavigatorGroupHeader<Trailing: View>: View {
     @State private var isHovered = false
 
     var body: some View {
-        ZStack(alignment: .trailing) {
+        // Side by side, never stacked: a fold button running under the trailing
+        // actions takes accessibility presses meant for them.
+        HStack(spacing: 0) {
             Button(action: onToggle) {
                 HStack(spacing: theme.space.s4) {
                     Text(verbatim: title)
@@ -180,7 +182,7 @@ struct NavigatorGroupHeader<Trailing: View>: View {
                         NavigatorActivityIndicator(status: activityStatus)
                             .padding(.leading, theme.space.s4)
                     }
-                    Spacer(minLength: NavigatorRowMetrics.control * 2)
+                    Spacer(minLength: 0)
                 }
                 .foregroundStyle(
                     isSelected

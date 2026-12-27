@@ -105,6 +105,22 @@ Built and checked in the dev app 2026-12-27.
 
 ## Watch for
 
+- **Every stage, check the traffic lights and the toolbar items beside them**
+  (Renée, 2026-12-27: they break often). Look at position and press each one in:
+  chat, project page, Settings, sidebar hidden, right rail open, small window,
+  full screen and back, and after switching between those. On 2026-12-27 going
+  from a project page to a chat left Pin cut off and "+" overlapped; the
+  trailing item now reserves its full width. The same day Settings turned the
+  round toolbar buttons light grey for good: its control bridge forced the
+  window into light mode. Only the chat's theme sets the main window's
+  appearance now (`IntelChatWindowBackingColor`), also on a live theme change.
+  Pressing red crashed the app on macOS 26 and later (not on Rosy, which uses
+  the drawn strip): our action called `performClose`, which clicks the red
+  button again, without end. `closeWindowWithAllTabs` now closes directly.
+- A crash of the dev copy can look like a clean quit: `run_dev_app.sh` prints
+  "app exited (0)" either way (`open -W` hides the signal) and a stack overflow
+  left no crash report. A real quit writes "terminating" in
+  `/tmp/osaurus-intel-run.*.log`; `log show` names the signal.
 - Keep the display awake (`caffeinate -i -u -d`) for a full test run: with it
   asleep, two `SettingsLandingHostedTests` failed on 2026-12-27 and passed on
   the rerun.

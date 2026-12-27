@@ -278,14 +278,20 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
             guard let window = hostView.window else { return }
 
             // Keep native controls in the same appearance family as SwiftUI.
-            window.appearance =
-                followsThemeAppearance
-                ? IntelNativeWindowRendering.sheetAppearance(isDark: isDark)
-                : IntelNativeWindowRendering.appearance(
-                    declaredDark: isDark,
-                    backgroundColor: backgroundColor
-                )
-            window.backgroundColor = backgroundColor
+            // Settings now sits inside the main window, whose appearance and
+            // backing follow the chat's theme (`IntelChatWindowBackingColor`):
+            // forcing Aqua there turned the toolbar's glass buttons light
+            // grey in a dark window, also after leaving Settings.
+            if !(window is IntelChatWindow) {
+                window.appearance =
+                    followsThemeAppearance
+                    ? IntelNativeWindowRendering.sheetAppearance(isDark: isDark)
+                    : IntelNativeWindowRendering.appearance(
+                        declaredDark: isDark,
+                        backgroundColor: backgroundColor
+                    )
+                window.backgroundColor = backgroundColor
+            }
             // `onHover` depends on mouse-move delivery in manually-created
             // settings windows.  Chat windows already set this themselves.
             window.acceptsMouseMovedEvents = true

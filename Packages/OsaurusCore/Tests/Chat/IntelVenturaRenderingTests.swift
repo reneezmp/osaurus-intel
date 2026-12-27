@@ -25,6 +25,68 @@ struct IntelVenturaRenderingTests {
         #expect(IntelNativeWindowRendering.sheetAppearance(isDark: true)?.name == .darkAqua)
     }
 
+    @Test("Settings inside the chat window leaves its appearance alone; the chat's theme sets it")
+    func settingsKeepsTheMainWindowAppearance() {
+        let window = IntelChatWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 500),
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = .black
+        let host = NSHostingView(rootView: Color.clear.intelControlRendering(theme: DarkTheme()))
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        #expect(window.appearance?.name == .darkAqua)
+        #expect(window.backgroundColor == .black)
+
+        let backing = IntelChatWindowBackingColor.BackingColorView(color: .white, isDark: false)
+        host.addSubview(backing)
+        #expect(window.appearance?.name == .aqua)
+        backing.isDark = true
+        backing.apply()
+        #expect(window.appearance?.name == .darkAqua)
+    }
+
+    private final class CloseDelegate: NSObject, NSWindowDelegate {
+        var allows = false
+        var asked = 0
+        var closed = 0
+        func windowShouldClose(_: NSWindow) -> Bool {
+            asked += 1
+            return allows
+        }
+        func windowWillClose(_: Notification) { closed += 1 }
+    }
+
+    /// It once called itself until the app crashed: AppKit's `performClose`
+    /// clicks the close button, and the button's action called `performClose`.
+    @Test("The red button asks once, then closes the chat window")
+    func redButtonClosesTheChatWindow() throws {
+        let window = IntelChatWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 500),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let delegate = CloseDelegate()
+        window.delegate = delegate
+        IntelNativeWindowRendering.restoreTitlebarControls(in: window)
+        let press = {
+            if #available(macOS 26.0, *) {
+                try #require(window.standardWindowButton(.closeButton)).performClick(nil)
+            } else {
+                window.closeWindowWithAllTabs(nil)
+            }
+        }
+
+        try press()
+        #expect(delegate.asked == 1)
+        #expect(delegate.closed == 0)
+
+        delegate.allows = true
+        try press()
+        #expect(delegate.asked == 2)
+        #expect(delegate.closed == 1)
+    }
+
     @Test("Windows that can't be closed, such as sheets, get no traffic lights")
     func sheetsGetNoTrafficLights() {
         let window = NSWindow(

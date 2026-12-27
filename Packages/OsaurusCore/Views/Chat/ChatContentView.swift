@@ -720,7 +720,8 @@ struct ChatContentView: View {
         // between that frame and the themed SwiftUI content. Keep the backing
         // synchronized with the active theme so those edge pixels disappear.
         .background(
-            IntelChatWindowBackingColor(color: NSColor(theme.primaryBackground))
+            IntelChatWindowBackingColor(
+                color: NSColor(windowState.theme.primaryBackground), isDark: windowState.theme.isDark)
         )
         #endif
         .ignoresSafeArea()
@@ -788,23 +789,29 @@ struct ChatContentView: View {
 }
 
 #if OSAURUS_INTEL
-private struct IntelChatWindowBackingColor: NSViewRepresentable {
+/// Keeps the chat window's backing colour and light/dark appearance in step
+/// with its theme. The appearance decides how the toolbar's glass buttons draw.
+struct IntelChatWindowBackingColor: NSViewRepresentable {
     let color: NSColor
+    let isDark: Bool
 
     func makeNSView(context: Context) -> BackingColorView {
-        BackingColorView(color: color)
+        BackingColorView(color: color, isDark: isDark)
     }
 
     func updateNSView(_ nsView: BackingColorView, context: Context) {
         nsView.color = color
-        nsView.applyColor()
+        nsView.isDark = isDark
+        nsView.apply()
     }
 
     final class BackingColorView: NSView {
         var color: NSColor
+        var isDark: Bool
 
-        init(color: NSColor) {
+        init(color: NSColor, isDark: Bool) {
             self.color = color
+            self.isDark = isDark
             super.init(frame: .zero)
         }
 
@@ -813,11 +820,14 @@ private struct IntelChatWindowBackingColor: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            applyColor()
+            apply()
         }
 
-        func applyColor() {
-            window?.backgroundColor = color
+        func apply() {
+            guard let window else { return }
+            window.backgroundColor = color
+            let name: NSAppearance.Name = isDark ? .darkAqua : .aqua
+            if window.appearance?.name != name { window.appearance = NSAppearance(named: name) }
         }
     }
 }

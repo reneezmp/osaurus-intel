@@ -87,7 +87,7 @@ struct ProjectDetailView: View {
         }
         .frame(maxWidth: contentMaxWidth)
         .padding(.horizontal, 20)
-        .padding(.top, 40)
+        .padding(.top, windowState.titlebarInset + 4)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.primaryBackground)

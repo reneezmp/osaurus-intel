@@ -1979,8 +1979,15 @@ final class IntelChatWindow: NSWindow {
     /// The red traffic light: close the window itself, tabs and all (they are
     /// remembered and come back with the next window, mid-run ones keep
     /// running), still through `windowShouldClose`'s streaming confirmation.
+    ///
+    /// Never through `super.performClose`: AppKit does that by clicking the
+    /// close button, whose action is this method on macOS 26 and later
+    /// (`restoreTitlebarControls`), so it called itself until the stack ran
+    /// out (crash found 2026-12-27).
     @objc func closeWindowWithAllTabs(_ sender: Any?) {
-        super.performClose(sender)
+        guard attachedSheet == nil else { return NSSound.beep() }
+        guard delegate?.windowShouldClose?(self) ?? true else { return }
+        close()
     }
 
     /// The keys the menu bar cannot own (every other shortcut is a menu
@@ -2186,10 +2193,17 @@ private struct IntelToolbarSidebarView: View {
 private struct IntelToolbarTrailingView: View {
     @ObservedObject var windowState: ChatWindowState
 
+    /// Room for both chat buttons (36 pt each) and their gap, also where
+    /// fewer are shown (project page, Settings). The toolbar does not widen
+    /// the item again when buttons come back: they overlapped the tab
+    /// strip's "+" and Pin was cut off (macOS 27, 2026-12-27).
+    private static let reservedWidth: CGFloat = 80
+
     var body: some View {
         HStack(spacing: 8) {
             if windowState.mainSurface == .chat { chatButtons }
         }
+        .frame(minWidth: Self.reservedWidth, minHeight: 28, alignment: .trailing)
         .environment(\.theme, windowState.theme)
     }
 

@@ -2767,7 +2767,9 @@ final class NativeMessageCellView: NSTableCellView {
                 width: bubbleWidth - 24,
                 theme: theme,
                 cacheKey: block.id,
-                isStreaming: context.isStreaming
+                // The person's own text never streams (upstream): passing the
+                // run's state drew the reply's waiting dot in this bubble.
+                isStreaming: false
             )
             // User bubble: the typed text is what is stored, the wire saw the
             // placeholder; flag the spans `.outbound` ("Sent to cloud as [TOKEN]").
