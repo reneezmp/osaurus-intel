@@ -22,8 +22,8 @@ import SwiftUI
 
 // MARK: - Header Action Button
 
-/// An icon-only button for the toolbar. Relies on the native toolbar item
-/// pill for its background; only renders the icon with a hover color change.
+/// An icon-only button for the toolbar, flat as in 1.x: a soft fill on hover
+/// and an accent fill while its panel is open, with no glass circle.
 struct HeaderActionButton: View {
     let icon: String
     let help: String
@@ -61,12 +61,14 @@ struct HeaderActionButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(isTinted ? theme.accentColor : theme.secondaryText)
+                .foregroundColor(isTinted ? theme.text.link : theme.text.secondary)
                 .frame(width: 28, height: 28)
                 .background(
-                    Circle().fill(theme.accentColor.opacity(isActive ? (theme.isDark ? 0.22 : 0.14) : 0))
+                    Circle().fill(
+                        isActive
+                            ? theme.accentColor.opacity(theme.isDark ? 0.22 : 0.14)
+                            : (isHovered ? theme.surface.hover : Color.clear))
                 )
-                .liquidGlassCircle()
                 .overlay(alignment: .topTrailing) {
                     if let badge, badge > 0 {
                         Text(badge > 99 ? "99+" : "\(badge)")
@@ -91,6 +93,9 @@ struct HeaderActionButton: View {
             }
         }
         .help(Text(LocalizedStringKey(help), bundle: .module))
+        // Without a name VoiceOver reads the symbol's own ("Split View
+        // Horizontally Left" for the sidebar button).
+        .accessibilityLabel(Text(LocalizedStringKey(help), bundle: .module))
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }

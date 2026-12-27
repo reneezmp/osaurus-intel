@@ -1940,9 +1940,9 @@ private struct ChatFullScreenHeaderView: View {
     var body: some View {
         HStack(spacing: 8) {
             IntelToolbarSidebarView(windowState: windowState)
-            // Trailing fallback: two 28pt buttons, their 8pt gap, the HStack
+            // Trailing fallback: two 36pt buttons, the HStack
             // spacing and the row's horizontal padding — until measured.
-            ChatTabStripView(windowState: windowState, leadingChromeWidth: 76, trailingChromeWidth: 84)
+            ChatTabStripView(windowState: windowState, leadingChromeWidth: 76, trailingChromeWidth: 92)
             IntelToolbarTrailingView(windowState: windowState)
         }
         .padding(.horizontal, 12)
@@ -2193,14 +2193,14 @@ private struct IntelToolbarSidebarView: View {
 private struct IntelToolbarTrailingView: View {
     @ObservedObject var windowState: ChatWindowState
 
-    /// Room for both chat buttons (36 pt each) and their gap, also where
+    /// Room for both chat buttons (36 pt each, side by side), also where
     /// fewer are shown (project page, Settings). The toolbar does not widen
     /// the item again when buttons come back: they overlapped the tab
     /// strip's "+" and Pin was cut off (macOS 27, 2026-12-27).
-    private static let reservedWidth: CGFloat = 80
+    private static let reservedWidth: CGFloat = 72
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             if windowState.mainSurface == .chat { chatButtons }
         }
         .frame(minWidth: Self.reservedWidth, minHeight: 28, alignment: .trailing)

@@ -148,6 +148,16 @@ Built and checked in the dev app 2026-12-27.
 - Not seen on screen: the open "+" menu (computer use refuses native menus), the
   folder and Approvals rows, the microphone, a locked agent's chip.
 
+## Chat header (stage 3)
+
+- Buttons are flat as in 1.x (no glass circle on macOS 26 and later), with a soft
+  fill on hover, side by side at 36 pt each.
+- **Kept from Classic, dropped by 1.x: the tab strip and Pin.** Renée has not
+  asked to remove either. 1.x's Help button is not ported: it shows replies from
+  upstream's in-app support, which Intel does not have.
+- Checked 2026-12-27: one and two tabs, inspector open, project page and back,
+  Settings and back, sidebar hidden, small window, all with the traffic lights.
+
 ## Theme changes in an open chat
 
 Native chat views redraw their text only when `theme.renderFingerprint` changes
