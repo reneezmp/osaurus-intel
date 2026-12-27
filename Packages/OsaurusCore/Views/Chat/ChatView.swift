@@ -5559,6 +5559,7 @@ struct ChatView: View {
                 case .clarify(let c):
                     ClarifyPromptOverlay(
                         state: c,
+                        questionsAfter: session.promptQueue.pendingClarifyCount,
                         isStillQueued: { [weak session] in session?.promptQueue.holds(c) ?? false }
                     ) {
                         session.promptQueue.advance()
@@ -5927,11 +5928,11 @@ struct ChatView: View {
         // expanded, it fills the height and scrolls internally. (Renée, 2026-06-13.)
         .overlay {
             if minimapMarkers.count >= 2 {
-                HStack {
-                    Spacer()
+                GeometryReader { proxy in
                     ChatMinimap(
                         markers: minimapMarkers,
                         activeMarkerId: activeMinimapTurnId,
+                        availableHeight: proxy.size.height,
                         onSelect: { turnId in
                             scrollToTurnId = turnId
                             scrollToFindOccurrence = nil
@@ -5939,7 +5940,8 @@ struct ChatView: View {
                         },
                         isExpanded: $isMinimapExpanded
                     )
-                    .padding(.trailing, 22)
+                    .padding(.trailing, ChatMinimap.trailingInset(threadWidth: proxy.size.width))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                 }
                 // Bound the minimap to the message area and CLIP it, so a long
                 // chat's tall tick strip can't spill into the header/composer.

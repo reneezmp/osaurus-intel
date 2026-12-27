@@ -2,17 +2,18 @@
 //  ChatMinimap.swift
 //  osaurus
 //
-//  Thin vertical minimap showing one row per user message. Collapsed,
-//  each row is a short horizontal tick. On hover, the container grows
-//  and each tick morphs into a vertical handle paired with a number
-//  and single-line preview of the user message. Clicking a row scrolls
-//  the thread to that turn.
+//  Thin vertical minimap showing one tick per user message. Hovering it
+//  (after a short pause, so passing the cursor over the edge does nothing)
+//  fades a panel in over the rail: a handle and a single-line preview per
+//  message. Clicking a row scrolls the thread to that turn.
+//  The rail never changes shape; only the panel comes and goes.
 //
 //  Long chats (upstream #2912, simplified): the collapsed rail packs its
 //  ticks to fit 280 pt, and past about 130 messages each tick stands for a
 //  group (lit when the current message is in it), so no tick is clipped.
 //
 
+import AppKit
 import SwiftUI
 
 struct ChatMinimap: View {
@@ -24,6 +25,8 @@ struct ChatMinimap: View {
 
     let markers: [Marker]
     let activeMarkerId: UUID?
+    /// Height of the area the minimap floats in; the panel caps to it.
+    var availableHeight: CGFloat = .infinity
     let onSelect: (UUID) -> Void
 
     @Environment(\.theme) private var theme
@@ -32,7 +35,30 @@ struct ChatMinimap: View {
     // reset it and the expanded minimap collapses mid-scroll. (Renée, 2026-06-13.)
     @Binding var isExpanded: Bool
 
-    private let expandAnimation = Animation.spring(response: 0.36, dampingFraction: 0.86)
+    @State private var hoverTask: Task<Void, Never>?
+
+    /// Hover this long before the panel opens, so crossing the edge on the
+    /// way to the scroller or the window doesn't open it.
+    private static let openDelay: Duration = .milliseconds(140)
+    /// Grace before closing, so grazing the panel's edge doesn't flicker it.
+    private static let closeDelay: Duration = .milliseconds(220)
+
+    /// Collapsed rail width. Bare ticks, narrow enough to sit in the thread's
+    /// side gutter instead of over the message column.
+    static let collapsedWidth: CGFloat = 14
+    static let expandedWidth: CGFloat = 240
+
+    /// Trailing inset that keeps the collapsed ticks off the vertical
+    /// scroller, which sits at the thread's right edge. A wide gutter clears
+    /// the whole scroller track; a narrow one puts the ticks in the column's
+    /// own side margin, clear of the messages (Intel's margin is 16 pt).
+    static func trailingInset(threadWidth: CGFloat) -> CGFloat {
+        let gutter =
+            max(0, (threadWidth - ChatShellLayout.readableColumnWidth) / 2) + ChatShellLayout.columnInset
+        let scroller = NSScroller.scrollerWidth(for: .regular, scrollerStyle: NSScroller.preferredScrollerStyle)
+        if gutter >= scroller + collapsedWidth + 4 { return scroller + 2 }
+        return 1
+    }
 
     /// Collapsed rail layout (upstream #2912, simplified for Intel): ticks
     /// pack tighter to fit `collapsedMaxHeight`; when even 1 pt ticks with
@@ -68,122 +94,127 @@ struct ChatMinimap: View {
     }
 
     var body: some View {
-        let collapsed = Self.collapsedLayout(for: markers)
-        let oneTickEach = collapsed.groups.count == markers.count
-        let rows = Group {
-            if isExpanded || oneTickEach {
-                // Same views in both states so the tick-to-row morph animates.
-                VStack(alignment: .leading, spacing: isExpanded ? 1 : collapsed.spacing) {
-                    ForEach(markers) { m in
-                        row(for: m, collapsedTickHeight: collapsed.tickHeight)
-                    }
-                }
-            } else {
-                VStack(alignment: .trailing, spacing: collapsed.spacing) {
-                    ForEach(collapsed.groups, id: \.first!.id) { group in
-                        handle(
-                            isActive: group.contains { $0.id == activeMarkerId },
-                            collapsedHeight: collapsed.tickHeight
-                        )
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                }
-            }
-        }
-        .padding(.vertical, isExpanded ? 6 : Self.collapsedPadding)
-        .padding(.horizontal, isExpanded ? 6 : 7)
-
-        return Group {
+        ZStack(alignment: .trailing) {
+            rail
+                .opacity(isExpanded ? 0 : 1)
             if isExpanded {
-                // Expanded, a long chat's prompt list can exceed the window, so
-                // make it independently scrollable to reach every prompt. Fills
-                // the available height (see the minimap overlay in messageThread)
-                // so the ScrollView has a bounded height to scroll within.
-                // (Renée, 2026-06-13.)
-                ScrollView(.vertical, showsIndicators: false) {
-                    rows
-                }
-                .frame(width: 240)
-                .frame(maxHeight: .infinity)
-            } else {
-                rows
-                    .frame(width: 24, alignment: .trailing)
+                panel
+                    .transition(
+                        .asymmetric(
+                            insertion: .opacity
+                                .combined(with: .offset(x: theme.space.s8))
+                                .combined(with: .scale(scale: 0.98, anchor: .trailing)),
+                            removal: .opacity
+                        )
+                    )
             }
         }
-        .background(containerBackground)
-        // Collapsed, the strip is translucent so the message text reads through
-        // it instead of being covered; it becomes fully opaque on hover (and the
-        // 24pt frame still catches the hover to expand). (Renée, 2026-06-13.)
-        .opacity(isExpanded ? 1.0 : 0.3)
-        .animation(expandAnimation, value: isExpanded)
-        .onHover { hovering in
-            isExpanded = hovering
+        .onHover(perform: hover)
+        .onDisappear { hoverTask?.cancel() }
+    }
+
+    private func hover(_ hovering: Bool) {
+        hoverTask?.cancel()
+        guard hovering != isExpanded else { return }
+        hoverTask = Task { @MainActor in
+            try? await Task.sleep(for: hovering ? Self.openDelay : Self.closeDelay)
+            guard !Task.isCancelled else { return }
+            withAnimation(theme.motion.standard) { isExpanded = hovering }
         }
     }
 
-    // MARK: - Background
+    // MARK: - Rail
 
-    private var containerBackground: some View {
-        let shape = RoundedRectangle(cornerRadius: isExpanded ? 10 : 8, style: .continuous)
+    /// Quiet neutral ticks; the current turn's is longer and brighter rather
+    /// than accented, so the rail doesn't pull the eye while reading.
+    private var rail: some View {
+        let layout = Self.collapsedLayout(for: markers)
+        return VStack(alignment: .trailing, spacing: layout.spacing) {
+            ForEach(layout.groups, id: \.first!.id) { group in
+                let isActive = group.contains { $0.id == activeMarkerId }
+                Capsule(style: .continuous)
+                    .fill(isActive ? theme.text.secondary : theme.text.tertiary.opacity(0.6))
+                    .frame(width: isActive ? 10 : 7, height: layout.tickHeight)
+            }
+        }
+        .padding(.vertical, Self.collapsedPadding)
+        .padding(.horizontal, theme.space.s2)
+        .frame(width: Self.collapsedWidth, alignment: .trailing)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: - Panel
+
+    /// The panel stays clear of the header and the scroll-to-bottom button.
+    private var panelCap: CGFloat { max(80, min(460, availableHeight - 120)) }
+    private var rowHeight: CGFloat { max(14, theme.lineHeight(.caption)) + theme.space.s8 }
+
+    /// Sized to its rows; a long chat's list scrolls inside the thread's
+    /// height and opens on the current message.
+    private var panel: some View {
+        Group {
+            if CGFloat(markers.count) * (rowHeight + 1) + theme.space.s12 <= panelCap {
+                VStack(alignment: .leading, spacing: 1) { rows }
+                    .padding(.vertical, theme.space.s6)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical) {
+                        LazyVStack(alignment: .leading, spacing: 1) { rows }
+                            .padding(.vertical, theme.space.s6)
+                    }
+                    .frame(height: panelCap)
+                    .onAppear {
+                        if let activeMarkerId { proxy.scrollTo(activeMarkerId, anchor: .center) }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, theme.space.s6)
+        .frame(width: Self.expandedWidth)
+        .background(panelBackground)
+    }
+
+    private var rows: some View {
+        ForEach(markers) { row(for: $0).id($0.id) }
+    }
+
+    private var panelBackground: some View {
+        let shape = RoundedRectangle(cornerRadius: theme.radius.large, style: .continuous)
         return
             shape
-            .fill(theme.secondaryBackground.opacity(isExpanded ? 0.96 : 0.70))
-            .overlay(
-                shape.strokeBorder(
-                    theme.secondaryText.opacity(0.14),
-                    lineWidth: 1
-                )
-            )
-            .shadow(
-                color: theme.shadowColor.opacity(isExpanded ? 0.25 : 0.12),
-                radius: isExpanded ? 12 : 5,
-                x: 0,
-                y: isExpanded ? 3 : 1
-            )
+            .fill(theme.surface.canvas)
+            .overlay(shape.fill(theme.surface.subtle))
+            .overlay(shape.strokeBorder(theme.border.default, lineWidth: theme.stroke.default))
+            .themeElevation(theme.elevation.overlay)
     }
 
-    // MARK: - Row
-
-    private func row(for marker: Marker, collapsedTickHeight: CGFloat = 2) -> some View {
+    private func row(for marker: Marker) -> some View {
         let isActive = marker.id == activeMarkerId
 
         return Button {
-            guard isExpanded else { return }
             onSelect(marker.id)
         } label: {
-            HStack(spacing: 10) {
-                handle(isActive: isActive, collapsedHeight: collapsedTickHeight)
+            HStack(spacing: theme.space.s10) {
+                Capsule(style: .continuous)
+                    .fill(isActive ? theme.accentColor : theme.text.tertiary)
+                    .frame(width: 3, height: 14)
 
-                if isExpanded {
-                    Text(displayText(for: marker))
-                        .font(.system(size: 12))
-                        .foregroundColor(isActive ? theme.primaryText : theme.secondaryText)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                Text(displayText(for: marker))
+                    .textStyle(.caption)
+                    .foregroundColor(isActive ? theme.text.primary : theme.text.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, isExpanded ? 4 : 0)
-            .padding(.horizontal, isExpanded ? 6 : 0)
-            .frame(maxWidth: .infinity, alignment: isExpanded ? .leading : .trailing)
-            .background(rowBackground(isActive: isActive))
+            .padding(.vertical, theme.space.s4)
+            .padding(.horizontal, theme.space.s6)
+            .background(
+                RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
+                    .fill(isActive ? theme.surface.selected : Color.clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private func handle(isActive: Bool, collapsedHeight: CGFloat = 2) -> some View {
-        let color: Color = isActive ? theme.accentColor : theme.secondaryText.opacity(0.5)
-        let width: CGFloat = isExpanded ? 3 : (isActive ? 12 : 10)
-        let height: CGFloat = isExpanded ? 14 : collapsedHeight
-        return Capsule(style: .continuous)
-            .fill(color)
-            .frame(width: width, height: height)
-    }
-
-    private func rowBackground(isActive: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 5, style: .continuous)
-            .fill(isExpanded && isActive ? theme.accentColor.opacity(0.16) : Color.clear)
     }
 
     private func displayText(for marker: Marker) -> String {

@@ -276,4 +276,14 @@ struct IntelUpstreamBatch0929Tests {
         #expect(grouped.groups.flatMap { $0 }.map(\.id) == huge.map(\.id))
         #expect(height(grouped) <= ChatMinimap.collapsedMaxHeight)
     }
+
+    @Test("The collapsed minimap stays in the side margin, off the messages, at any width")
+    @MainActor func minimapStaysInTheMargin() {
+        for width in stride(from: CGFloat(400), through: 1_800, by: 50) {
+            let margin =
+                max(0, (width - ChatShellLayout.readableColumnWidth) / 2) + ChatShellLayout.columnInset
+            let reach = ChatMinimap.trailingInset(threadWidth: width) + ChatMinimap.collapsedWidth
+            #expect(reach <= margin, "ticks reach \(reach) into a \(margin) margin at \(width)")
+        }
+    }
 }

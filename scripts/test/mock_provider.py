@@ -2,7 +2,7 @@
 """Local fake OpenAI-compatible provider for testing the Intel dev build.
 Listens on 127.0.0.1 only. The reply depends on a keyword in the latest user
 message. Keywords: WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE,
-ASK COLOUR (clarify), MAC EDIT / MAC CLOSE (Mac Automation on an open TextEdit
+ASK COLOUR (clarify), ASK MANY (several answers), ASK LONG (a tall card), MAC EDIT / MAC CLOSE (Mac Automation on an open TextEdit
 document named $MOCK_DOC, default qa.txt; it never names another document).
 Every request body is appended to $MOCK_LOG (default
 /tmp/osaurus-gate/mock-requests.jsonl); headers are never logged.
@@ -103,6 +103,7 @@ class H(BaseHTTPRequestHandler):
 
         try:
             key = text.upper()
+            asked_now = (msgs or [{}])[-1].get("role") == "user"
             if "run_applescript" in tools:  # the Mac Automation subagent
                 if not tool_results:
                     script = next((c for t, c in MAC.values() if t in json.dumps(msgs)), None)
@@ -112,9 +113,18 @@ class H(BaseHTTPRequestHandler):
                         return done("tool_calls")
                 say("The script step is over.")
                 return done()
-            if "ASK COLOUR" in key and not tool_results:
+            if "ASK COLOUR" in key and asked_now:
                 send(chunk({"role": "assistant", "tool_calls": [tool_call(0, "clarify", {
                     "question": "Which colour do you prefer?", "options": ["Red", "Blue"]})]}))
+                return done("tool_calls")
+            if ("ASK MANY" in key or "ASK LONG" in key) and asked_now:
+                long = "ASK LONG" in key
+                parts = "\n".join("%d. Part number %d of the question?" % (i, i) for i in range(1, 19 if long else 3))
+                options = ["Answer %d, close to the 80-character limit so it wraps in a small window" % i
+                           for i in range(1, 7 if long else 4)]
+                send(chunk({"role": "assistant", "tool_calls": [tool_call(0, "clarify", {
+                    "question": "A few things first:\n" + parts, "options": options,
+                    "allowMultiple": not long})]}))
                 return done("tool_calls")
             mac = next((k for k in MAC if k in key), None)
             if mac and (msgs or [{}])[-1].get("role") == "user":

@@ -143,10 +143,10 @@ private struct SecretPromptCard: View {
     // MARK: - Input
 
     private var inputAndActions: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: theme.space.s10) {
             SecureField("", text: $secretValue)
-                .font(theme.font(size: CGFloat(theme.bodySize) - 1, weight: .regular))
-                .foregroundColor(theme.primaryText)
+                .textStyle(.bodySmall)
+                .foregroundColor(theme.text.primary)
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
                 .padding(.horizontal, 12)
@@ -154,35 +154,38 @@ private struct SecretPromptCard: View {
                 .overlay(alignment: .topLeading) {
                     if secretValue.isEmpty {
                         Text("Paste your \(state.key) here...", bundle: .module)
-                            .font(theme.font(size: CGFloat(theme.bodySize) - 1, weight: .regular))
-                            .foregroundColor(theme.placeholderText)
+                            .textStyle(.bodySmall)
+                            .foregroundColor(theme.text.placeholder)
                             .padding(.leading, 12)
                             .padding(.top, 9)
                             .allowsHitTesting(false)
                     }
                 }
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(theme.tertiaryBackground.opacity(0.4))
+                    RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
+                        .fill(theme.surface.raised)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(theme.primaryBorder.opacity(0.15), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: theme.radius.medium, style: .continuous)
+                        .strokeBorder(
+                            isInputFocused ? theme.border.focus : theme.border.default, lineWidth: theme.stroke.default)
                 )
                 .onSubmit { submitSecret() }
 
             Button(action: submitSecret) {
                 Image(systemName: "arrow.up")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(canSubmit ? .white : theme.tertiaryText)
+                    .glyphSize(.caption, weight: .bold)
+                    .foregroundColor(canSubmit ? theme.action.primary.default.foreground : theme.action.primary.disabled.foreground)
                     .frame(width: 32, height: 32)
                     .background(
                         Circle()
-                            .fill(canSubmit ? theme.accentColor : theme.tertiaryBackground)
+                            .fill(canSubmit ? theme.action.primary.default.background : theme.action.primary.disabled.background)
                     )
             }
             .keyboardShortcut(.defaultAction)
             .buttonStyle(.plain)
+            .accessibilityLabel(L("Save \(state.key)"))
+            .help(L("Save \(state.key)"))
             .disabled(!canSubmit)
             .pointingHandCursor()
         }

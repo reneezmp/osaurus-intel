@@ -114,7 +114,30 @@ Built and checked in the dev app 2026-12-27.
   the live measurement and the estimate read them; changing one alone clips the
   buttons (`UserMessageRowLayoutTests`).
 
+## Prompt cards and message map (stage 3)
+
+- `PromptCard` has 1.x's layout: opaque surface, 24 pt sides, the question as
+  the headline, a numbered question as a list. When the card is taller than the
+  window, only its middle scrolls. Intel keeps the accent on the pill and as a
+  soft tint at the top; the glow around the card is gone.
+- Answers are full-width rows, not chips; Cmd-1 to Cmd-9 pick them and win over
+  the tab shortcuts while the card is open (as upstream). "1 more question after
+  this" counts waiting questions only.
+- Not ported: upstream's "This question closes in ..." line (Intel questions have
+  no expiry) and the workflow split placement.
+- The message map is upstream's: quiet ticks in the side margin, and a panel that
+  opens after a short hover. Its open state stays in `ChatView` and the ticks
+  stay grouped for very long chats (both Intel fixes from before).
+- Practice server: `ASK COLOUR` (one answer), `ASK MANY` (several), `ASK LONG` (a
+  card taller than the window). `clarify` takes 6 options of 80 characters.
+- Not seen on screen yet: the secret card, a light theme, the map's open panel
+  (computer use cannot hover).
+
 ## Watch for
+
+- **A new chat in the dev copy starts on the default model, which is the real
+  DeepSeek relay in the seed.** Read the model chip in its own step before every
+  send; on 2026-12-27 a batched send reached the real provider once.
 
 - **Every stage, check the traffic lights and the toolbar items beside them**
   (Renée, 2026-12-27: they break often). Look at position and press each one in:

@@ -163,6 +163,24 @@ struct PromptQueueTests {
     // MARK: - Mixed types
 
     @Test
+    func pendingClarifyCountCountsOnlyWaitingQuestions() {
+        let queue = PromptQueue()
+        #expect(queue.pendingClarifyCount == 0)
+
+        queue.enqueue(.clarify(makeClarify("first")))
+        #expect(queue.pendingClarifyCount == 0, "the question on screen is not waiting")
+
+        queue.enqueue(.secret(makeSecret("KEY")))
+        queue.enqueue(.clarify(makeClarify("second")))
+        #expect(queue.pendingClarifyCount == 1, "a waiting secret is not a question")
+
+        queue.advance()
+        #expect(queue.pendingClarifyCount == 1)
+        queue.advance()
+        #expect(queue.pendingClarifyCount == 0)
+    }
+
+    @Test
     func secretsAndClarifyShareTheQueue() {
         let queue = PromptQueue()
         let secret = makeSecret("API_KEY")

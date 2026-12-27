@@ -99,6 +99,14 @@ public final class PromptQueue: ObservableObject {
     /// callers can't accidentally bypass `current`.
     private var pending: [PromptItem] = []
 
+    /// Questions waiting behind the one on screen. Secrets are not counted.
+    public var pendingClarifyCount: Int {
+        pending.reduce(0) { count, item in
+            if case .clarify = item { return count + 1 }
+            return count
+        }
+    }
+
     public init() {}
 
     /// Names the chat (session and agent) this queue belongs to, for the
