@@ -1,7 +1,12 @@
 # Rosy test list: interface revamp
 
-For the first Rosy build cut from `interface-revamp` (none yet; the number must
-be above 105). Background: [`INTERFACE_REVAMP_INTEL.md`](INTERFACE_REVAMP_INTEL.md).
+**Test build 1.0.66 (106), cut 2026-12-27 from `e26e1b5a4` on `interface-revamp`;
+not tested on Rosy yet; not a release.** `Osaurus-Intel-RC-1.0.66-106-2026-12-27.zip`,
+124,475,119 bytes, SHA-256
+`9d1a051ba435b4d7d29c22a664f44ea458ee62b6f286d5942a369cdd59cb4064`. It is numbered
+1.0.66 to keep it apart from the held 1.0.65 (105) on `intel-fork`. The next build
+number, on either branch, must be above 106.
+ Background: [`INTERFACE_REVAMP_INTEL.md`](INTERFACE_REVAMP_INTEL.md).
 
 **Who clicks what.** The Rosy session may click Osaurus's own Allow, Deny and
 "Don't ask again for this folder" in QA test folders (Renée, 2026-12-25). Left for
