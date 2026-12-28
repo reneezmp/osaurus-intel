@@ -95,6 +95,37 @@ struct IntelPluginCrashLoopTests {
         }
     }
 
+    /// The checks Release builds run before loading a plugin. `/usr/bin/true`
+    /// stands in for a signed plugin: any validly signed Mach-O passes.
+    @Test func releaseChecksWantAMatchingSignedApprovedPlugin() async throws {
+        try await withTempToolsRoot { toolsRoot in
+            let dir = toolsRoot.appendingPathComponent("signed-intel", isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let manifest = #"{"plugin_id":"signed-intel","name":"S","version":"1.0.0","capabilities":{"tools":[]}}"#
+            try Data(manifest.utf8).write(to: dir.appendingPathComponent("manifest.json"))
+            try FileManager.default.copyItem(
+                at: URL(fileURLWithPath: "/usr/bin/true"), to: dir.appendingPathComponent("plugin.dylib"))
+            #expect(PluginManager.migrateFlatInstalls() == ["signed-intel"])
+            let version = toolsRoot.appendingPathComponent("signed-intel/1.0.0", isDirectory: true)
+            let dylib = version.appendingPathComponent("plugin.dylib")
+            func failure() -> String? {
+                if case .failure(let error) = PluginManager.verifyInstalledDylib(dylib) { return error.message }
+                return nil
+            }
+            #expect(failure() == nil, "a plugin installed before the installer keeps loading")
+
+            try FileManager.default.removeItem(at: version.appendingPathComponent(".user_consent"))
+            #expect(failure()?.hasPrefix(PluginManager.PluginLoadError.consentRequiredPrefix) == true)
+            try await PluginManager.shared.grantConsent(pluginId: "signed-intel")
+            #expect(failure() == nil, "Approve lets it load")
+
+            var bytes = try Data(contentsOf: dylib)
+            bytes.append(0)
+            try bytes.write(to: dylib)
+            #expect(failure()?.contains("Checksum") == true)
+        }
+    }
+
     @Test func quarantinedPluginIsHeldBackUntilRetry() async throws {
         try await withTempToolsRoot { toolsRoot in
             try installVersionedPlugin("ver-intel", version: "1.0.0", in: toolsRoot)

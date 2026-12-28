@@ -28,6 +28,8 @@
 
 ---
 
+> **Release (optimized) builds and the /tmp prompt-log incident, 2026-12-27:** [`RELEASE_BUILD_INTEL.md`](RELEASE_BUILD_INTEL.md). Every public version up to 1.0.66 is a Debug build; read it before picking code under `#if DEBUG`.
+
 > **Interface revamp (1.x look and layout), started 2026-12-27:** plan and rules in [`INTERFACE_REVAMP_INTEL.md`](INTERFACE_REVAMP_INTEL.md).
 
 ## Chat import review, 2026-12-02 (after build 78)

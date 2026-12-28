@@ -265,6 +265,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             _ = NSOpenPanel()
         }
 
+        #if OSAURUS_INTEL
+            // Versions up to 1.0.66 logged whole prompts to /tmp.
+            if !DebugLogFile.isEnabled, ProcessInfo.processInfo.environment["OSAURUS_TEST_ROOT"] == nil {
+                DispatchQueue.global(qos: .utility).async { DebugLogFile.removeLeftovers() }
+            }
+        #endif
+
         #if DEBUG
             MainThreadWatchdog.shared.start()
         #endif

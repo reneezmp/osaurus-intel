@@ -4405,7 +4405,7 @@ final class ChatSession: ObservableObject {
 
                     #if DEBUG
                         // Dump full prompt to debug log for TTFT analysis
-                        if attempts == 1 {
+                        if attempts == 1, DebugLogFile.isEnabled {
                             var promptDump = "═══ FULL PROMPT DUMP ═══\n"
                             for (i, m) in msgs.enumerated() {
                                 promptDump += "── [\(i)] role=\(m.role) chars=\(m.content?.count ?? 0) ──\n"

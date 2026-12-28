@@ -2684,57 +2684,62 @@ public final class PluginManager: ObservableObject {
 
     /// Verifies a dylib's integrity, code signature (release only), and user consent
     /// before allowing it to load. DEBUG builds skip all verification for dev convenience.
-    /// (Upstream's, verbatim. Intel's Rosy builds are Debug.)
+    /// (Upstream's checks; Intel keeps them in their own function so the
+    /// tests, which are always DEBUG, cover what Release builds run.)
     nonisolated private static func verifyDylibBeforeLoadWithError(_ dylibURL: URL) -> Result<Void, PluginLoadError> {
         #if DEBUG
             return .success(())
         #else
-            let fm = FileManager.default
-            let versionDir = dylibURL.deletingLastPathComponent()
-            let receiptURL = versionDir.appendingPathComponent("receipt.json", isDirectory: false)
-
-            guard fm.fileExists(atPath: receiptURL.path) else {
-                return .failure(PluginLoadError(message: "Missing receipt.json - plugin cannot be verified"))
-            }
-
-            guard let data = try? Data(contentsOf: receiptURL) else {
-                return .failure(PluginLoadError(message: "Failed to read receipt.json"))
-            }
-
-            guard let receipt = try? JSONDecoder().decode(PluginReceipt.self, from: data) else {
-                return .failure(PluginLoadError(message: "Failed to parse receipt.json"))
-            }
-
-            guard let dylibData = try? Data(contentsOf: dylibURL) else {
-                return .failure(PluginLoadError(message: "Failed to read plugin library file"))
-            }
-
-            let digest = CryptoKit.SHA256.hash(data: dylibData)
-            let sha = Data(digest).map { String(format: "%02x", $0) }.joined()
-
-            if sha.lowercased() != receipt.dylib_sha256.lowercased() {
-                return .failure(
-                    PluginLoadError(
-                        message: "Checksum verification failed - plugin file may be corrupted or tampered with"
-                    )
-                )
-            }
-
-            if let codesignError = verifyCodeSignature(of: dylibURL) {
-                return .failure(codesignError)
-            }
-
-            let consentURL = versionDir.appendingPathComponent(".user_consent", isDirectory: false)
-            guard fm.fileExists(atPath: consentURL.path) else {
-                return .failure(
-                    PluginLoadError(
-                        message: "\(PluginLoadError.consentRequiredPrefix) Plugin has not been approved for loading"
-                    )
-                )
-            }
-
-            return .success(())
+            return verifyInstalledDylib(dylibURL)
         #endif
+    }
+
+    nonisolated static func verifyInstalledDylib(_ dylibURL: URL) -> Result<Void, PluginLoadError> {
+        let fm = FileManager.default
+        let versionDir = dylibURL.deletingLastPathComponent()
+        let receiptURL = versionDir.appendingPathComponent("receipt.json", isDirectory: false)
+
+        guard fm.fileExists(atPath: receiptURL.path) else {
+            return .failure(PluginLoadError(message: "Missing receipt.json - plugin cannot be verified"))
+        }
+
+        guard let data = try? Data(contentsOf: receiptURL) else {
+            return .failure(PluginLoadError(message: "Failed to read receipt.json"))
+        }
+
+        guard let receipt = try? JSONDecoder().decode(PluginReceipt.self, from: data) else {
+            return .failure(PluginLoadError(message: "Failed to parse receipt.json"))
+        }
+
+        guard let dylibData = try? Data(contentsOf: dylibURL) else {
+            return .failure(PluginLoadError(message: "Failed to read plugin library file"))
+        }
+
+        let digest = CryptoKit.SHA256.hash(data: dylibData)
+        let sha = Data(digest).map { String(format: "%02x", $0) }.joined()
+
+        if sha.lowercased() != receipt.dylib_sha256.lowercased() {
+            return .failure(
+                PluginLoadError(
+                    message: "Checksum verification failed - plugin file may be corrupted or tampered with"
+                )
+            )
+        }
+
+        if let codesignError = verifyCodeSignature(of: dylibURL) {
+            return .failure(codesignError)
+        }
+
+        let consentURL = versionDir.appendingPathComponent(".user_consent", isDirectory: false)
+        guard fm.fileExists(atPath: consentURL.path) else {
+            return .failure(
+                PluginLoadError(
+                    message: "\(PluginLoadError.consentRequiredPrefix) Plugin has not been approved for loading"
+                )
+            )
+        }
+
+        return .success(())
     }
 
     /// Checks the Apple code signature of a dylib using the Security framework.
@@ -3824,9 +3829,15 @@ public final class PluginManager: ObservableObject {
 
     // MARK: - Consent (stage 2g)
 
-    /// Intel's folders carry no consent marker (upstream's arrives with the
-    /// installer, stage 2g), so there is nothing to grant.
-    func grantConsent(pluginId: String) throws {}
+    /// Approves the plugin's current version, so the next scan may load it
+    /// (upstream). Only Release builds ask; see `verifyInstalledDylib`.
+    func grantConsent(pluginId: String) throws {
+        let pluginDir = Self.toolsRootDirectory().appendingPathComponent(pluginId, isDirectory: true)
+        guard let versionDir = Self.resolveVersionDirectory(pluginDir) else {
+            throw PluginLoadError(message: "No version directory found for \(pluginId)")
+        }
+        try Data().write(to: versionDir.appendingPathComponent(".user_consent", isDirectory: false))
+    }
 }
 
 #endif
