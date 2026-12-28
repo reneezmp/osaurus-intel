@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-CONFIG="${CONFIG:-Debug}"
+CONFIG="${CONFIG:-Release}"
 DERIVED="build/rosy-deploy"
 : "${VERSION:?Set VERSION to the intended marketing version (for example 1.0.49)}"
 : "${BUILD_NUMBER:?Set BUILD_NUMBER to the intended integer build number}"

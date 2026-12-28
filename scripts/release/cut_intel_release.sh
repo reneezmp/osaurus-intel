@@ -52,7 +52,7 @@ if [ -n "$UPSTREAM_BASE" ]; then
 _Intel fork · synced to upstream Osaurus ${UPSTREAM_BASE} — see UPSTREAM_SYNC.md._"
 fi
 
-APP="build/rosy-deploy/Build/Products/Debug/osaurus.app"
+APP="build/rosy-deploy/Build/Products/Release/osaurus.app"
 APPCAST="docs/appcast.xml"
 ZIP="$HOME/Desktop/Osaurus-Intel-${SHORT_VERSION}.zip"
 
@@ -84,7 +84,7 @@ echo "→ Releasing Osaurus (Intel) ${SHORT_VERSION}  (build ${BUILD})"
 
 # 2) Build the Intel app (canonical ~/.osaurus, ad-hoc signed).
 echo "→ Building…"
-CONFIG=Debug VERSION="$SHORT_VERSION" BUILD_NUMBER="$BUILD" scripts/build/build_rosy.sh >/dev/null
+CONFIG=Release VERSION="$SHORT_VERSION" BUILD_NUMBER="$BUILD" scripts/build/build_rosy.sh >/dev/null
 [[ -d "$APP" ]] || { echo "✗ build product missing at $APP"; exit 1; }
 
 # 3) Stamp the version and re-sign (editing Info.plist invalidates the signature).

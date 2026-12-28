@@ -145,3 +145,18 @@ in for 107 because it was already installed; both are Debug builds with the 1.x 
   not shown either; it needs 30 active days in the year. The × was checked on the M4.
 - **Not tested:** watcher, agent handoff, knowledge, web search, plugin Approve, narrow and
   full-screen window.
+
+## Build 110 and M4 checks (2026-12-28)
+
+**Build 110** (1.0.67, Release, from `3184617cd`): SHA-256
+`30be288c8dbd8b7297302fee8468e24084655e9fd2ae8ee5a7c1bae7185777c2`. The next build number must
+be above 110. `build_rosy.sh` now defaults to Release and `cut_intel_release.sh` builds Release.
+
+Tested on the M4 with deepseek-flash (Release test copy), instead of on Rosy:
+- **Pass:** schedule at its set time, watcher on a new file, "Needs an agent" on both cards, the
+  watcher's Run Now message, knowledge search, web search, delegation to another agent.
+- Delegation needs three things: the agent's Spawn switch, the target in its list, and the
+  target's model in the admitted models. A scheduled run also needs that pair on Always Allow.
+- **To test features with the screen locked:** seed schedules whose instructions ask the
+  question (`everyNMinutes: 5`), then read the answers from the temp root's `sessions/`.
+- **Still to look at:** schedule card and its Run Now, watcher form footer, full screen.
