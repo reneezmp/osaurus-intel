@@ -6,6 +6,44 @@
     <description>Updates for Osaurus (Intel) — the cloud-powered Intel Mac fork.</description>
     <language>en</language>
     <item>
+      <title>1.0.67</title>
+      <pubDate>Mon, 28 Dec 2026 12:42:12 +0000</pubDate>
+      <sparkle:channel>release</sparkle:channel>
+      <sparkle:version>111</sparkle:version>
+      <sparkle:shortVersionString>1.0.67</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/reneezmp/osaurus-intel/releases/download/1.0.67/Osaurus-Intel-1.0.67.zip" length="84939344" type="application/octet-stream" sparkle:edSignature="rZ1gzQibDV9PZYYvLQvODoszEeJyLE/L5VKMoo8sgAiolqzb+8gyCiCM6tXr9Ahvot3bQh/l/W1vqfTLlBAmDg=="/>
+      <description sparkle:format="markdown"><![CDATA[
+## Osaurus (Intel) 1.0.67
+
+A faster Osaurus, and a private log removed.
+
+**Not yet tested on macOS Ventura.** This version was tested on macOS Sonoma. It is built to support Ventura, but it has not been run there yet, so some features may look or behave differently. If something is wrong on Ventura, please open an issue.
+
+**Faster**
+- The app is now built with full optimization. On a 2017 MacBook, long replies use about a fifth less processor time and the download is about a third smaller.
+- After a reply, chat no longer keeps the processor busy while nothing is happening.
+
+**Privacy**
+- Earlier versions of Osaurus Intel wrote the text sent to the model to a log file on your Mac, `/tmp/osaurus_debug.log`. It never left your Mac. This version doesn't write it, and deletes old copies when it starts.
+
+**New**
+- Icons in the menu bar menus, a tidier Help menu, and Check for Updates in the Osaurus menu.
+- The Wrapped button has a × that hides it, and the snow, until next December.
+
+**Fixed**
+- Stop now also ends a shell command that is still running.
+- Schedules and watchers left on "Default" never ran and didn't say why. Now you choose one of your agents, and the card says when one is missing. **If you have a schedule or watcher marked "Needs an agent", edit it and choose one.**
+- Plugins that wait for your approval say so and have an Approve button. A plugin you already use may ask once.
+- Mail waits longer before it says a message is "not confirmed".
+- Buttons inside agent, plugin and schedule cards work with VoiceOver.
+
+Local models still need an Apple Silicon Mac.
+
+_Intel fork · synced to upstream Osaurus 0.25.34 — see UPSTREAM_SYNC.md._
+]]></description>
+    </item>
+    <item>
       <title>1.0.66</title>
       <pubDate>Mon, 28 Dec 2026 00:39:59 +0000</pubDate>
       <sparkle:channel>release</sparkle:channel>
