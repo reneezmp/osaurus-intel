@@ -32,6 +32,7 @@ struct SchedulesView: View {
     @State private var summaryLoadTask: Task<Void, Never>?
     @State private var hasAppeared = false
     @State private var successMessage: String?
+    @State private var toastType: SimpleToastType = .success
 
     var body: some View {
         VStack(spacing: 0) {
@@ -100,6 +101,8 @@ struct SchedulesView: View {
                                             showSuccess("Started \"\(schedule.name)\"")
                                         case .alreadyRunning:
                                             showSuccess("\"\(schedule.name)\" is already running")
+                                        case .needsAgent:
+                                            showNeedsAgent(schedule.name)
                                         case .notFound:
                                             break
                                         }
@@ -131,7 +134,7 @@ struct SchedulesView: View {
                 if let message = successMessage {
                     VStack {
                         Spacer()
-                        ThemedToastView(message, type: .success)
+                        ThemedToastView(message, type: toastType)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                             .padding(.bottom, 20)
                     }
@@ -246,7 +249,13 @@ struct SchedulesView: View {
 
     // MARK: - Success Toast
 
-    private func showSuccess(_ message: String) {
+    /// Said when "Run Now" can't run: an automation needs an agent.
+    private func showNeedsAgent(_ name: String) {
+        showSuccess(String(format: L("\"%@\" can't run yet. Edit it and choose an agent."), name), type: .warning)
+    }
+
+    private func showSuccess(_ message: String, type: SimpleToastType = .success) {
+        toastType = type
         withAnimation(theme.springAnimation()) {
             successMessage = message
         }
@@ -577,6 +586,8 @@ private struct ScheduleCard: View {
     private var statusBadge: some View {
         if isRunning {
             badgeLabel("Running", color: theme.accentColor)
+        } else if schedule.target?.isWorkspace != true && !Agent.canRunAutomations(schedule.agentId) {
+            badgeLabel("Needs an agent", color: theme.warningColor)
         } else if schedule.isEnabled {
             badgeLabel("Enabled", color: theme.successColor)
         } else {
@@ -2016,16 +2027,13 @@ private struct AgentPicker: View {
 
     private var selectedAgentName: String {
         if let option = selectedWorkspaceOption { return option.name }
-        return selectedAgent?.name ?? L("Default")
+        return selectedAgent?.name ?? L("Choose an agent")
     }
 
     private var selectedAgentDescription: String? {
         if let option = selectedWorkspaceOption {
             let purpose = AgentDescriptionPolicy.normalized(option.description ?? "")
             return purpose.isEmpty ? option.subtitle : "\(option.subtitle) — \(purpose)"
-        }
-        if selectedAgentId == nil {
-            return L("Uses the default system behavior")
         }
         let desc = selectedAgent?.routingDescription ?? ""
         return desc.isEmpty ? nil : desc
@@ -2110,20 +2118,8 @@ private struct AgentPicker: View {
         }
         .popover(isPresented: $showingPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                AgentOptionRow(
-                    name: "Default",
-                    description: "Uses the default system behavior",
-                    isSelected: selectedTarget == nil,
-                    action: {
-                        selectedTarget = nil
-                        showingPopover = false
-                    }
-                )
-
+                // No "Default" row: a schedule never runs with the built-in agent.
                 if !agents.isEmpty {
-                    Divider()
-                        .padding(.vertical, 4)
-
                     ForEach(agents, id: \.id) { agent in
                         AgentOptionRow(
                             name: agent.name,
@@ -2274,6 +2270,9 @@ struct ScheduleEditorSheet: View {
 
     private var nameInvalid: Bool { attemptedSave && trimmedName.isEmpty }
     private var instructionsInvalid: Bool { attemptedSave && trimmedInstructions.isEmpty }
+    private var agentMissing: Bool {
+        selectedTarget?.isWorkspace != true && !Agent.canRunAutomations(selectedTarget?.localId)
+    }
 
     private var isEditing: Bool {
         if case .edit = mode { return true }
@@ -2363,6 +2362,9 @@ struct ScheduleEditorSheet: View {
                 loadSchedule(schedule)
             } else if let initialAgentId = initialAgentId {
                 selectedTarget = .local(initialAgentId)
+            } else {
+                let own = agentManager.agents.filter { !$0.isBuiltIn }
+                if own.count == 1 { selectedTarget = .local(own[0].id) }
             }
             roster.beginObserving()
             withAnimation {
@@ -3110,7 +3112,16 @@ struct ScheduleEditorSheet: View {
                 )
                 .frame(maxWidth: .infinity)
 
-                if selectedTarget?.isWorkspace == true {
+                if agentMissing {
+                    Text(
+                        agentManager.agents.contains { !$0.isBuiltIn }
+                            ? L("Schedules and watchers run with an agent you created. Choose one to save.")
+                            : L("Schedules and watchers need an agent you created. Create one in Settings, Agents.")
+                    )
+                    .font(.system(size: 11))
+                    .foregroundColor(attemptedSave ? theme.errorColor : theme.warningColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else if selectedTarget?.isWorkspace == true {
                     Text(
                         "A workspace agent runs on its owner's Mac with their prompt, model and tools. If the host is offline when this fires, the run is skipped until the next scheduled time.",
                         bundle: .module
@@ -3132,6 +3143,12 @@ struct ScheduleEditorSheet: View {
 
     private var footerView: some View {
         HStack(spacing: 12) {
+            // The agent section can be scrolled out of sight.
+            if attemptedSave && agentMissing {
+                Text(L("Choose an agent"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(theme.errorColor)
+            }
             Spacer()
 
             Button(action: onCancel) { Text("Cancel", bundle: .module) }
@@ -3218,7 +3235,7 @@ struct ScheduleEditorSheet: View {
     }
 
     private func saveSchedule() {
-        guard !trimmedName.isEmpty, !trimmedInstructions.isEmpty else {
+        guard !trimmedName.isEmpty, !trimmedInstructions.isEmpty, !agentMissing else {
             // surface the validation errors instead of doing nothing
             withAnimation(.easeOut(duration: 0.15)) {
                 attemptedSave = true

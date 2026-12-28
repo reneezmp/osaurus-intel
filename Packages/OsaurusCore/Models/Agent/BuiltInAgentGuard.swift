@@ -57,4 +57,10 @@ extension Agent {
         }
         return nil
     }
+
+    /// Whether a schedule or watcher with this agent can run at all: it needs
+    /// an agent the user created. The editors require one and the cards say so.
+    public static func canRunAutomations(_ agentId: UUID?) -> Bool {
+        rejectBuiltInForExternalSurface(agentId, source: "automation/editor") == nil
+    }
 }

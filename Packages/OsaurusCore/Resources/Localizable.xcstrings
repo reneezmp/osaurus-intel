@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\"%@\" can't run yet. Edit it and choose an agent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ kann noch nicht ausgeführt werden. Bearbeite den Eintrag und wähle einen Agenten aus."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\"을(를) 아직 실행할 수 없습니다. 편집하여 에이전트를 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» пока не может запуститься. Откройте редактирование и выберите агента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”还不能运行。请编辑并选择一个智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」還無法執行。請編輯並選擇代理程式。"
+          }
+        }
+      }
+    },
     "Agent addresses" : {
       "localizations" : {
         "de" : {
@@ -233,6 +267,40 @@
         }
       }
     },
+    "Choose an agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent auswählen"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 선택"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите агента"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇代理程式"
+          }
+        }
+      }
+    },
     "Couldn't read the saved API key for %@ from the Keychain. Unlock the Keychain, or re-enter the key in Settings → Providers." : {
       "localizations" : {
         "de" : {
@@ -454,6 +522,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏 Wrapped"
+          }
+        }
+      }
+    },
+    "Needs an agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent fehlt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 필요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужен агент"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要代理程式"
           }
         }
       }
@@ -805,6 +907,74 @@
     },
     "Run Commands in This Folder Without Snapshots?" : {
       "comment" : "Title of the confirmation shown after choosing to stop asking about snapshots for a folder."
+    },
+    "Schedules and watchers need an agent you created. Create one in Settings, Agents." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitpläne und Watcher brauchen einen Agenten, den du erstellt hast. Erstelle einen unter Einstellungen, Agenten."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일정과 모니터링에는 직접 만든 에이전트가 필요합니다. 설정의 에이전트에서 만드세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расписаниям и наблюдателям нужен созданный вами агент. Создайте его в разделе «Настройки», «Агенты»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计划任务和监视器需要你创建的智能体。请在“设置”的“智能体”中创建。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程和監視器需要你建立的代理程式。請在「設定」的「代理程式」中建立。"
+          }
+        }
+      }
+    },
+    "Schedules and watchers run with an agent you created. Choose one to save." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitpläne und Watcher laufen mit einem Agenten, den du erstellt hast. Wähle zum Speichern einen aus."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일정과 모니터링은 직접 만든 에이전트로 실행됩니다. 저장하려면 하나를 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расписания и наблюдатели работают с агентом, которого вы создали. Чтобы сохранить, выберите агента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计划任务和监视器使用你创建的智能体运行。请选择一个后再保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程和監視器使用你建立的代理程式執行。請選擇一個後再儲存。"
+          }
+        }
+      }
     },
     "Settings open in this window" : {
       "localizations" : {

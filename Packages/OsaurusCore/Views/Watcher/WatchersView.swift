@@ -20,6 +20,7 @@ struct WatchersView: View {
     @State private var editingWatcher: Watcher?
     @State private var hasAppeared = false
     @State private var successMessage: String?
+    @State private var toastType: SimpleToastType = .success
 
     var body: some View {
         VStack(spacing: 0) {
@@ -77,6 +78,10 @@ struct WatchersView: View {
                                         watcherManager.setEnabled(watcher.id, enabled: enabled)
                                     },
                                     onRunNow: {
+                                        guard Agent.canRunAutomations(watcher.agentId) else {
+                                            showNeedsAgent(watcher.name)
+                                            return
+                                        }
                                         watcherManager.runNow(watcher.id)
                                         showSuccess("Triggered \"\(watcher.name)\"")
                                     },
@@ -100,7 +105,7 @@ struct WatchersView: View {
                 if let message = successMessage {
                     VStack {
                         Spacer()
-                        ThemedToastView(message, type: .success)
+                        ThemedToastView(message, type: toastType)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                             .padding(.bottom, 20)
                     }
@@ -175,7 +180,13 @@ struct WatchersView: View {
 
     // MARK: - Success Toast
 
-    private func showSuccess(_ message: String) {
+    /// Said when "Run Now" can't run: an automation needs an agent.
+    private func showNeedsAgent(_ name: String) {
+        showSuccess(String(format: L("\"%@\" can't run yet. Edit it and choose an agent."), name), type: .warning)
+    }
+
+    private func showSuccess(_ message: String, type: SimpleToastType = .success) {
+        toastType = type
         withAnimation(theme.springAnimation()) {
             successMessage = message
         }
@@ -353,6 +364,8 @@ private struct WatcherCard: View {
     private var statusBadge: some View {
         if isRunning {
             badgeLabel("Running", color: theme.accentColor)
+        } else if !Agent.canRunAutomations(watcher.agentId) {
+            badgeLabel("Needs an agent", color: theme.warningColor)
         } else if watcher.isEnabled {
             badgeLabel("Watching", color: theme.successColor)
         } else {
@@ -504,6 +517,9 @@ struct WatcherEditorSheet: View {
                 loadWatcher(watcher)
             } else if let agentId = initialAgentId {
                 selectedAgentId = agentId
+            } else {
+                let own = agentManager.agents.filter { !$0.isBuiltIn }
+                if own.count == 1 { selectedAgentId = own[0].id }
             }
             withAnimation {
                 hasAppeared = true
@@ -840,9 +856,20 @@ struct WatcherEditorSheet: View {
                 )
                 .frame(maxWidth: .infinity)
 
-                Text("The agent determines the AI's behavior and available tools.", bundle: .module)
+                if !Agent.canRunAutomations(selectedAgentId) {
+                    Text(
+                        agentManager.agents.contains { !$0.isBuiltIn }
+                            ? L("Schedules and watchers run with an agent you created. Choose one to save.")
+                            : L("Schedules and watchers need an agent you created. Create one in Settings, Agents.")
+                    )
                     .font(.system(size: 11))
-                    .foregroundColor(theme.tertiaryText)
+                    .foregroundColor(theme.warningColor)
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("The agent determines the AI's behavior and available tools.", bundle: .module)
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.tertiaryText)
+                }
             }
             .frame(maxWidth: .infinity)
         }
@@ -865,6 +892,7 @@ struct WatcherEditorSheet: View {
                 name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     || instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     || selectedWatchPath == nil
+                    || !Agent.canRunAutomations(selectedAgentId)
             )
             .keyboardShortcut(.return, modifiers: .command)
         }
@@ -897,7 +925,9 @@ struct WatcherEditorSheet: View {
     private func saveWatcher() {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedInstructions = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedName.isEmpty, !trimmedInstructions.isEmpty, selectedWatchPath != nil else {
+        guard !trimmedName.isEmpty, !trimmedInstructions.isEmpty, selectedWatchPath != nil,
+            Agent.canRunAutomations(selectedAgentId)
+        else {
             return
         }
 
@@ -1050,7 +1080,7 @@ private struct WatcherAgentPicker: View {
     }
 
     private var selectedAgentName: String {
-        selectedAgent?.name ?? "Default"
+        selectedAgent?.name ?? L("Choose an agent")
     }
 
     private func agentColor(for name: String) -> Color {
@@ -1106,19 +1136,8 @@ private struct WatcherAgentPicker: View {
         }
         .popover(isPresented: $showingPopover, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
-                WatcherAgentOptionRow(
-                    agent: nil,
-                    isSelected: selectedAgentId == nil,
-                    action: {
-                        selectedAgentId = nil
-                        showingPopover = false
-                    }
-                )
-
+                // No "Default" row: a watcher never runs with the built-in agent.
                 if !agents.isEmpty {
-                    Divider()
-                        .padding(.vertical, 4)
-
                     ForEach(agents, id: \.id) { agent in
                         WatcherAgentOptionRow(
                             agent: agent,
@@ -1141,18 +1160,18 @@ private struct WatcherAgentPicker: View {
 private struct WatcherAgentOptionRow: View {
     @Environment(\.theme) private var theme
 
-    let agent: Agent?
+    let agent: Agent
     let isSelected: Bool
     let action: () -> Void
 
     @State private var isHovering = false
 
     private var displayName: String {
-        agent?.name ?? "Default"
+        agent.name
     }
 
     private var displayDescription: String {
-        agent?.description ?? "Uses the default system behavior"
+        agent.description
     }
 
     var body: some View {

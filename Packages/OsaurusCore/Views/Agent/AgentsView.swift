@@ -5611,7 +5611,8 @@ struct AgentDetailView: View {
                                         showSuccess("Started \"\(schedule.name)\"")
                                     case .alreadyRunning:
                                         showSuccess("\"\(schedule.name)\" is already running")
-                                    case .notFound:
+                                    // `.needsAgent` can't happen here: these belong to this agent.
+                                    case .needsAgent, .notFound:
                                         break
                                     }
                                 },

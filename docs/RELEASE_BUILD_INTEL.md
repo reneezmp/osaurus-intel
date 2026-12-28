@@ -131,3 +131,17 @@ in for 107 because it was already installed; both are Debug builds with the 1.x 
 
 **Build 109** (1.0.67, Release, from `669dfa474`): SHA-256 `a0e529920d24d6b149150009b6acbbca051db40b221be12275e6067f44e93ce1`. Test plan sent to Rosy
 2026-12-28. The next build number must be above 109.
+
+## Build 109 on Rosy (2026-12-28)
+
+- **Pass:** menu icons on Sonoma, Help menu, Check for Updates, Stop ends shell commands and
+  their children, cards, PDF and image attachments, every Settings page, no crash reports.
+  Start 3.3 s, idle CPU 0.00 s in 30 s.
+- **Fixed after 109:** a schedule or watcher left on "Default" never ran, at its time or with
+  Run Now, and said nothing: `BuiltInAgentGuard` refuses the built-in agent, but the editors
+  offered it and started on it. The editors now require an agent the user created, cards show
+  "Needs an agent", and Run Now explains why it can't run (`AutomationNeedsAgentTests`).
+- **Not a bug:** no snow on Rosy, because macOS Reduce Motion is on there. The Wrapped chip was
+  not shown either; it needs 30 active days in the year. The × was checked on the M4.
+- **Not tested:** watcher, agent handoff, knowledge, web search, plugin Approve, narrow and
+  full-screen window.

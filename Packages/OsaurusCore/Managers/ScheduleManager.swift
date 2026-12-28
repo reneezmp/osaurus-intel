@@ -20,6 +20,8 @@ public enum ScheduleRunNowResult: Sendable, Equatable {
     case started
     case alreadyRunning
     case notFound
+    /// Intel: no agent of the user's own is chosen, so it can never run.
+    case needsAgent
 }
 
 @MainActor
@@ -237,6 +239,7 @@ public final class ScheduleManager: ObservableObject {
             return .notFound
         }
         if isInFlight(schedule.id) { return .alreadyRunning }
+        guard Agent.canRunAutomations(schedule.agentId) else { return .needsAgent }
         return executeSchedule(schedule) ? .started : .notFound
     }
 
