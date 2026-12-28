@@ -128,3 +128,6 @@ in for 107 because it was already installed; both are Debug builds with the 1.x 
   not repeated.
 - Not visible here: the AppKit menu icons (macOS 13 to 15 only). Check them on Rosy.
 - To see the Wrapped chip in a test copy, the seed's chats need at least one user turn.
+
+**Build 109** (1.0.67, Release, from `669dfa474`): SHA-256 `a0e529920d24d6b149150009b6acbbca051db40b221be12275e6067f44e93ce1`. Test plan sent to Rosy
+2026-12-28. The next build number must be above 109.
