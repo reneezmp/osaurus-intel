@@ -32,13 +32,20 @@ Swift code ships with `-Onone`. Branch `release-optimized` prepares the switch t
 - A plugin waiting for approval shows "Approval Required" with an **Approve** button on
   its card, its page and the agent's plugin tab (`PluginApprovalRow`), not a red "Error".
 
+- Checked in the Release test copy (2026-12-28): an unapproved plugin is held back with the
+  new card, and loads once its approval marker exists. The button itself was not pressed
+  there: the whole card is one accessibility element (a button that contains buttons), so
+  background clicks and probably VoiceOver can't reach what is inside. Agent cards are the
+  same. Open item.
+
 ## Measurements (M4 under Rosetta, 2026-12-28, one run each, CPU seconds)
 
 | | Debug (as 1.0.66) | Release |
 |---|---|---|
 | Practice reply `BIG REPLY`, ~21 s of streaming | ~13 | ~10 |
 | Settings, Themes, Permissions, Cloud Models, Conversation, back | ~3.2 | ~2.5 |
-| Idle after the reply, per second | ~0.1 | ~0.1 |
+| Idle after the reply, per second | ~0.1 | ~0.1, and 0.00 with the timer fix below |
+| Start + 30 s | 10.3, 205 MB | 8.1, 161 MB |
 
 Much of the work is in Apple's frameworks, which are optimized in both builds. Rosy's own
 numbers decide.
