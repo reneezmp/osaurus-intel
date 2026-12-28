@@ -785,9 +785,9 @@ private struct PluginCard: View {
 
     private var hasMissingPermissions: Bool { !missingPermissions.isEmpty }
     private var pluginColor: Color {
-        plugin.hasLoadError
+        plugin.hasLoadError && !plugin.needsApproval
             ? .red
-            : hasMissingPermissions || hasMissingSecrets
+            : plugin.needsApproval || hasMissingPermissions || hasMissingSecrets
                 ? .orange
                 : theme.accentColor
     }
@@ -816,7 +816,9 @@ private struct PluginCard: View {
                                 )
                             )
                         Image(
-                            systemName: plugin.hasLoadError
+                            systemName: plugin.needsApproval
+                                ? "lock.shield.fill"
+                                : plugin.hasLoadError
                                 ? "exclamationmark.triangle.fill"
                                 : "puzzlepiece.extension.fill"
                         )
@@ -863,6 +865,10 @@ private struct PluginCard: View {
                     Spacer(minLength: 8)
 
                     cardMenu
+                }
+
+                if plugin.needsApproval, !PluginsView.isRetiredInstall(plugin) {
+                    PluginApprovalRow(pluginId: plugin.pluginId) { onChange?() }
                 }
 
                 // Description
@@ -1003,7 +1009,9 @@ private struct PluginCard: View {
 
     @ViewBuilder
     private var statusBadge: some View {
-        if plugin.hasLoadError {
+        if plugin.needsApproval {
+            EmptyView()  // The card's approval row says it.
+        } else if plugin.hasLoadError {
             StatusCapsuleBadge(icon: "exclamationmark.triangle.fill", text: "Error", color: .red)
         } else if hasMissingSecrets {
             StatusCapsuleBadge(icon: "key.fill", text: "Key Required", color: theme.warningColor)
@@ -1225,7 +1233,7 @@ private struct PluginDetailView: View {
     }
 
     private var pluginColor: Color {
-        plugin.hasLoadError ? .red : theme.accentColor
+        plugin.needsApproval ? .orange : plugin.hasLoadError ? .red : theme.accentColor
     }
 
     private func handleInstallError(_ error: Error) {
@@ -1421,7 +1429,9 @@ private struct PluginDetailView: View {
                 RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(pluginColor.opacity(0.3), lineWidth: 2)
                 Image(
-                    systemName: plugin.hasLoadError
+                    systemName: plugin.needsApproval
+                                ? "lock.shield.fill"
+                                : plugin.hasLoadError
                         ? "exclamationmark.triangle.fill"
                         : "puzzlepiece.extension.fill"
                 )
@@ -1604,47 +1614,9 @@ private struct PluginDetailView: View {
     private var errorSection: some View {
         Group {
             if let loadError = plugin.loadError {
-                if loadError.hasPrefix(PluginManager.PluginLoadError.consentRequiredPrefix) {
+                if plugin.needsApproval {
                     detailCard {
-                        HStack(spacing: 12) {
-                            Image(systemName: "lock.shield.fill")
-                                .font(.system(size: 20))
-                                .foregroundColor(theme.warningColor)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Approval Required", bundle: .module)
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(theme.primaryText)
-                                Text("This plugin needs your approval before it can load.", bundle: .module)
-                                    .font(.system(size: 12))
-                                    .foregroundColor(theme.secondaryText)
-                            }
-
-                            Spacer()
-
-                            Button {
-                                Task {
-                                    do {
-                                        try PluginManager.shared.grantConsent(pluginId: plugin.pluginId)
-                                        await PluginManager.shared.loadAll()
-                                        onChange()
-                                    } catch {
-                                        errorMessage = error.localizedDescription
-                                        showError = true
-                                    }
-                                }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "checkmark.shield.fill").font(.system(size: 10))
-                                    Text("Approve", bundle: .module).font(.system(size: 12, weight: .semibold))
-                                }
-                                .foregroundColor(theme.action.primary.default.foreground)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 6).fill(theme.action.primary.default.background))
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
+                        PluginApprovalRow(pluginId: plugin.pluginId, onApproved: onChange)
                     }
                 } else {
                     detailCard {

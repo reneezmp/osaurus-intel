@@ -3829,6 +3829,10 @@ public final class PluginManager: ObservableObject {
 
     // MARK: - Consent (stage 2g)
 
+    nonisolated static func isAwaitingApproval(_ loadError: String?) -> Bool {
+        loadError?.hasPrefix(PluginLoadError.consentRequiredPrefix) == true
+    }
+
     /// Approves the plugin's current version, so the next scan may load it
     /// (upstream). Only Release builds ask; see `verifyInstalledDylib`.
     func grantConsent(pluginId: String) throws {

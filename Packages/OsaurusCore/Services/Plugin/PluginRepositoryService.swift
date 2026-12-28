@@ -45,6 +45,11 @@ struct PluginState: Identifiable, Equatable {
     var hasLoadError: Bool {
         isInstalled && loadError != nil
     }
+
+    /// Held back only until the user approves it; nothing is wrong with it.
+    var needsApproval: Bool {
+        isInstalled && PluginManager.isAwaitingApproval(loadError)
+    }
 }
 
 @MainActor

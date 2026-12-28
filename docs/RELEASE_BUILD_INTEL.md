@@ -29,6 +29,32 @@ Swift code ships with `-Onone`. Branch `release-optimized` prepares the switch t
 - The unit tests always run as DEBUG. Code under `#if !DEBUG` needs its own testable
   function, like `verifyInstalledDylib`.
 
+- A plugin waiting for approval shows "Approval Required" with an **Approve** button on
+  its card, its page and the agent's plugin tab (`PluginApprovalRow`), not a red "Error".
+
+## Measurements (M4 under Rosetta, 2026-12-28, one run each, CPU seconds)
+
+| | Debug (as 1.0.66) | Release |
+|---|---|---|
+| Practice reply `BIG REPLY`, ~21 s of streaming | ~13 | ~10 |
+| Settings, Themes, Permissions, Cloud Models, Conversation, back | ~3.2 | ~2.5 |
+| Idle after the reply, per second | ~0.1 | ~0.1 |
+
+Much of the work is in Apple's frameworks, which are optimized in both builds. Rosy's own
+numbers decide.
+
+## Chat timers that never stopped (all versions up to 1.0.66)
+
+The idle row in the table is a leak, not normal use: before the first reply it was about 0.
+A repeating `Timer` belongs to the run loop. `[weak self]` lets the view go, but the timer
+keeps firing. `NativeMarkdownView` had no `deinit` and did not stop when its row was
+recycled or thrown away mid-reply, so its 20-per-second timer could run until quit, and
+more replies could add more. Fix: upstream 1.0's `resetForReuse` (15d4089fe) from
+`prepareForReuse`, plus Intel's own stop when the view leaves the window and `invalidate`
+in `deinit` (also `TrailingTextFader`, `NativeCodeBlockView`, `TerminalDisplayView`).
+Tests: `ChatRowTimerTests`. **Rule:** a view that owns a repeating timer invalidates it
+in `deinit` and when its window goes away.
+
 ## Incident: prompts written to /tmp (all versions up to 1.0.66)
 
 `ChatView` has upstream's "FULL PROMPT DUMP" under `#if DEBUG`. Because Intel ships Debug

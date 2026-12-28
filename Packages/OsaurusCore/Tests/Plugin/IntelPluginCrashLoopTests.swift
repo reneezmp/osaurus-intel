@@ -115,7 +115,7 @@ struct IntelPluginCrashLoopTests {
             #expect(failure() == nil, "a plugin installed before the installer keeps loading")
 
             try FileManager.default.removeItem(at: version.appendingPathComponent(".user_consent"))
-            #expect(failure()?.hasPrefix(PluginManager.PluginLoadError.consentRequiredPrefix) == true)
+            #expect(PluginManager.isAwaitingApproval(failure()))
             try await PluginManager.shared.grantConsent(pluginId: "signed-intel")
             #expect(failure() == nil, "Approve lets it load")
 

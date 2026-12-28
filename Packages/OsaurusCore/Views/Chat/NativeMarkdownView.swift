@@ -101,7 +101,7 @@ final class NativeMarkdownView: NSView {
     /// Idle-check timer (~50ms) that flips the cursor on whenever
     /// `now - lastTextRevealAt > pauseThreshold`. Lives only while
     /// `isStreaming == true`.
-    private var idleTimer: Timer?
+    nonisolated(unsafe) private var idleTimer: Timer?
     /// Captured at `enterStreamingMode` so `idleTick` doesn't need to
     /// re-resolve the theme on every tick.
     private var streamingCursorColor: NSColor?
@@ -1461,6 +1461,36 @@ final class NativeMarkdownView: NSView {
         streamingCursor?.removeFromSuperview()
         streamingCursor = nil
     }
+
+    /// The enclosing cell is being recycled, possibly for another message.
+    /// Stops this message's streaming timers and settles its fade so neither
+    /// carries over, and drops the block memo so the next text renders from
+    /// scratch instead of being diffed (and faded in) as an append.
+    /// Upstream 1.0 (15d4089fe).
+    func resetForReuse() {
+        exitStreamingMode()
+        fader.snap()
+        lastBlocks = []
+        lastIsStreaming = false
+        lastLayoutWidthForHeight = -1
+        for entry in segmentViews {
+            (entry.view as? NativeMarkdownView)?.resetForReuse()
+        }
+    }
+
+    /// Intel: the run loop owns the idle timer, so a view thrown away
+    /// mid-reply used to leave it firing 20 times a second until quit. The
+    /// next delta re-arms it if the view comes back.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { exitStreamingMode() }
+    }
+
+    deinit {
+        idleTimer?.invalidate()
+    }
+
+    var isIdleTimerRunning: Bool { idleTimer != nil }
 
     /// Called from the text-update paths when text storage actually
     /// changed during streaming. Stamps the reveal time and *removes*

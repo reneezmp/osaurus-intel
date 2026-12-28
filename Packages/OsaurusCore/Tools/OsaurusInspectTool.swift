@@ -407,7 +407,8 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
 
             let plugins = PluginRepositoryService.shared.plugins
             let installedPlugins = plugins.filter { $0.installedVersion != nil }
-            let failedPlugins = installedPlugins.filter { $0.loadError != nil }
+            let awaitingApproval = installedPlugins.filter(\.needsApproval)
+            let failedPlugins = installedPlugins.filter { $0.loadError != nil && !$0.needsApproval }
             let pluginRepositoryDiagnostic = PluginRepositoryDiagnosticProjection.dictionary(
                 PluginRepositoryService.shared.lastRefreshResult
             )
@@ -424,6 +425,10 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     "No cloud providers connected — this Mac has no local models, so chats need one. "
                         + "Add one with osaurus_config (providers section) or Settings → Providers."
                 )
+            }
+            if !awaitingApproval.isEmpty {
+                let names = awaitingApproval.prefix(3).map { $0.displayName }.joined(separator: ", ")
+                suggestions.append("Plugins waiting for the user's approval (Settings → Plugins, Approve): \(names).")
             }
             if !failedPlugins.isEmpty {
                 let names = failedPlugins.prefix(3).map { $0.displayName }.joined(separator: ", ")

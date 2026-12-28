@@ -80,7 +80,7 @@ final class TerminalDisplayView: NSView {
     private var cancellables = Set<AnyCancellable>()
     private var stickyToBottom = true
     private var currentTheme: (any ThemeProtocol)?
-    private var elapsedTimer: Timer?
+    nonisolated(unsafe) private var elapsedTimer: Timer?
     /// Cached per-instance height for the current binding. Live mode
     /// is always `headerHeight + maxBodyHeight`; completed mode is
     /// driven by content. `NativeToolCallRowView` reads this after
@@ -138,6 +138,7 @@ final class TerminalDisplayView: NSView {
         // pattern changes. `AnyCancellable`s in `cancellables` still cancel
         // themselves when the set is released during ARC.
         NotificationCenter.default.removeObserver(self)
+        elapsedTimer?.invalidate()
     }
 
     // MARK: Bind / Unbind

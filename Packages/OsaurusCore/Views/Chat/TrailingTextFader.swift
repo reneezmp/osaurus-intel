@@ -20,7 +20,8 @@ final class TrailingTextFader {
     private weak var textView: NSTextView?
     /// Active fade ranges, oldest first. Indices refer to textStorage character offsets.
     private var fadeRanges: [(location: Int, length: Int, birth: CFTimeInterval)] = []
-    private var timer: Timer?
+    // nonisolated(unsafe): only for `deinit`, the fader is main-actor code.
+    nonisolated(unsafe) private var timer: Timer?
     /// Last observed textStorage length for the bound textView. -1 means unbound.
     private var lastLength: Int = -1
 
@@ -114,6 +115,11 @@ final class TrailingTextFader {
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+    }
+
+    /// The run loop owns the timer; without this it outlives the fader.
+    deinit {
+        timer?.invalidate()
     }
 
     private func stopTimer() {

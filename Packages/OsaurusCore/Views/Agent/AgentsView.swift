@@ -4501,6 +4501,19 @@ struct AgentDetailView: View {
             ?? "The host failed to load this plugin and the underlying error was not captured."
         let installPath = PluginInstallManager.toolsPluginDirectory(pluginId: pid).path
 
+        if PluginManager.isAwaitingApproval(error) {
+            AgentDetailSection(title: display, icon: "lock.shield.fill") {
+                PluginApprovalRow(pluginId: pid)
+            }
+        } else {
+            failedPluginDetails(for: pid, display: display, error: error, installPath: installPath)
+        }
+    }
+
+    @ViewBuilder
+    private func failedPluginDetails(
+        for pid: String, display: String, error: String, installPath: String
+    ) -> some View {
         tabHelperText(
             String(format: L("\u{201C}%@\u{201D} could not be loaded for this agent."), display)
         )

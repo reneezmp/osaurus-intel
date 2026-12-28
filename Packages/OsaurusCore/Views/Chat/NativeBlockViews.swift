@@ -785,7 +785,7 @@ final class NativeCodeBlockView: NSView {
     // MARK: Streaming cursor state
 
     private var streamingCursor: StreamingCursorOverlay?
-    private var idleTimer: Timer?
+    nonisolated(unsafe) private var idleTimer: Timer?
     private var lastCodeRevealAt: Date?
     private var cursorColor: NSColor?
     /// Deliberately much longer than the text cursor's 0.15s: local models
@@ -826,6 +826,10 @@ final class NativeCodeBlockView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    deinit {
+        idleTimer?.invalidate()
+    }
 
     /// Recycled/offscreen instances must not keep the idle timer alive.
     override func viewDidMoveToWindow() {

@@ -1969,6 +1969,12 @@ final class NativeMessageCellView: NSTableCellView {
         super.layout()
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        nativeMarkdownView?.resetForReuse()
+        userTextView?.resetForReuse()
+    }
+
     /// Row height from Auto Layout — avoids drift from hand-summed constants vs. actual constraints.
     /// AppKit `NSView` uses `fittingSize` (UIKit’s `systemLayoutSizeFitting` is not available here).
     /// Table view still uses `heightOfRow:` + cache (see MessageTableRepresentable); this only feeds accurate measurements.
