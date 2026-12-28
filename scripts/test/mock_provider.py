@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local fake OpenAI-compatible provider for testing the Intel dev build.
 Listens on 127.0.0.1 only. The reply depends on a keyword in the latest user
-message. Keywords: WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE,
+message. Keywords: BIG REPLY (speed test), WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE,
 ASK COLOUR (clarify), ASK MANY (several answers), ASK LONG (a tall card), MAC EDIT / MAC CLOSE (Mac Automation on an open TextEdit
 document named $MOCK_DOC, default qa.txt; it never names another document).
 Every request body is appended to $MOCK_LOG (default
@@ -147,6 +147,15 @@ class H(BaseHTTPRequestHandler):
             if "ANNOUNCE" in key and len([m for m in msgs if m.get("role") == "assistant"]) == 0:
                 say("Let me write the file:")
                 return done("stop")
+            if "BIG REPLY" in key:
+                # Same text every time, ~20 s: for comparing builds.
+                for i in range(60):
+                    text = ("## Section %d\n\nSome **bold** text with `code` and a list:\n\n- one\n- two\n- three\n\n"
+                            "```swift\nfunc f%d(_ x: Int) -> Int { x * %d }\n```\n\n| a | b |\n|---|---|\n| %d | x |\n\n") % (i, i, i, i)
+                    for k in range(0, len(text), 12):
+                        send(chunk({"content": text[k:k + 12]}))
+                        time.sleep(0.02)
+                return done()
             if "SLOW" in key:
                 for i in range(200):
                     send(chunk({"content": "word%d " % i}))
