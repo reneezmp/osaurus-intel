@@ -90,3 +90,28 @@ as Intel ships Debug builds.
 - `CONFIG=Release VERSION=… BUILD_NUMBER=… scripts/build/build_rosy.sh`
 - Test copy: the build command in `scripts/test/run_dev_app.sh` with
   `-configuration Release`, then `run_dev_app.sh build/intel-dev/Build/Products/Release/osaurus.app`.
+
+## Build 108 on Rosy (2026-12-28)
+
+Release 108 against Debug 106 on the same Mac (Core m3, Sonoma 14.8.9, plugged in). 106 stood
+in for 107 because it was already installed; both are Debug builds with the 1.x interface.
+
+| Measure | 106 (Debug) | 108 (Release) |
+|---|---|---|
+| CPU in the first 30 s after launch | 34.2 s, 40.8 s | 26.5 s, 30.3 s |
+| BIG REPLY, CPU | 25.8 to 26.3 s | 21.3 to 21.4 s |
+| BIG REPLY, time | 28 to 29 s | 25 s |
+| Settings round, CPU (one run) | about 26 s | about 17 s |
+| Idle 30 s after three long replies, CPU | 6.85 s | 0.18 s (the timer fix) |
+| Memory after the replies | 481 MB | 417 MB |
+| Usable window after launch (screenshots, ±2 s) | about 4 and 5 s | about 6 and 8 to 9 s |
+
+- The window time is unexplained; a recheck with three runs was requested.
+- Debug logs in `/tmp` were gone after the first launch and stayed gone.
+- **Stop left the shell command running** (`sleep 45` finished by itself). Fixed after 108:
+  `shell_run` ends the command when the chat run is cancelled (upstream 1.0, `15d4089fe`), and
+  Intel also ends the processes the command started (`ShellRunStopTests`).
+- Browse showed 0 plugins although the online catalog has six; recheck requested (it may
+  still have been loading). The plugin Approve button is untested on Rosy.
+- Not tested: agent handoff, schedule run, web search, MCP, knowledge and memory, PDF and
+  image attachments, read aloud, microphone, all window-button states.

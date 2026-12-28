@@ -5372,7 +5372,15 @@ struct ShellRunTool: OsaurusTool, PermissionedTool {
         }
 
         do {
-            try await FolderToolHelpers.runProcessAsync(process)
+            // Stopping the chat run must stop the command too; otherwise it
+            // keeps running after the card already reads "Stopped"
+            // (upstream 1.0, 15d4089fe).
+            try await withTaskCancellationHandler {
+                try Task.checkCancellation()
+                try await FolderToolHelpers.runProcessAsync(process)
+            } onCancel: {
+                Task { await terminate(2) }
+            }
         } catch {
             sink.markExited(code: -1)
             await LiveExecRegistry.shared.unregister(toolCallId: toolCallId)
@@ -5573,22 +5581,50 @@ private actor ShellRunProcessBox {
     /// "graceful then kill" escalation is overkill.
     func terminate() {
         guard process.isRunning else { return }
+        let children = Self.descendants(of: process.processIdentifier)
         process.terminate()  // SIGTERM
+        for pid in children { Darwin.kill(pid, SIGTERM) }
     }
 
     /// SIGTERM → grace → SIGKILL. Mirrors `ProcessHandleBox` for
     /// `sandbox_exec` so terminate-from-the-chat-card behaves the
-    /// same across both tools.
+    /// same across both tools. Intel: covers what the command started too;
+    /// a shell that dies leaves its running child behind.
     func terminateWithGrace(graceSeconds: Int) async {
+        // Stop can land just before the launch.
+        for _ in 0 ..< 10 where !process.isRunning {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
         guard process.isRunning else { return }
+        let leader = process.processIdentifier
+        let children = Self.descendants(of: leader)
         process.terminate()  // SIGTERM
+        for pid in children { Darwin.kill(pid, SIGTERM) }
         if graceSeconds > 0 {
             try? await Task.sleep(nanoseconds: UInt64(graceSeconds) * 1_000_000_000)
         }
-        guard process.isRunning else { return }
         // Foundation has no SIGKILL helper; fall back to the POSIX
         // syscall via the process identifier.
-        Darwin.kill(process.processIdentifier, SIGKILL)
+        for pid in children { Darwin.kill(pid, SIGKILL) }
+        guard process.isRunning else { return }
+        for pid in Self.descendants(of: leader) { Darwin.kill(pid, SIGKILL) }
+        Darwin.kill(leader, SIGKILL)
+    }
+
+    /// Every process started, directly or not, by `pid`.
+    private static func descendants(of pid: pid_t) -> [pid_t] {
+        var found: [pid_t] = []
+        var queue = [pid]
+        while let parent = queue.popLast() {
+            var pids = [pid_t](repeating: 0, count: 256)
+            let count = proc_listchildpids(parent, &pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+            guard count > 0 else { continue }
+            for child in pids.prefix(Int(count)) where child > 0 && !found.contains(child) {
+                found.append(child)
+                queue.append(child)
+            }
+        }
+        return found
     }
 }
 
