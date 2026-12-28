@@ -6,6 +6,51 @@
     <description>Updates for Osaurus (Intel) — the cloud-powered Intel Mac fork.</description>
     <language>en</language>
     <item>
+      <title>1.0.66</title>
+      <pubDate>Mon, 28 Dec 2026 00:39:59 +0000</pubDate>
+      <sparkle:channel>release</sparkle:channel>
+      <sparkle:version>107</sparkle:version>
+      <sparkle:shortVersionString>1.0.66</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/reneezmp/osaurus-intel/releases/download/1.0.66/Osaurus-Intel-1.0.66.zip" length="124447679" type="application/octet-stream" sparkle:edSignature="qvegvYFnZD6/nCcT0n/KJ7mGKwU77LOXFEl40ladyPMUodFRmTa/toLRUVXl+qm0u1M+e34CKJp6Xd+11yRACQ=="/>
+      <description sparkle:format="markdown"><![CDATA[
+## Osaurus (Intel) 1.0.66
+
+A new look, from Osaurus 1.x.
+
+**Not yet tested on macOS Ventura.** This version was tested on macOS Sonoma. It is built to support Ventura, but it has not been run there yet, so some features may look or behave differently. If something is wrong on Ventura, please open an issue.
+
+**New look**
+- **One window**: chat and Settings share the main window. Switch with the buttons on the left, or press ⌘, for Settings.
+- **New sidebar**: your chats sit under each agent, with pinned chats and projects in the same list. All chats opens the History panel.
+- **Redrawn chat**: message box, replies, question cards and a message map to jump around long chats.
+- **Redrawn Settings pages**, all in the same style.
+- **Eight new themes** from Osaurus 1.x, next to the ones you know. Your current theme stays as it is.
+- **A new short tour**, also under Help.
+- In small windows the side panels float over the chat, and Esc closes them.
+
+**Also new**
+- Import a chat exported as Markdown or Zip.
+- Attach text files with any extension.
+- The Tasks page shows how many tasks are active, and when one waits for you.
+- The local API accepts structured output (`json_schema`).
+
+**Fixed**
+- Mail tools say "sent" only once the message is in your Sent mailbox.
+- Mac Automation edits the document you name, and a script that changes something in an app always asks first.
+- Stop can no longer let a waiting tool run, and it clears a waiting question.
+- Google sign-in for MCP services no longer expires after an hour.
+- A provider without a usable key no longer looks connected.
+- Browser Use, plugins and agent runs use the agent's temperature.
+- The in-app guide now describes this build correctly.
+- Many smaller fixes.
+
+Local models still need an Apple Silicon Mac.
+
+_Intel fork · synced to upstream Osaurus 0.25.34 — see UPSTREAM_SYNC.md._
+]]></description>
+    </item>
+    <item>
       <title>1.0.64</title>
       <pubDate>Sat, 26 Dec 2026 03:20:53 +0000</pubDate>
       <sparkle:channel>release</sparkle:channel>
