@@ -111,7 +111,18 @@ in for 107 because it was already installed; both are Debug builds with the 1.x 
 - **Stop left the shell command running** (`sleep 45` finished by itself). Fixed after 108:
   `shell_run` ends the command when the chat run is cancelled (upstream 1.0, `15d4089fe`), and
   Intel also ends the processes the command started (`ShellRunStopTests`).
-- Browse showed 0 plugins although the online catalog has six; recheck requested (it may
-  still have been loading). The plugin Approve button is untested on Rosy.
+- Browse showed 0 plugins on the first visit: the catalog had not finished loading. Later it
+  showed 5, as on the M4 (the sixth, web search, is hidden because it is built in).
 - Not tested: agent handoff, schedule run, web search, MCP, knowledge and memory, PDF and
   image attachments, read aloud, microphone, all window-button states.
+
+## Checks of the changes after 108, on the M4 (2026-12-28, Release test copy)
+
+- Help and Osaurus menus: contents as planned, no duplicate Documentation.
+- Wrapped ×: chip and snow gone; Help still lists Wrapped.
+- Agent and plugin cards: title, "…" and Approve are separate elements; a click elsewhere
+  still opens the card. **Approve pressed:** the plugin went to Loaded.
+- Traffic lights right with the sidebar open, closed, and in a half-width window; full screen
+  not repeated.
+- Not visible here: the AppKit menu icons (macOS 13 to 15 only). Check them on Rosy.
+- To see the Wrapped chip in a test copy, the seed's chats need at least one user turn.
