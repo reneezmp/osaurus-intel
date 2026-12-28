@@ -73,7 +73,7 @@ Settings → General → Advanced → Data & Storage → **File History** contro
 ## Tips
 
 - Be specific; let the todo list show progress on long tasks.
-- Use a working folder for repo and document work and none for plain Q&A. Shell commands run on your Mac (there is no sandbox on this Mac), so each one asks first unless you allow it.
+- Use a working folder for repo and document work and none for plain Q&A. Shell commands run on your Mac and can write only inside that folder and the temporary folders; each one asks first unless you allow it.
 - Tool approvals are per-tool; you can grant "always allow" per agent in Permissions.
 
 

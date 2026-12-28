@@ -60,13 +60,14 @@ struct SettingsSearchResultsView: View {
 
     private func resultsList(_ groups: [TabGroup]) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            // Lazy and flat: one letter matches most settings, and building
+            // every row at once held up the typing on Rosy (2026-12-27).
+            LazyVStack(alignment: .leading, spacing: 6) {
                 ForEach(groups, id: \.tab) { group in
-                    VStack(alignment: .leading, spacing: 6) {
-                        groupHeader(group.tab)
-                        ForEach(group.entries) { entry in
-                            resultRow(entry)
-                        }
+                    groupHeader(group.tab)
+                        .padding(.top, group.tab == groups.first?.tab ? 0 : 14)
+                    ForEach(group.entries) { entry in
+                        resultRow(entry)
                     }
                 }
             }

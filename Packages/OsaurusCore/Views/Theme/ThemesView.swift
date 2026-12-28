@@ -1165,14 +1165,8 @@ struct ThemesView: View {
     /// block the main run loop. State is written back on the main actor once
     /// both complete.
     private func refreshPartitions(from themes: [CustomTheme]) {
-        let sorted = themes.sorted {
-            $0.metadata.name.localizedCaseInsensitiveCompare($1.metadata.name) == .orderedAscending
-        }
-        // Classic's own themes first, then the 1.x ones.
-        let modern = Set(CustomTheme.modernPresets.map(\.metadata.id))
-        let builtIn = sorted.filter { $0.isBuiltIn }
-        let built =
-            builtIn.filter { !modern.contains($0.metadata.id) } + builtIn.filter { modern.contains($0.metadata.id) }
+        let sorted = CustomTheme.libraryOrder(themes)
+        let built = sorted.filter { $0.isBuiltIn }
         let custom = sorted.filter { !$0.isBuiltIn }
 
         Task {

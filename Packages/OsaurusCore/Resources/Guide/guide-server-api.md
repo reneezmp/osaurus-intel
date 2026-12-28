@@ -24,7 +24,7 @@ Osaurus runs a local HTTP server that other apps on this Mac can use. On this In
 - `POST /agents`, `PATCH` / `DELETE /agents/{id}`, `PUT /agents/{id}/model` and the `/agents/{id}/tools` routes — create, edit and delete agents and set their tools. Only this Mac's owner can make these changes: a caller on this Mac, or the owner's own key.
 - `POST /agents/{id}/dispatch` — start a background task for an agent; poll it at `GET /tasks/{id}` and stop it with `DELETE /tasks/{id}`. A task started from another device can't use tools set to Ask (nobody there can approve them); set those to Auto if it needs them.
 - `POST /agents/{id}/run` (or `/agents/default/run` for the Orchestrator) — run an agent on this Mac and stream its answer, OpenAI-style. The agent uses its own model, prompt, memory and tools; `osaurus_agent_tool` chunks show each tool as it starts and finishes. Tools set to Ask are refused in runs (nobody is there to approve them); set them to Auto if the agent needs them.
-- `GET /approvals`, `/config/approvals`, `/secrets/prompts`, `/computer-use/prompts` — the approval cards a run from your paired phone is waiting on, answered with `POST` to the same path plus the card's id. Owner-only. Empty in this build, since phone runs aren't here yet.
+- `GET /approvals`, `/config/approvals`, `/secrets/prompts`, `/computer-use/prompts` — the approval cards a run from your paired phone is waiting on, answered with `POST` to the same path plus the card's id. Owner-only.
 - `POST /memory/ingest` — load past conversation turns into an agent's memory (`agent_id`, `conversation_id`, `turns: [{user, assistant}]`). The reply says whether an episode was distilled; agents with memory distillation off keep only the transcript. Not for the Orchestrator.
 - `GET /sessions` (filters: `q`, `agent_id`, `archived`, `pinned`, `project_id`, `limit`…), `GET` / `PATCH` / `DELETE /sessions/{id}`, `POST /sessions/{id}/truncate`, `GET /projects` — your chat history: list and search it, read a chat, rename, pin, archive or delete it, or cut it back to an earlier turn. Owner-only.
 - `GET /models/picker`, `POST` / `PUT /models/options`, `PUT /models/favorites` — the composer's model picker: the models in its tabs, a model's Model Options (Thinking and the like), and hearting a model. Owner-only.
@@ -36,7 +36,7 @@ Osaurus runs a local HTTP server that other apps on this Mac can use. On this In
 - `GET /admin/cache-stats` — server diagnostics, including where Osaurus keeps its data (`storage_locations`). The on-device model caches it reports upstream are always empty here, as is `GET /admin/generation-settings`.
 - `POST /completions` answers that raw completions need Apple silicon, and so do on-device image models (`/images/edits`, `/images/upscale`, a bare `model` name).
 
-Not in this build yet: runs from your phone. Shortcuts and Siri run agents inside the app.
+Your paired iPhone runs agents through this server too. Shortcuts and Siri run agents inside the app.
 
 ## Expose to Network
 

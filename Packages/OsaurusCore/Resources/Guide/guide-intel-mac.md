@@ -11,21 +11,27 @@ This build of Osaurus is for Intel Macs. Most of Osaurus works the same; the fea
 ## Not available (needs Apple Silicon)
 
 - **Local models** (MLX downloads, on-device inference, speculative decoding, the Local Models tab). Use Osaurus Cloud, a cloud provider, or Claude Code instead.
-- **Sandbox** (the Linux container for running code). Agents with a working folder run shell commands on the Mac itself, with approval.
-- **Local image and video generation.** Cloud images and video work (Osaurus Cloud or Venice); see the Images and Video topic.
+- **The Linux container sandbox.** Intel has a macOS sandbox instead; see "Works differently here".
+- **On-device image and video generation.** Cloud images and video work (Osaurus Cloud or Venice); see the Images and Video topic.
+- **The Privacy Filter's AI detection.** The filter itself works with its pattern rules and your own rules.
 
 ## Not in this build yet
 
 - **Agent Channels** (Slack, Discord, Telegram, WhatsApp, iMessage, webhooks).
-- **Workspaces and shared agents**, peer devices, and pairing a phone or another Mac.
-- **Subagents** (`spawn_agent`). The Orchestrator can delegate one bounded, tool-free task at a time to an allowed custom agent instead (see The Orchestrator topic).
-- **Runtimes in config documents and `osaurus import` bundles.** Agent runtimes themselves are here (Settings → Agents → Runtimes); the declarative `harness_runtimes` / `runtime` keys and bundle items are not yet. Agent templates are here (Agents → Templates) except the first-run setup wizard and the template share-to-store flows.
-- **Some declarative configuration sections.** The Orchestrator's `osaurus_config` (and the loopback-only `/admin/config/*` routes, whose apply always waits for your approval in the app) covers memory, the Orchestrator and custom agents (including which runtime an agent runs on), harness runtimes, tools, MCP servers, plugins, cloud providers, search providers, schedules, watchers, commands and its delegation list. Channels, local models, agent skills, knowledge switches and sandbox network keys are not available on this build. Agent templates work through `template`, `overrides` and `save_as`.
-- **Skill import from GitHub, Claude plugin import**, and skill zip import/export. Skills can be created, edited, and imported from a file.
-- **The Privacy Filter**, usage analytics, and crash reporting (this build sends neither).
-- **Osaurus as an MCP server for other apps.** The local server's `/mcp` endpoint only offers test tools.
-- **Most of the local HTTP API.** The server answers `/health`, `/models`, `/chat/completions` (forwarded to DeepSeek with your DeepSeek key), and `/mcp`; see the Server and API topic.
+- **Workspaces, shared agents, and pairing with another Mac.** Pairing your iPhone works (Settings → Mobile).
+- **Some declarative configuration keys**: channels, local models, agent skills lists and knowledge switches. See the Declarative Configuration topic for what is covered.
+
+This build also sends no usage analytics and no crash reports.
+
+## Works differently here
+
+- **Sandbox.** A custom agent can run commands in the macOS sandbox, confined to its own workspace folder. It is off by default: turn on **Autonomous Execution** in the agent's Abilities → Overview. Each command asks for approval unless you set its tool to Auto. Network access needs two switches, the agent's own (off by default) and the one in Settings → Sandbox, and it can't be limited to certain sites. The built-in agent doesn't use the sandbox.
+- **Shell commands in a chat's working folder** run on the Mac itself, ask for approval, and can write only inside that folder and the temporary folders.
+- **Subagents** (`spawn_agent`) run on cloud models only; see The Orchestrator topic.
+- **Privacy Filter** (Settings → Privacy) is off until you turn it on, and finds personal data by pattern rules only.
+- **Browser Use**: on macOS 13 all agents share one browser profile.
+- **Voice** uses Apple Speech and the macOS voices.
 
 ## What works the same
 
-Chat with folder tools and file history, the Orchestrator, custom agents, memory, knowledge collections, web search, MCP connectors, skills, slash commands, native plugins built for Intel, schedules, watchers, the agent database and self-scheduling, voice (Apple Speech and macOS voices), cloud images and video, Mac Automation with AppleScript (on the chat's cloud model), Browser Use (on macOS 13 all agents share one browser profile), Computer Use with its opt-in screen context, themes, credits, identity, Insights, Shortcuts and Siri.
+Chat with folder tools and file history, the Orchestrator, custom agents, agent templates with their setup steps, agent runtimes (Claude Code, Pi), memory, knowledge collections, web search, MCP connectors, Osaurus as an MCP server for other apps, skills (including zip files and Claude plugins from GitHub), slash commands, native plugins built for Intel, schedules, watchers, the agent database and self-scheduling, cloud images and video, Mac Automation with AppleScript (on the chat's cloud model), Browser Use, Computer Use with its opt-in screen context, the local HTTP API (see the Server and API topic), iPhone pairing, themes, credits, identity, Insights, Shortcuts and Siri.

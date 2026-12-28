@@ -25,9 +25,9 @@ Plugins add new tools to Osaurus. This Intel build loads native plugins compiled
 
 Web search and the Apple app tools (Calendar, Reminders, Contacts, Notes, Mail, Messages, Maps, Music, Shortcuts) are part of Osaurus itself, not plugins. Turn Apple app tools on per custom agent under Settings… (⌘,) → Agents → *agent* → Abilities → Tools, where each app is a group in the tool picker; they are off by default.
 
-## Not in this build
+## Claude plugins
 
-Claude plugin import (skills, commands, and MCP servers bundled from a GitHub repo).
+Claude plugins (skills, agents, commands and MCP servers bundled in a GitHub repository) are a different kind: import them under Settings… (⌘,) → Skills (see the Skills topic).
 
 ## Troubleshooting
 

@@ -333,6 +333,8 @@ private extension ManagementView {
 private extension ManagementView {
 
     func handleAppear() {
+        // The first search prepares its index; do that before the first letter.
+        Task.detached(priority: .utility) { _ = SettingsSearchIndex.search("port") }
         // An invite can arrive before Settings is on screen.
         if let invite = pairCoordinator.pendingInvite { presentingInvite = invite }
         // Delay fade-in to prevent initial layout jank

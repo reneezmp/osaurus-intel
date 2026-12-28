@@ -100,3 +100,12 @@ and upstream-only phrases that must not return.
 Upstream edits its guide often (e.g. #3171's path wording). Port a change
 only after checking it against Intel; a change to a left-out topic needs no
 port. Record the check in the audit as usual.
+
+## Check "not available" claims when a feature lands (2026-12-27)
+
+`guide-intel-mac.md` still said the sandbox, `spawn_agent`, phone pairing, the
+Privacy Filter, most of the local API, zip and GitHub skill import and runtimes in
+config documents were missing, weeks after each had shipped. `guide_check.py`
+cannot see this: it only finds labels that don't exist. So when a feature lands,
+search the guide for its name, "not in this build", "not available" and "on this
+Mac". Compare with the code, not only with older docs.

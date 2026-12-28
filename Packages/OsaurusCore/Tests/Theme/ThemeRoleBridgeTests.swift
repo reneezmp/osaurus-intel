@@ -108,6 +108,18 @@ struct ThemeRoleBridgeTests {
         }
     }
 
+    @Test("themes are listed Classic first, then 1.x, then the user's own")
+    func libraryOrder() {
+        var own = CustomTheme.darkDefault
+        own.isBuiltIn = false
+        own.metadata.name = "A theme of mine"
+        let names = CustomTheme.libraryOrder([own] + CustomTheme.allBuiltInPresets.reversed()).map(\.metadata.name)
+        let modern = CustomTheme.modernPresets.map(\.metadata.name)
+        #expect(names.last == "A theme of mine")
+        #expect(Set(names.dropLast().suffix(modern.count)) == Set(modern))
+        #expect(names.first == "Dark")
+    }
+
     @Test("a theme written in SF Mono is drawn in the monospaced system font")
     func monospacedTheme() {
         let theme = CustomizableTheme(config: .terminalPreset, fontScale: 1)

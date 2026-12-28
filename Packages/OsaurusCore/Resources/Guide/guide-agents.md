@@ -13,7 +13,7 @@ Agents are the core of Osaurus. Each agent has its own system prompt, default mo
 - Settings… (⌘,) → Agents → create, edit, duplicate, or delete agents. Onboarding creates your first one.
 - Switch agents in the sidebar (**Agents**); each agent can have its own chat tabs.
 - A new agent can start from a specialty (Assistant, Writer, Researcher, Coder, Productivity), which fills in the system prompt and a routing description.
-- **Templates.** Agents → Templates opens the template gallery: built-in templates (Cloud Agent, Local Agent, Sub Agent) and your own. **Use Template** shows exactly what would be created (changes, risks, notes) and creates the agent only when you click Create Agent. **Save an Agent as Template** snapshots an agent without secrets, saved answers or absolute paths. **Export File** writes a `.osaurustemplate` file (signed with your Osaurus ID when this Mac has one); **Import Template** reads a file you choose or drop and shows it for review first. Importing only saves the template: nothing runs and no agent exists until you use it. Local Agent and Sub Agent use your default model on this Mac (there are no on-device models here). The first-run setup wizard for templates is not available on this build.
+- **Templates.** Agents → Templates opens the template gallery: built-in templates (Cloud Agent, Local Agent, Sub Agent) and your own. **Use Template** shows exactly what would be created (changes, risks, notes) and creates the agent only when you click Create Agent. **Save an Agent as Template** snapshots an agent without secrets, saved answers or absolute paths. **Export File** writes a `.osaurustemplate` file (signed with your Osaurus ID when this Mac has one); **Import Template** reads a file you choose or drop and shows it for review first. Importing only saves the template: nothing runs and no agent exists until you use it. Local Agent and Sub Agent use your default model on this Mac (there are no on-device models here). Using a template opens its setup steps first; its Knowledge step only explains itself on this Mac, so grant collections in the agent's settings afterwards.
 
 ## An agent's settings
 
@@ -21,7 +21,7 @@ An agent's page opens with a header: **‹ Agents** goes back, clicking the agen
 
 - **General** — Configure (name, description, instructions, default model, **Lock Model**, temperature, max tokens) and Appearance (avatar, greeting, quick actions, theme). Lock Model keeps every chat of the agent, older ones too, on its default model; if that model is missing, Send is refused instead of switching. Duplicate keeps the lock. A per-agent context cap (`generation_settings.context_length_cap`) is set through configuration and shown for review first.
 - **Abilities** — Overview (what the agent may do), Tools (which tools and skills it can use, Auto or Manual selection; counts show how many are assigned, and hovering a tool shows where it comes from).
-- **Connections** — Network (Bonjour discovery on your local network); Remote Connections and Channels belong to features not in this build.
+- **Connections** — Network (Bonjour discovery on your local network); Remote Connections and Channels are shown but belong to features not in this build.
 - **Automation** — the agent's schedules and watchers. With Self-scheduling on, a **Next Run** banner above the tabs shows the agent's next wake-up, with Run now, Pause and editing its instructions.
 - **Memory** — the agent's memory and its private Database.
 
@@ -39,7 +39,8 @@ An agent's page opens with a header: **‹ Agents** goes back, clicking the agen
 
 - Tools and Memory.
 - Off by default, opt in per agent: Web Search, Charts, the Speak tool (voice output), Image and Video Generation (cloud, billed; see the Images and Video topic), **Mac Automation** (AppleScript: the agent controls Mac apps through `applescript` and reads app state with `mac_query`; changing scripts are confirmed one by one unless you choose auto-run with a warning; the scripts are written by the chat's model or one you pick), **Browser Use** (`browser_use`: the agent browses in its own WebKit session; typing and anything consequential ask first; sign-ins happen in a window you type into; sessions are listed in Settings… (⌘,) → Browser Use, and on macOS 13 every agent shares one profile), Memory Recall (`search_memory`), Self-scheduling, Database (a private, encrypted SQLite database with `db_*` tools), and Knowledge collections.
-- Autonomous Execution, Subagents, and Sandbox are shown as unavailable on this Mac. Claude Code agents can work in the chat's selected folder instead.
+- **Autonomous Execution** (off by default) lets a custom agent run commands in the macOS sandbox, confined to its own workspace folder; each command asks unless you set its tool to Auto. The agent's Sandbox page has Network Access, Background Processes and Plugin Creation, all off by default. The built-in agent doesn't use the sandbox.
+- **Subagents** (off by default) lets a custom agent delegate to the agents you list, with `spawn_agent`. Each target needs an admitted cloud model, and runs ask for permission by default.
 
 ## Runtime (Configure → Runtime)
 

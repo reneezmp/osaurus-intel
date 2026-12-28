@@ -1,6 +1,6 @@
 ---
 title: Skills
-summary: Reusable instruction packages agents load when relevant — built-ins, your own, and importing from a file.
+summary: Reusable instruction packages agents load when relevant — built-ins, your own, and importing from files or GitHub.
 order: 60
 ---
 
@@ -10,7 +10,7 @@ Skills are reusable packages of instructions (plus optional reference files) tha
 
 ## Built-in skills
 
-Osaurus ships these built-in skills: Research Analyst, Creative Brainstormer, Study Tutor, Productivity Coach, Content Summarizer, Debug Assistant, Data Visualizer, and Sandbox Plugin Creator. Built-ins are view-only.
+Osaurus ships these built-in skills: Web Researcher, Content Summarizer, Mac Automator, Personal Organizer, Document Builder, Workspace Assistant, Data Keeper, Autonomous Scheduler, and Data Visualizer. Built-ins are view-only.
 
 ## Using skills
 
@@ -20,8 +20,9 @@ Osaurus ships these built-in skills: Research Analyst, Creative Brainstormer, St
 ## Managing skills
 
 - Settings… (⌘,) → Skills: create, edit, and delete your own skills (name, description, category, keywords, instructions). Keywords matter — search indexes the name, keywords, and description, not the instructions body.
-- Import → From File accepts a skill's `SKILL.md`/Markdown or JSON.
-- Not in this Intel build: Import → From GitHub, Claude plugin import, and zip import/export of skills.
+- **Import skill** (the arrow button at the top) accepts a `SKILL.md`/Markdown file or a zip with the skill's files.
+- **Import Claude plugin from GitHub** (the link button) reads a repository and adds the skills, agents, commands and MCP servers you pick. The **Claude Plugins** tab lists plugins you can install.
+- **Export** on one of your own skills saves it as `SKILL.md`, or as a zip when it has extra files.
 
 ## On disk and caveats
 

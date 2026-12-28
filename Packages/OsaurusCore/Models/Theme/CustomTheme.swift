@@ -1551,6 +1551,20 @@ public struct CustomTheme: Codable, Equatable, Sendable {
         )
     }
 
+    /// Built-in themes first (Classic's, then the 1.x ones), then the user's
+    /// own, each group by name.
+    public static func libraryOrder(_ themes: [CustomTheme]) -> [CustomTheme] {
+        let modern = Set(modernPresets.map(\.metadata.id))
+        func group(_ theme: CustomTheme) -> Int {
+            theme.isBuiltIn ? (modern.contains(theme.metadata.id) ? 1 : 0) : 2
+        }
+        return themes.sorted {
+            let (left, right) = (group($0), group($1))
+            guard left == right else { return left < right }
+            return $0.metadata.name.localizedCaseInsensitiveCompare($1.metadata.name) == .orderedAscending
+        }
+    }
+
     /// All built-in theme presets
     public static var allBuiltInPresets: [CustomTheme] {
         [

@@ -796,6 +796,8 @@ final class ChatWindowState: ObservableObject {
 
     func showMainSurface(_ surface: MainSurface) {
         guard surface != mainSurface else { return }
+        // Settings covers what the tour points at.
+        if surface == .settings, ChatLayoutTour.shared.windowId == windowId { ChatLayoutTour.shared.skip() }
         // Settings is one shared page with one-shot requests (open this
         // agent, focus this section), so only one window shows it.
         if surface == .settings { ChatWindowManager.shared.leaveSettings(except: windowId) }

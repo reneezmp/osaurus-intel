@@ -265,8 +265,10 @@ private extension SidebarNavigation {
             // Scrolled rows never draw up into the window's titlebar.
             .clipped()
             .onChange(of: selection) { newValue in
+                // No anchor (upstream 1.x): a click on a visible row leaves the
+                // list where it is.
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    proxy.scrollTo(newValue, anchor: .center)
+                    proxy.scrollTo(newValue)
                 }
             }
             .onAppear {

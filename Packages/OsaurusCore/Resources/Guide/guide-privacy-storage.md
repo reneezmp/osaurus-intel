@@ -12,7 +12,8 @@ Chats, memory, agents, and settings all live under `~/.osaurus/` on your Mac.
 
 - Each chat turn goes to the model provider serving it (Osaurus Cloud, a provider you connected, or Claude Code's service). Memory distillation and transcript cleanup use the Core Model, also a cloud model, and only when you turn them on.
 - Web search and URL fetches go to the search provider; MCP tools go to their servers.
-- This build sends no usage analytics and no crash reports, and has no Privacy Filter.
+- This build sends no usage analytics and no crash reports.
+- The **Privacy Filter** (Settings → Privacy, off by default) replaces personal data such as emails, phone and account numbers with placeholders before a message goes to a cloud provider, and shows you what it will hide first. On this Mac it uses pattern rules and your own rules; its AI detection needs Apple Silicon, so names and addresses are not found unless a rule matches them.
 - To see exactly what left, open Settings → Insights: every model request, web search, URL fetch, MCP call and Router call is logged with a Local/Cloud badge, destination, and bytes. Retention and whether prompt/response bodies are stored: Settings → General → Advanced → Data & Storage → Activity Log. See the Insights topic.
 
 ## Storage layout

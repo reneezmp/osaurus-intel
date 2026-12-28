@@ -661,7 +661,8 @@ private struct ThemeMenuItems: View {
     }
 
     private var themeMenuThemeItems: [CustomTheme] {
-        themeManager.installedThemes.filter { ThemeManager.appearanceMode(forBuiltInTheme: $0) == nil }
+        CustomTheme.libraryOrder(themeManager.installedThemes)
+            .filter { ThemeManager.appearanceMode(forBuiltInTheme: $0) == nil }
     }
 }
 

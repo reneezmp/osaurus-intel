@@ -1,7 +1,7 @@
 # Rosy test list: interface revamp
 
 **Test build 1.0.66 (106), cut 2026-12-27 from `e26e1b5a4` on `interface-revamp`;
-not tested on Rosy yet; not a release.** `Osaurus-Intel-RC-1.0.66-106-2026-12-27.zip`,
+tested on Rosy the same day (results at the end); not a release.** `Osaurus-Intel-RC-1.0.66-106-2026-12-27.zip`,
 124,475,119 bytes, SHA-256
 `9d1a051ba435b4d7d29c22a664f44ea458ee62b6f286d5942a369cdd59cb4064`. It is numbered
 1.0.66 to keep it apart from the held 1.0.65 (105) on `intel-fork`. The next build
@@ -35,7 +35,8 @@ green first; red last.
 
 ## 4. Chat
 - Sidebar: every old chat is findable (its agent, Pinned, its project, or All
-  chats). New chat, rename, pin, delete, move to a project and drag work.
+  chats). New chat, rename, pin, delete and move to a project work. Agents can be
+  dragged to reorder them; chats can't be dragged (nor in Classic or 1.x).
 - "+" in the message box: open it, add a folder, attach a file, open the slash
   commands, pick a recent folder. **Its open menu was not seen on the M4.**
 - Send, Stop, queue a message during a run, and Send Now. The Send arrow is
@@ -63,3 +64,35 @@ green first; red last.
   Terminal 1.x with a chat open. The chat changes at once and every button's text
   is readable. Terminal uses a typewriter font.
 - An own or imported theme still looks as before. Go back to the usual theme.
+
+## Results, build 106 (Rosy session and Renée, 2026-12-27)
+
+**Passed:** install and data, About, theme kept, tour once; window buttons in every
+state reached, full screen included; "+" menu; message map; typing while a reply
+streams; queued message; hover buttons under a message and Move to Project (Renée);
+about 23 Settings pages in dark; search and jump; six 1.x themes with a chat open.
+Idle load is the same as build 105 (Osaurus about 0%, WindowServer about 6.5%, GPU
+0 to 2%).
+
+**Fixed after 106 (check in the next build):**
+- Settings search lagged after the first letter (Renée): every match was built at
+  once and the index was prepared at that moment.
+- The Settings list moved under the pointer after each click. It now moves only to
+  show a hidden row, as in 1.x.
+- View, Theme listed the themes in disk order; now as on the Themes page.
+- Opening Settings during the tour left the tour pointing at the Settings list; the
+  tour now closes.
+
+**Not bugs:** a pinned chat moved to a project stays under Pinned (a chat is listed
+once). QA Test's hundred tabs are old chats that were never closed. Clicks refused
+at the top right were a limit of the session's tool.
+
+**Then checked on the M4 (test copy, 2026-12-27):** the fixes above; Orchestrator,
+Runtimes, Web Search, Tools & MCP, Skills, Commands, Computer Use, Permissions and
+Cloud Models; fourteen Settings pages in Osaurus 1.x Light; a question with several
+answers and one taller than the window; a reply streaming behind Settings; a queued
+message and Send Now; the red button and a new window.
+
+**Still open:** the secret card, an own or imported theme.
+
+Full suite on the release code: 8,455 tests in 1,100 suites passed (2026-12-27).

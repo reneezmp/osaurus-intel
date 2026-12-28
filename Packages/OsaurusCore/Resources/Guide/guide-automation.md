@@ -8,7 +8,7 @@ order: 160
 
 Two ways a custom agent can act beyond chat on this Mac. Both are off by default, are switched on per custom agent, and ask first before anything that changes something. Neither is available to the built-in Orchestrator itself (it has no browser or automation tools of its own); turn them on for a custom agent and chat with that agent, or allow it as a delegation target.
 
-Computer Use (driving any Mac app by clicking, below) works on this Mac too. The Linux sandbox is not part of this build; see "What runs on this Intel Mac".
+Computer Use (driving any Mac app by clicking, below) works on this Mac too. To let an agent run commands in a sandbox, see Autonomous Execution in the Agents topic.
 
 ## Computer Use and screen context
 

@@ -189,8 +189,8 @@ ported pages use the helpers in `Views/Settings/Shared/SettingsChromeIntel.swift
   proxy; a new setting needs an entry in `SettingsSearchIndex` and an anchor.
 - `theme.secondaryBackground` as a card fill looks grey in the light theme; use
   `settingsCardSurface`.
-- When testing by coordinates: the Settings list re-centres on the chosen row
-  after every click, so take a new screenshot first.
+- A list that can match everything (search results) must be a flat `LazyVStack`:
+  a lazy stack does not make rows inside a nested `VStack` lazy.
 
 ## Theme changes in an open chat
 
