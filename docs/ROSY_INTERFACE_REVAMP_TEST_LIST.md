@@ -96,3 +96,6 @@ message and Send Now; the red button and a new window.
 **Still open:** the secret card, an own or imported theme.
 
 Full suite on the release code: 8,455 tests in 1,100 suites passed (2026-12-27).
+
+**Released as 1.0.66 (build 107) on 2026-12-27.** Build 107 itself was not run on Rosy
+before the release; check there that Settings search no longer lags after the first letter.
