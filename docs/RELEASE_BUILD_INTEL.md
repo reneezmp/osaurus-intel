@@ -106,7 +106,9 @@ in for 107 because it was already installed; both are Debug builds with the 1.x 
 | Memory after the replies | 481 MB | 417 MB |
 | Usable window after launch (screenshots, ±2 s) | about 4 and 5 s | about 6 and 8 to 9 s |
 
-- The window time is unexplained; a recheck with three runs was requested.
+- The window times in the table are screenshot timings and overstate it. Rechecked on 108 with a
+  script polling the window list every 0.05 s from `open -a`: 3.31, 3.31 and 3.21 s. 106 was
+  not re-timed that way, so the two can't be compared.
 - Debug logs in `/tmp` were gone after the first launch and stayed gone.
 - **Stop left the shell command running** (`sleep 45` finished by itself). Fixed after 108:
   `shell_run` ends the command when the chat run is cancelled (upstream 1.0, `15d4089fe`), and
