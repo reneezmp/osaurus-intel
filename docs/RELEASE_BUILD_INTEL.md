@@ -166,3 +166,12 @@ Tested on the M4 with deepseek-flash (Release test copy), instead of on Rosy:
 - **For 1.0.68:** the watcher form's primary button is disabled without an agent but still drawn
   at full strength (`WatcherPrimaryButtonStyle` ignores `isEnabled`).
 - Renée chose to skip installing 110 on Rosy; 109 was tested there.
+
+## Released: 1.0.67 (build 111), 2026-12-28
+
+First public Release-configuration build. Same app code as build 110. Zip SHA-256
+`1ed8f1a18b18a6614551866922b202d7082eb67a15b23c880a39566d1baac32b` (84,939,344 bytes). Checked after
+publishing: the download matches the local zip, version 1.0.67 (111), minimum macOS 13.0, x86_64,
+code signature, live appcast, and the update signature against the app's `SUPublicEDKey`. The next
+build number must be above 111. `gh` needs `--repo reneezmp/osaurus-intel` here (its default is
+upstream). Next: 1.0.68, Automations, not before 2026-12-30.
