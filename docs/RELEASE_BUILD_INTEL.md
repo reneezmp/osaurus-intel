@@ -5,6 +5,11 @@
 Swift code ships with `-Onone`. Branch `release-optimized` prepares the switch to
 `CONFIG=Release`. The defaults stay Debug until a Release build has passed on Rosy.
 
+**Test build 1.0.67 (108), first Release build, cut 2026-12-28 from `992bf139d`; not a
+release, not yet tested on Rosy.** `Osaurus-Intel-RC-1.0.67-108-2026-12-28.zip`, 84,878,611
+bytes, SHA-256 `20a63a4ead77fd324220bb0d2c3319b657a336a12bf0315c40da90433cffcd6f`. x86_64, macOS 13.0, codesign OK.
+The next build number must be above 108.
+
 ## What a Release build changes
 
 - Swift is optimized (whole module). A clean app build takes about 11 minutes on the
