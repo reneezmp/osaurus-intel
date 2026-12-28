@@ -607,8 +607,9 @@ enum MailScripts {
 
     /// Seconds Mail gets to register a new message before `send`.
     static let settleBeforeSend = 2
-    /// How long `sendConfirmation` waits for the message to reach Sent.
-    static let confirmSeconds = 20
+    /// How long `sendConfirmation` waits for the message to reach Sent. Real
+    /// sends took 17 and 19 s on Rosy (build 105).
+    static let confirmSeconds = 40
 
     /// Where a message was found after Mail accepted `send`.
     enum SendOutcome: String, Sendable, Equatable {
@@ -939,7 +940,7 @@ final class AppleScriptMailService: MailServicing, @unchecked Sendable {
     /// about 4 s.
     static let columnsTimeout: TimeInterval = 45
     /// `MailScripts.confirmSeconds` of polling plus slow last lookups.
-    static let confirmTimeout: TimeInterval = 60
+    static let confirmTimeout: TimeInterval = 80
     static let readTimeout: TimeInterval = 45
     static func rowsTimeout(_ count: Int) -> TimeInterval { min(90, 15 + Double(count) * 0.4) }
 

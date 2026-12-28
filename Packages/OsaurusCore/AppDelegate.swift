@@ -68,6 +68,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         // fatally on `kqueue(): Too many open files` (APPLE-MACOS-19T).
         FileDescriptorLimit.raiseToMaximum()
 
+        // Menu bar icons on macOS 13 to 15.
+        MenuIconInstaller.shared.start()
+
         // Intel: every sheet can be dragged and never opens cut off.
         IntelSheetPlacement.shared.install()
 
@@ -571,6 +574,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             }
         }
         return true
+    }
+
+    /// Osaurus ▸ Check for Updates… (upstream #3787).
+    public func checkForUpdates() {
+        updater.checkForUpdates()
     }
 
     // MARK: - Dock Menu

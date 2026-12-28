@@ -21,7 +21,7 @@ Apple stops shipping updates, a machine gets labelled "obsolete," and a perfectl
 
 Upstream [Osaurus](https://github.com/osaurus-ai/osaurus) is an Apple-Silicon–only app: it leans on MLX for on-device inference, Apple's Containerization for sandboxing, and other arm64-bound frameworks. This fork **amputates the Apple-Silicon-only pieces** and points inference at any **OpenAI-compatible endpoint instead** — so the whole agent experience (chat, tools, plugins, schedules, memory, RAG) runs on an Intel Mac. That endpoint can be a **cloud API** (DeepSeek, OpenAI, …) *or* a **local server on the same machine** — a [llama.cpp](https://github.com/ggml-org/llama.cpp) server runs a quantized model on a GPU-less Intel CPU just fine.
 
-It was built, in large part, to give one specific 2017 MacBook Retina 12" a second life. We named her **Rosy**. She runs macOS Sequoia via [OpenCore Legacy Patcher](https://dortania.github.io/OpenCore-Legacy-Patcher/), and now she runs Osaurus — and has even held a conversation with a **1-bit language model running entirely on her own CPU**, no cloud, no API key. 🌸
+It was built, in large part, to give one specific 2017 MacBook Retina 12" a second life. We named her **Rosy**. She runs macOS Sonoma via [OpenCore Legacy Patcher](https://dortania.github.io/OpenCore-Legacy-Patcher/), and now she runs Osaurus — and has even held a conversation with a **1-bit language model running entirely on her own CPU**, no cloud, no API key. 🌸
 
 > This is a personal labour of love, not an official Osaurus build. Enormous gratitude to the upstream team — please support the [original project](https://github.com/osaurus-ai/osaurus) first, because what they're doing is really awesome.
 

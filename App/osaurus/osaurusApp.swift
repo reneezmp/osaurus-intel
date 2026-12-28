@@ -104,7 +104,7 @@ private extension osaurusApp {
                 Button {
                     Task { @MainActor in ChatWindowManager.shared.newChatTabInFrontmostWindow() }
                 } label: {
-                    Text(verbatim: AppShortcut.newChat.title)
+                    MenuLabel(AppShortcut.newChat.title, AppMenuSymbol.newChat)
                 }
                 .keyboardShortcut(shortcut(.newChat))
             }
@@ -112,7 +112,7 @@ private extension osaurusApp {
             Button {
                 Task { @MainActor in ChatWindowManager.shared.newTabInFrontmostWindow() }
             } label: {
-                Text(verbatim: AppShortcut.newTab.title)
+                MenuLabel(AppShortcut.newTab.title, AppMenuSymbol.newTab)
             }
             .keyboardShortcut(shortcut(.newTab))
 
@@ -121,14 +121,14 @@ private extension osaurusApp {
                     _ = ChatWindowManager.shared.createWindow()
                 }
             } label: {
-                Text(verbatim: AppShortcut.newWindow.title)
+                MenuLabel(AppShortcut.newWindow.title, AppMenuSymbol.newWindow)
             }
             .keyboardShortcut(shortcut(.newWindow))
 
             Menu {
                 AgentWindowMenuItems()
             } label: {
-                Text(verbatim: LCached("New Window with Agent"))
+                MenuLabel(LCached("New Window with Agent"), AppMenuSymbol.newWindowWithAgent)
             }
 
             Divider()
@@ -136,7 +136,7 @@ private extension osaurusApp {
             Button {
                 Task { @MainActor in ChatWindowManager.shared.reopenLastClosedTabInFocusedWindow() }
             } label: {
-                Text(verbatim: AppShortcut.reopenClosedTab.title)
+                MenuLabel(AppShortcut.reopenClosedTab.title, AppMenuSymbol.reopenClosedTab)
             }
             .keyboardShortcut(shortcut(.reopenClosedTab))
         }
@@ -160,21 +160,21 @@ private extension osaurusApp {
                 Button {
                     Task { @MainActor in ChatWindowManager.shared.showFindInFocusedWindow() }
                 } label: {
-                    Text(verbatim: AppShortcut.find.title)
+                    MenuLabel(AppShortcut.find.title, AppMenuSymbol.find)
                 }
                 .keyboardShortcut(shortcut(.find))
 
                 Button {
                     Task { @MainActor in ChatWindowManager.shared.stepFindInFocusedWindow(by: 1) }
                 } label: {
-                    Text(verbatim: AppShortcut.findNext.title)
+                    MenuLabel(AppShortcut.findNext.title, AppMenuSymbol.findNext)
                 }
                 .keyboardShortcut(shortcut(.findNext))
 
                 Button {
                     Task { @MainActor in ChatWindowManager.shared.stepFindInFocusedWindow(by: -1) }
                 } label: {
-                    Text(verbatim: AppShortcut.findPrevious.title)
+                    MenuLabel(AppShortcut.findPrevious.title, AppMenuSymbol.findPrevious)
                 }
                 .keyboardShortcut(shortcut(.findPrevious))
 
@@ -183,11 +183,11 @@ private extension osaurusApp {
                 Button {
                     Task { @MainActor in ChatWindowManager.shared.searchChatsInFocusedWindow() }
                 } label: {
-                    Text(verbatim: AppShortcut.searchChats.title)
+                    MenuLabel(AppShortcut.searchChats.title, AppMenuSymbol.searchChats)
                 }
                 .keyboardShortcut(shortcut(.searchChats))
             } label: {
-                Text(verbatim: LCached("Find"))
+                MenuLabel(LCached("Find"), AppMenuSymbol.find)
             }
         }
     }
@@ -199,7 +199,7 @@ private extension osaurusApp {
             Button {
                 openManagementTab(nil)
             } label: {
-                Text(verbatim: AppShortcut.settings.title)
+                MenuLabel(AppShortcut.settings.title, AppMenuSymbol.settings)
             }
             .keyboardShortcut(AppShortcut.settings.keys.keyboardShortcut)
         }
@@ -221,7 +221,13 @@ private extension osaurusApp {
                     .version: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1",
                 ])
             } label: {
-                Text(verbatim: "About Osaurus (Intel)")
+                MenuLabel("About Osaurus (Intel)", AppMenuSymbol.about)
+            }
+
+            Button {
+                Task { @MainActor in appDelegate.checkForUpdates() }
+            } label: {
+                MenuLabel(LCached("Check for Updates…"), AppMenuSymbol.checkForUpdates)
             }
         }
     }
@@ -235,14 +241,14 @@ private extension osaurusApp {
                     ChatWindowManager.shared.toggleSidebarInFocusedWindow()
                 }
             } label: {
-                Text(verbatim: AppShortcut.toggleSidebar.title)
+                MenuLabel(AppShortcut.toggleSidebar.title, AppMenuSymbol.toggleSidebar)
             }
             .keyboardShortcut(shortcut(.toggleSidebar))
 
             Button {
                 Task { @MainActor in ChatWindowManager.shared.toggleContextPanelInFocusedWindow() }
             } label: {
-                Text(verbatim: AppShortcut.toggleContextPanel.title)
+                MenuLabel(AppShortcut.toggleContextPanel.title, AppMenuSymbol.toggleContextPanel)
             }
             .keyboardShortcut(shortcut(.toggleContextPanel))
 
@@ -259,14 +265,14 @@ private extension osaurusApp {
             Button {
                 Task { @MainActor in ChatWindowManager.shared.stopGeneratingInFocusedWindow() }
             } label: {
-                Text(verbatim: AppShortcut.stopGenerating.title)
+                MenuLabel(AppShortcut.stopGenerating.title, AppMenuSymbol.stopGenerating)
             }
             .keyboardShortcut(shortcut(.stopGenerating))
 
             Button {
                 Task { @MainActor in ChatWindowManager.shared.focusMessageFieldInFocusedWindow() }
             } label: {
-                Text(verbatim: AppShortcut.focusMessageField.title)
+                MenuLabel(AppShortcut.focusMessageField.title, AppMenuSymbol.focusMessageField)
             }
             .keyboardShortcut(shortcut(.focusMessageField))
 
@@ -275,14 +281,14 @@ private extension osaurusApp {
             Button {
                 Task { @MainActor in ChatWindowManager.shared.cycleAgentInFocusedWindow(offset: 1) }
             } label: {
-                Text(verbatim: AppShortcut.nextAgent.title)
+                MenuLabel(AppShortcut.nextAgent.title, AppMenuSymbol.nextAgent)
             }
             .keyboardShortcut(shortcut(.nextAgent))
 
             Button {
                 Task { @MainActor in ChatWindowManager.shared.cycleAgentInFocusedWindow(offset: -1) }
             } label: {
-                Text(verbatim: AppShortcut.previousAgent.title)
+                MenuLabel(AppShortcut.previousAgent.title, AppMenuSymbol.previousAgent)
             }
             .keyboardShortcut(shortcut(.previousAgent))
 
@@ -300,14 +306,14 @@ private extension osaurusApp {
             Button {
                 Task { @MainActor in ChatWindowManager.shared.selectAdjacentTabInFocusedWindow(offset: 1) }
             } label: {
-                Text(verbatim: AppShortcut.showNextTab.title)
+                MenuLabel(AppShortcut.showNextTab.title, AppMenuSymbol.nextTab)
             }
             .keyboardShortcut(shortcut(.showNextTab))
 
             Button {
                 Task { @MainActor in ChatWindowManager.shared.selectAdjacentTabInFocusedWindow(offset: -1) }
             } label: {
-                Text(verbatim: AppShortcut.showPreviousTab.title)
+                MenuLabel(AppShortcut.showPreviousTab.title, AppMenuSymbol.previousTab)
             }
             .keyboardShortcut(shortcut(.showPreviousTab))
 
@@ -315,17 +321,17 @@ private extension osaurusApp {
             Button {
                 openManagementTab(.models)
             } label: {
-                Text(verbatim: LCached("Models"))
+                MenuLabel(LCached("Models"), AppMenuSymbol.models)
             }
             Button {
                 openManagementTab(.tools)
             } label: {
-                Text(verbatim: LCached("Tools"))
+                MenuLabel(LCached("Tools"), AppMenuSymbol.tools)
             }
             Button {
                 openManagementTab(.server)
             } label: {
-                Text(verbatim: LCached("Server"))
+                MenuLabel(LCached("Server"), AppMenuSymbol.server)
             }
         }
     }
@@ -337,49 +343,48 @@ private extension osaurusApp {
             Button {
                 openURL("https://docs.osaurus.ai/")
             } label: {
-                Text(verbatim: AppShortcut.help.title)
+                MenuLabel(AppShortcut.help.title, AppMenuSymbol.help)
             }
             .keyboardShortcut(shortcut(.help))
 
             Button {
                 Task { @MainActor in appDelegate.showKeyboardShortcuts() }
             } label: {
-                Text(verbatim: AppShortcut.keyboardShortcuts.title)
+                MenuLabel(AppShortcut.keyboardShortcuts.title, AppMenuSymbol.keyboardShortcuts)
             }
             .keyboardShortcut(shortcut(.keyboardShortcuts))
 
             Divider()
 
             Button {
-                openURL("https://docs.osaurus.ai/")
-            } label: {
-                Text(verbatim: LCached("Documentation"))
-            }
-
-            // Intel: this fork's own issue tracker; upstream's Discord is
-            // omitted.
-            Button {
-                openURL("https://github.com/reneezmp/osaurus-intel/issues/new/choose")
-            } label: {
-                Text(verbatim: LCached("Report an Issue…"))
-            }
-
-            Divider()
-
-            Button {
                 Task { @MainActor in appDelegate.showLessons() }
             } label: {
-                Text(verbatim: LCached("Lessons…"))
+                MenuLabel(LCached("Lessons…"), AppMenuSymbol.lessons)
             }
 
             Button {
                 Task { @MainActor in ChatLayoutTour.shared.start() }
             } label: {
-                Text(verbatim: LCached("Chat Layout Tour"))
+                MenuLabel(LCached("Chat Layout Tour"), AppMenuSymbol.layoutTour)
             }
 
             // Seasonal (Dec 1 to Jan 2) and only for users with enough history.
             WrappedHelpMenuItem()
+
+            Divider()
+
+            // Intel: this fork's own releases and tracker, not upstream's.
+            Button {
+                openURL("https://github.com/reneezmp/osaurus-intel/releases")
+            } label: {
+                MenuLabel(LCached("Release Notes"), AppMenuSymbol.changelog)
+            }
+
+            Button {
+                openURL("https://github.com/reneezmp/osaurus-intel/issues/new/choose")
+            } label: {
+                MenuLabel(LCached("Report an Issue…"), AppMenuSymbol.reportIssue)
+            }
 
             Divider()
 
@@ -388,7 +393,7 @@ private extension osaurusApp {
                     appDelegate.showAcknowledgements()
                 }
             } label: {
-                Text(verbatim: LCached("Acknowledgements…"))
+                MenuLabel(LCached("Acknowledgements…"), AppMenuSymbol.acknowledgements)
             }
         }
     }
@@ -404,7 +409,7 @@ private extension osaurusApp {
                 Button {
                     openManagementTab(.schedules)
                 } label: {
-                    Text(verbatim: schedule.name)
+                    MenuLabel(schedule.name, AppMenuSymbol.schedules)
                 }
             }
 
@@ -415,16 +420,16 @@ private extension osaurusApp {
             Button {
                 openManagementTab(.schedules)
             } label: {
-                Text(verbatim: LCached("New Schedule…"))
+                MenuLabel(LCached("New Schedule…"), AppMenuSymbol.add)
             }
 
             Button {
                 openManagementTab(.schedules)
             } label: {
-                Text(verbatim: LCached("Manage Schedules…"))
+                MenuLabel(LCached("Manage Schedules…"), AppMenuSymbol.manage)
             }
         } label: {
-            Text(verbatim: LCached("Schedules"))
+            MenuLabel(LCached("Schedules"), AppMenuSymbol.schedules)
         }
     }
 
@@ -434,7 +439,7 @@ private extension osaurusApp {
                 Button {
                     openManagementTab(.watchers)
                 } label: {
-                    Text(verbatim: watcher.name)
+                    MenuLabel(watcher.name, AppMenuSymbol.watchers)
                 }
             }
 
@@ -445,16 +450,16 @@ private extension osaurusApp {
             Button {
                 openManagementTab(.watchers)
             } label: {
-                Text(verbatim: LCached("New Watcher…"))
+                MenuLabel(LCached("New Watcher…"), AppMenuSymbol.add)
             }
 
             Button {
                 openManagementTab(.watchers)
             } label: {
-                Text(verbatim: LCached("Manage Watchers…"))
+                MenuLabel(LCached("Manage Watchers…"), AppMenuSymbol.manage)
             }
         } label: {
-            Text(verbatim: LCached("Watchers"))
+            MenuLabel(LCached("Watchers"), AppMenuSymbol.watchers)
         }
     }
 
@@ -467,10 +472,10 @@ private extension osaurusApp {
             Button {
                 openManagementTab(.agents)
             } label: {
-                Text(verbatim: LCached("Manage Agents…"))
+                MenuLabel(LCached("Manage Agents…"), AppMenuSymbol.manage)
             }
         } label: {
-            Text(verbatim: LCached("Agents"))
+            MenuLabel(LCached("Agents"), AppMenuSymbol.agents)
         }
     }
 }
@@ -488,7 +493,7 @@ private struct AgentWindowMenuItems: View {
                     _ = ChatWindowManager.shared.createWindow(agentId: agent.id)
                 }
             } label: {
-                Text(verbatim: agent.displayName)
+                MenuLabel(agent.displayName, AppMenuSymbol.agent)
             }
         }
     }
@@ -508,8 +513,10 @@ private struct VADToggleMenuItem: View {
     @State private var hasSelectedModel: Bool = SpeechModelManager.shared.selectedModel != nil
 
     var body: some View {
-        Button(label) {
+        Button {
             toggleVAD()
+        } label: {
+            MenuLabel(label, isVADEnabled ? AppMenuSymbol.voiceDetectionOn : AppMenuSymbol.voiceDetectionOff)
         }
         .keyboardShortcut(AppShortcut.toggleVoiceDetection.keys.keyboardShortcut)
         .disabled(!hasSelectedModel)
@@ -606,10 +613,10 @@ private struct ThemeMenuItems: View {
                     AppDelegate.shared?.showManagementWindow(initialTab: .themes)
                 }
             } label: {
-                Text(verbatim: LCached("Manage Themes…"))
+                MenuLabel(LCached("Manage Themes…"), AppMenuSymbol.manage)
             }
         } label: {
-            Text(verbatim: LCached("Theme"))
+            MenuLabel(LCached("Theme"), AppMenuSymbol.theme)
         }
 
         Divider()
@@ -617,7 +624,7 @@ private struct ThemeMenuItems: View {
         Button {
             themeManager.zoomFontIn()
         } label: {
-            Text(verbatim: AppShortcut.zoomIn.title)
+            MenuLabel(AppShortcut.zoomIn.title, AppMenuSymbol.zoomIn)
         }
         .keyboardShortcut(AppShortcut.zoomIn.keys.keyboardShortcut)
         .disabled(!themeManager.canZoomFontIn)
@@ -625,7 +632,7 @@ private struct ThemeMenuItems: View {
         Button {
             themeManager.zoomFontOut()
         } label: {
-            Text(verbatim: AppShortcut.zoomOut.title)
+            MenuLabel(AppShortcut.zoomOut.title, AppMenuSymbol.zoomOut)
         }
         .keyboardShortcut(AppShortcut.zoomOut.keys.keyboardShortcut)
         .disabled(!themeManager.canZoomFontOut)
@@ -633,7 +640,7 @@ private struct ThemeMenuItems: View {
         Button {
             themeManager.resetFontScale()
         } label: {
-            Text(verbatim: AppShortcut.actualSize.title)
+            MenuLabel(AppShortcut.actualSize.title, AppMenuSymbol.actualSize)
         }
         .keyboardShortcut(AppShortcut.actualSize.keys.keyboardShortcut)
         .disabled(themeManager.isDefaultFontScale)

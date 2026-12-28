@@ -19,6 +19,14 @@ import SwiftUI
     /// Season and review year live in `WrappedSeason` (service file, testable
     /// without UI); these forward so call sites match upstream.
     public nonisolated static var isInSeason: Bool { WrappedSeason.isInSeason }
+
+    /// UserDefaults key holding the review year the user closed Wrapped for
+    /// with the X on the greeting chip. Covers that year only: the chip and
+    /// chat snow return for the next Wrapped. Help still opens it.
+    public nonisolated static let dismissedYearKey = "wrapped.dismissedYear"
+
+    /// True when the user closed this year's Wrapped.
+    public nonisolated static func isDismissed(year: Int) -> Bool { year == reviewYear }
     public nonisolated static var reviewYear: Int { WrappedSeason.reviewYear() }
 
     public static func show() {

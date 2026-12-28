@@ -199,6 +199,40 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Updates suchen…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 확인…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить обновления…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查更新…"
+          }
+        }
+      }
+    },
     "Couldn't read the saved API key for %@ from the Keychain. Unlock the Keychain, or re-enter the key in Settings → Providers." : {
       "localizations" : {
         "de" : {
@@ -386,6 +420,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每個聊天都位於其智能體下方。置頂的聊天和專案在同一列表的更下方。\n\n使用「新聊天」即可與智能體重新開始。"
+          }
+        }
+      }
+    },
+    "Hide Wrapped" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrapped ausblenden"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrapped 숨기기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть Wrapped"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏 Wrapped"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏 Wrapped"
           }
         }
       }
@@ -663,6 +731,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "脫敏項"
+          }
+        }
+      }
+    },
+    "Release Notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versionshinweise"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴리스 노트"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Примечания к выпуску"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发行说明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本說明"
           }
         }
       }
@@ -33938,34 +34040,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Только поиск по ключевым словам. Модель не используется."
-          }
-        }
-      }
-    },
-    "Knowledge collections are not available on this Mac yet, so this agent cannot be granted any." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wissenssammlungen sind auf diesem Mac noch nicht verfügbar, daher kann diesem Agenten keine zugewiesen werden."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac 暂不支持知识库,因此无法授予此智能体任何知识库。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 Mac에서는 아직 지식 컬렉션을 쓸 수 없어서 이 에이전트에 부여할 수 없어요."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Коллекции знаний на этом Mac пока недоступны, поэтому выдать их этому агенту нельзя."
           }
         }
       }
@@ -68608,6 +68682,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Этот файл Markdown не является экспортом чата Osaurus. Экспортируйте чат в Markdown или Zip."
+          }
+        }
+      }
+    },
+    "This template suggests knowledge collections. You can choose them on the agent's page after setup." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Vorlage schlägt Wissenssammlungen vor. Du kannst sie nach der Einrichtung auf der Seite des Agenten auswählen."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 템플릿은 지식 컬렉션을 제안합니다. 설정 후 에이전트 페이지에서 선택할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот шаблон предлагает коллекции знаний. Их можно выбрать на странице агента после настройки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模板建议使用知识集合。设置完成后，可在智能体页面中选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此範本建議使用知識集合。設定完成後，可在代理程式頁面中選擇。"
           }
         }
       }

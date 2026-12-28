@@ -604,169 +604,167 @@ private struct AgentCard: View {
     }
 
     var body: some View {
-        Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 12) {
-                    AgentAvatarView(
-                        mascotId: agent.avatar,
-                        name: agent.name,
-                        tint: agentColor,
-                        diameter: 36,
-                        customImageURL: agent.customAvatarURL
-                    )
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                AgentAvatarView(
+                    mascotId: agent.avatar,
+                    name: agent.name,
+                    tint: agentColor,
+                    diameter: 36,
+                    customImageURL: agent.customAvatarURL
+                )
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(agent.name)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(theme.primaryText)
-                                .lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(agent.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(theme.primaryText)
+                            .lineLimit(1)
+                            .cardTitleButton(onSelect)
 
-                            if isActive {
-                                Text("Active", bundle: .module)
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(theme.successColor)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(
-                                        Capsule()
-                                            .fill(theme.successColor.opacity(0.12))
-                                    )
-                            }
-                            if needsSetup {
-                                Text("Needs setup", bundle: .module)
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundColor(theme.warningColor)
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(
-                                        Capsule()
-                                            .fill(theme.warningColor.opacity(0.12))
-                                    )
-                                    .help(L("Run Setup from the card menu to finish configuring this agent"))
-                            }
+                        if isActive {
+                            Text("Active", bundle: .module)
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(theme.successColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule()
+                                        .fill(theme.successColor.opacity(0.12))
+                                )
                         }
+                        if needsSetup {
+                            Text("Needs setup", bundle: .module)
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundColor(theme.warningColor)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(
+                                    Capsule()
+                                        .fill(theme.warningColor.opacity(0.12))
+                                )
+                                .help(L("Run Setup from the card menu to finish configuring this agent"))
+                        }
+                    }
 
-                        // Always render the description line so card heights line
-                        // up across the grid — placeholder when the agent has none.
-                        Text(
-                            agent.displayDescription.isEmpty
-                                ? L("No description")
-                                : agent.displayDescription
+                    // Always render the description line so card heights line
+                    // up across the grid — placeholder when the agent has none.
+                    Text(
+                        agent.displayDescription.isEmpty
+                            ? L("No description")
+                            : agent.displayDescription
+                    )
+                    .font(.system(size: 11))
+                    .foregroundColor(
+                        agent.displayDescription.isEmpty ? theme.tertiaryText : theme.secondaryText
+                    )
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                }
+
+                Spacer(minLength: 8)
+
+                Menu {
+                    Button(action: onSelect) {
+                        Label {
+                            Text("Open", bundle: .module)
+                        } icon: {
+                            Image(systemName: "arrow.right.circle")
+                        }
+                    }
+                    Button(action: onDuplicate) {
+                        Label {
+                            Text("Duplicate", bundle: .module)
+                        } icon: {
+                            Image(systemName: "doc.on.doc")
+                        }
+                    }
+                    Button(action: onRunSetup) {
+                        Label {
+                            Text("Run Setup", bundle: .module)
+                        } icon: {
+                            Image(systemName: "checklist")
+                        }
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label {
+                            Text("Delete", bundle: .module)
+                        } icon: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(theme.secondaryText)
+                        .frame(width: 24, height: 24)
+                        .background(
+                            Circle()
+                                .fill(theme.tertiaryBackground)
                         )
-                        .font(.system(size: 11))
-                        .foregroundColor(
-                            agent.displayDescription.isEmpty ? theme.tertiaryText : theme.secondaryText
-                        )
+                }
+                .themedMenu()
+                .frame(width: 24)
+            }
+
+            // System-prompt preview slot — always 2-line tall to keep
+            // card rhythm uniform. Italic placeholder when empty.
+            if agent.systemPrompt.isEmpty {
+                Text("No system prompt", bundle: .module)
+                    .font(.system(size: 12).italic())
+                    .foregroundColor(theme.tertiaryText)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(agent.systemPrompt)
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .lineLimit(2)
+                    .lineSpacing(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            Spacer(minLength: 0)
+            // Provenance sits on its own line above the stats: that band
+            // is the same width on every card, so a long template name
+            // can neither crowd the agent name nor squeeze the stat chips.
+            if let source = agent.sourceTemplateName, !source.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "square.on.square.dashed")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(L("From the \(source) template"))
+                        .font(.system(size: 10, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    }
-
-                    Spacer(minLength: 8)
-
-                    Menu {
-                        Button(action: onSelect) {
-                            Label {
-                                Text("Open", bundle: .module)
-                            } icon: {
-                                Image(systemName: "arrow.right.circle")
-                            }
-                        }
-                        Button(action: onDuplicate) {
-                            Label {
-                                Text("Duplicate", bundle: .module)
-                            } icon: {
-                                Image(systemName: "doc.on.doc")
-                            }
-                        }
-                        Button(action: onRunSetup) {
-                            Label {
-                                Text("Run Setup", bundle: .module)
-                            } icon: {
-                                Image(systemName: "checklist")
-                            }
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            Label {
-                                Text("Delete", bundle: .module)
-                            } icon: {
-                                Image(systemName: "trash")
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(theme.secondaryText)
-                            .frame(width: 24, height: 24)
-                            .background(
-                                Circle()
-                                    .fill(theme.tertiaryBackground)
-                            )
-                    }
-                    .themedMenu()
-                    .frame(width: 24)
                 }
-
-                // System-prompt preview slot — always 2-line tall to keep
-                // card rhythm uniform. Italic placeholder when empty.
-                if agent.systemPrompt.isEmpty {
-                    Text("No system prompt", bundle: .module)
-                        .font(.system(size: 12).italic())
-                        .foregroundColor(theme.tertiaryText)
-                        .lineLimit(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Text(agent.systemPrompt)
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.secondaryText)
-                        .lineLimit(2)
-                        .lineSpacing(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                Spacer(minLength: 0)
-                // Provenance sits on its own line above the stats: that band
-                // is the same width on every card, so a long template name
-                // can neither crowd the agent name nor squeeze the stat chips.
-                if let source = agent.sourceTemplateName, !source.isEmpty {
-                    HStack(spacing: 4) {
-                        Image(systemName: "square.on.square.dashed")
-                            .font(.system(size: 9, weight: .semibold))
-                        Text(L("From the \(source) template"))
-                            .font(.system(size: 10, weight: .medium))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                    .foregroundColor(theme.infoColor)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(theme.infoColor.opacity(0.12)))
-                    .help(L("Created from the \(source) template"))
-                    .padding(.bottom, 6)
-                }
-                compactStats
+                .foregroundColor(theme.infoColor)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(theme.infoColor.opacity(0.12)))
+                .help(L("Created from the \(source) template"))
+                .padding(.bottom, 6)
             }
-            .frame(maxWidth: .infinity, minHeight: 140, alignment: .top)
-            .padding(16)
-            .background(cardBackground)
-            .overlay(hoverGradient)
-            .overlay(alignment: .bottomTrailing) { hoverChevron }
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(cardBorder)
-            .shadow(
-                color: Color.black.opacity(isHovered ? 0.08 : 0.04),
-                radius: isHovered ? 10 : 5,
-                x: 0,
-                y: isHovered ? 3 : 2
-            )
-            .contentShape(Rectangle())
+            compactStats
         }
-        .buttonStyle(PlainButtonStyle())
+        .frame(maxWidth: .infinity, minHeight: 140, alignment: .top)
+        .padding(16)
+        .background(cardBackground)
+        .overlay(hoverGradient)
+        .overlay(alignment: .bottomTrailing) { hoverChevron }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(cardBorder)
+        .shadow(
+            color: Color.black.opacity(isHovered ? 0.08 : 0.04),
+            radius: isHovered ? 10 : 5,
+            x: 0,
+            y: isHovered ? 3 : 2
+        )
+        .opensCard(onSelect)
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
         .opacity(hasAppeared ? 1 : 0)

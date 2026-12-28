@@ -98,7 +98,8 @@ struct AgentSetupWizardView: View {
             }
         }
 
-        /// Intel has no knowledge grants, so the step only explains itself.
+        /// Intel's setup checker does not grant knowledge, so the step points
+        /// to the agent's page, which does.
         var isUnavailableOnIntel: Bool { self == .knowledge }
 
         /// Why `isUnavailableOnIntel` steps are dimmed.
@@ -106,7 +107,7 @@ struct AgentSetupWizardView: View {
             switch self {
             case .knowledge:
                 return L(
-                    "Knowledge collections are not available on this Mac yet, so this agent cannot be granted any.")
+                    "This template suggests knowledge collections. You can choose them on the agent's page after setup.")
             default: return ""
             }
         }

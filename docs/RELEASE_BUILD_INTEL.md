@@ -39,9 +39,9 @@ The next build number must be above 108.
 
 - Checked in the Release test copy (2026-12-28): an unapproved plugin is held back with the
   new card, and loads once its approval marker exists. The button itself was not pressed
-  there: the whole card is one accessibility element (a button that contains buttons), so
-  background clicks and probably VoiceOver can't reach what is inside. Agent cards are the
-  same. Open item.
+  there: the whole card was one `Button`, so assistive apps and background clicks could not
+  reach the controls inside. Plugin and agent cards now use `opensCard` / `cardTitleButton`
+  (after build 108). **Rule:** don't put buttons or menus inside a `Button`'s label.
 
 ## Measurements (M4 under Rosetta, 2026-12-28, one run each, CPU seconds)
 

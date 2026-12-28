@@ -802,154 +802,152 @@ private struct PluginCard: View {
     }
 
     var body: some View {
-        Button(action: onSelect) {
-            VStack(alignment: .leading, spacing: 12) {
-                // Header row: icon + name + menu
-                HStack(alignment: .center, spacing: 12) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(
-                                LinearGradient(
-                                    colors: [pluginColor.opacity(0.15), pluginColor.opacity(0.05)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
+        VStack(alignment: .leading, spacing: 12) {
+            // Header row: icon + name + menu
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(
+                            LinearGradient(
+                                colors: [pluginColor.opacity(0.15), pluginColor.opacity(0.05)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
                             )
-                        Image(
-                            systemName: plugin.needsApproval
-                                ? "lock.shield.fill"
-                                : plugin.hasLoadError
-                                ? "exclamationmark.triangle.fill"
-                                : "puzzlepiece.extension.fill"
                         )
-                        .font(.system(size: 18))
-                        .foregroundColor(pluginColor)
-                    }
-                    .frame(width: 36, height: 36)
+                    Image(
+                        systemName: plugin.needsApproval
+                            ? "lock.shield.fill"
+                            : plugin.hasLoadError
+                            ? "exclamationmark.triangle.fill"
+                            : "puzzlepiece.extension.fill"
+                    )
+                    .font(.system(size: 18))
+                    .foregroundColor(pluginColor)
+                }
+                .frame(width: 36, height: 36)
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(plugin.displayName)
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundColor(theme.primaryText)
-                            .lineLimit(1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(plugin.displayName)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(theme.primaryText)
+                        .lineLimit(1)
+                        .cardTitleButton(onSelect)
 
-                        HStack(spacing: 6) {
-                            if let version = plugin.installedVersion ?? plugin.latestVersion {
-                                Text("v\(version.description)", bundle: .module)
-                                    .font(.system(size: 10, weight: .medium))
-                                    .foregroundColor(theme.tertiaryText)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(Capsule().fill(theme.tertiaryBackground))
-                            }
-
-                            statusBadge
-
-                            #if OSAURUS_INTEL
-                            if plugin.requiresAppleSilicon {
-                                HStack(spacing: 2) {
-                                    Image(systemName: "apple.logo").font(.system(size: 8))
-                                    Text("Apple Silicon", bundle: .module)
-                                        .font(.system(size: 9, weight: .medium))
-                                }
+                    HStack(spacing: 6) {
+                        if let version = plugin.installedVersion ?? plugin.latestVersion {
+                            Text("v\(version.description)", bundle: .module)
+                                .font(.system(size: 10, weight: .medium))
                                 .foregroundColor(theme.tertiaryText)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(Capsule().fill(theme.tertiaryBackground))
-                                .help("arm64-only build — can't run on the Intel fork")
+                        }
+
+                        statusBadge
+
+                        #if OSAURUS_INTEL
+                        if plugin.requiresAppleSilicon {
+                            HStack(spacing: 2) {
+                                Image(systemName: "apple.logo").font(.system(size: 8))
+                                Text("Apple Silicon", bundle: .module)
+                                    .font(.system(size: 9, weight: .medium))
                             }
-                            #endif
+                            .foregroundColor(theme.tertiaryText)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(theme.tertiaryBackground))
+                            .help("arm64-only build — can't run on the Intel fork")
                         }
+                        #endif
                     }
-
-                    Spacer(minLength: 8)
-
-                    cardMenu
                 }
 
-                if plugin.needsApproval, !PluginsView.isRetiredInstall(plugin) {
-                    PluginApprovalRow(pluginId: plugin.pluginId) { onChange?() }
-                }
+                Spacer(minLength: 8)
 
-                // Description
-                if PluginsView.isRetiredInstall(plugin) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Label {
-                            Text("Built into Osaurus", bundle: .module)
-                        } icon: {
-                            Image(systemName: "checkmark.seal.fill")
-                        }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(theme.accentColor)
-                        Text(
-                            "This plugin's functionality is now built into Osaurus. Its tools are no longer loaded. You can uninstall this plugin.",
-                            bundle: .module
-                        )
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                cardMenu
+            }
+
+            if plugin.needsApproval, !PluginsView.isRetiredInstall(plugin) {
+                PluginApprovalRow(pluginId: plugin.pluginId) { onChange?() }
+            }
+
+            // Description
+            if PluginsView.isRetiredInstall(plugin) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label {
+                        Text("Built into Osaurus", bundle: .module)
+                    } icon: {
+                        Image(systemName: "checkmark.seal.fill")
                     }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(theme.accentColor)
+                    Text(
+                        "This plugin's functionality is now built into Osaurus. Its tools are no longer loaded. You can uninstall this plugin.",
+                        bundle: .module
+                    )
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let description = plugin.pluginDescription {
+                Text(description)
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .lineLimit(2)
+                    .lineSpacing(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                } else if let description = plugin.pluginDescription {
-                    Text(description)
-                        .font(.system(size: 12))
-                        .foregroundColor(theme.secondaryText)
-                        .lineLimit(2)
-                        .lineSpacing(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            }
 
-                Spacer(minLength: 0)
+            Spacer(minLength: 0)
 
-                // Compact stats row
-                HStack(spacing: 0) {
-                    if let caps = plugin.capabilities {
-                        let toolCount = caps.tools?.count ?? 0
-                        let skillCount = caps.skills?.count ?? 0
-                        if toolCount > 0 {
-                            statItem(icon: "wrench.and.screwdriver", text: "\(toolCount)")
-                        }
-                        if toolCount > 0 && skillCount > 0 {
-                            statDot
-                        }
-                        if skillCount > 0 {
-                            statItem(icon: "lightbulb", text: "\(skillCount)")
-                        }
+            // Compact stats row
+            HStack(spacing: 0) {
+                if let caps = plugin.capabilities {
+                    let toolCount = caps.tools?.count ?? 0
+                    let skillCount = caps.skills?.count ?? 0
+                    if toolCount > 0 {
+                        statItem(icon: "wrench.and.screwdriver", text: "\(toolCount)")
                     }
-
-                    if plugin.capabilities?.tools?.count ?? 0 > 0 || plugin.capabilities?.skills?.count ?? 0 > 0 {
-                        if plugin.authors != nil || plugin.license != nil {
-                            statDot
-                        }
-                    }
-
-                    if let authors = plugin.authors, !authors.isEmpty {
-                        statItem(icon: "person", text: authors.joined(separator: ", "))
-                    }
-                    if plugin.authors != nil && plugin.license != nil {
+                    if toolCount > 0 && skillCount > 0 {
                         statDot
                     }
-                    if let license = plugin.license {
-                        statItem(icon: "doc.text", text: license)
+                    if skillCount > 0 {
+                        statItem(icon: "lightbulb", text: "\(skillCount)")
                     }
-                    Spacer(minLength: 0)
                 }
+
+                if plugin.capabilities?.tools?.count ?? 0 > 0 || plugin.capabilities?.skills?.count ?? 0 > 0 {
+                    if plugin.authors != nil || plugin.license != nil {
+                        statDot
+                    }
+                }
+
+                if let authors = plugin.authors, !authors.isEmpty {
+                    statItem(icon: "person", text: authors.joined(separator: ", "))
+                }
+                if plugin.authors != nil && plugin.license != nil {
+                    statDot
+                }
+                if let license = plugin.license {
+                    statItem(icon: "doc.text", text: license)
+                }
+                Spacer(minLength: 0)
             }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .padding(16)
-            .background(cardBackground)
-            .overlay(hoverGradient)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(cardBorder)
-            .shadow(
-                color: Color.black.opacity(isHovered ? 0.08 : 0.04),
-                radius: isHovered ? 10 : 5,
-                x: 0,
-                y: isHovered ? 3 : 2
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PlainButtonStyle())
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(16)
+        .background(cardBackground)
+        .overlay(hoverGradient)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(cardBorder)
+        .shadow(
+            color: Color.black.opacity(isHovered ? 0.08 : 0.04),
+            radius: isHovered ? 10 : 5,
+            x: 0,
+            y: isHovered ? 3 : 2
+        )
+        .opensCard(onSelect)
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
         .opacity(hasAppeared ? 1 : 0)

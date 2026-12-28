@@ -61,6 +61,8 @@ struct ChatEmptyState: View {
     var activeRelayAgent: PairedRelayAgent? = nil
 
     @State private var hasAppeared = false
+    /// Review year the user closed the Wrapped chip for; no snow that year.
+    @AppStorage(WrappedWindow.dismissedYearKey) private var wrappedDismissedYear = 0
     @Environment(\.theme) private var theme
 
     private var activeAgent: Agent {
@@ -129,7 +131,7 @@ struct ChatEmptyState: View {
         // nothing is created out of season). It lives and dies with this
         // empty state, so it stops as soon as the chat has messages.
         .background {
-            if WrappedSeason.isInSeason {
+            if WrappedSeason.isInSeason && !WrappedWindow.isDismissed(year: wrappedDismissedYear) {
                 WrappedChatSnowfall(isActive: true, isColorful: !theme.isDark)
             }
         }

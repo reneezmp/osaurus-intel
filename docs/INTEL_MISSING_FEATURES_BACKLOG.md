@@ -32,7 +32,23 @@ mobile (~25k), which wait on backends B3 and B1/B2/B7.
 | `INC-containers` | The Linux VM sandbox (Apple Containerization), sandbox plugins, egress proxy, `/workspace` tools | Apple's Containerization framework runs only on Apple Silicon. | A different VM backend (Lima/QEMU) would be a new project. **Not the same as the host shell sandbox**, which is portable (see `W-tools-misc`: Seatbelt). |
 | `INC-upstream-only` | Product Hunt campaign dialogs; mock drivers used by upstream tests | Marketing for upstream's launch; test doubles for code Intel does not run. | Nothing to port. |
 
-## Where things stand — 2026-11-28 (start here)
+## Finish line — 2026-12-28 (start here)
+
+The owner wants to bring the app to a good point, release it, and then pause the project.
+
+- **Do:** the 1.0.67 fixes, menu icons and a tidier Help menu (#3787), × on the Wrapped chip
+  (#3848). All in code on `release-optimized`, 2026-12-28.
+- **Should have:** Automations (`W-automations`). Not started. Upstream's version replaces
+  Schedules and Watchers with one list of events and is tied to Workflows and Channels, so
+  scope it first: event model, a migration that keeps the old files, schedule, folder, feed,
+  Mac app and failed-run sources, history. Leave out channel and workflow parts.
+- **Waitlist (only if someone asks):** Chinese and Japanese texts, MiniMax and Krea media,
+  publishing themes, Log in with Osaurus, Channels, shared workspaces.
+- **Lead's advice, awaiting the owner's word:** skip Workflows and Architect, the
+  Configurator, the 1.0 welcome, Action Bar starters, Server settings redesign, Theme
+  Designer polish. Projects in Settings only if they want to manage projects there.
+
+## Where things stand — 2026-11-28
 
 **Public release 1.0.62 (build 75)** shipped. Intel is at parity with upstream
 Classic 0.25.33, with the exceptions in this file (Incompatible, deferred by
