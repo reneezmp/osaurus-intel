@@ -159,4 +159,10 @@ Tested on the M4 with deepseek-flash (Release test copy), instead of on Rosy:
   target's model in the admitted models. A scheduled run also needs that pair on Always Allow.
 - **To test features with the screen locked:** seed schedules whose instructions ask the
   question (`everyNMinutes: 5`), then read the answers from the temp root's `sessions/`.
-- **Still to look at:** schedule card and its Run Now, watcher form footer, full screen.
+- **Pass, looked at later the same day:** schedule card opens on click with a separate "…" button,
+  "Choose an agent" in the watcher form, full screen (Settings and chat) and back.
+- **Not pressed:** Run Now in the schedule card's "…" menu (menus can't be opened in the
+  background). The renamed `runNow` result is covered by `AutomationNeedsAgentTests`.
+- **For 1.0.68:** the watcher form's primary button is disabled without an agent but still drawn
+  at full strength (`WatcherPrimaryButtonStyle` ignores `isEnabled`).
+- Renée chose to skip installing 110 on Rosy; 109 was tested there.
