@@ -384,152 +384,150 @@ private struct ScheduleCard: View {
     }
 
     var body: some View {
-        Button(action: onEdit) {
-            VStack(alignment: .leading, spacing: 12) {
-                // Header
-                HStack(alignment: .center, spacing: 12) {
-                    ZStack {
-                        if isRunning {
-                            Circle()
-                                .fill(theme.accentColor.opacity(0.2))
-                            ProgressView()
-                                .scaleEffect(0.5)
-                        } else {
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [scheduleColor.opacity(0.15), scheduleColor.opacity(0.05)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
+        VStack(alignment: .leading, spacing: 12) {
+            // Header
+            HStack(alignment: .center, spacing: 12) {
+                ZStack {
+                    if isRunning {
+                        Circle()
+                            .fill(theme.accentColor.opacity(0.2))
+                        ProgressView()
+                            .scaleEffect(0.5)
+                    } else {
+                        Circle()
+                            .fill(
+                                LinearGradient(
+                                    colors: [scheduleColor.opacity(0.15), scheduleColor.opacity(0.05)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
                                 )
+                            )
 
-                            Circle()
-                                .strokeBorder(scheduleColor.opacity(0.4), lineWidth: 2)
+                        Circle()
+                            .strokeBorder(scheduleColor.opacity(0.4), lineWidth: 2)
 
-                            Text(schedule.name.prefix(1).uppercased())
-                                .font(.system(size: 16, weight: .bold, design: .rounded))
-                                .foregroundColor(scheduleColor)
-                        }
+                        Text(schedule.name.prefix(1).uppercased())
+                            .font(.system(size: 16, weight: .bold, design: .rounded))
+                            .foregroundColor(scheduleColor)
                     }
-                    .frame(width: 36, height: 36)
+                }
+                .frame(width: 36, height: 36)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(schedule.name)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(theme.primaryText)
-                                .lineLimit(1)
-
-                            statusBadge
-                        }
-
-                        Text(schedule.frequency.displayDescription)
-                            .font(.system(size: 11))
-                            .foregroundColor(theme.secondaryText)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(schedule.name)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(theme.primaryText)
                             .lineLimit(1)
+                            .cardTitleButton(onEdit)
+
+                        statusBadge
                     }
 
-                    Spacer(minLength: 8)
-
-                    Menu {
-                        Button(action: onEdit) {
-                            Label {
-                                Text("Edit", bundle: .module)
-                            } icon: {
-                                Image(systemName: "pencil")
-                            }
-                        }
-                        Button(action: onRunNow) {
-                            Label {
-                                Text("Run Now", bundle: .module)
-                            } icon: {
-                                Image(systemName: "play.fill")
-                            }
-                        }
-                        .disabled(isRunning)
-                        Button(action: onShowHistory) {
-                            Label {
-                                Text("History", bundle: .module)
-                            } icon: {
-                                Image(systemName: "clock.arrow.circlepath")
-                            }
-                        }
-                        Button(action: onExportSummary) {
-                            Label {
-                                Text("Export…", bundle: .module)
-                            } icon: {
-                                Image(systemName: "square.and.arrow.up")
-                            }
-                        }
-                        Divider()
-                        Button {
-                            onToggle(!schedule.isEnabled)
-                        } label: {
-                            Label(
-                                schedule.isEnabled ? "Pause" : "Resume",
-                                systemImage: schedule.isEnabled ? "pause.circle" : "play.circle"
-                            )
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            showDeleteConfirm = true
-                        } label: {
-                            Label {
-                                Text("Delete", bundle: .module)
-                            } icon: {
-                                Image(systemName: "trash")
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(theme.secondaryText)
-                            .frame(width: 24, height: 24)
-                            .background(
-                                Circle()
-                                    .fill(theme.tertiaryBackground)
-                            )
-                    }
-                    .themedMenu()
-                    .frame(width: 24)
-                }
-
-                // Instructions excerpt
-                if !schedule.instructions.isEmpty {
-                    Text(schedule.instructions)
-                        .font(.system(size: 12))
+                    Text(schedule.frequency.displayDescription)
+                        .font(.system(size: 11))
                         .foregroundColor(theme.secondaryText)
-                        .lineLimit(2)
-                        .lineSpacing(2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .lineLimit(1)
                 }
 
-                nextRunPreview
+                Spacer(minLength: 8)
 
-                if let lastError = summary.lastError {
-                    lastErrorPreview(lastError)
+                Menu {
+                    Button(action: onEdit) {
+                        Label {
+                            Text("Edit", bundle: .module)
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                    Button(action: onRunNow) {
+                        Label {
+                            Text("Run Now", bundle: .module)
+                        } icon: {
+                            Image(systemName: "play.fill")
+                        }
+                    }
+                    .disabled(isRunning)
+                    Button(action: onShowHistory) {
+                        Label {
+                            Text("History", bundle: .module)
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                    }
+                    Button(action: onExportSummary) {
+                        Label {
+                            Text("Export…", bundle: .module)
+                        } icon: {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                    Divider()
+                    Button {
+                        onToggle(!schedule.isEnabled)
+                    } label: {
+                        Label(
+                            schedule.isEnabled ? "Pause" : "Resume",
+                            systemImage: schedule.isEnabled ? "pause.circle" : "play.circle"
+                        )
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label {
+                            Text("Delete", bundle: .module)
+                        } icon: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(theme.secondaryText)
+                        .frame(width: 24, height: 24)
+                        .background(
+                            Circle()
+                                .fill(theme.tertiaryBackground)
+                        )
                 }
-
-                Spacer(minLength: 0)
-
-                compactStats
+                .themedMenu()
+                .frame(width: 24)
             }
-            .padding(16)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .background(cardBackground)
-            .overlay(hoverGradient)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(cardBorder)
-            .shadow(
-                color: isRunning ? theme.accentColor.opacity(0.15) : Color.black.opacity(isHovered ? 0.08 : 0.04),
-                radius: isHovered ? 10 : 5,
-                x: 0,
-                y: isHovered ? 3 : 2
-            )
-            .contentShape(Rectangle())
+
+            // Instructions excerpt
+            if !schedule.instructions.isEmpty {
+                Text(schedule.instructions)
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .lineLimit(2)
+                    .lineSpacing(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            nextRunPreview
+
+            if let lastError = summary.lastError {
+                lastErrorPreview(lastError)
+            }
+
+            Spacer(minLength: 0)
+
+            compactStats
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding(16)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(cardBackground)
+        .overlay(hoverGradient)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(cardBorder)
+        .shadow(
+            color: isRunning ? theme.accentColor.opacity(0.15) : Color.black.opacity(isHovered ? 0.08 : 0.04),
+            radius: isHovered ? 10 : 5,
+            x: 0,
+            y: isHovered ? 3 : 2
+        )
+        .opensCard(onEdit)
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isHovered)
         .opacity(hasAppeared ? 1 : 0)

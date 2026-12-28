@@ -879,6 +879,12 @@ struct WatcherEditorSheet: View {
 
     private var footerView: some View {
         HStack(spacing: 12) {
+            // Says why Save is off; the agent section can be out of sight.
+            if !Agent.canRunAutomations(selectedAgentId) {
+                Text(L("Choose an agent"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(theme.warningColor)
+            }
             Spacer()
 
             Button(action: onCancel) { Text("Cancel", bundle: .module) }
