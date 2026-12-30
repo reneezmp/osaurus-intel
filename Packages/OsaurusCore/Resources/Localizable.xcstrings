@@ -137,6 +137,34 @@
         }
       }
     },
+    "Asking a model is not available." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Modell zu fragen ist nicht verfügbar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法向模型提问。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델에 질문할 수 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запрос к модели недоступен."
+          }
+        }
+      }
+    },
     "Authentication failed for %@. Check or re-enter the API key in Settings → Providers." : {
       "localizations" : {
         "de" : {
@@ -297,6 +325,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇代理程式"
+          }
+        }
+      }
+    },
+    "Continues one chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führt einen Chat fort"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1つのチャットを継続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하나의 채팅을 이어감"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжает один чат"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "延续同一个聊天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "延續同一個聊天"
           }
         }
       }
@@ -526,6 +594,40 @@
         }
       }
     },
+    "Missing agent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Missing agent"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Missing agent"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Missing agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少代理"
+          }
+        }
+      }
+    },
     "Needs an agent" : {
       "localizations" : {
         "de" : {
@@ -560,6 +662,46 @@
         }
       }
     },
+    "New chat each run" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Chat bei jedem Lauf"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "実行ごとに新しいチャット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행마다 새 채팅"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый чат при каждом запуске"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次运行新建聊天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "每次執行新建聊天"
+          }
+        }
+      }
+    },
     "No API key is saved for %@. Re-enter it in Settings → Providers." : {
       "localizations" : {
         "de" : {
@@ -589,6 +731,40 @@
       }
     },
     "File type .%@ is not supported as an attachment." : {},
+    "No agent selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Agent ausgewählt"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 에이전트 없음"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент не выбран"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择智能体"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未選擇代理"
+          }
+        }
+      }
+    },
     "No conversation.json or chat.md files were found." : {
       "localizations" : {
         "de" : {
@@ -644,6 +820,10 @@
           }
         }
       }
+    },
+    "One answer, no tools" : {
+      "comment" : "Label for a prompt action that produces a single answer without any tools.",
+      "isCommentAutoGenerated" : true
     },
     "OpenAI Platform API key" : {
       "localizations" : {
@@ -66397,6 +66577,40 @@
         }
       }
     },
+    "The agent this automation runs was deleted. Pick another agent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Agent, den diese Automatisierung ausführt, wurde gelöscht. Wähle einen anderen Agenten."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 자동화가 실행하는 에이전트가 삭제되었습니다. 다른 에이전트를 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агент, которого запускает эта автоматизация, удалён. Выберите другого агента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此自动化运行的智能体已被删除。请选择其他智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此自動化執行的代理已被刪除。請選擇其他代理。"
+          }
+        }
+      }
+    },
     "The gear opens Settings right here. The speech bubble at the top takes you back to your chat, and a running answer keeps going." : {
       "localizations" : {
         "de" : {
@@ -68852,6 +69066,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Этот файл Markdown не является экспортом чата Osaurus. Экспортируйте чат в Markdown или Zip."
+          }
+        }
+      }
+    },
+    "This automation has no agent to run. Pick an agent." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Automatisierung hat keinen Agenten zum Ausführen. Wähle einen Agenten."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 자동화에는 실행할 에이전트가 없습니다. 에이전트를 선택하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У этой автоматизации нет агента для запуска. Выберите агента."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此自动化没有可运行的智能体。请选择一个智能体。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此自動化沒有可執行的代理。請選擇一個代理。"
           }
         }
       }

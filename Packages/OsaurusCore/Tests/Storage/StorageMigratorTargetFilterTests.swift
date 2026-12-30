@@ -108,10 +108,12 @@ struct StorageMigratorTargetFilterTests {
             // docs/FILE_HISTORY_INTEL.md): the index of every snapshot Revert
             // can restore. `activity log` (2026-10-01, docs/INSIGHTS_INTEL.md):
             // the persisted Insights record, encrypted with the storage key.
+            // `automation runs` (2026-12-30, docs/AUTOMATIONS_INTEL.md): the
+            // encrypted ledger of what each automation did.
             #expect(
                 labels == [
                     "chat history", "memory", "methods", "tool index", "scheduler", "knowledge write log",
-                    "file history", "activity log",
+                    "file history", "activity log", "automation runs",
                 ])
         }
     }

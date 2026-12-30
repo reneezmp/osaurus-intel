@@ -90,11 +90,12 @@ struct IntelHangFixTests {
             renamed.name = "Renamed fixture"
             manager.update(renamed)
             ScheduleManager.flushPendingWrites()
-            #expect(ScheduleStore.loadAll().first { $0.id == schedule.id }?.name == "Renamed fixture")
+            // Schedules are stored as automations (events/).
+            #expect(EventStore.load(id: schedule.id)?.name == "Renamed fixture")
             #expect(manager.delete(id: schedule.id))
             #expect(manager.schedule(for: schedule.id) == nil)
             ScheduleManager.flushPendingWrites()
-            #expect(!ScheduleStore.loadAll().contains { $0.id == schedule.id })
+            #expect(EventStore.load(id: schedule.id) == nil)
             #expect(!manager.delete(id: schedule.id))
             manager.refresh()
         }
