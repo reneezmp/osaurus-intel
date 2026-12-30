@@ -33,6 +33,7 @@ enum IntelStorageRecovery {
         case routerBilling = "router-billing"
         case fileHistory = "file-history"
         case knowledgeWriteLog = "knowledge-write-log"
+        case automationRuns = "automation-runs"
 
         var displayName: String {
             switch self {
@@ -42,6 +43,7 @@ enum IntelStorageRecovery {
             case .routerBilling: return "Router billing"
             case .fileHistory: return "File history"
             case .knowledgeWriteLog: return "Knowledge write log"
+            case .automationRuns: return "Automation run history"
             }
         }
 
@@ -53,6 +55,7 @@ enum IntelStorageRecovery {
             case .routerBilling: return OsaurusPaths.billingLedgerDatabaseFile().path
             case .fileHistory: return OsaurusPaths.fileHistoryDatabaseFile().path
             case .knowledgeWriteLog: return OsaurusPaths.knowledgeWriteLogDatabaseFile().path
+            case .automationRuns: return OsaurusPaths.eventRunsDatabaseFile().path
             }
         }
 
@@ -72,6 +75,7 @@ enum IntelStorageRecovery {
             case .routerBilling: return RouterBillingDatabase.shared.isOpen
             case .fileHistory: return FileHistoryDatabase.shared.isOpen
             case .knowledgeWriteLog: return KnowledgeWriteLogDatabase.shared.isOpen
+            case .automationRuns: return EventRunDatabase.shared.isOpen
             }
         }
 
@@ -83,6 +87,7 @@ enum IntelStorageRecovery {
             case .routerBilling: try RouterBillingDatabase.shared.open()
             case .fileHistory: try FileHistoryDatabase.shared.open()
             case .knowledgeWriteLog: try KnowledgeWriteLogDatabase.shared.open()
+            case .automationRuns: try EventRunDatabase.shared.open()
             }
         }
 
@@ -94,6 +99,7 @@ enum IntelStorageRecovery {
             case .routerBilling: RouterBillingDatabase.shared.close()
             case .fileHistory: FileHistoryDatabase.shared.close()
             case .knowledgeWriteLog: KnowledgeWriteLogDatabase.shared.close()
+            case .automationRuns: EventRunDatabase.shared.close()
             }
         }
     }

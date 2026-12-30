@@ -96,6 +96,8 @@ public actor StorageExportService {
             OsaurusPaths.themes(),
             OsaurusPaths.schedules(),
             OsaurusPaths.watchers(),
+            // Automations; the run ledger in there is exported as a database.
+            OsaurusPaths.events(),
             OsaurusPaths.providers(),
             OsaurusPaths.config(),
             OsaurusPaths.sessionsArchive(),

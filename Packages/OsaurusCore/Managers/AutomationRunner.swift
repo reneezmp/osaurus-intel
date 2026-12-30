@@ -17,8 +17,11 @@ enum AutomationRunner {
     /// after a wake (upstream `ProviderRetryPolicy.backoffSeconds`).
     static let backoffSeconds: TimeInterval = 20
 
-    /// The turn's result, or nil when the dispatch was refused.
-    static func run(_ request: DispatchRequest) async -> DispatchResult? {
+    /// The turn's result, or nil when the dispatch was refused. `onStarted`
+    /// gets each attempt's task id, so the caller can stop the turn.
+    static func run(
+        _ request: DispatchRequest, onStarted: (@MainActor (UUID) -> Void)? = nil
+    ) async -> DispatchResult? {
         let model = AgentManager.shared.effectiveModel(for: request.agentId ?? Agent.defaultId)
         return await run(
             request,
@@ -26,7 +29,7 @@ enum AutomationRunner {
                 if let model { await RemoteProviderManager.shared.awaitRoute(forModel: model) }
             },
             backoff: { try? await Task.sleep(for: .seconds(backoffSeconds)) },
-            attempt: attempt)
+            attempt: { await attempt($0, onStarted: onStarted) })
     }
 
     /// The policy, apart from the app's managers.
@@ -37,6 +40,8 @@ enum AutomationRunner {
         attempt: (DispatchRequest) async -> BackgroundTaskManager.CompletionWithToolFailure?
     ) async -> DispatchResult? {
         await waitForProvider()
+        // Stopped while the provider was still connecting: start nothing.
+        guard !Task.isCancelled else { return .cancelled }
         guard let first = await attempt(request) else { return nil }
         guard case .failed = first.result, first.providerFailedBeforeOutput, !Task.isCancelled else {
             return first.result
@@ -47,11 +52,12 @@ enum AutomationRunner {
         return second.result
     }
 
-    private static func attempt(_ request: DispatchRequest) async
+    private static func attempt(_ request: DispatchRequest, onStarted: (@MainActor (UUID) -> Void)?) async
         -> BackgroundTaskManager.CompletionWithToolFailure?
     {
         let manager = BackgroundTaskManager.shared
         guard let handle = await manager.dispatchChat(request) else { return nil }
+        onStarted?(handle.id)
         let watcher = watch(handle.id, manager: manager)
         defer { watcher.cancel() }
         while true {

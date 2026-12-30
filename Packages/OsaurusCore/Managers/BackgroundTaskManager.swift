@@ -782,7 +782,7 @@ public final class BackgroundTaskManager: ObservableObject {
     }
 
     /// Upstream #1815: an unattended, app-authored trigger (recurring
-    /// schedule, self-scheduled wake-up, watcher) that is not an external
+    /// schedule, self-scheduled wake-up, watcher, other automation) that is not an external
     /// surface. Bound as `ChatExecutionContext.isUnattendedDispatch`.
     /// Intel: widen-only like `resolvedExternalSurface`, so a helper a
     /// schedule delegates to (source `.delegation`) stays unattended instead
@@ -790,7 +790,8 @@ public final class BackgroundTaskManager: ObservableObject {
     nonisolated static func resolvedUnattendedDispatch(for request: DispatchRequest) -> Bool {
         if ChatExecutionContext.isUnattendedDispatch { return true }
         return !resolvedExternalSurface(for: request)
-            && (request.source == .schedule || request.source == .selfSchedule || request.source == .watcher)
+            && (request.source == .schedule || request.source == .selfSchedule || request.source == .watcher
+                || request.source == .automation)
     }
 
     public func dispatchChat(_ request: DispatchRequest) async -> DispatchHandle? {

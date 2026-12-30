@@ -179,6 +179,13 @@ public enum EventTemplate {
     /// `template` with every payload binding replaced by its value as text.
     /// Known roots with a missing value render as empty.
     public static func render(_ template: String, payload: JSONValue) -> String {
+        render(template, payload: payload) { _, value in value }
+    }
+
+    /// `transform` gets each binding's path and text, and returns what goes in.
+    static func render(
+        _ template: String, payload: JSONValue, transform: (_ path: String, _ value: String) -> String
+    ) -> String {
         let range = NSRange(template.startIndex..., in: template)
         let matches = bindingPattern.matches(in: template, range: range)
         guard !matches.isEmpty else { return template }
@@ -190,7 +197,7 @@ public enum EventTemplate {
             let binding = String(template[path])
             guard isPayloadPath(binding) else { continue }
             out += template[cursor..<whole.lowerBound]
-            out += text(of: payload.value(atPath: binding))
+            out += transform(binding, text(of: payload.value(atPath: binding)))
             cursor = whole.upperBound
         }
         out += template[cursor...]

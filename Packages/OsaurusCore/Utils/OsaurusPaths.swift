@@ -306,6 +306,11 @@ public enum OsaurusPaths {
         root().appendingPathComponent("events", isDirectory: true)
     }
 
+    /// The automation run ledger.
+    public static func eventRunsDatabaseFile() -> URL {
+        events().appendingPathComponent("runs.sqlite")
+    }
+
     /// Watchers directory
     public static func watchers() -> URL {
         root().appendingPathComponent("watchers", isDirectory: true)
