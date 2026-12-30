@@ -196,7 +196,7 @@ struct AutomationDetailView: View {
             VStack(alignment: .leading, spacing: 10) {
                 row(L("Status"), event.isEnabled ? (status.note ?? L("Watching")) : L("Off"))
                 if let last = status.lastTickAt { row(L("Last check"), date(last)) }
-                if event.isEnabled, let next = status.nextTickAt { row(L("Next check"), date(next)) }
+                if event.isEnabled, !AutomationPresentation.needsAgent(event), let next = status.nextTickAt { row(L("Next check"), date(next)) }
                 if let next = event.nextRunDescription, !AutomationPresentation.needsAgent(event) {
                     row(L("Next run"), next)
                 }

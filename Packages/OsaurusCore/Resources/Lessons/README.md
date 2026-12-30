@@ -1,7 +1,7 @@
 # Lessons
 
 Intel port of upstream's Lessons content (#3650, #3668, #3671), trimmed to the
-surfaces Intel has: Chat, the model picker, Models and Schedules. The files
+surfaces Intel has: Chat, the model picker, Models and Automations. The files
 here are the Lessons window's content: `lessons-index.json` (the Start here
 cards, the lesson groups and the milestones), one `lesson-<id>.json` per
 lesson, and `lessons-interview.json`. Lessons are read by people who may never
@@ -17,15 +17,13 @@ checks them.
 
 ## Naming what's on screen
 
-- Put the exact on-screen label in bold: `**Create Schedule**`. A bold label
+- Put the exact on-screen label in bold: `**Add Automation**`. A bold label
   must match a string the app draws, so the person can find it. macOS's own
   dialog buttons go in quotes instead, since Osaurus doesn't draw them.
 - Point with landmarks, never "below", "above" or "under the": "the message
   box", "the sidebar on the left", "in **Models**".
 - Sending is always "click the send arrow (or press Return)".
-- Name places the way Intel's app does: Chat, Agents, Models, Schedules.
-  (Upstream's "Automations" is Schedules here; the `automations` count and
-  destination ids keep upstream's names.)
+- Name places the way Intel's app does: Chat, Agents, Models, Automations.
 
 ## Words to avoid
 

@@ -16,7 +16,7 @@
     {
       "id": "add",
       "title": "Create a schedule",
-      "body": "Click **Create Schedule**, describe what should happen, then choose when.",
+      "body": "Click **Add Automation**, pick the schedule, then say when and what should happen.",
       "highlight": "lessons.createSchedule",
       "completeWhen": {
         "increased": "automations"
@@ -25,7 +25,7 @@
     {
       "id": "check",
       "title": "See what ran",
-      "body": "Every schedule lists its next run. Click **History** on a schedule to see what ran and how it went while you were away."
+      "body": "Every schedule shows its next run. Click one in the list to see what ran and how it went while you were away."
     }
   ]
 }

@@ -17,8 +17,8 @@
       "lesson": "scheduling-work",
       "existing": {
         "when": { "has": "automations" },
-        "title": "Go to Your Schedules",
-        "detail": "Run, change or review the schedules you've made.",
+        "title": "Go to Your Automations",
+        "detail": "Run, change or review the automations you've made.",
         "go": "automations"
       }
     }
