@@ -157,4 +157,95 @@ struct FeedParserTests {
         #expect(FeedDates.parse("Wed, 4 Oct 2026 08:00:00 -0700") != nil)
         #expect(FeedDates.parse("yesterday") == nil)
     }
+
+    @Test func oldestFirstUsesDatesWhenEveryItemHasOne() {
+        let now = Date()
+        func item(_ id: String, _ offset: TimeInterval?) -> FeedItem {
+            FeedItem(
+                id: id, title: id, link: nil, published: offset.map { now.addingTimeInterval($0) }, author: nil,
+                summary: "", content: nil, categories: [])
+        }
+        #expect(RSSFeedState.oldestFirst([item("b", 10), item("a", 0), item("c", 20)]).map(\.id) == ["a", "b", "c"])
+        #expect(
+            RSSFeedState.oldestFirst([item("new", nil), item("mid", 5), item("old", nil)]).map(\.id)
+                == ["old", "mid", "new"], "a missing date falls back to reversed document order")
+    }
+
+    // MARK: - Hostile input (a feed is outside content)
+
+    @Test func entityExpansionIsRefused() {
+        let bomb = """
+            <?xml version="1.0"?>
+            <!DOCTYPE rss [
+              <!ENTITY a "aaaaaaaaaa">
+              <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+              <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+              <!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">
+            ]>
+            <rss version="2.0"><channel><item><title>&d;</title></item></channel></rss>
+            """
+        #expect(throws: FeedParseError.self) { try parse(bomb) }
+    }
+
+    /// An external entity is never loaded, whether or not the parser reports
+    /// its declaration.
+    @Test func externalEntitiesAreNeverRead() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("feed-\(UUID().uuidString).txt")
+        try Data("PRIVATE-MARKER".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let hostile = """
+            <?xml version="1.0"?>
+            <!DOCTYPE rss [<!ENTITY secret SYSTEM "\(file.absoluteString)">]>
+            <rss version="2.0"><channel><title>&secret;</title>
+              <item><title>&secret;</title><description>&secret;</description></item>
+            </channel></rss>
+            """
+        let document = try? parse(hostile)
+        #expect(!String(describing: document).contains("PRIVATE-MARKER"))
+    }
+
+    @Test func brokenAndTooDeepDocumentsThrow() {
+        #expect(throws: FeedParseError.self) { try parse("<rss version=\"2.0\"><channel><ti") }
+        #expect(throws: FeedParseError.self) { try parse("") }
+        let deep = "<rss>" + String(repeating: "<a>", count: 50_000) + String(repeating: "</a>", count: 50_000) + "</rss>"
+        #expect(throws: FeedParseError.self) { try parse(deep) }
+        let deepJSON = "{\"items\":" + String(repeating: "[", count: 100_000) + String(repeating: "]", count: 100_000) + "}"
+        #expect(throws: FeedParseError.self) { try parse(deepJSON) }
+    }
+
+    @Test func oversizedFeedsAreCutToSize() throws {
+        let long = String(repeating: "x", count: 100_000)
+        let one = "<item><guid>\(long)</guid><title>\(long)</title><description>\(long)</description>"
+            + String(repeating: "<category>c</category>", count: 200) + "</item>"
+        let feed = try parse("<rss version=\"2.0\"><channel><title>\(long)</title>\(one)</channel></rss>")
+        #expect(feed.title.count == FeedParser.maxTitleChars)
+        let item = try #require(feed.items.first)
+        #expect(item.id.hasPrefix("sha256:"))
+        #expect(item.title.count == FeedParser.maxTitleChars)
+        #expect(item.summary.count == FeedText.maxChars)
+        #expect(item.categories.count == FeedParser.maxCategories)
+
+        let many = (0..<(FeedParser.maxItems + 20)).map { "<item><guid>\($0)</guid></item>" }.joined()
+        let crowded = try parse("<rss version=\"2.0\"><channel>\(many)</channel></rss>")
+        #expect(crowded.items.count == FeedParser.maxItems)
+        #expect(crowded.items.first?.id == "0")
+    }
+
+    /// Unclosed tags, which made upstream's regexes take quadratic time.
+    @Test func unclosedTagsDoNotStallTheTextPass() {
+        let start = Date()
+        for piece in ["<script>", "<style ", "<", "<a"] {
+            _ = FeedText.htmlToText(String(repeating: piece, count: 200_000))
+        }
+        _ = FeedText.htmlToText(String(repeating: "<head>", count: 50_000) + "</p>")
+        #expect(Date().timeIntervalSince(start) < 20)
+    }
+
+    @Test func htmlIsReducedToText() {
+        #expect(
+            FeedText.htmlToText("<p>One &amp; <b>two</b></p><script type=\"x\">bad()</script>Three<br/>four")
+                == "One & two\n Three\nfour".replacingOccurrences(of: "\n ", with: "\n"))
+        #expect(FeedText.htmlToText("<STYLE>p{}</style>a < b") == "a < b")
+        #expect(FeedText.htmlToText("x <> y &amp;lt; z") == "x <> y &lt; z")
+    }
 }

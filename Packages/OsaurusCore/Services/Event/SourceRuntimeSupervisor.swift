@@ -145,10 +145,24 @@ protocol SourceRuntimeSleeping: Sendable {
 }
 
 struct SourceRuntimeTaskSleeper: SourceRuntimeSleeping {
+    /// Intel: upstream's sleeper stops at one hour, so a feed set to check
+    /// once a day was checked hourly. Longer waits sleep in one-hour steps.
+    static let step: TimeInterval = 3_600
+
+    static func steps(for duration: TimeInterval) -> [TimeInterval] {
+        var left = min(max(duration, 0), 7 * 86_400)
+        var out: [TimeInterval] = []
+        while left > 0 {
+            out.append(min(left, step))
+            left -= step
+        }
+        return out
+    }
+
     func sleep(for duration: TimeInterval) async throws {
-        let clamped = min(max(duration, 0), 3_600)
-        guard clamped > 0 else { return }
-        try await Task.sleep(nanoseconds: UInt64((clamped * 1_000_000_000).rounded()))
+        for step in Self.steps(for: duration) {
+            try await Task.sleep(nanoseconds: UInt64((step * 1_000_000_000).rounded()))
+        }
     }
 }
 

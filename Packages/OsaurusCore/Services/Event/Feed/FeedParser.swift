@@ -50,6 +50,15 @@ enum FeedParseError: LocalizedError, Equatable {
 }
 
 enum FeedParser {
+    /// Intel: a feed is outside content, so what one document may cost and
+    /// keep is bounded (the download itself is capped by the fetcher).
+    static let maxItems = 5_000
+    static let maxDepth = 128
+    static let maxCategories = 50
+    static let maxTitleChars = 1_000
+    static let maxFieldChars = 2_000
+    static let maxIdChars = 500
+
     static func parse(_ data: Data, contentType: String? = nil) throws -> FeedDocument {
         let type = contentType?.lowercased() ?? ""
         if type.contains("json") || firstByte(of: data) == UInt8(ascii: "{") {
@@ -71,7 +80,7 @@ enum FeedParser {
         guard root.value(atPath: "version")?.stringValue?.contains("jsonfeed.org") == true
             || root.value(atPath: "items")?.arrayValue != nil
         else { throw FeedParseError.notAFeed }
-        let items = (root.value(atPath: "items")?.arrayValue ?? []).map { item -> FeedItem in
+        let items = (root.value(atPath: "items")?.arrayValue ?? []).prefix(maxItems).map { item -> FeedItem in
             let title = item.value(atPath: "title")?.stringValue ?? ""
             let link = item.value(atPath: "url")?.stringValue ?? item.value(atPath: "external_url")?.stringValue
             let published = (item.value(atPath: "date_published") ?? item.value(atPath: "date_modified"))?
@@ -84,22 +93,40 @@ enum FeedParser {
                 item.value(atPath: "authors")?.arrayValue?.first?.value(atPath: "name")?.stringValue
                 ?? item.value(atPath: "author.name")?.stringValue
             let tags = (item.value(atPath: "tags")?.arrayValue ?? []).compactMap(\.stringValue)
-            return FeedItem(
-                id: identity(guid: item.value(atPath: "id").map(EventTemplate.text(of:)), link: link, title: title,
-                    published: published),
-                title: title, link: link, published: published, author: author,
-                summary: FeedText.clip(summary), content: content.map(FeedText.clip), categories: tags)
+            return bounded(
+                FeedItem(
+                    id: identity(guid: item.value(atPath: "id").map(EventTemplate.text(of:)), link: link, title: title,
+                        published: published),
+                    title: title, link: link, published: published, author: author,
+                    summary: summary, content: content, categories: tags))
         }
         return FeedDocument(
-            title: root.value(atPath: "title")?.stringValue ?? "",
+            title: String((root.value(atPath: "title")?.stringValue ?? "").prefix(maxTitleChars)),
             link: root.value(atPath: "home_page_url")?.stringValue, items: items)
     }
 
     static func identity(guid: String?, link: String?, title: String, published: Date?) -> String {
-        if let guid = guid?.trimmingCharacters(in: .whitespacesAndNewlines), !guid.isEmpty { return guid }
-        if let link = link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty { return link }
-        let seed = title + "|" + (published.map(EventPayload.iso8601) ?? "")
-        return "sha256:" + SHA256.hash(data: Data(seed.utf8)).map { String(format: "%02x", $0) }.joined()
+        if let guid = guid?.trimmingCharacters(in: .whitespacesAndNewlines), !guid.isEmpty { return capped(guid) }
+        if let link = link?.trimmingCharacters(in: .whitespacesAndNewlines), !link.isEmpty { return capped(link) }
+        return hashed(title + "|" + (published.map(EventPayload.iso8601) ?? ""))
+    }
+
+    /// Ids are saved (the last 500 per feed), so an oversized one is hashed.
+    private static func capped(_ id: String) -> String {
+        id.count > maxIdChars ? hashed(id) : id
+    }
+
+    private static func hashed(_ seed: String) -> String {
+        "sha256:" + SHA256.hash(data: Data(seed.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func bounded(_ item: FeedItem) -> FeedItem {
+        FeedItem(
+            id: item.id, title: String(item.title.prefix(maxTitleChars)),
+            link: item.link.map { String($0.prefix(maxFieldChars)) }, published: item.published,
+            author: item.author.map { String($0.prefix(maxTitleChars)) }, summary: FeedText.clip(item.summary),
+            content: item.content.map(FeedText.clip),
+            categories: item.categories.prefix(maxCategories).map { String($0.prefix(maxTitleChars)) })
     }
 }
 
@@ -120,14 +147,7 @@ enum FeedText {
     /// Upstream's `EmailMIME.htmlToText`. `&amp;` goes last, so `&amp;lt;`
     /// reads "&lt;" and not "<".
     static func htmlToText(_ html: String) -> String {
-        var text = html
-        for tag in ["script", "style", "head"] {
-            text = text.replacingOccurrences(
-                of: "<\(tag)[^>]*>[\\s\\S]*?</\(tag)>", with: " ", options: [.regularExpression, .caseInsensitive])
-        }
-        text = text.replacingOccurrences(
-            of: "<(br|/p|/div|/li|/tr|/h[1-6])[^>]*>", with: "\n", options: [.regularExpression, .caseInsensitive])
-        text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        var text = stripTags(html)
         let entities = [
             ("&nbsp;", " "), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),
             ("&amp;", "&"),
@@ -139,6 +159,53 @@ enum FeedText {
         var out: [String] = []
         for line in lines where !(line.isEmpty && (out.last?.isEmpty ?? true)) { out.append(line) }
         return out.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Upstream's three tag passes (drop script / style / head with their
+    /// text, turn block ends into newlines, drop other tags) in one walk.
+    /// Intel: its regexes take quadratic time on unclosed tags, which a
+    /// feed can send megabytes of.
+    private static func stripTags(_ html: String) -> String {
+        let chars = Array(html.unicodeScalars)
+        func lowered(_ index: Int) -> Unicode.Scalar {
+            let value = chars[index].value
+            return (65...90).contains(value) ? Unicode.Scalar(value + 32)! : chars[index]
+        }
+        func matches(_ word: [Unicode.Scalar], at index: Int) -> Bool {
+            index + word.count <= chars.count && word.indices.allSatisfy { lowered(index + $0) == word[$0] }
+        }
+        let hidden = ["script", "style", "head"].map { Array($0.unicodeScalars) }
+        let breaks = ["br", "/p", "/div", "/li", "/tr", "/h1", "/h2", "/h3", "/h4", "/h5", "/h6"]
+            .map { Array($0.unicodeScalars) }
+        /// Elements found to have no end tag: not searched for again.
+        var unclosed = Set<Int>()
+        var out = String.UnicodeScalarView()
+        let lastClose = chars.lastIndex(of: ">") ?? -1
+        var i = 0
+        while i < chars.count {
+            // `<` with no `>` after it, and `<>`, are text.
+            guard chars[i] == "<", i < lastClose, chars[i + 1] != ">" else {
+                out.append(chars[i])
+                i += 1
+                continue
+            }
+            var end = i + 1
+            while chars[end] != ">" { end += 1 }
+            if let which = hidden.firstIndex(where: { matches($0, at: i + 1) }), !unclosed.contains(which) {
+                let closing = Array("</".unicodeScalars) + hidden[which] + [">"]
+                var j = end + 1
+                while j < chars.count, !matches(closing, at: j) { j += 1 }
+                if j < chars.count {
+                    out.append(" ")
+                    i = j + closing.count
+                    continue
+                }
+                unclosed.insert(which)
+            }
+            if breaks.contains(where: { matches($0, at: i + 1) }) { out.append("\n") }
+            i = end + 1
+        }
+        return String(out)
     }
 }
 
@@ -196,6 +263,9 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
     private var items: [FeedItem] = []
     private var authorDepth: Int?
 
+    /// Why this reader stopped the parse itself.
+    private var refusal: String?
+
     static func read(_ data: Data) throws -> FeedDocument {
         let reader = XMLFeedReader()
         let parser = XMLParser(data: data)
@@ -203,6 +273,7 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
         parser.shouldResolveExternalEntities = false
         parser.delegate = reader
         let ok = parser.parse()
+        if let refusal = reader.refusal { throw FeedParseError.malformed(refusal) }
         guard reader.format != .unknown else {
             if !ok, let error = parser.parserError { throw FeedParseError.malformed(error.localizedDescription) }
             throw FeedParseError.notAFeed
@@ -210,7 +281,9 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
         if !ok, reader.items.isEmpty, let error = parser.parserError {
             throw FeedParseError.malformed(error.localizedDescription)
         }
-        return FeedDocument(title: reader.feedTitle, link: reader.feedLink, items: reader.items)
+        return FeedDocument(
+            title: String(reader.feedTitle.prefix(FeedParser.maxTitleChars)),
+            link: reader.feedLink.map { String($0.prefix(FeedParser.maxFieldChars)) }, items: reader.items)
     }
 
     private static func local(_ name: String) -> String {
@@ -223,6 +296,10 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
     ) {
         let name = elementName.lowercased()
         let local = Self.local(name)
+        if stack.count >= FeedParser.maxDepth {
+            refuse(parser, L("It is nested too deeply."))
+            return
+        }
         if stack.isEmpty {
             switch local {
             case "rss", "rdf": format = .rss
@@ -251,6 +328,31 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
         }
     }
 
+    // Intel: a feed has no reason to declare entities, and expanding them is
+    // how a small document becomes gigabytes. (External ones are not loaded:
+    // `shouldResolveExternalEntities` is off.)
+    func parser(_ parser: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) {
+        refuse(parser, L("It declares its own XML entities."))
+    }
+
+    func parser(
+        _ parser: XMLParser, foundExternalEntityDeclarationWithName name: String, publicID: String?, systemID: String?
+    ) {
+        refuse(parser, L("It declares its own XML entities."))
+    }
+
+    func parser(
+        _ parser: XMLParser, foundUnparsedEntityDeclarationWithName name: String, publicID: String?,
+        systemID: String?, notationName: String?
+    ) {
+        refuse(parser, L("It declares its own XML entities."))
+    }
+
+    private func refuse(_ parser: XMLParser, _ reason: String) {
+        refusal = reason
+        parser.abortParsing()
+    }
+
     func parser(_ parser: XMLParser, foundCharacters string: String) {
         text += string
     }
@@ -271,6 +373,8 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
         if local == "item" || local == "entry", let draft = current {
             items.append(finish(draft))
             current = nil
+            // The newest come first in a feed; the rest is not read.
+            if items.count >= FeedParser.maxItems { parser.abortParsing() }
             return
         }
         guard current != nil else {
@@ -308,9 +412,10 @@ private final class XMLFeedReader: NSObject, XMLParserDelegate {
         let published = (draft.published ?? draft.updated).flatMap(FeedDates.parse)
         let content = draft.content.map(FeedText.plain).flatMap { $0.isEmpty ? nil : $0 }
         let summary = draft.summary.map(FeedText.plain) ?? content ?? ""
-        return FeedItem(
-            id: FeedParser.identity(guid: draft.guid, link: draft.link, title: draft.title, published: published),
-            title: draft.title, link: draft.link, published: published, author: draft.author,
-            summary: FeedText.clip(summary), content: content.map(FeedText.clip), categories: draft.categories)
+        return FeedParser.bounded(
+            FeedItem(
+                id: FeedParser.identity(guid: draft.guid, link: draft.link, title: draft.title, published: published),
+                title: draft.title, link: draft.link, published: published, author: draft.author,
+                summary: summary, content: content, categories: draft.categories))
     }
 }
