@@ -241,10 +241,8 @@ private extension ManagementView {
             KnowledgeView()
         case .memory:
             MemoryView()
-        case .schedules:
-            SchedulesView()
-        case .watchers:
-            WatchersView()
+        case .automations:
+            AutomationsView()
         case .voice:
             VoiceView()
         case .themes:

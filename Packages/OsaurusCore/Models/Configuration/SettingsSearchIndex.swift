@@ -344,7 +344,7 @@ public enum SettingsSearchIndex {
     public static let tabLevelEntryIDs: Set<String> = [
         "themes.overview", "providers.overview", "agents.overview", "search.overview",
         "knowledge.overview", "tools.overview", "skills.overview", "commands.overview",
-        "plugins.overview", "schedules.overview", "watchers.overview", "insights.overview",
+        "plugins.overview", "automations.overview", "insights.overview",
         "permissions.overview", "sandbox.overview", "agentRuntimes.overview", "modelDefaults.overview",
         "keys.overview",
     ]
@@ -1191,11 +1191,11 @@ public enum SettingsSearchIndex {
 
         // MARK: Automation
         .init(
-            id: "schedules.overview", tab: .schedules, title: "Schedules",
-            keywords: ["cron", "recurring", "daily", "run now", "automation"]),
-        .init(
-            id: "watchers.overview", tab: .watchers, title: "Watchers",
-            keywords: ["folder watcher", "fsevents", "file changes", "automation"]),
+            id: "automations.overview", tab: .automations, title: "Automations",
+            keywords: [
+                "schedule", "schedules", "watcher", "watchers", "folder watcher", "cron", "recurring", "daily",
+                "run now", "fsevents", "file changes", "feed", "rss",
+            ]),
 
         // MARK: Developer tools
         .init(

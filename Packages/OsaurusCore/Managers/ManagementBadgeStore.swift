@@ -84,13 +84,11 @@ public final class ManagementBadgeStore: ObservableObject {
             .store(in: &cancellables)
 
         // NotificationCenter sources for managers we don't observe via
-        // Combine (ScheduleManager / WatcherManager are plain classes
-        // that post notifications) plus the toolsListChanged signal that
+        // Combine (the automations post a notification) plus the toolsListChanged signal that
         // affects the Tools badge.
         for name in [
             Notification.Name.toolsListChanged,
-            Notification.Name("schedulesChanged"),
-            Notification.Name("watchersChanged"),
+            Notification.Name.eventsChanged,
         ] {
             let observer = NotificationCenter.default.addObserver(
                 forName: name,
@@ -147,8 +145,7 @@ public final class ManagementBadgeStore: ObservableObject {
         counts[.skills] = SkillManager.shared.skills.count
         counts[.commands] = SlashCommandRegistry.shared.customCommands.count
         counts[.agents] = AgentManager.shared.agents.filter { !$0.isBuiltIn }.count
-        counts[.schedules] = ScheduleManager.shared.schedules.count
-        counts[.watchers] = WatcherManager.shared.watchers.count
+        counts[.automations] = EventManager.shared.events.count
         counts[.voice] = SpeechModelManager.shared.downloadedModelsCount
         counts[.themes] = ThemeManager.shared.installedThemes.filter { !$0.isBuiltIn }.count
         counts[.approvals] = AttentionCenter.shared.blockingCount

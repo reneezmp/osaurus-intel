@@ -98,9 +98,9 @@ struct IntelLessonHostTests {
         #expect(IntelLessonHost.surface(for: .agents) == .agents)
         #expect(IntelLessonHost.surface(for: .providers) == .models)
         #expect(IntelLessonHost.surface(for: .modelDefaults) == .models)
-        #expect(IntelLessonHost.surface(for: .schedules) == .schedules)
+        #expect(IntelLessonHost.surface(for: .automations) == .schedules)
         #expect(IntelLessonHost.surface(for: .themes) == .settings)
-        let host = IntelLessonHost(sources: sources(tab: .schedules), navigation: navigation(Log()))
+        let host = IntelLessonHost(sources: sources(tab: .automations), navigation: navigation(Log()))
         #expect(host.snapshot().surface == .schedules)
     }
 
@@ -133,7 +133,7 @@ struct IntelLessonHostTests {
             let live = IntelLessonHostSources.live
             #expect(live.chatCount() == ChatSessionsManager.shared.sessions.count)
             #expect(live.customAgentCount() == AgentManager.shared.agents.filter { !$0.isBuiltIn }.count)
-            #expect(live.scheduleCount() == ScheduleManager.shared.schedules.count)
+            #expect(live.scheduleCount() == EventManager.shared.events.count)
             #expect(live.managementTab() == nil, "no Settings window is key under test")
         }
     }
@@ -151,7 +151,7 @@ struct IntelLessonHostTests {
         host.focusMainWindow()
         #expect(
             log.events == [
-                "chat", "newChat", "settings:agents", "settings:providers", "settings:schedules", "chat",
+                "chat", "newChat", "settings:agents", "settings:providers", "settings:automations", "chat",
             ])
         for destination in LessonDestination.allCases {
             let tab = IntelLessonHost.managementTab(for: destination)
@@ -169,7 +169,7 @@ struct IntelLessonHostTests {
         host.highlight("lessons.createSchedule")
         host.focusMainWindow()
         host.highlight(nil)
-        #expect(log.events == ["chat", "chat", "settings:schedules"])
+        #expect(log.events == ["chat", "chat", "settings:automations"])
         for (anchor, raw) in LessonAnchors.settingsTab {
             #expect(LessonAnchors.lessonOnly.contains(anchor))
             #expect(ManagementTab(rawValue: raw)?.isAvailableOnIntel == true)

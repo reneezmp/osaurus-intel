@@ -872,11 +872,11 @@ struct GitHubImportSheet: View {
     }
 
     /// Deep-link from the install summary to the schedule editor. Dismisses
-    /// this sheet, flips to the Schedules tab, and queues the editor to open
+    /// this sheet, flips to the Automations tab, and queues the editor to open
     /// for the requested schedule id.
     private func openScheduleEditor(_ id: UUID) {
-        ManagementStateManager.shared.selectedTab = .schedules
-        ManagementStateManager.shared.pendingScheduleEditId = id
+        ManagementStateManager.shared.selectedTab = .automations
+        ManagementStateManager.shared.pendingAutomationEditId = id
         cancel()
     }
 
@@ -1293,7 +1293,7 @@ private struct InstallReportNotice: View {
 
 /// Variant of `InstallReportNotice` that renders each pending schedule as a
 /// button so the user can jump straight to the schedule editor instead of
-/// hunting through the Schedules tab manually.
+/// hunting through the Automations tab manually.
 private struct InstallReportPendingSchedulesNotice: View {
     @Environment(\.theme) private var theme
 

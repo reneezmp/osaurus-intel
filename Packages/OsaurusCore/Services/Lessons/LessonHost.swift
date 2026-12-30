@@ -11,7 +11,7 @@
 //  `LiveLessonHost` reads the 1.x stores (workflows, spaces, widgets,
 //  EventManager, AgentCreatorController). Intel's `IntelLessonHost` reads
 //  its own: chat sessions, the focused window's model picker and Effort
-//  choice, custom agents, Schedules, and macOS permissions. Not ported:
+//  choice, custom agents, Automations, and macOS permissions. Not ported:
 //  `openSupport` (Intel has no in-app report form) and the 1.x
 //  destinations (Home, Spaces, Workflows, new agent, Tools, Permissions,
 //  Privacy).
@@ -79,7 +79,7 @@ struct IntelLessonHostSources {
     var chatCount: () -> Int
     /// Agents the person made, not the built-in ones.
     var customAgentCount: () -> Int
-    /// Schedules the person made (`ScheduleManager`).
+    /// Automations the person has (`EventManager`).
     var scheduleCount: () -> Int
     var grantedPermissions: () -> Set<SystemPermission>
     /// The Settings page on screen in the key window; nil while it shows
@@ -92,7 +92,7 @@ struct IntelLessonHostSources {
         activeSession: { IntelLessonHost.focusedWindowState()?.session },
         chatCount: { ChatSessionsManager.shared.sessions.count },
         customAgentCount: { AgentManager.shared.agents.filter { !$0.isBuiltIn }.count },
-        scheduleCount: { ScheduleManager.shared.schedules.count },
+        scheduleCount: { EventManager.shared.events.count },
         grantedPermissions: {
             Set(SystemPermissionService.shared.permissionStates.compactMap { $0.value ? $0.key : nil })
         },
@@ -178,7 +178,7 @@ final class IntelLessonHost: LessonHost {
         switch tab {
         case .agents, .orchestrator, .agentRuntimes: return .agents
         case .models, .providers, .modelDefaults: return .models
-        case .schedules: return .schedules
+        case .automations: return .schedules
         default: return .settings
         }
     }
@@ -240,7 +240,7 @@ final class IntelLessonHost: LessonHost {
         case .chat, .newChat: return nil
         case .agents: return .agents
         case .models: return .providers
-        case .automations: return .schedules
+        case .automations: return .automations
         }
     }
 

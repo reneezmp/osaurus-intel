@@ -58,7 +58,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         case .models: [.providers, .modelDefaults]
         case .agents: [.orchestrator, .agents, .agentRuntimes]
         case .capabilities: [.search, .knowledge, .memory, .tools, .skills, .commands, .plugins]
-        case .automation: [.schedules, .watchers, .computerUse, .browser]
+        case .automation: [.automations, .computerUse, .browser]
         case .unavailable: [.models]
         case .developerTools: [.tasks, .server, .sandbox, .insights]
         }
@@ -92,8 +92,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case commands
     case knowledge
     case memory
-    case schedules
-    case watchers
+    case automations
     case voice
     case themes
     case insights
@@ -124,6 +123,8 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case "needsYou", "needs-you", "inbox": .approvals
         case "defaults", "model-defaults": .modelDefaults
         case "runtimes", "agent-runtimes", "harnesses": .agentRuntimes
+        // The pages Automations replaced, for old links and plugins.
+        case "schedules", "watchers", "events": .automations
         default: ManagementTab(rawValue: rawValue)
         }
     }
@@ -148,8 +149,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .commands: "command"
         case .knowledge: "books.vertical.fill"
         case .memory: "brain.head.profile"  // the `.fill` variant is macOS 14+; renders blank on Ventura
-        case .schedules: "calendar.badge.clock"
-        case .watchers: "eye.fill"
+        case .automations: "bolt.fill"
         case .voice: "waveform"
         case .themes: "paintpalette.fill"
         case .insights: "chart.bar.doc.horizontal"
@@ -186,8 +186,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .commands: LCached("Commands")
         case .knowledge: LCached("Knowledge")
         case .memory: LCached("Memory")
-        case .schedules: LCached("Schedules")
-        case .watchers: LCached("Watchers")
+        case .automations: LCached("Automations")
         case .voice: LCached("Voice")
         case .themes: LCached("Themes")
         case .insights: LCached("Insights")
@@ -227,13 +226,12 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     /// system voices stand in for upstream's FluidAudio engines
     /// (docs/VOICE_INTEL.md).
     ///
-    /// M13 (Group C, Renée 2026-06-03): `.insights` and `.schedules` are now
-    /// available. `InsightsService` is Foundation+Combine only; the Schedules
-    /// execution chain (ScheduleManager / SchedulerDatabase / NextRunScheduler
-    /// / BackgroundTaskManager) is pure Foundation/Combine/SQLCipher and fires
-    /// agents headless through the cloud pipeline. `.memory` is now available on
-    /// Intel too — backed by the pure-Swift/cloud embedder + SQLCipher store (no
-    /// MLX/VecturaKit).
+    /// M13 (Group C, Renée 2026-06-03): `.insights` and the automations are
+    /// available. `InsightsService` is Foundation+Combine only; the automation
+    /// engine (EventManager and its sources) is pure Foundation/Combine/SQLite
+    /// and runs agents headless through the cloud pipeline. `.memory` is
+    /// available on Intel too — backed by the pure-Swift/cloud embedder +
+    /// SQLCipher store (no MLX/VecturaKit).
     ///
     /// Note this deliberately has **no architecture check**, and that is
     /// correct: `Package.swift` defines `OSAURUS_INTEL` for every build of this
@@ -245,7 +243,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .models:
             return false
-        case .insights, .schedules:
+        case .insights, .automations:
             return true
         default:
             return true

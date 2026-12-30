@@ -134,11 +134,15 @@ public final class ManagementStateManager: ObservableObject {
     /// nil. Set from a project page's memory section "Open in Memory" button.
     @Published public var pendingMemoryProjectPreview: String?
 
-    /// One-shot request to open the schedule editor for a specific schedule id.
-    /// `SchedulesView` observes this and resets it to nil after applying. Used
-    /// by the Claude plugin import summary to deep-link to schedules that
+    /// One-shot request to open the automation editor for one automation.
+    /// `AutomationsView` observes this and resets it to nil after applying.
+    /// Used by the Claude plugin import summary to deep-link to schedules that
     /// landed disabled because no cron expression was found.
-    @Published public var pendingScheduleEditId: UUID?
+    @Published public var pendingAutomationEditId: UUID?
+
+    /// One-shot request to show one automation's details and history, from
+    /// the agent page. `AutomationsView` resets it after applying.
+    @Published public var pendingAutomationDetailId: UUID?
 
     /// One-shot request to focus a specific sub-tab inside `ToolsManagerView`
     /// (`All`, `Connections`, or `Custom`; legacy `Available`/`Remote`/

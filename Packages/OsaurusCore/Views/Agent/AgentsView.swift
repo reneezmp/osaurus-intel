@@ -544,8 +544,7 @@ struct AgentsView: View {
 private struct AgentCard: View {
     @Environment(\.theme) private var theme
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var scheduleManager = ScheduleManager.shared
-    @ObservedObject private var watcherManager = WatcherManager.shared
+    @ObservedObject private var eventManager = EventManager.shared
 
     let agent: Agent
     let isActive: Bool
@@ -586,15 +585,7 @@ private struct AgentCard: View {
 
     private var agentColor: Color { agentColorFor(agent.name) }
 
-    private var scheduleCount: Int {
-        scheduleManager.scheduleCount(forAgentId: agent.id)
-    }
-
-    private var watcherCount: Int {
-        watcherManager.watcherCount(forAgentId: agent.id)
-    }
-
-    private var automationCount: Int { scheduleCount + watcherCount }
+    private var automationCount: Int { eventManager.events(targeting: agent.id).count }
 
     /// Number of explicitly-enabled tools. `nil` when the agent has never
     /// engaged the capability picker (legacy / fresh agent that uses the
@@ -1014,7 +1005,7 @@ private enum DetailTab: String, CaseIterable {
         case .connections: return "Peers granted access to this agent — usage and revocation."
         case .channels: return "Where this agent replies on connected channels — and where it may start messages of its own."
         case .sandbox: return "Run commands in a macOS sandbox, confined to this agent's workspace."
-        case .automation: return "Schedules and file watchers for autonomous behavior."
+        case .automation: return "Things this agent does on its own, on a schedule or when something happens."
         case .memory: return "Conversation history, pinned facts, and episode summaries."
         case .database: return "Everything this agent stores — browse tables, saved views, and history."
         case .advanced: return "Generation overrides, feature switches, and deleting data or the agent."
@@ -1114,8 +1105,7 @@ private enum AgentTab: Hashable {
 struct AgentDetailView: View {
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var agentManager = AgentManager.shared
-    @ObservedObject private var scheduleManager = ScheduleManager.shared
-    @ObservedObject private var watcherManager = WatcherManager.shared
+    @ObservedObject private var eventManager = EventManager.shared
     /// Reference held for the "Enable Relay" alert callback only.
     /// Tunnel-status observation lives in `AgentDetailRelaySection` /
     /// `AgentRelayBaseURLProvider` so this view doesn't re-render on
@@ -1256,10 +1246,6 @@ struct AgentDetailView: View {
     @State private var claudeCodeConfig: ClaudeCodeAgentConfig = .default
     @State private var agentRuntime: AgentRuntime = .builtIn
     @ObservedObject private var harnessRuntimeStore = HarnessRuntimeStore.shared
-    @State private var showCreateSchedule = false
-    @State private var showCreateWatcher = false
-    @State private var editingSchedule: Schedule?
-    @State private var editingWatcher: Watcher?
     @State private var pinnedFacts: [PinnedFact] = []
     @State private var episodes: [Episode] = []
     /// Routes the "Delete All Data" confirmation to the window's alert host.
@@ -1286,8 +1272,6 @@ struct AgentDetailView: View {
     /// Per-agent slices of the cross-manager data this detail screen
     /// renders. Refreshed by `refreshDetailCaches()` so the body
     /// doesn't have to re-filter the source arrays on every publish.
-    @State private var linkedSchedules: [Schedule] = []
-    @State private var linkedWatchers: [Watcher] = []
     @State private var chatSessions: [ChatSessionData] = []
     @State private var agentPlugins: [PluginManager.LoadedPlugin] = []
     /// Abilities context readout (upstream #2306/#2323): the priced draft, the
@@ -1303,13 +1287,12 @@ struct AgentDetailView: View {
 
     private var agentColor: Color { agentColorFor(name) }
 
+    private var automationCount: Int { eventManager.events(targeting: agent.id).count }
+
     /// Recompute the per-agent caches consumed by the tab strip and
     /// sub-sections. Called from `.onAppear`, `.onChange(of: agent.id)`,
-    /// `loadedPluginsRefreshNonce` flips, and the `.schedulesChanged` /
-    /// `.watchersChanged` notifications; `chatSessions` also follows `$sessions`.
+    /// and `loadedPluginsRefreshNonce` flips; `chatSessions` also follows `$sessions`.
     private func refreshDetailCaches() {
-        linkedSchedules = scheduleManager.schedules.filter { $0.agentId == agent.id }
-        linkedWatchers = watcherManager.watchers.filter { $0.agentId == agent.id }
         chatSessions = ChatSessionsManager.shared.sessions(for: agent.id)
         agentPlugins = PluginManager.shared.plugins.filter(pluginAppearsInAgentDetailTabs)
         agentFailedPlugins = PluginManager.shared.failedPlugins.values
@@ -1559,16 +1542,10 @@ struct AgentDetailView: View {
         .onChange(of: loadedPluginsRefreshNonce) { _ in
             refreshDetailCaches()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .schedulesChanged)) { _ in
-            refreshDetailCaches()
-        }
         // `$sessions` fires in willSet; one main-actor hop reads the new list,
         // so a chat deleted anywhere leaves History here too (#3467).
         .onReceive(ChatSessionsManager.shared.$sessions.dropFirst()) { _ in
             Task { @MainActor in chatSessions = ChatSessionsManager.shared.sessions(for: agent.id) }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .watchersChanged)) { _ in
-            refreshDetailCaches()
         }
         .onChange(of: dbEnabled) { newValue in
             // Watch the local `@State dbEnabled` (driven by the Configure
@@ -1797,74 +1774,6 @@ struct AgentDetailView: View {
 
     var body: some View {
         bodyWithAlerts
-            .sheet(isPresented: $showCreateSchedule) {
-                ScheduleEditorSheet(
-                    mode: .create,
-                    onSave: { schedule in
-                        ScheduleManager.shared.create(
-                            name: schedule.name,
-                            instructions: schedule.instructions,
-                            agentId: schedule.agentId,
-                            parameters: schedule.parameters,
-                            folderPath: schedule.folderPath,
-                            folderBookmark: schedule.folderBookmark,
-                            frequency: schedule.frequency,
-                            isEnabled: schedule.isEnabled
-                        )
-                        showCreateSchedule = false
-                        showSuccess("Created schedule \"\(schedule.name)\"")
-                    },
-                    onCancel: { showCreateSchedule = false },
-                    initialAgentId: agent.id
-                )
-                .intelSheetChrome()
-            }
-            .sheet(item: $editingSchedule) { schedule in
-                ScheduleEditorSheet(
-                    mode: .edit(schedule),
-                    onSave: { updated in
-                        ScheduleManager.shared.update(updated)
-                        editingSchedule = nil
-                        showSuccess("Updated schedule \"\(updated.name)\"")
-                    },
-                    onCancel: { editingSchedule = nil }
-                )
-                .intelSheetChrome()
-            }
-            .sheet(isPresented: $showCreateWatcher) {
-                WatcherEditorSheet(
-                    mode: .create,
-                    onSave: { watcher in
-                        watcherManager.create(
-                            name: watcher.name,
-                            instructions: watcher.instructions,
-                            agentId: watcher.agentId,
-                            watchPath: watcher.watchPath,
-                            watchBookmark: watcher.watchBookmark,
-                            isEnabled: watcher.isEnabled,
-                            recursive: watcher.recursive,
-                            responsiveness: watcher.responsiveness
-                        )
-                        showCreateWatcher = false
-                        showSuccess("Created watcher \"\(watcher.name)\"")
-                    },
-                    onCancel: { showCreateWatcher = false },
-                    initialAgentId: agent.id
-                )
-                .intelSheetChrome()
-            }
-            .sheet(item: $editingWatcher) { watcher in
-                WatcherEditorSheet(
-                    mode: .edit(watcher),
-                    onSave: { updated in
-                        WatcherManager.shared.update(updated)
-                        editingWatcher = nil
-                        showSuccess("Updated watcher \"\(updated.name)\"")
-                    },
-                    onCancel: { editingWatcher = nil }
-                )
-                .intelSheetChrome()
-            }
     }
 
     // MARK: - Detail Header Bar
@@ -2004,7 +1913,7 @@ struct AgentDetailView: View {
                 .channels, .sandbox, .database, .advanced, .home, .schema, .data, .views, .activity:
                 return nil
             case .automation:
-                let count = linkedSchedules.count + linkedWatchers.count
+                let count = automationCount
                 return count > 0 ? count : nil
             case .memory:
                 let count = chatSessions.count
@@ -2202,7 +2111,7 @@ struct AgentDetailView: View {
             let badge: Int? = {
                 switch group {
                 case .automation:
-                    let count = linkedSchedules.count + linkedWatchers.count
+                    let count = automationCount
                     return count > 0 ? count : nil
                 case .memory:
                     let count = chatSessions.count
@@ -3267,8 +3176,7 @@ struct AgentDetailView: View {
     @ViewBuilder
     private var automationTabContent: some View {
         tabHelperText(DetailTab.automation.helperText)
-        schedulesSection
-        watchersSection
+        AgentAutomationsSection(agentId: agent.id)
     }
 
     @ViewBuilder
@@ -3730,7 +3638,7 @@ struct AgentDetailView: View {
                     }
                 } else {
                     Text(
-                        "Self-scheduling is off. Turn it on under Overview → Autonomy & Data to let the agent schedule its own runs. Schedules and folder watchers you create yourself are under Automation.",
+                        "Self-scheduling is off. Turn it on under Overview → Autonomy & Data to let the agent schedule its own runs. Automations you create yourself are under Automation.",
                         bundle: .module
                     )
                     .font(.system(size: 11))
@@ -5554,205 +5462,6 @@ struct AgentDetailView: View {
                 )
             }
         }
-    }
-
-    // MARK: - Automation Tab Sections
-
-    private var schedulesSection: some View {
-        AgentDetailSection(
-            title: L("Schedules"),
-            icon: "clock.fill",
-            subtitle: linkedSchedules.isEmpty ? L("None") : "\(linkedSchedules.count)"
-        ) {
-            VStack(alignment: .leading, spacing: 12) {
-                if linkedSchedules.isEmpty {
-                    AgentSectionEmptyState(
-                        icon: "clock.badge.questionmark",
-                        title: "No schedules yet",
-                        hint:
-                            "Schedule this agent to run on a recurring cadence — perfect for daily briefings or automated check-ins.",
-                        actionLabel: "Create Schedule",
-                        action: { showCreateSchedule = true }
-                    )
-                } else {
-                    ForEach(linkedSchedules) { schedule in
-                        HStack(spacing: 12) {
-                            Circle()
-                                .fill(schedule.isEnabled ? theme.successColor : theme.tertiaryText)
-                                .frame(width: 8, height: 8)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(schedule.name)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(theme.primaryText)
-
-                                HStack(spacing: 8) {
-                                    Text(schedule.frequency.displayDescription)
-                                        .font(.system(size: 11))
-                                        .foregroundColor(theme.secondaryText)
-
-                                    if let nextRun = schedule.nextRunDescription {
-                                        Text("Next: \(nextRun)", bundle: .module)
-                                            .font(.system(size: 10))
-                                            .foregroundColor(theme.tertiaryText)
-                                    }
-                                }
-                            }
-
-                            Spacer()
-
-                            AgentScheduleActionMenu(
-                                schedule: schedule,
-                                isRunning: scheduleManager.isRunning(schedule.id),
-                                onEdit: { editingSchedule = schedule },
-                                onRunNow: {
-                                    switch scheduleManager.runNow(schedule.id) {
-                                    case .started:
-                                        showSuccess("Started \"\(schedule.name)\"")
-                                    case .alreadyRunning:
-                                        showSuccess("\"\(schedule.name)\" is already running")
-                                    // `.needsAgent` can't happen here: these belong to this agent.
-                                    case .needsAgent, .notFound:
-                                        break
-                                    }
-                                },
-                                onToggle: { enabled in
-                                    scheduleManager.setEnabled(schedule.id, enabled: enabled)
-                                },
-                                onDelete: {
-                                    scheduleManager.delete(id: schedule.id)
-                                    showSuccess("Deleted \"\(schedule.name)\"")
-                                }
-                            )
-
-                            Text(schedule.isEnabled ? "Active" : "Paused")
-                                .font(.system(size: 10, weight: .medium))
-                                .foregroundColor(schedule.isEnabled ? theme.successColor : theme.tertiaryText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(
-                                    Capsule()
-                                        .fill(
-                                            (schedule.isEnabled ? theme.successColor : theme.tertiaryText).opacity(0.1)
-                                        )
-                                )
-                        }
-                        .padding(10)
-                        .settingsControlSurface(theme)
-                    }
-
-                    Button {
-                        showCreateSchedule = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus.circle")
-                                .font(.system(size: 11))
-                            Text("Create Schedule", bundle: .module)
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundColor(theme.accentColor)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-        }
-    }
-
-    private var watchersSection: some View {
-        AgentDetailSection(
-            title: L("Watchers"),
-            icon: "eye.fill",
-            subtitle: linkedWatchers.isEmpty ? L("None") : "\(linkedWatchers.count)"
-        ) {
-            VStack(alignment: .leading, spacing: 12) {
-                if linkedWatchers.isEmpty {
-                    AgentSectionEmptyState(
-                        icon: "eye.slash",
-                        title: "No watchers yet",
-                        hint: "Watch a folder for new files — the agent runs automatically whenever something changes.",
-                        actionLabel: "Create Watcher",
-                        action: { showCreateWatcher = true }
-                    )
-                } else {
-                    ForEach(linkedWatchers) { watcher in
-                        watcherRow(watcher)
-                    }
-
-                    Button {
-                        showCreateWatcher = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "plus.circle")
-                                .font(.system(size: 11))
-                            Text("Create Watcher", bundle: .module)
-                                .font(.system(size: 11, weight: .medium))
-                        }
-                        .foregroundColor(theme.accentColor)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-        }
-    }
-
-    private func watcherRow(_ watcher: Watcher) -> some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(watcher.isEnabled ? theme.successColor : theme.tertiaryText)
-                .frame(width: 8, height: 8)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(watcher.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(theme.primaryText)
-
-                HStack(spacing: 8) {
-                    if let path = watcher.watchPath {
-                        Text(path)
-                            .font(.system(size: 11))
-                            .foregroundColor(theme.secondaryText)
-                            .lineLimit(1)
-                    }
-
-                    if let lastTriggered = watcher.lastTriggeredAt {
-                        Text("Last: \(lastTriggered.formatted(date: .abbreviated, time: .shortened))", bundle: .module)
-                            .font(.system(size: 10))
-                            .foregroundColor(theme.tertiaryText)
-                    }
-                }
-            }
-
-            Spacer()
-
-            AgentWatcherActionMenu(
-                watcher: watcher,
-                isRunning: watcherManager.isRunning(watcher.id),
-                onEdit: { editingWatcher = watcher },
-                onRunNow: {
-                    watcherManager.runNow(watcher.id)
-                    showSuccess("Started \"\(watcher.name)\"")
-                },
-                onToggle: { enabled in
-                    watcherManager.setEnabled(watcher.id, enabled: enabled)
-                },
-                onDelete: {
-                    watcherManager.delete(id: watcher.id)
-                    showSuccess("Deleted \"\(watcher.name)\"")
-                }
-            )
-
-            Text(watcher.isEnabled ? "Active" : "Paused")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(watcher.isEnabled ? theme.successColor : theme.tertiaryText)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    Capsule()
-                        .fill((watcher.isEnabled ? theme.successColor : theme.tertiaryText).opacity(0.1))
-                )
-        }
-        .padding(10)
-        .settingsControlSurface(theme)
     }
 
     // MARK: - Memory Tab Sections

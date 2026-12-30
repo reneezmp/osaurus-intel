@@ -519,12 +519,6 @@ struct EpisodeRow: View {
     }
 }
 
-// NOTE: `WatcherEditorSheet` is defined by `WatchersView.swift` (Group B,
-// un-body-swapped in M11 Phase 11.B.1) — its real upstream view, not a
-// stub. `ScheduleEditorSheet` is now the real one from `SchedulesView.swift`
-// (un-body-swapped in the M13 Schedules restore); the Intel stub that used
-// to live here was removed to avoid a redeclaration clash.
-
 struct RemoteAgentDetailView: View {
     let remoteId: UUID
     let onBack: () -> Void

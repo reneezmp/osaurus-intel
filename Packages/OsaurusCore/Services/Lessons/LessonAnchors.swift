@@ -4,7 +4,7 @@
 //
 //  Every place a lesson step may point at. Pure Foundation so the catalog
 //  can validate step highlights without UI. The views that draw the
-//  anchors (the composer, the model picker, the Models list, the Schedules
+//  anchors (the composer, the model picker, the Models list, the Automations
 //  page) mark themselves with these ids in a later batch of the Intel port
 //  of upstream #3650. Upstream's version of this file also holds the
 //  `lessonAnchor` view modifier.
@@ -26,7 +26,7 @@ enum LessonAnchors {
     /// Lesson anchors drawn inside the Settings window, and the tab each is on.
     /// Show Me brings that window forward (Rosy build 93: it had gone behind
     /// the chat window and the first click seemed to do nothing).
-    static let settingsTab: [String: String] = ["lessons.createSchedule": "schedules"]
+    static let settingsTab: [String: String] = ["lessons.createSchedule": "automations"]
 
     /// Settings-search anchors lessons point at. Intel's lessons use none.
     static let settings: Set<String> = []
