@@ -261,3 +261,20 @@ struct FeedBodyLimitTests {
         }
     }
 }
+
+@Suite("Feed address (Intel)")
+struct FeedAddressTests {
+    @Test(arguments: [
+        ("http://example.com/feed.xml?a=1", "https://example.com/feed.xml?a=1"),
+        ("http://example.com:80/feed", "https://example.com/feed"),
+        ("https://example.com/feed", "https://example.com/feed"),
+        ("http://example.com:8080/feed", "http://example.com:8080/feed"),
+        ("http://localhost/feed", "http://localhost/feed"),
+        ("http://nas.local/feed", "http://nas.local/feed"),
+        ("http://192.168.0.10/feed", "http://192.168.0.10/feed"),
+        ("http://[::1]/feed", "http://[::1]/feed"),
+    ])
+    func plainHTTPIsUpgradedForDomainNames(from: String, to: String) throws {
+        #expect(URLSessionFeedFetcher.secured(try #require(URL(string: from))).absoluteString == to)
+    }
+}

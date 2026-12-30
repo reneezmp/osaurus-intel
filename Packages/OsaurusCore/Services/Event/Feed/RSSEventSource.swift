@@ -62,7 +62,7 @@ struct URLSessionFeedFetcher: FeedFetching {
 
     func fetch(_ url: URL, etag: String?, lastModified: String?) async throws -> FeedFetchResponse {
         guard TriggerSourceURL.parse(url.absoluteString) != nil else { throw FeedFetchError.unsupportedURL }
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        var request = URLRequest(url: Self.secured(url), cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue(
             "application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, */*;q=0.8",
             forHTTPHeaderField: "Accept")
@@ -81,6 +81,20 @@ struct URLSessionFeedFetcher: FeedFetching {
         return FeedFetchResponse(
             data: data, contentType: http.value(forHTTPHeaderField: "Content-Type"),
             etag: http.value(forHTTPHeaderField: "ETag"), lastModified: http.value(forHTTPHeaderField: "Last-Modified"))
+    }
+
+    /// `https` for an `http` address with a domain name: App Transport
+    /// Security refuses plain http there, and nearly every feed answers both.
+    /// Local names and IP addresses stay as written.
+    static func secured(_ url: URL) -> URL {
+        guard url.scheme?.lowercased() == "http", url.port == nil || url.port == 80, let host = url.host,
+            host.contains("."), !host.contains(":"), !host.lowercased().hasSuffix(".local"),
+            host.contains(where: \.isLetter),
+            var parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
+        else { return url }
+        parts.scheme = "https"
+        parts.port = nil
+        return parts.url ?? url
     }
 
     /// The body, refused as soon as it passes `maxBytes` (a declared
@@ -108,7 +122,10 @@ final class FeedRedirectGuard: NSObject, URLSessionTaskDelegate {
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
     ) {
-        completionHandler(Self.allows(request.url) ? request : nil)
+        guard Self.allows(request.url), let url = request.url else { return completionHandler(nil) }
+        var next = request
+        next.url = URLSessionFeedFetcher.secured(url)
+        completionHandler(next)
     }
 }
 
