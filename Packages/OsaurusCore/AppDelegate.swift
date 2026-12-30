@@ -358,13 +358,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             NextRunScheduler.shared.start()
             NSLog("[Osaurus Intel] NextRunScheduler started")
 
-            // M9 Watchers restore (Renée 2026-06-04): instantiate WatcherManager
-            // so its FSEvents stream for all enabled watchers starts at launch
-            // (its init calls startAllEnabledWatchers). On change it dispatches
-            // through the same TaskDispatcher pipeline as Schedules. Without this
-            // touch, the manager wouldn't exist until the Watchers tab is opened.
-            _ = WatcherManager.shared
-            NSLog("[Osaurus Intel] WatcherManager started with \(WatcherManager.shared.watchers.count) watcher(s)")
+            // Automations: schedules, folder watchers and the other triggers
+            // run from one engine, at launch, without any screen being open.
+            // On the first launch it copies the old schedules and watchers.
+            EventManager.shared.start()
 
             // M9 Phase C–E (Renée 2026-06-04/05): scan ~/.osaurus-intel/Tools at
             // launch so native plugins load and their tools register into the
@@ -738,7 +735,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
         ToolConfigurationStore.flushPendingWrites()
         ComputerUsePolicyStore.flushPendingWrites()
         ChatSessionsManager.flushPendingWrites()
-        ScheduleManager.flushPendingWrites()
+        // No new automation runs during teardown; then land their files.
+        EventManager.shared.stop()
+        EventManager.flushPendingWrites()
         TaskStore.shared.flush()
         ConfigDiskWriter.flushPendingWrites(timeout: 2.5)
         Keychain.flushPendingWrites(timeout: 2.5)
