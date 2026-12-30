@@ -1992,10 +1992,9 @@ struct ChatHistoryList: View {
     /// Plugin lens chosen in the dialog's Filter popover (nil = any; "" =
     /// plugin chats with no recorded plugin id).
     var pluginFilter: String? = nil
-    /// Schedule / watcher lenses: the schedule or watcher id those runs
-    /// stamp as the session's external key (nil = any).
-    var scheduleFilter: String? = nil
-    var watcherFilter: String? = nil
+    /// Automation lens: the automation id its runs stamp as the session's
+    /// external key (nil = any).
+    var automationFilter: String? = nil
     /// Capability lenses; a chat must carry every selected badge.
     var capabilityFilter: Set<SessionCapability> = []
     /// Resets the dialog's source / archived lenses from the empty state.
@@ -2032,7 +2031,7 @@ struct ChatHistoryList: View {
 
     private var hasActiveFilter: Bool {
         showArchived || sourceFilter != .all || projectFilter != nil || workspaceFilter != nil
-            || pluginFilter != nil || scheduleFilter != nil || watcherFilter != nil
+            || pluginFilter != nil || automationFilter != nil
             || !capabilityFilter.isEmpty
     }
 
@@ -2043,10 +2042,7 @@ struct ChatHistoryList: View {
                 // Intel: no workspaces, so `workspaceFilter` is always nil.
                 && (pluginFilter == nil
                     || (session.source == .plugin && (session.sourcePluginId ?? "") == pluginFilter))
-                && (scheduleFilter == nil
-                    || (session.source == .schedule && session.externalSessionKey == scheduleFilter))
-                && (watcherFilter == nil
-                    || (session.source == .watcher && session.externalSessionKey == watcherFilter))
+                && (automationFilter == nil || session.belongs(toAutomation: automationFilter ?? ""))
                 && capabilityFilter.isSubset(of: session.capabilities)
         }
         let trimmed = searchQuery.trimmingCharacters(in: .whitespaces)
@@ -2405,5 +2401,12 @@ private struct AgentRowFramesKey: PreferenceKey {
     static let defaultValue: [UUID: CGRect] = [:]
     static func reduce(value: inout [UUID: CGRect], nextValue: () -> [UUID: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { $1 })
+    }
+}
+
+extension ChatSessionData {
+    /// Whether a run of the automation with this id wrote the chat.
+    func belongs(toAutomation id: String) -> Bool {
+        [.schedule, .watcher, .automation].contains(source) && externalSessionKey == id
     }
 }

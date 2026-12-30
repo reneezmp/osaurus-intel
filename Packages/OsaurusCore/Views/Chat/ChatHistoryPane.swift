@@ -101,10 +101,9 @@ struct ChatHistoryPaneView: View {
     private let workspaceFilter: String? = nil
     /// Plugin lens (a plugin id; "" for plugin chats with no id), likewise.
     @State private var pluginFilter: String?
-    /// Schedule / watcher lenses (the schedule or watcher id, which those
-    /// runs stamp as the session's external key), likewise.
-    @State private var scheduleFilter: String?
-    @State private var watcherFilter: String?
+    /// Automation lens (an automation's id, which its runs stamp as the
+    /// session's external key), likewise.
+    @State private var automationFilter: String?
     /// Capability lenses (Vision / Voice / Code / Search badges); a chat
     /// must carry every selected one.
     @State private var capabilityFilter: Set<SessionCapability> = []
@@ -192,8 +191,7 @@ struct ChatHistoryPaneView: View {
                 projectFilter: projectFilter,
                 workspaceFilter: workspaceFilter,
                 pluginFilter: pluginFilter,
-                scheduleFilter: scheduleFilter,
-                watcherFilter: watcherFilter,
+                automationFilter: automationFilter,
                 capabilityFilter: capabilityFilter,
                 onClearFilters: clearFilters,
                 listMaxHeight: nil,
@@ -259,16 +257,14 @@ struct ChatHistoryPaneView: View {
     /// so a narrowed list is never a surprise.
     private var activeFilterCount: Int {
         (sourceFilter != .all ? 1 : 0) + (pluginFilter != nil ? 1 : 0) + (projectFilter != nil ? 1 : 0)
-            + (scheduleFilter != nil ? 1 : 0)
-            + (watcherFilter != nil ? 1 : 0) + capabilityFilter.count + (showArchived ? 1 : 0)
+            + (automationFilter != nil ? 1 : 0) + capabilityFilter.count + (showArchived ? 1 : 0)
     }
 
     private func clearFilters() {
         sourceFilter = .all
         pluginFilter = nil
         projectFilter = nil
-        scheduleFilter = nil
-        watcherFilter = nil
+        automationFilter = nil
         capabilityFilter = []
         showArchived = false
     }
@@ -321,8 +317,7 @@ struct ChatHistoryPaneView: View {
                 sourceFilter: $sourceFilter,
                 pluginFilter: $pluginFilter,
                 projectFilter: $projectFilter,
-                scheduleFilter: $scheduleFilter,
-                watcherFilter: $watcherFilter,
+                automationFilter: $automationFilter,
                 capabilityFilter: $capabilityFilter,
                 showArchived: $showArchived,
                 onClear: clearFilters
@@ -415,8 +410,7 @@ private struct ChatHistoryFilterPicker: View {
     @Binding var sourceFilter: ChatHistorySourceFilter
     @Binding var pluginFilter: String?
     @Binding var projectFilter: UUID?
-    @Binding var scheduleFilter: String?
-    @Binding var watcherFilter: String?
+    @Binding var automationFilter: String?
     @Binding var capabilityFilter: Set<SessionCapability>
     @Binding var showArchived: Bool
     let onClear: () -> Void
@@ -432,7 +426,7 @@ private struct ChatHistoryFilterPicker: View {
     /// with that family's own lens ignored, so a row's number is "how many
     /// chats you would see if you picked this", given every other lens.
     private enum Lens: Hashable {
-        case source, plugin, project, schedule, watcher, capability
+        case source, plugin, project, automation, capability
     }
 
     private func passes(_ session: ChatSessionData, ignoring lens: Lens? = nil) -> Bool {
@@ -444,14 +438,7 @@ private struct ChatHistoryFilterPicker: View {
             return false
         }
         if lens != .project, let projectFilter, session.projectId != projectFilter { return false }
-        if lens != .schedule, let scheduleFilter,
-            !(session.source == .schedule && session.externalSessionKey == scheduleFilter)
-        {
-            return false
-        }
-        if lens != .watcher, let watcherFilter,
-            !(session.source == .watcher && session.externalSessionKey == watcherFilter)
-        {
+        if lens != .automation, let automationFilter, !session.belongs(toAutomation: automationFilter) {
             return false
         }
         if lens != .capability, !capabilityFilter.isSubset(of: session.capabilities) { return false }
@@ -483,18 +470,12 @@ private struct ChatHistoryFilterPicker: View {
         return counts
     }
 
-    private var countsBySchedule: [String: Int] {
+    private var countsByAutomation: [String: Int] {
         var counts: [String: Int] = [:]
-        for session in sessions where session.source == .schedule && passes(session, ignoring: .schedule) {
-            if let key = session.externalSessionKey { counts[key, default: 0] += 1 }
-        }
-        return counts
-    }
-
-    private var countsByWatcher: [String: Int] {
-        var counts: [String: Int] = [:]
-        for session in sessions where session.source == .watcher && passes(session, ignoring: .watcher) {
-            if let key = session.externalSessionKey { counts[key, default: 0] += 1 }
+        for session in sessions where passes(session, ignoring: .automation) {
+            if let key = session.externalSessionKey, session.belongs(toAutomation: key) {
+                counts[key, default: 0] += 1
+            }
         }
         return counts
     }
@@ -524,8 +505,7 @@ private struct ChatHistoryFilterPicker: View {
 
     private var activeCount: Int {
         (sourceFilter != .all ? 1 : 0) + (pluginFilter != nil ? 1 : 0) + (projectFilter != nil ? 1 : 0)
-            + (scheduleFilter != nil ? 1 : 0)
-            + (watcherFilter != nil ? 1 : 0) + capabilityFilter.count + (showArchived ? 1 : 0)
+            + (automationFilter != nil ? 1 : 0) + capabilityFilter.count + (showArchived ? 1 : 0)
     }
 
     private static let rowHeight: CGFloat = 36
@@ -544,8 +524,7 @@ private struct ChatHistoryFilterPicker: View {
         let sourceCounts = countsBySource
         let pluginCounts = countsByPlugin
         let projectCounts = countsByProject
-        let scheduleCounts = countsBySchedule
-        let watcherCounts = countsByWatcher
+        let automationCounts = countsByAutomation
         let capabilityCounts = countsByCapability
         // Declaration order of `SessionSource` keeps the rows stable; a
         // selected bucket stays visible even when its count drops to zero so
@@ -575,8 +554,7 @@ private struct ChatHistoryFilterPicker: View {
         let otherChoices = makeOtherChoices(
             sourceCounts: sourceCounts,
             capabilityCounts: capabilityCounts,
-            scheduleCounts: scheduleCounts,
-            watcherCounts: watcherCounts
+            automationCounts: automationCounts
         )
         let otherSelected = otherSelectedIds
         // Projects, Plugins, Others (Intel has no Workspaces row) + Archived.
@@ -692,19 +670,17 @@ private struct ChatHistoryFilterPicker: View {
 
     private static let capabilityPrefix = "cap:"
     private static let sourcePrefix = "source:"
-    private static let schedulePrefix = "schedule:"
-    private static let watcherPrefix = "watcher:"
+    private static let automationPrefix = "automation:"
 
     /// "Others", in one list: the capability badges (Web Search, Code,
     /// Vision, Voice), then the always-present "Scheduled" and "Watchers"
-    /// origin toggles (any schedule / any watcher), then every schedule and
-    /// every watcher by name for narrowing to one. Ids are prefixed so one
-    /// submenu can drive four lenses.
+    /// origin toggles (any schedule / any watcher), then every automation by
+    /// name for narrowing to one. Ids are prefixed so one submenu can drive
+    /// three lenses.
     private func makeOtherChoices(
         sourceCounts: [SessionSource: Int],
         capabilityCounts: [SessionCapability: Int],
-        scheduleCounts: [String: Int],
-        watcherCounts: [String: Int]
+        automationCounts: [String: Int]
     ) -> [ChatHistorySubmenuChoice] {
         var choices: [ChatHistorySubmenuChoice] = SessionCapability.allCases.map { cap in
             // The badge is called "Search" elsewhere (it is set by any search
@@ -733,22 +709,13 @@ private struct ChatHistoryFilterPicker: View {
                 icon: SessionSource.watcher.iconName
             )
         )
-        choices += ScheduleManager.shared.schedules.map { schedule in
-            let key = schedule.id.uuidString
+        choices += EventManager.shared.events.map { event in
+            let key = event.id.uuidString
             return ChatHistorySubmenuChoice(
-                id: Self.schedulePrefix + key,
-                title: schedule.name,
-                count: scheduleCounts[key] ?? 0,
-                icon: SessionSource.schedule.iconName
-            )
-        }
-        choices += WatcherManager.shared.watchers.map { watcher in
-            let key = watcher.id.uuidString
-            return ChatHistorySubmenuChoice(
-                id: Self.watcherPrefix + key,
-                title: watcher.name,
-                count: watcherCounts[key] ?? 0,
-                icon: SessionSource.watcher.iconName
+                id: Self.automationPrefix + key,
+                title: event.name,
+                count: automationCounts[key] ?? 0,
+                icon: event.sourceKind.sessionSource.iconName
             )
         }
         return choices
@@ -760,13 +727,12 @@ private struct ChatHistoryFilterPicker: View {
         if case .source(let source) = sourceFilter, source == .schedule || source == .watcher {
             ids.insert(Self.sourcePrefix + source.rawValue)
         }
-        if let scheduleFilter { ids.insert(Self.schedulePrefix + scheduleFilter) }
-        if let watcherFilter { ids.insert(Self.watcherPrefix + watcherFilter) }
+        if let automationFilter { ids.insert(Self.automationPrefix + automationFilter) }
         return ids
     }
 
     /// Routes an "Others" pick to its lens: capabilities accumulate, a
-    /// schedule or watcher pick replaces (or clears) the one before.
+    /// automation pick replaces (or clears) the one before.
     private func toggleOther(_ id: String) {
         if id.hasPrefix(Self.capabilityPrefix),
             let cap = SessionCapability(rawValue: String(id.dropFirst(Self.capabilityPrefix.count)))
@@ -776,12 +742,9 @@ private struct ChatHistoryFilterPicker: View {
             let source = SessionSource(rawValue: String(id.dropFirst(Self.sourcePrefix.count)))
         {
             sourceFilter = sourceFilter == .source(source) ? .all : .source(source)
-        } else if id.hasPrefix(Self.schedulePrefix) {
-            let key = String(id.dropFirst(Self.schedulePrefix.count))
-            scheduleFilter = scheduleFilter == key ? nil : key
-        } else if id.hasPrefix(Self.watcherPrefix) {
-            let key = String(id.dropFirst(Self.watcherPrefix.count))
-            watcherFilter = watcherFilter == key ? nil : key
+        } else if id.hasPrefix(Self.automationPrefix) {
+            let key = String(id.dropFirst(Self.automationPrefix.count))
+            automationFilter = automationFilter == key ? nil : key
         }
     }
 

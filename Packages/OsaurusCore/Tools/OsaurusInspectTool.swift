@@ -285,15 +285,16 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
     public let name = OsaurusInspectTool.toolName
     public let description =
         "Read Osaurus configuration. `action`: status (one-shot snapshot of everything — default "
-        + "agent, models, providers, plugins, schedules, watchers, skills, knowledge, memory, the "
+        + "agent, models, providers, plugins, automations, schedules, watchers, skills, knowledge, memory, the "
         + "Orchestrator's delegation pool — plus `suggestions`; call it first when the user asks "
         + "what's configured), list (rows in one `scope`), describe (full detail for one item; "
         + "needs `scope` + `id`; providers/mcp include runtime connected/last_error; skills, "
         + "knowledge, commands, themes also match by name). "
-        + "`scope` ∈ {agents, models, providers, mcp, plugins, schedules, skills, watchers, "
+        + "`scope` ∈ {agents, models, providers, mcp, plugins, automations, schedules, skills, watchers, "
         + "knowledge, themes, commands, search}. "
         + "Optional `filter` (list only): providers/mcp: enabled|disabled|connected|all; "
         + "plugins: installed|available|failed; schedules/watchers/knowledge: enabled|disabled; "
+        + "automations: enabled|disabled|failed|a source kind; "
         + "skills/commands: builtin|custom|plugin. Never shows secrets."
     public let parameters: JSONValue? = .object([
         "type": .string("object"),
@@ -315,7 +316,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                 "type": .string("string"),
                 "enum": .array([
                     .string("agents"), .string("models"), .string("providers"),
-                    .string("mcp"), .string("plugins"), .string("schedules"),
+                    .string("mcp"), .string("plugins"), .string("automations"), .string("schedules"),
                     .string("skills"), .string("watchers"), .string("knowledge"),
                     .string("themes"), .string("commands"), .string("search"),
                     .string("mcp_servers"), .string("knowledge_collections"),
@@ -524,6 +525,7 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     "total": schedules.count,
                     "enabled": schedules.filter { $0.isEnabled }.count,
                 ],
+                "automations": EventInspection.statusSummary(),
                 "watchers": [
                     "total": watchers.count,
                     "enabled": watchers.filter { $0.isEnabled }.count,
@@ -781,6 +783,14 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
                     ) ?? [:],
                     "items": filtered,
                 ]
+            case "automations":
+                payload = [
+                    "scope": "automations", "filter": filter,
+                    "items": EventInspection.list(scope: "automations", filter: filter),
+                    "note": "Everything that runs by itself, on Settings → Automations. "
+                        + "`schedules` and `watchers` list the schedule and folder ones; "
+                        + "only those can be changed with osaurus_config.",
+                ]
             case "schedules":
                 let schedules = ScheduleManager.shared.schedules.map { s -> [String: Any] in
                     [
@@ -934,8 +944,20 @@ public final class OsaurusInspectTool: OsaurusTool, @unchecked Sendable {
 extension OsaurusInspectTool {
 
     fileprivate func describeItem(scope: String, idStr: String) async -> String {
-        // Skills and knowledge collections load from disk off the main actor.
+        // Skills and knowledge collections load from disk off the main actor,
+        // and an automation's runs from its ledger.
         switch scope {
+        case "automations":
+            guard let event = await EventInspection.find(idStr, scope: scope) else {
+                return Self.notFoundFailure(scope: scope, id: idStr, tool: name)
+            }
+            let runs = await EventManager.shared.runs(eventId: event.id, limit: 10)
+            let tool = name
+            return await MainActor.run {
+                var result = EventInspection.detail(event, runs: runs)
+                result["scope"] = scope
+                return ConfigurationReadNextStep.success(tool: tool, result: result, scope: scope)
+            }
         case "skills":
             let skills = await SkillStore.loadAll()
             let uuid = UUID(uuidString: idStr)
@@ -1249,7 +1271,7 @@ extension OsaurusInspectTool {
     static let knownReadScopes: Set<String> = [
         "agents", "models", "providers", "mcp", "mcp_providers", "plugins",
         "schedules", "skills", "watchers", "knowledge", "themes", "commands",
-        "search",
+        "search", "automations",
     ]
 
     /// Scopes upstream reads that this Intel build does not have (deferred
@@ -1264,6 +1286,7 @@ extension OsaurusInspectTool {
         case "mcp_servers": return "mcp"
         case "knowledge_collections": return "knowledge"
         case "search_providers": return "search"
+        case "events": return "automations"
         default: return scope
         }
     }
@@ -1275,7 +1298,7 @@ extension OsaurusInspectTool {
     /// Unknown-scope failure that TEACHES instead of just rejecting.
     static func unknownScopeFailure(scope: String, tool: String) -> String {
         let valid =
-            "agents, models, providers, mcp, plugins, schedules, skills, watchers, "
+            "agents, models, providers, mcp, plugins, automations, schedules, skills, watchers, "
             + "knowledge, themes, commands, search"
         if settingsUIOnlyScopes.contains(scope.lowercased()) {
             return ToolEnvelope.failure(
