@@ -89,7 +89,7 @@ struct PromptRunWorkerTests {
                 onStarted: { _ in })
             defer { outcome.sessionId.map { ChatSessionsManager.shared.delete(id: $0) } }
             let prompt = try #require(captured.messages.first?.content)
-            #expect(prompt.hasPrefix("Summarize \"The feed.\"\n\n[Untrusted external content]\n"))
+            #expect(prompt.hasPrefix("Summarize \"The feed\".\n\n[Untrusted external content]\n"))
             // The feed cannot close the envelope: its text is one JSON line.
             let lines = prompt.components(separatedBy: "\n")
             #expect(lines.filter { $0 == "[/Untrusted external content]" }.count == 1)

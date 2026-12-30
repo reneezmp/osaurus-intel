@@ -50,3 +50,37 @@ action Intel lacks is skipped and **never deleted or rewritten**. Self-schedulin
 3. **Sources**: feed, Mac app, app event, failed run, and the ask-a-model worker.
 4. **Screens**: Automations page (list, details, editor, history, ready-made ideas).
 5. **Wiring**: sidebar, agent page, history filters, inspect, in-app guide, translations.
+
+## Where Intel differs from upstream on purpose
+
+- **Outside text is quoted.** A value from a feed used in the instructions (`{{feed.item.title}}`) goes in as one short
+  quoted line; the feed item itself follows inside an "Untrusted external content" block. Upstream puts the bare text in.
+- **Feeds are read over https.** App Transport Security blocks plain `http` for domain names and the app has no
+  exception (nor does upstream's), so `http://` addresses are upgraded, redirects too. Local names and IP addresses stay.
+- **Feed limits:** 5 MB, 90 s, no XML entity declarations, 5,000 items. A changed address starts from a new baseline.
+- **Long polling intervals work.** Upstream's sleeper cuts every wait at one hour, so a daily feed was checked hourly.
+- **Folder baseline at launch:** changes made while the app was closed run nothing, as Intel's watchers always did.
+- **Mac app:** Osaurus itself never fires.
+
+## Changes a user of 1.0.67 may notice
+
+- Deleting an automation, or turning a folder one off, also stops the agent turn that is running.
+- A newly enabled folder names the changed files on its first run instead of handing over the whole folder.
+- A schedule that comes due while it is still running uses that slot up and the history says "busy".
+- History keeps 500 runs or 30 days per automation, in the encrypted `events/` ledger (listed for key rotation and
+  recovery as "automation runs"). The plain backup includes `events/`.
+
+## Traps found while building
+
+- `XMLParser` doesn't report *external* entity declarations; the test proves an external file is never read.
+- The ledger waits for the storage migration and the key when it opens. Never open it on `EventManager.ioQueue`: the
+  main thread reads the automation files through that queue and would hang with it.
+- A folder that exists but can't be listed must not count as empty in the migration, or the marker hides the old files.
+- Tests of one-time schedules: success turns the schedule off.
+- `merge-upstream-keys.py` takes path fragments: `Event/` also matches `Tests/Event/` and adds sample words. Name the
+  source folders in full.
+
+## Status
+
+- 2026-12-30: foundation, engine, all six sources and "Ask a model" joined on `automations`. Not yet run in the real app.
+
