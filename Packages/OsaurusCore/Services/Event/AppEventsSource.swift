@@ -1,0 +1,83 @@
+//
+//  AppEventsSource.swift
+//  osaurus
+//
+//  The "App event" automation (n8n's Activation / n8n / Workflow
+//  triggers): fires when Osaurus finishes starting, when the automation
+//  is turned on (or created on), and when it is saved with changes while
+//  on. Saves that change nothing but the edit time fire nothing, so a
+//  config apply that re-writes an automation as it was is quiet.
+//
+
+import Foundation
+
+@MainActor
+final class AppEventsSource: EventSourceAdapter {
+    let kind: EventSourceKind = .app
+    private let host: EventSourceHost
+    private var launched = false
+
+    init(host: EventSourceHost) {
+        self.host = host
+    }
+
+    convenience init(manager: EventManager) {
+        self.init(host: .manager(manager))
+    }
+
+    /// Once per launch, after events load.
+    func start() async {
+        guard !launched else { return }
+        launched = true
+        for event in host.events() where event.isEnabled && event.source.app?.fires(on: .appLaunched) == true {
+            fire(event, reason: .appLaunched, trigger: .source)
+        }
+    }
+
+    func stop() {}
+    func reconcile(_ events: [OsaurusEvent]) async {}
+
+    func status(_ eventId: UUID) -> EventSourceStatus {
+        host.status(eventId)
+    }
+
+    func eventDidChange(_ event: OsaurusEvent, previous: OsaurusEvent?) {
+        guard event.isEnabled, let config = event.source.app else { return }
+        guard let previous, previous.isEnabled else {
+            if config.fires(on: .automationEnabled) { fire(event, reason: .automationEnabled, trigger: .source) }
+            return
+        }
+        guard config.fires(on: .automationUpdated), Self.isEdit(from: previous, to: event) else { return }
+        fire(event, reason: .automationUpdated, trigger: .source)
+    }
+
+    /// The person changed something other than run bookkeeping.
+    static func isEdit(from previous: OsaurusEvent, to event: OsaurusEvent) -> Bool {
+        var before = previous
+        before.updatedAt = event.updatedAt
+        before.lastFiredAt = event.lastFiredAt
+        before.lastRunAt = event.lastRunAt
+        before.lastStatus = event.lastStatus
+        before.lastSessionId = event.lastSessionId
+        return before != event
+    }
+
+    func fireNow(_ event: OsaurusEvent, sample: JSONValue?) async -> EventFireResult {
+        if let sample, sample.value(atPath: "app") != nil {
+            return host.submit(EventOccurrence(eventId: event.id, payload: sample, trigger: .manual))
+        }
+        let reason = event.source.app?.reasons.first ?? .appLaunched
+        return fire(event, reason: reason, trigger: .manual)
+    }
+
+    @discardableResult
+    private func fire(_ event: OsaurusEvent, reason: AppEventReason, trigger: EventOccurrence.Trigger) -> EventFireResult {
+        let now = Date()
+        return host.submit(
+            EventOccurrence(
+                eventId: event.id, firedAt: now,
+                payload: EventPayload.app(event: event, firedAt: now, reason: reason, appVersion: EventPayload.appVersion),
+                trigger: trigger,
+                summary: ["reason": reason.rawValue]))
+    }
+}
