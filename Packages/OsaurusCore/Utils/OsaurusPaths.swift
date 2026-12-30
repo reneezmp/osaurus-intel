@@ -301,6 +301,11 @@ public enum OsaurusPaths {
         root().appendingPathComponent("schedules", isDirectory: true)
     }
 
+    /// Automations (one JSON file each), upstream's `events/`.
+    public static func events() -> URL {
+        root().appendingPathComponent("events", isDirectory: true)
+    }
+
     /// Watchers directory
     public static func watchers() -> URL {
         root().appendingPathComponent("watchers", isDirectory: true)

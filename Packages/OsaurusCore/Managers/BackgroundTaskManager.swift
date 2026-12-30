@@ -1450,7 +1450,7 @@ public final class BackgroundTaskManager: ObservableObject {
     private static func triggerKind(for source: SessionSource) -> AgentRunTriggerKind {
         switch source {
         case .chat, .plugin, .http, .imported, .delegation: return .user
-        case .schedule: return .recurringSchedule
+        case .schedule, .automation: return .recurringSchedule
         case .watcher: return .watcher
         case .selfSchedule: return .schedule
         }

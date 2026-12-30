@@ -8112,3 +8112,5 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
 - Same day: a full suite crashed because a leftover task read
   `OsaurusPaths.overrideRoot` while the next test set it. It and
   `ToolsPaths.overrideRoot` now sit behind a lock.
+
+- Automations on Intel (scope, design, migration rules): [`AUTOMATIONS_INTEL.md`](AUTOMATIONS_INTEL.md).

@@ -193,7 +193,7 @@ public final class TaskStore: ObservableObject {
         case .selfSchedule, .delegation: actor = .agent(state.agentId)
         case .chat, .imported: actor = .user
         case .plugin: actor = .system(state.sourcePluginId ?? "plugin")
-        case .schedule, .watcher, .http: actor = .system(source.rawValue)
+        case .schedule, .watcher, .http, .automation: actor = .system(source.rawValue)
         }
         var task = OsaurusTask(
             title: state.taskTitle, queueId: queue.id, origin: TaskOrigin(source: source), createdBy: actor, work: work)

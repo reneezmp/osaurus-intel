@@ -118,7 +118,7 @@ public enum TaskOrigin: String, Codable, Sendable, CaseIterable {
     /// The origin of a dispatched agent run, from its session source.
     public init(source: SessionSource) {
         switch source {
-        case .schedule, .watcher: self = .automation
+        case .schedule, .watcher, .automation: self = .automation
         case .selfSchedule: self = .selfSchedule
         case .delegation: self = .spawn
         case .http: self = .apiDispatch

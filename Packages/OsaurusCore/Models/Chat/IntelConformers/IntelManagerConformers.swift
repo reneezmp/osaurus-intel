@@ -2025,7 +2025,8 @@ public struct ChatSessionData: Identifiable, Codable, @unchecked Sendable {
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? createdAt
         agentId = try c.decodeIfPresent(UUID.self, forKey: .agentId) ?? UUID()
-        source = try c.decodeIfPresent(SessionSource.self, forKey: .source) ?? .chat
+        // A source a newer version added must not hide the chat.
+        source = (try? c.decodeIfPresent(SessionSource.self, forKey: .source)) ?? .chat
         sourcePluginId = try c.decodeIfPresent(String.self, forKey: .sourcePluginId)
         externalSessionKey = try c.decodeIfPresent(String.self, forKey: .externalSessionKey)
         dispatchTaskId = try c.decodeIfPresent(UUID.self, forKey: .dispatchTaskId)

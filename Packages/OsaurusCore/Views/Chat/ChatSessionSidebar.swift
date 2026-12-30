@@ -1628,6 +1628,7 @@ private struct SessionRow: View {
         case .selfSchedule: return theme.warningColor.opacity(0.9)
         case .imported: return theme.accentColorLight.opacity(0.7)
         case .delegation: return theme.accentColorLight.opacity(0.6)
+        case .automation: return theme.warningColor
         }
     }
 
@@ -1661,6 +1662,8 @@ private struct SessionRow: View {
             return Text("Imported", bundle: .module)
         case .delegation:
             return Text("Delegated", bundle: .module)
+        case .automation:
+            return Text("Automation", bundle: .module)
         }
     }
 

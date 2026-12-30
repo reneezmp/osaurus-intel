@@ -152,6 +152,8 @@ enum RequestSource: String, Sendable, CaseIterable, Codable {
     case schedule = "Schedule"
     /// File-system watcher trigger.
     case watcher = "Watcher"
+    /// Any other automation (feed, Mac app, app event, failed run).
+    case automation = "Automation"
     /// Agent-authored wake-up.
     case selfSchedule = "Self-scheduled"
     /// Egress performed by a tool on behalf of whatever run invoked it
@@ -171,6 +173,7 @@ enum RequestSource: String, Sendable, CaseIterable, Codable {
         case .channel: return L("Channel")
         case .schedule: return L("Schedule")
         case .watcher: return L("Watcher")
+        case .automation: return L("Automation")
         case .selfSchedule: return L("Self-scheduled")
         case .tool: return L("Tool")
         case .system: return L("System")
@@ -188,6 +191,7 @@ enum RequestSource: String, Sendable, CaseIterable, Codable {
         case .channel: return "Channel"
         case .schedule: return "Schedule"
         case .watcher: return "Watcher"
+        case .automation: return "Automation"
         case .selfSchedule: return "Self-scheduled"
         case .tool: return "Tool"
         case .system: return "System"
@@ -205,6 +209,7 @@ enum RequestSource: String, Sendable, CaseIterable, Codable {
         case .channel: return "bubble.left.and.bubble.right.fill"
         case .schedule: return "calendar.badge.clock"
         case .watcher: return "eye.fill"
+        case .automation: return "bolt.fill"
         case .selfSchedule: return "clock.badge.checkmark.fill"
         case .tool: return "wrench.and.screwdriver.fill"
         case .system: return "gearshape.fill"

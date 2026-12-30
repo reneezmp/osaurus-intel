@@ -1849,6 +1849,9 @@ public enum SessionSource: String, Codable, CaseIterable, Sendable {
     /// session per delegation call. Upstream also has `.workspace`
     /// (`W-workspaces-sharing`) and `.channel` (`W-channels`), not on Intel.
     case delegation
+    /// A run an automation started that is neither a schedule nor a folder
+    /// watcher (feed, Mac app, app event, failed run; docs/AUTOMATIONS_INTEL.md).
+    case automation
 
     var iconName: String {
         switch self {
@@ -1860,6 +1863,7 @@ public enum SessionSource: String, Codable, CaseIterable, Sendable {
         case .selfSchedule: return "alarm.fill"
         case .imported: return "square.and.arrow.down.fill"
         case .delegation: return "arrow.triangle.branch"
+        case .automation: return "bolt.fill"
         }
     }
 
@@ -1873,6 +1877,7 @@ public enum SessionSource: String, Codable, CaseIterable, Sendable {
         case .selfSchedule: return "Self-scheduled"
         case .imported: return "Imported"
         case .delegation: return "Orchestrator"
+        case .automation: return "Automation"
         }
     }
 
@@ -1888,6 +1893,7 @@ public enum SessionSource: String, Codable, CaseIterable, Sendable {
         case .selfSchedule: return "self-scheduled"
         case .imported: return "imported"
         case .delegation: return "delegated"
+        case .automation: return "via automation"
         }
     }
 }
