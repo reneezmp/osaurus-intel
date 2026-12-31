@@ -486,7 +486,9 @@ struct AgentsView: View {
     /// first custom) agent, whose detail view then selects its Advanced tab and
     /// scrolls to the anchor (upstream #3697).
     private func routeSettingsLanding(_ pending: String?) {
-        guard AgentAdvancedSettingsLanding.matches(pending) || AgentAbilitiesSettingsLanding.matches(pending),
+        guard
+            AgentAdvancedSettingsLanding.matches(pending) || AgentAbilitiesSettingsLanding.matches(pending)
+                || AgentGeneralSettingsLanding.matches(pending),
             selectedAgent == nil,
             let target = AgentAdvancedSettingsLanding.targetAgent(
                 openAgentId: ManagementStateManager.shared.openAgentId,
@@ -1147,6 +1149,10 @@ struct AgentDetailView: View {
     @State private var generationSettings: AgentGenerationSettings?
     @State private var selectedThemeId: UUID?
     @State private var chatQuickActions: [AgentQuickAction]?
+    /// The starters this page last loaded or saved. A stored list that
+    /// differs came from somewhere else (a chat apply) and replaces the
+    /// page's copy, so the next save can't write the old list back.
+    @State private var savedQuickActions: [AgentQuickAction]?
     /// The Action Bar switch (upstream #3695): hiding keeps `chatQuickActions`.
     @State private var chatQuickActionsHidden: Bool?
     @State private var showResetQuickActionsConfirm = false
@@ -1487,6 +1493,8 @@ struct AgentDetailView: View {
                 selectedTab = .builtIn(.advanced)
             } else if AgentAbilitiesSettingsLanding.matches(settingsLandingPending) {
                 selectedTab = .builtIn(.abilities)
+            } else if AgentGeneralSettingsLanding.matches(settingsLandingPending) {
+                selectedTab = .builtIn(.configure)
             }
             refreshDetailCaches()
             DispatchQueue.main.async {
@@ -1502,6 +1510,8 @@ struct AgentDetailView: View {
                 selectedTab = .builtIn(.advanced)
             } else if AgentAbilitiesSettingsLanding.matches(pending) {
                 selectedTab = .builtIn(.abilities)
+            } else if AgentGeneralSettingsLanding.matches(pending) {
+                selectedTab = .builtIn(.configure)
             }
         }
         // Re-price the Abilities readout whenever a budget input changes: the
@@ -1526,6 +1536,14 @@ struct AgentDetailView: View {
         }
         .onChange(of: currentAgent.maxTokens) { value in
             if Int(maxTokens) != value { maxTokens = value.map { String($0) } ?? "" }
+        }
+        .onChange(of: currentAgent.chatQuickActions) { value in
+            guard value != savedQuickActions else { return }
+            savedQuickActions = value
+            chatQuickActions = value
+            if let editing = editingQuickActionId, value?.contains(where: { $0.id == editing }) != true {
+                editingQuickActionId = nil
+            }
         }
         .onChange(of: currentAgent.generationSettings) { value in
             if generationSettings != value { generationSettings = value }
@@ -2936,6 +2954,7 @@ struct AgentDetailView: View {
             }
 
             actionBarBlock
+                .settingsLandingAnchor("agents.actionBar")
         }
     }
 
@@ -5239,6 +5258,10 @@ struct AgentDetailView: View {
                     }
                     .buttonStyle(PlainButtonStyle())
 
+                    if !agent.isBuiltIn {
+                        suggestPromptsButton
+                    }
+
                     if isCustomized {
                         Button {
                             showResetQuickActionsConfirm = true
@@ -5258,6 +5281,38 @@ struct AgentDetailView: View {
                 }
             }
         }
+    }
+
+    /// Opens an Osaurus chat asking for starters that fit this agent.
+    private var suggestPromptsButton: some View {
+        let full = (chatQuickActions?.count ?? 0) >= ConfigQuickActions.maxStarters
+        return Button {
+            // Save first: the request lists the saved starters.
+            saveDebounceTask?.cancel()
+            saveAgent()
+            ActionBarSuggestions.open(for: currentAgent)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10, weight: .semibold))
+                Text("Suggest Prompts", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .foregroundColor(full ? theme.tertiaryText : theme.accentColor)
+        }
+        .buttonStyle(PlainButtonStyle())
+        .settingsLandingAnchor("agents.actionBar.suggestPrompts")
+        .disabled(full)
+        .help(
+            full
+                ? Text(
+                    "The Action Bar is full (\(ConfigQuickActions.maxStarters) starters). Remove one to get suggestions.",
+                    bundle: .module)
+                : Text("Ask Osaurus to add starters that fit this agent. Your current ones are kept.", bundle: .module)
+        )
+        .accessibilityHint(Text("Opens an Osaurus chat with the request ready to send.", bundle: .module))
     }
 
     private func quickActionRow(
@@ -5751,6 +5806,7 @@ struct AgentDetailView: View {
         generationSettings = agent.generationSettings
         selectedThemeId = agent.themeId
         chatQuickActions = agent.chatQuickActions
+        savedQuickActions = agent.chatQuickActions
         chatQuickActionsHidden = agent.chatQuickActionsHidden
         chatGreetingDraft = agent.chatGreeting ?? ""
         chatSubtitleDraft = agent.chatSubtitle ?? ""
@@ -5897,6 +5953,7 @@ struct AgentDetailView: View {
 
         let current = currentAgent
         let generation = Self.generationFields(current: current, applying: generationValues)
+        savedQuickActions = chatQuickActions
         // The capability picker writes `manualToolNames` and
         // `toolSelectionMode` directly via `AgentManager.update*` calls (so they
         // save instantly without going through this debounced path). We therefore
@@ -6590,7 +6647,10 @@ private struct AgentEditorSheet: View {
     /// name is theirs and presets stop touching it.
     @State private var nameUserEdited: Bool = false
     @State private var descriptionText: String = ""
-    @State private var selectedAvatar: String? = nil
+    /// A new agent starts with a random mascot, so agents don't all look
+    /// alike (upstream seeds its chat drafts the same way).
+    @State private var seededAvatar: String?
+    @State private var selectedAvatar: String?
     @State private var systemPrompt: String = ""
     @State private var selectedModel: String?
     @State private var pickerItems: [ModelPickerItem] = []
@@ -6674,6 +6734,10 @@ private struct AgentEditorSheet: View {
         .onAppear {
             withAnimation { hasAppeared = true }
             seedDraftIfNeeded()
+            if seededAvatar == nil {
+                seededAvatar = AgentMascot.allCases.randomElement()?.rawValue
+                selectedAvatar = seededAvatar
+            }
             // Slight delay so the sheet is fully presented before focus lands.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 nameFocused = true
@@ -6700,7 +6764,7 @@ private struct AgentEditorSheet: View {
         nameUserEdited
             || !systemPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || selectedTemplate != .blank
-            || selectedAvatar != nil
+            || selectedAvatar != seededAvatar
     }
 
     /// "Add Provider" in the picker switches the Management window to the Providers

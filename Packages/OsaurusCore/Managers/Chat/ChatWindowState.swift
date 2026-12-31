@@ -1393,6 +1393,20 @@ final class ChatWindowState: ObservableObject {
         newTab(agentId: newAgentId)
     }
 
+    /// A new chat with `newAgentId` whose message field holds `input`,
+    /// unsent (Suggest Prompts). The agent's own untouched chat on screen is
+    /// reused; anything else keeps its tab, text and all.
+    func openDraft(agentId newAgentId: UUID, input: String) {
+        openProjectId = nil
+        showMainSurface(.chat)
+        TTSService.shared.stop()
+        if !(isShowingNewChat && newAgentId == agentId && session.input.isEmpty) {
+            newTab(agentId: newAgentId, restoresDraft: false)
+        }
+        session.input = input
+        focusComposer()
+    }
+
     /// The sidebar's agent rows: the agent's new chat screen. An untouched
     /// tab is reused (the agent's own, else the one on screen), so clicking
     /// through agents never fills the strip with blank tabs.

@@ -39,3 +39,10 @@ enum AgentFeatureSwitchMapping {
 enum AgentAbilitiesSettingsLanding {
     static func matches(_ anchor: String?) -> Bool { anchor == "agents.memory.scope" }
 }
+
+/// Settings-search anchors on an agent's General tab (the Action Bar).
+enum AgentGeneralSettingsLanding {
+    static func matches(_ anchor: String?) -> Bool {
+        anchor == "agents.actionBar" || anchor == "agents.actionBar.suggestPrompts"
+    }
+}

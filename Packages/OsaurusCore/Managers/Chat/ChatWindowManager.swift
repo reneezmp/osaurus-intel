@@ -1430,6 +1430,15 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         }
     }
 
+    /// A new chat with `agentId` in the last-focused window, its message
+    /// field holding `input`, unsent. Opens a window when there is none.
+    func openDraftChat(agentId: UUID, input: String) {
+        let focused = lastFocusedWindowId.flatMap { windowStates[$0] == nil ? nil : $0 }
+        let id = focused ?? windowStates.keys.first ?? createWindow(agentId: agentId)
+        showWindow(id: id)
+        windowStates[id]?.openDraft(agentId: agentId, input: input)
+    }
+
     public func showWindow(id: UUID) {
         guard let window = nsWindows[id] else {
             NSLog("[ChatWindowManager] showWindow: no window for id \(id)")
