@@ -209,7 +209,7 @@ private struct PairingActionButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Label(title, systemImage: icon)
+                Label(LCached(title), systemImage: icon)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(isPrimary ? theme.ink(on: color) : theme.primaryText)
                 Text(shortcutHint)

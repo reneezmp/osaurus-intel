@@ -777,3 +777,9 @@ From ~15:30 the OCR tests (`ComputerUseEvidencePackTests` cloud-vision cases, `F
 
 Tests no longer depend only on the gate's environment. `TestProcessIsolation` (in `OsaurusRepository/`) detects a test process (`XCTestCase` class present or a `.xctest` process name, plus the existing checks) and then: the Keychain is off even without `OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS`; `ConfigDiskWriter` and `EncryptedSQLiteOpener` refuse paths under the real `~/.osaurus` and `~/.osaurus-spaces`; `ToolsPaths.root()` and `SpaceRegistry.directory()` fall back to a per-process temp path; `OsaurusPaths.root()` still `fatalError`s with no override root. Opt-outs exist (`OSAURUS_TESTS_USE_REAL_KEYCHAIN=1`, `OSAURUS_TESTS_USE_REAL_ROOT=1`); never set them in the gate. Keep the gate, the temp root and the mdat check anyway: the guard is a second line, not a replacement.
 
+## Waiting for a run (2026-12-31)
+
+Don't wait with `until grep -q "live hits" <gate output>; do sleep …; done`. In Claude Code's shell `grep` is a wrapper that
+skips files it takes for binary, and the gate's output is one, so the loop never ends although the run passed (11 such loops
+were left over in one day). `until ! pgrep -f "gate.sh …"` never ends either: it finds itself. Start the gate itself as the
+background command and read the result when it exits. To search its output or log, use `/usr/bin/grep -a`.

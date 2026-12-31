@@ -222,6 +222,8 @@ struct AgentRuntimesView: View {
                         }
                         .localizedHelp("Delete runtime")
                     }
+                    // Buttons stay on one line; the text beside them wraps.
+                    .fixedSize()
                 }
 
                 if let result = tester.results[runtime.id] {

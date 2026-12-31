@@ -1600,7 +1600,7 @@ private struct PluginDetailView: View {
         HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 10))
-            Text(text)
+            Text(LCached(text))
                 .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
         }
@@ -1896,7 +1896,7 @@ private struct PluginDetailView: View {
                 Image(systemName: icon)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.accentColor)
-                Text(title)
+                Text(LCached(title))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(theme.primaryText)
             }
@@ -1981,7 +1981,7 @@ struct StatusCapsuleBadge: View {
         HStack(spacing: 3) {
             Image(systemName: icon)
                 .font(.system(size: 9))
-            Text(text)
+            Text(LCached(text))
                 .font(.system(size: 9, weight: .bold))
         }
         .padding(.horizontal, 6)

@@ -54,7 +54,7 @@ rail now also follows outside changes to instructions and folder.
 
 ## Check by eye
 
-Not yet run in the app.
+Run in the app on 2026-12-31 (`M4_CHECKS_1.0.68.md`), except points 3, 5, 8 and light theme.
 
 1. Settings → Capabilities → Projects: empty state, then New Project.
 2. At the narrowest window width: header buttons move under the title; long

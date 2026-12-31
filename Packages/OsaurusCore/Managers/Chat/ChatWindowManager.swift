@@ -153,7 +153,6 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         if BackgroundTaskManager.shared.isWindowDetachedToBackground(windowId: id) {
             return true
         }
-        if asksAboutServerDraft(closing: id, then: { [weak self] in self?.closeWindow(id: id) }) { return false }
         guard state.session.isStreaming else { return true }
         state.showCloseConfirmation = true
         return false
@@ -1824,6 +1823,12 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
 
     func windowId(for window: NSWindow) -> UUID? {
         nsWindows.first(where: { $0.value === window })?.key
+    }
+
+    /// The red button (`closeWindowWithAllTabs`) and AppKit's own closes.
+    public func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard let id = windowId(for: sender) else { return true }
+        return !asksAboutServerDraft(closing: id) { [weak self] in self?.closeWindow(id: id) }
     }
 
     /// Purge a closed window's bookkeeping so nothing later references the

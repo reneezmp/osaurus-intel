@@ -44,7 +44,19 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
         self.marked = marked
     }
 
+    /// Tabs never shrink, so a row wider than its place scrolls sideways
+    /// instead of pushing the page past the window (German Voice tabs in a
+    /// narrow window, 2026-12-31).
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            strip
+            ScrollView(.horizontal, showsIndicators: false) { strip }
+        }
+        // Beside a Spacer, take the width the tabs need first.
+        .layoutPriority(1)
+    }
+
+    private var strip: some View {
         HStack(spacing: 4) {
             ForEach(tabs, id: \.self) { tab in
                 AnimatedTabButton(

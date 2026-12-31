@@ -78,6 +78,8 @@ struct SettingsEmptyState: View {
 
             Spacer()
         }
+        // Keeps cards and text off the edges of a narrow window.
+        .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: true)) {
@@ -137,13 +139,13 @@ struct SettingsEmptyState: View {
                         .background(Circle().fill(theme.accentColor.opacity(0.1)))
 
                     VStack(spacing: 4) {
-                        Text(example.title)
+                        Text(LCached(example.title))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(theme.primaryText)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(example.description)
+                        Text(LCached(example.description))
                             .font(.system(size: 12))
                             .foregroundColor(theme.secondaryText)
                             .multilineTextAlignment(.center)
@@ -191,7 +193,7 @@ struct SettingsEmptyState: View {
             }
 
             Button(action: primaryAction.handler) {
-                Label(primaryAction.title, systemImage: primaryAction.icon)
+                Label(LCached(primaryAction.title), systemImage: primaryAction.icon)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(theme.action.primary.default.foreground)
                     .padding(.horizontal, 18)

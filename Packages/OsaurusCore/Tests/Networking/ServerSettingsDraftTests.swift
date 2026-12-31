@@ -5,7 +5,7 @@
 //  Unsaved Network & Access edits outlive the page, and leaving asks.
 //
 
-import Foundation
+import AppKit
 import Testing
 
 @testable import OsaurusCore
@@ -61,5 +61,13 @@ struct ServerSettingsDraftTests {
         #expect(!draft.hasUnsavedChanges)
         request.onDismiss()
         #expect(!isAsking(window))
+    }
+
+    /// The red button asks the window's delegate. Intel's manager had no
+    /// answer, so the window closed and the question never showed
+    /// (found in the app, 2026-12-31).
+    @Test func theRedButtonAsksIntelsWindowManager() {
+        #expect(ChatWindowManager.shared.responds(to: #selector(NSWindowDelegate.windowShouldClose(_:))))
+        #expect(ChatWindowManager.shared.windowShouldClose(NSWindow()))
     }
 }

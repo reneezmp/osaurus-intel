@@ -204,6 +204,7 @@ struct AutomationsView: View {
                     }
                 }
                 .frame(maxWidth: 560)
+                .padding(.horizontal, 24)
                 .padding(.bottom, 32)
             }
             .frame(maxWidth: .infinity)

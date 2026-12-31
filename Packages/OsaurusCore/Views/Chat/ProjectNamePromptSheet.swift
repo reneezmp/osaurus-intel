@@ -4,11 +4,9 @@
 //
 //  Themed-alert custom content for naming a project (create or rename).
 //
-//  Intel fork note: upstream's intro also advertises shared Knowledge
-//  collections (this fork has no Knowledge base) and a shared-memory
-//  dimension we didn't rebuild (see `Project.swift`). The explainer here
-//  only promises what Intel Projects actually do: shared instructions
-//  and chat grouping.
+//  Intel fork note: the explainer lists what Intel projects do (shared
+//  instructions, knowledge collections, working folder), in the same words
+//  as the empty state in Settings > Projects.
 //
 
 import SwiftUI
@@ -92,7 +90,7 @@ struct ProjectNamePromptSheet: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(
-                "Group related chats so they share the same instructions across every agent.",
+                "A project keeps related chats together and gives them the same background.",
                 bundle: .module
             )
             .font(.system(size: 12))
@@ -106,9 +104,14 @@ struct ProjectNamePromptSheet: View {
                     subtitle: "Guidance added to every chat."
                 )
                 featureRow(
+                    icon: "books.vertical",
+                    title: "Knowledge",
+                    subtitle: "Documents every chat can search."
+                )
+                featureRow(
                     icon: "folder",
-                    title: "Grouping",
-                    subtitle: "Keep related chats together."
+                    title: "Working Folder",
+                    subtitle: "New chats open in the same folder."
                 )
             }
         }

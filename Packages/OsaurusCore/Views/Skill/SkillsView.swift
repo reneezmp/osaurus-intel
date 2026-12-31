@@ -540,6 +540,54 @@ private struct SkillRow: View {
         return Color(hue: hue, saturation: 0.6, brightness: 0.8)
     }
 
+    private var nameLabel: some View {
+        Text(skill.name)
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .foregroundColor(theme.primaryText)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var tags: some View {
+        if skill.isBuiltIn {
+            Text("Built-in", bundle: .module)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(theme.secondaryText)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule()
+                        .fill(theme.tertiaryBackground)
+                )
+        } else if skill.isFromPlugin {
+            HStack(spacing: 3) {
+                Image(systemName: "puzzlepiece.extension")
+                    .font(.system(size: 8))
+                Text(pluginDisplayName)
+                    .font(.system(size: 9, weight: .medium))
+            }
+            .foregroundColor(theme.accentColor)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                Capsule()
+                    .fill(theme.accentColor.opacity(0.1))
+            )
+        }
+
+        if let category = skill.category {
+            Text(category)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundColor(skillColor)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(
+                    Capsule()
+                        .fill(skillColor.opacity(0.1))
+                )
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Main row content
@@ -562,51 +610,20 @@ private struct SkillRow: View {
                 }) {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(skill.name)
-                                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                                    .foregroundColor(theme.primaryText)
-
-                                if skill.isBuiltIn {
-                                    Text("Built-in", bundle: .module)
-                                        .font(.system(size: 9, weight: .medium))
-                                        .foregroundColor(theme.secondaryText)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(
-                                            Capsule()
-                                                .fill(theme.tertiaryBackground)
-                                        )
-                                } else if skill.isFromPlugin {
-                                    HStack(spacing: 3) {
-                                        Image(systemName: "puzzlepiece.extension")
-                                            .font(.system(size: 8))
-                                        Text(pluginDisplayName)
-                                            .font(.system(size: 9, weight: .medium))
-                                    }
-                                    .foregroundColor(theme.accentColor)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(
-                                        Capsule()
-                                            .fill(theme.accentColor.opacity(0.1))
-                                    )
+                            // A long name moves its tags to a second line
+                            // instead of breaking mid-word.
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 6) {
+                                    nameLabel
+                                    tags
                                 }
-
-                                if let category = skill.category {
-                                    Text(category)
-                                        .font(.system(size: 9, weight: .medium))
-                                        .foregroundColor(skillColor)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(
-                                            Capsule()
-                                                .fill(skillColor.opacity(0.1))
-                                        )
+                                VStack(alignment: .leading, spacing: 3) {
+                                    nameLabel
+                                    HStack(spacing: 6) { tags }
                                 }
                             }
 
-                            Text(skill.description.isEmpty ? "No description" : skill.description)
+                            Text(skill.description.isEmpty ? L("No description") : skill.description)
                                 .font(.system(size: 12))
                                 .foregroundColor(theme.secondaryText)
                                 .lineLimit(1)

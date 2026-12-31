@@ -52,3 +52,8 @@ echo "cleaned up: temp root, $DEV_ID defaults and caches"
 #   -derivedDataPath build/intel-dev ONLY_ACTIVE_ARCH=NO \
 #   PRODUCT_BUNDLE_IDENTIFIER=com.dinoki.osaurus.intel-dev \
 #   CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+# Then give the resource bundle its own name back. With the app's name it
+# loads pictures from the app's catalogue, and agents show a letter instead of
+# their dino (2026-12-31; real builds don't pass PRODUCT_BUNDLE_IDENTIFIER):
+# /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier osauruscore.OsaurusCore.resources" \
+#   build/intel-dev/Build/Products/Debug/osaurus.app/Contents/Resources/OsaurusCore_OsaurusCore.bundle/Contents/Info.plist

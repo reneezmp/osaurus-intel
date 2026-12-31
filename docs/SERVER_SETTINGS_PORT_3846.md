@@ -153,6 +153,13 @@ the Settings search did that, because results replace the page. Now:
 - Another Settings page, back to chat, closing the Settings tab or window, and
   quitting ask first: Go Back, Discard, Save. One place builds the question
   (`askBeforeLeaving`); the callers are `ManagementView.handleTabChange`,
-  `ChatWindowState.showMainSurface`, `ChatWindowManager.shouldAllowClose` and
+  `ChatWindowState.showMainSurface`, `ChatWindowManager.windowShouldClose` and
   `AppDelegate.applicationShouldTerminate`.
 - Tests: `ServerSettingsDraftTests`.
+
+## Quitting after the question (2026-12-31)
+
+Discard and Save run inside a main-queue job. Calling `NSApp.terminate` there hangs: `.terminateLater` waits in a nested
+run loop, the main queue can't start another job, and the `Task` that answers never runs. The window keeps working but the
+app never quits. Always quit from a run-loop callout: `AppDelegate.terminateFromRunLoop()` (upstream does the same in
+`OnboardingService.performFactoryReset`). Unit tests don't catch this; check it in the app.

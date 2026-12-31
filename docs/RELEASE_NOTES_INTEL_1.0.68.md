@@ -22,6 +22,11 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Steps open and close smoothly, instead of popping. With Reduce Motion on, they open at once.
 - Home and End take you to the start and the end of a long chat.
 
+- The up arrow brings back your last message only when the message box is empty.
+
+**Conversation starters**
+- The sparkles button under an agent's starters asks Osaurus to suggest new ones that fit the agent. You see the request before it is sent, and approve the starters before they are added.
+
 **New app icon**
 - The green Osaurus, the same as the official app.
 
@@ -31,11 +36,15 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Reset to Defaults on the Server page now resets only the page you see.
 - The theme editor has tabs, with the preview always beside them. Its Raw JSON box is readable again in dark themes.
 
+- Projects have their own page: create, edit and delete them, and set their instructions, knowledge, folder and default agent.
+
 **Japanese (beta)**
 - Osaurus now speaks Japanese when your Mac does. The translation was made by an AI and nobody has reviewed it yet, so some texts may read oddly. If you find one, please open an issue.
 
 **Fixed**
+- About 200 texts that showed in English in every language are now translated, and so are the tabs and headings of an agent's page.
 - Deleting a chat also removes its text from memory search, so agents can no longer quote it. Anything memory already learned from it stays until you remove it.
+- A project's instructions no longer go back to an older text when you change them in two places.
 - A plugin's skill can no longer replace one of yours with the same name.
 - Command-C copies what you selected last.
 - Find goes to the exact line in a long message, not just to the top of it.

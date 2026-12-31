@@ -788,7 +788,7 @@ struct ClaudePluginDetailView: View {
                 Image(systemName: icon)
                     .font(.system(size: 12))
                     .foregroundColor(theme.accentColor)
-                Text(title)
+                Text(LCached(title))
                     .font(.system(size: 12.5))
                     .foregroundColor(theme.primaryText)
                 Spacer()

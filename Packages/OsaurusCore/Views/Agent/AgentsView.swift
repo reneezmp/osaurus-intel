@@ -35,8 +35,10 @@ struct AgentsView: View {
     /// Two-column grid layout reused by the main agent grid and the
     /// "Paired Remote Agents" section in the empty state.
     fileprivate static let gridColumns: [GridItem] = [
-        GridItem(.flexible(minimum: 300), spacing: 20),
-        GridItem(.flexible(minimum: 300), spacing: 20),
+        // Two columns in the page's width, one in a narrow window. Two fixed
+        // columns needed more than a 900 pt window has, and pushed the
+        // sidebar over the navigation rail (2026-12-31).
+        GridItem(.adaptive(minimum: 320), spacing: 20)
     ]
 
     @ObservedObject private var themeManager = ThemeManager.shared
@@ -955,23 +957,23 @@ private enum DetailTab: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .configure: return "Configure"
-        case .abilities: return "Overview"
-        case .capabilities: return "Tools"
-        case .subagents: return "Subagents"
-        case .network: return "Network"
-        case .connections: return "Remote Connections"
-        case .channels: return "Channels"
-        case .sandbox: return "Sandbox"
-        case .automation: return "Automation"
-        case .memory: return "Memory"
-        case .database: return "Database"
-        case .advanced: return "Advanced"
-        case .home: return "Home"
-        case .schema: return "Schema"
-        case .data: return "Data"
-        case .views: return "Views"
-        case .activity: return "Activity"
+        case .configure: return L("Configure")
+        case .abilities: return L("Overview")
+        case .capabilities: return L("Tools")
+        case .subagents: return L("Subagents")
+        case .network: return L("Network")
+        case .connections: return L("Remote Connections")
+        case .channels: return L("Channels")
+        case .sandbox: return L("Sandbox")
+        case .automation: return L("Automation")
+        case .memory: return L("Memory")
+        case .database: return L("Database")
+        case .advanced: return L("Advanced")
+        case .home: return L("Home")
+        case .schema: return L("Schema")
+        case .data: return L("Data")
+        case .views: return L("Views")
+        case .activity: return L("Activity")
         }
     }
 
@@ -999,28 +1001,28 @@ private enum DetailTab: String, CaseIterable {
 
     var helperText: String {
         switch self {
-        case .configure: return "Identity, model, behavior, avatar, empty state, and theme."
-        case .abilities: return "Everything this agent can do on this Mac."
-        case .capabilities: return "Pick which tools this agent can use."
-        case .subagents: return "Delegated work and external agent runtimes available to this agent."
-        case .network: return "Bonjour discovery and relay tunnel."
-        case .connections: return "Peers granted access to this agent — usage and revocation."
-        case .channels: return "Where this agent replies on connected channels — and where it may start messages of its own."
-        case .sandbox: return "Run commands in a macOS sandbox, confined to this agent's workspace."
-        case .automation: return "Things this agent does on its own, on a schedule or when something happens."
-        case .memory: return "Conversation history, pinned facts, and episode summaries."
-        case .database: return "Everything this agent stores — browse tables, saved views, and history."
-        case .advanced: return "Generation overrides, feature switches, and deleting data or the agent."
+        case .configure: return L("Identity, model, behavior, avatar, empty state, and theme.")
+        case .abilities: return L("Everything this agent can do on this Mac.")
+        case .capabilities: return L("Pick which tools this agent can use.")
+        case .subagents: return L("Delegated work and external agent runtimes available to this agent.")
+        case .network: return L("Bonjour discovery and relay tunnel.")
+        case .connections: return L("Peers granted access to this agent — usage and revocation.")
+        case .channels: return L("Where this agent replies on connected channels — and where it may start messages of its own.")
+        case .sandbox: return L("Run commands in a macOS sandbox, confined to this agent's workspace.")
+        case .automation: return L("Things this agent does on its own, on a schedule or when something happens.")
+        case .memory: return L("Conversation history, pinned facts, and episode summaries.")
+        case .database: return L("Everything this agent stores — browse tables, saved views, and history.")
+        case .advanced: return L("Generation overrides, feature switches, and deleting data or the agent.")
         case .home:
-            return "Dashboard of pinned views — the agent's own home screen."
+            return L("Dashboard of pinned views — the agent's own home screen.")
         case .schema:
-            return "Tables, columns, indexes the agent has created in its private database."
+            return L("Tables, columns, indexes the agent has created in its private database.")
         case .data:
-            return "Browse, inspect, and export the rows stored in the agent's database."
+            return L("Browse, inspect, and export the rows stored in the agent's database.")
         case .views:
-            return "Saved SQL views the agent reuses across runs."
+            return L("Saved SQL views the agent reuses across runs.")
         case .activity:
-            return "Run history and the audit trail of every write the agent has done."
+            return L("Run history and the audit trail of every write the agent has done.")
         }
     }
 }
@@ -1035,12 +1037,12 @@ private enum DetailTabGroup: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .general: return "General"
-        case .abilities: return "Abilities"
-        case .connections: return "Connections"
-        case .automation: return "Automation"
-        case .memory: return "Memory"
-        case .advanced: return "Advanced"
+        case .general: return L("General")
+        case .abilities: return L("Abilities")
+        case .connections: return L("Connections")
+        case .automation: return L("Automation")
+        case .memory: return L("Memory")
+        case .advanced: return L("Advanced")
         }
     }
 
@@ -1074,10 +1076,10 @@ private enum DetailTabGroup: String, CaseIterable {
 private extension AgentDatabaseSection {
     var label: String {
         switch self {
-        case .overview: return "Overview"
-        case .tables: return "Tables"
-        case .savedViews: return "Saved Views"
-        case .history: return "History"
+        case .overview: return L("Overview")
+        case .tables: return L("Tables")
+        case .savedViews: return L("Saved Views")
+        case .history: return L("History")
         }
     }
 
@@ -5191,7 +5193,7 @@ struct AgentDetailView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(theme.accentColor)
                     .frame(width: 16)
-                Text(label)
+                Text(LCached(label))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.primaryText)
 

@@ -687,8 +687,18 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
 
     // MARK: - Terminate
 
+    /// Quits from the run loop, never from a main-queue job. `.terminateLater`
+    /// waits in a nested run loop, and a main queue that is already running a
+    /// job doesn't start another one there: the `Task` that replies would
+    /// never run and the app would stay open (Discard after Quit, 2026-12-31).
+    static func terminateFromRunLoop() {
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
+    }
+
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if ChatWindowManager.shared.asksAboutServerDraft(then: { sender.terminate(nil) }) {
+        if ChatWindowManager.shared.asksAboutServerDraft(then: { Self.terminateFromRunLoop() }) {
             return .terminateCancel
         }
         Task { @MainActor in

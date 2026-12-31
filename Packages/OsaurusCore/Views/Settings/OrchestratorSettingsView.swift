@@ -265,7 +265,7 @@ struct OrchestratorSettingsView: View {
                     .accessibilityIdentifier("orchestrator.readiness.runtime")
                 }
                 modelField
-                SettingsSliderField(label: "Temperature", help: "Randomness from 0 to 2. Leave Restore Defaults to inherit global chat settings.", text: $temperature, range: 0 ... 2, step: 0.1, defaultValue: 0.7, formatString: "%.1f")
+                SettingsSliderField(label: "Temperature", help: "Randomness from 0 to 2. Choose Restore Defaults to go back to the global chat settings.", text: $temperature, range: 0 ... 2, step: 0.1, defaultValue: 0.7, formatString: "%.1f")
                 SettingsStepperField(label: "Max Output Tokens", help: "Optional per-response cap. Blank inherits the active model default.", text: $maxTokens, range: 1 ... 262_144, step: 1024, defaultValue: 16384)
             }
         }

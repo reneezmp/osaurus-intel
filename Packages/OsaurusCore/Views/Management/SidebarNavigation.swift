@@ -369,6 +369,11 @@ private extension SidebarNavigation {
         // Pages start below the window's titlebar strip (upstream).
         .padding(.top, column.topInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // `minWidth: 0`: a page that needs more than it gets stays in its
+        // own column instead of widening the row and moving the sidebar.
+        // Leading, so what doesn't fit is cut at the window's edge and the
+        // page's title stays readable.
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: selection)
     }
 }

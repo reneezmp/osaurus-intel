@@ -448,8 +448,8 @@ struct KnowledgeView: View {
             ticketsSection
             LazyVGrid(
                 columns: [
-                    GridItem(.flexible(minimum: 300), spacing: 20),
-                    GridItem(.flexible(minimum: 300), spacing: 20),
+                    // One column in a narrow window; see `AgentsView`.
+                    GridItem(.adaptive(minimum: 320), spacing: 20)
                 ],
                 spacing: 20
             ) {
@@ -1355,7 +1355,7 @@ private struct KnowledgeCollectionDetailSheet: View {
     }
 
     private func statusPill(icon: String, text: String, color: Color) -> some View {
-        Label(text, systemImage: icon)
+        Label(LCached(text), systemImage: icon)
             .font(.system(size: 10, weight: .medium))
             .foregroundColor(color)
             .padding(.horizontal, 8)

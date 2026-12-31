@@ -310,7 +310,7 @@ struct MemorySectionCard<Trailing: View, Content: View>: View {
                     .foregroundColor(theme.accentColor)
                     .frame(width: 20)
 
-                Text(title)
+                Text(LCached(title))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.primaryText)
 

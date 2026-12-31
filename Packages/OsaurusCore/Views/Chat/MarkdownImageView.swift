@@ -296,7 +296,7 @@ struct ImageHoverToolbar: View {
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(LCached(help))
     }
 }
 

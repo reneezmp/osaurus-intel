@@ -166,3 +166,22 @@ an interpolated key (split it into two `L(…)` joined with `"\n"`). Use
 catalog has 41 flags); Intel's prose was fixed, and the 7 remaining flags
 are count suffixes such as `%1$lld 个技能%2$@` where the suffix is attached
 on purpose.
+
+### Text that stays English although it is translated (2026-12-31)
+
+`check.sh` only sees literals inside `Text(…)`, `L(…)` and similar. A shared
+view that takes a plain `String` and shows it with `Text(title)` shows the
+English key in every language, and nothing complains. The agent page's tabs,
+the empty pages' cards and the project dialog did. So:
+
+- Pass `L("…")` when the caller has a literal.
+- Inside a shared view that receives a plain `String` from a fixed set of
+  labels, use `LCached(title)`. Not for names or text a person typed: every
+  new text would be looked up and kept.
+- To find leftovers, start the test copy in another language
+  (`defaults write com.dinoki.osaurus.intel-dev AppleLanguages -array de`,
+  then `scripts/test/run_dev_app.sh`) and look for English.
+
+Still open: in German about 940 texts equal the English, and about 805 keys
+have no de, zh-Hans, ko or ru (mostly older upstream text, for example Web
+Search and Browser Use). Japanese (beta) lacks about 80.

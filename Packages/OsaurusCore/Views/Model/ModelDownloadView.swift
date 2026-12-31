@@ -542,7 +542,7 @@ struct ModelDownloadView: View {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 10) {
-                Text(title)
+                Text(LCached(title))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
                 content
@@ -564,7 +564,7 @@ struct ModelDownloadView: View {
                         Image(systemName: "checkmark")
                             .font(.system(size: 9, weight: .bold))
                     }
-                    Text(label)
+                    Text(LCached(label))
                         .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
                 }
                 .padding(.horizontal, 10)
@@ -1424,7 +1424,7 @@ private struct ResourceGauge: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 4) {
-                    Text(label)
+                    Text(LCached(label))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(theme.secondaryText)
                     Spacer()

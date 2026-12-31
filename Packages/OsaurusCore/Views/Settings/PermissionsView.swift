@@ -277,6 +277,9 @@ private struct SystemPermissionRow: View {
                         .buttonStyle(PlainButtonStyle())
                     }
                 }
+                // Buttons stay on one line in longer languages; the text
+                // beside them wraps instead.
+                .fixedSize()
             }
 
             // Inline Test Result

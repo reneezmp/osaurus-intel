@@ -349,7 +349,7 @@ private extension SandboxView {
                 Image(systemName: icon)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.accentColor)
-                Text(label)
+                Text(LCached(label))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
             }

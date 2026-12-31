@@ -518,7 +518,7 @@ struct StyledTextField: View {
 
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
-                    Text(placeholder)
+                    Text(LCached(placeholder))
                         .font(.system(size: 13))
                         .foregroundColor(theme.placeholderText)
                         .allowsHitTesting(false)

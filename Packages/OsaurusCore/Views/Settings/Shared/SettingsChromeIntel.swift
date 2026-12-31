@@ -144,7 +144,7 @@ struct SettingsTitledCard<Trailing: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text(verbatim: title)
+                Text(verbatim: LCached(title))
                     .textStyle(.label, weight: 600, theme: theme)
                     .foregroundColor(theme.text.primary)
                     .accessibilityAddTraits(.isHeader)
@@ -157,7 +157,7 @@ struct SettingsTitledCard<Trailing: View, Content: View>: View {
                         .background(Capsule().fill(theme.surface.disabled))
                 }
                 if let note {
-                    Text(verbatim: note)
+                    Text(verbatim: LCached(note))
                         .textStyle(.footnote, theme: theme)
                         .foregroundColor(theme.text.tertiary)
                         .lineLimit(1)

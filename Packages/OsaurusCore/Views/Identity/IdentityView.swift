@@ -1012,7 +1012,7 @@ private struct MasterAddressSection: View {
                 .font(.system(size: 10))
                 .foregroundColor(color)
             VStack(alignment: .leading, spacing: 1) {
-                Text(label)
+                Text(LCached(label))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
                 Text(value)

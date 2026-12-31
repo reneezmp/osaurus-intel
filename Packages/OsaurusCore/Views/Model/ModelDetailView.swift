@@ -760,7 +760,7 @@ private struct StatCardView: View {
         HStack(spacing: 10) {
             // Value and Label
             VStack(alignment: .leading, spacing: 2) {
-                Text(label)
+                Text(LCached(label))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
 
@@ -877,7 +877,7 @@ private struct DetailInfoRow: View {
 
     var body: some View {
         HStack {
-            Text(label)
+            Text(LCached(label))
                 .font(.system(size: 13))
                 .foregroundColor(theme.secondaryText)
 

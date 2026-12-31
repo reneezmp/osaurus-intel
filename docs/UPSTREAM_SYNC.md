@@ -2721,7 +2721,8 @@ Durable lessons from this batch:
   keys pick up upstream's newer locales and wording, and
   `scripts/i18n/merge-upstream-keys.py <ported paths>` for keys the port
   brings; `check.sh` requires de, zh-Hans, ko and ru (as upstream). Rules
-  and house style: `LOCALIZATION.md`, "Intel fork".
+  and house style: `LOCALIZATION.md`, "Intel fork". Layout rules for narrow
+  windows and longer languages: `INTEL_NARROW_WINDOW.md`.
 
 ### Upstream provider/chat batch — 2026-09-25
 

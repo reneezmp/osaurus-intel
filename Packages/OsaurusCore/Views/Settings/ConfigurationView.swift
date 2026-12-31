@@ -495,7 +495,7 @@ struct ConfigurationView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
                     coreModelOption(
-                        title: "Use chat model (default)",
+                        title: L("Use chat model (default)"),
                         identifier: "",
                         selectedIdentifier: selectedIdentifier
                     )
@@ -610,7 +610,7 @@ struct ConfigurationView: View {
 
 enum CoreModelSelectionPresentation {
     static func title(identifier: String, items: [ModelPickerItem]) -> String {
-        guard !identifier.isEmpty else { return "Use chat model (default)" }
+        guard !identifier.isEmpty else { return L("Use chat model (default)") }
         if let selected = items.first(where: { $0.id == identifier }) {
             return selected.displayName
         }

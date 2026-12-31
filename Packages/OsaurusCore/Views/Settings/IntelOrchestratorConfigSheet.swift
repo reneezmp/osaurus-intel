@@ -327,7 +327,7 @@ struct IntelOrchestratorConfigSheet: View {
 
     private func valueBox(label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label)
+            Text(LCached(label))
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(theme.tertiaryText)
             Text(value)

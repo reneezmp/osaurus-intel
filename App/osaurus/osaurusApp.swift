@@ -218,7 +218,7 @@ private extension osaurusApp {
                     .version: Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1",
                 ])
             } label: {
-                MenuLabel("About Osaurus (Intel)", AppMenuSymbol.about)
+                MenuLabel(LCached("About Osaurus (Intel)"), AppMenuSymbol.about)
             }
 
             Button {
