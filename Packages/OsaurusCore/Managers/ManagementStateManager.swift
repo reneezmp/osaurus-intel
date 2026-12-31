@@ -144,6 +144,9 @@ public final class ManagementStateManager: ObservableObject {
     /// the agent page. `AutomationsView` resets it after applying.
     @Published public var pendingAutomationDetailId: UUID?
 
+    /// One-shot request from the menu bar to start a new automation.
+    @Published public var pendingNewAutomation = false
+
     /// One-shot request to focus a specific sub-tab inside `ToolsManagerView`
     /// (`All`, `Connections`, or `Custom`; legacy `Available`/`Remote`/
     /// `Sandbox` values are still accepted). Used by the Claude plugin import

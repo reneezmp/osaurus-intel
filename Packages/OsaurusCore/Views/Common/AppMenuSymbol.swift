@@ -24,8 +24,7 @@ public enum AppMenuSymbol {
     public static let newWindowWithAgent = "person.crop.circle.badge.plus"
     public static let agent = "person.crop.circle"
     public static let reopenClosedTab = "arrow.uturn.backward"
-    public static let schedules = "calendar.badge.clock"
-    public static let watchers = "eye"
+    public static let automations = "bolt"
     public static let add = "plus"
     public static let manage = "slider.horizontal.3"
 
@@ -71,7 +70,7 @@ public enum AppMenuSymbol {
     /// Every symbol above, for the test that checks each one exists.
     public static let all: [String] = [
         about, checkForUpdates, settings, agents,
-        newChat, newTab, newWindow, newWindowWithAgent, agent, reopenClosedTab, schedules, watchers, add, manage,
+        newChat, newTab, newWindow, newWindowWithAgent, agent, reopenClosedTab, automations, add, manage,
         find, findNext, findPrevious, searchChats,
         toggleSidebar, toggleContextPanel, theme, zoomIn, zoomOut, actualSize,
         stopGenerating, focusMessageField, nextAgent, previousAgent, voiceDetectionOff, voiceDetectionOn,

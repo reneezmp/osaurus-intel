@@ -62,8 +62,6 @@ struct osaurusApp: SwiftUI.App {
     // download progress) did exactly that and hung the UI. Observe state from
     // small, dedicated menu-item views instead (see `VADToggleMenuItem`,
     // `ThemeMenuItems`).
-    private var scheduleManager = ScheduleManager.shared
-    private var watcherManager = WatcherManager.shared
     /// Chat settings toggle: ⌘N starts a new chat in the frontmost chat
     /// window instead of opening a new window (see `NewChatShortcutSetting`).
     @AppStorage(NewChatShortcutSetting.defaultsKey)
@@ -146,8 +144,7 @@ private extension osaurusApp {
         CommandGroup(after: .newItem) {
             Divider()
 
-            schedulesMenu
-            watchersMenu
+            automationsMenu
             agentsMenu
         }
     }
@@ -399,67 +396,48 @@ private extension osaurusApp {
     }
 }
 
+/// The Automations menu's items. A view of its own, so the list follows the
+/// automations without redrawing the whole menu bar.
+private struct AutomationMenuItems: View {
+    @ObservedObject private var manager = EventManager.shared
+    let openPage: () -> Void
+
+    var body: some View {
+        ForEach(manager.events) { event in
+            Button {
+                ManagementStateManager.shared.pendingAutomationDetailId = event.id
+                openPage()
+            } label: {
+                MenuLabel(event.name, AppMenuSymbol.automations)
+            }
+        }
+
+        if !manager.events.isEmpty {
+            Divider()
+        }
+
+        Button {
+            ManagementStateManager.shared.pendingNewAutomation = true
+            openPage()
+        } label: {
+            MenuLabel(LCached("New Automation…"), AppMenuSymbol.add)
+        }
+
+        Button(action: openPage) {
+            MenuLabel(LCached("Manage Automations…"), AppMenuSymbol.manage)
+        }
+    }
+}
+
 // MARK: - Submenus
 
 private extension osaurusApp {
 
-    var schedulesMenu: some View {
+    var automationsMenu: some View {
         Menu {
-            ForEach(scheduleManager.schedules) { schedule in
-                Button {
-                    openManagementTab(.schedules)
-                } label: {
-                    MenuLabel(schedule.name, AppMenuSymbol.schedules)
-                }
-            }
-
-            if !scheduleManager.schedules.isEmpty {
-                Divider()
-            }
-
-            Button {
-                openManagementTab(.schedules)
-            } label: {
-                MenuLabel(LCached("New Schedule…"), AppMenuSymbol.add)
-            }
-
-            Button {
-                openManagementTab(.schedules)
-            } label: {
-                MenuLabel(LCached("Manage Schedules…"), AppMenuSymbol.manage)
-            }
+            AutomationMenuItems { openManagementTab(.automations) }
         } label: {
-            MenuLabel(LCached("Schedules"), AppMenuSymbol.schedules)
-        }
-    }
-
-    var watchersMenu: some View {
-        Menu {
-            ForEach(watcherManager.watchers) { watcher in
-                Button {
-                    openManagementTab(.watchers)
-                } label: {
-                    MenuLabel(watcher.name, AppMenuSymbol.watchers)
-                }
-            }
-
-            if !watcherManager.watchers.isEmpty {
-                Divider()
-            }
-
-            Button {
-                openManagementTab(.watchers)
-            } label: {
-                MenuLabel(LCached("New Watcher…"), AppMenuSymbol.add)
-            }
-
-            Button {
-                openManagementTab(.watchers)
-            } label: {
-                MenuLabel(LCached("Manage Watchers…"), AppMenuSymbol.manage)
-            }
-        } label: {
-            MenuLabel(LCached("Watchers"), AppMenuSymbol.watchers)
+            MenuLabel(LCached("Automations"), AppMenuSymbol.automations)
         }
     }
 

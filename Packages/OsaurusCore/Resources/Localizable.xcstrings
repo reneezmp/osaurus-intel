@@ -3607,6 +3607,34 @@
       }
     },
     "Main text (what the app did)" : {},
+    "Manage Automations…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisierungen verwalten…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理自动化…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동화 관리…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Управление автоматизациями…"
+          }
+        }
+      }
+    },
     "Minute" : {
       "localizations" : {
         "de" : {
@@ -3749,6 +3777,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новая автоматизация"
+          }
+        }
+      }
+    },
+    "New Automation…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Automatisierung…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建自动化…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 자동화…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новая автоматизация…"
           }
         }
       }
