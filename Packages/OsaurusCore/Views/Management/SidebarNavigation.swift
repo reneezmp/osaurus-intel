@@ -89,7 +89,9 @@ enum SidebarLayout {
     // Wide enough for the longest tab labels ("Local Models", "Cloud
     // Models") to render on one line next to their badges.
     static let expandedWidth: CGFloat = 240
-    static let collapsedWidth: CGFloat = 64
+    // Wide enough that its edge clears the window's sidebar button, which
+    // stands beside the traffic lights.
+    static let collapsedWidth: CGFloat = 80
     static let topPadding: CGFloat = 26
     static let bottomPadding: CGFloat = 16
     static let expandedHorizontalPadding: CGFloat = 12

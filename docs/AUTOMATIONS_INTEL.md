@@ -104,8 +104,21 @@ Checked on the M4, 2026-12-31:
 | File from a newer Osaurus | skipped and unchanged |
 | Run history on disk | encrypted; when it can't be opened, automations still run |
 
-Still open: how the page looks (all window states, traffic lights), "Ask a Model" with a real model, and on Rosy the run
-history after a restart (real Keychain), feed items that arrived while the app was closed, and speed.
+Looked at on the M4 with the screen unlocked, 2026-12-31 (dark and light; wide, half width, full screen; sidebar wide and
+small): list, details, all six editor forms, model list, agent page. "Ask a Model" answered with a real model
+(deepseek-flash), and with the Privacy Filter on the model received `[EMAIL_1]` instead of the address. Found and fixed:
+
+- **The details page crashed** (stack overflow) for feeds, Mac apps, app events and failure handlers. `EventManager.status(of:)`
+  asks the adapter, and the adapters' `host.status` asked `status(of:)` back. Adapters now read `publishedStatus(of:)`.
+  The adapter tests use a stand-in host, so they can't see this kind of loop: test new adapters through `connectForApp()` too
+  (`everyKindAnswersWithItsStatusThroughTheRealSources`).
+- A finished one-time schedule said "On"; it says "Completed".
+- `ManagerHeaderWithActions` shrank its title to a few letters in a narrow window; the buttons now go below it. The small
+  Settings sidebar is 80 points wide, because at 64 its edge ran through the window's sidebar button (since 1.0.66).
+- "Manage Automations…" stayed on an open details page. The failure form's example condition named a value that doesn't exist.
+
+Not checked by a click: choosing a row in the model list (background control clicks what is behind the pop-over).
+Still open, on Rosy: `ROSY_AUTOMATIONS_TEST_LIST.md`.
 
 ## Status
 

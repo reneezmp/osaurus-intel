@@ -857,6 +857,34 @@
         }
       }
     },
+    "Automation that failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlgeschlagene Automatisierung"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败的自动化"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실패한 자동화"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Автоматизация с ошибкой"
+          }
+        }
+      }
+    },
     "Automations" : {
       "localizations" : {
         "de" : {
@@ -2642,6 +2670,34 @@
         }
       }
     },
+    "If it's still running, skip it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen, wenn sie noch läuft"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果还在运行，就跳过"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 실행 중이면 건너뛰기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пропустить, если ещё выполняется"
+          }
+        }
+      }
+    },
     "Import Automations" : {
       "localizations" : {
         "de" : {
@@ -3334,6 +3390,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оставьте пустым, чтобы запускать каждый раз. Слова разделяйте запятыми."
+          }
+        }
+      }
+    },
+    "Leave this empty to run every time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer lassen, damit sie jedes Mal läuft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留空则每次都运行。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비워 두면 매번 실행돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставьте пустым, чтобы запускать каждый раз."
           }
         }
       }

@@ -64,6 +64,7 @@ struct AutomationsView: View {
         .onChange(of: managementState.pendingAutomationEditId) { _ in openPendingRequests() }
         .onChange(of: managementState.pendingAutomationDetailId) { _ in openPendingRequests() }
         .onChange(of: managementState.pendingNewAutomation) { _ in openPendingRequests() }
+        .onChange(of: managementState.pendingAutomationList) { _ in openPendingRequests() }
     }
 
     private func edit(_ event: OsaurusEvent) {
@@ -76,6 +77,10 @@ struct AutomationsView: View {
 
     /// Another screen asked to edit one of the automations.
     private func openPendingRequests() {
+        if managementState.pendingAutomationList {
+            managementState.pendingAutomationList = false
+            detailId = nil
+        }
         if managementState.pendingNewAutomation {
             managementState.pendingNewAutomation = false
             detailId = nil

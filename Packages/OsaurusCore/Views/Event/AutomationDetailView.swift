@@ -222,7 +222,7 @@ struct AutomationDetailView: View {
         let status = manager.status(of: eventId)
         return SettingsTitledCard(theme: theme, title: L("Source")) {
             VStack(alignment: .leading, spacing: 10) {
-                row(L("Status"), event.isEnabled ? (status.note ?? L("On")) : L("Off"))
+                row(L("Status"), event.isEnabled ? (status.note ?? (AutomationPresentation.isOver(event) ? L("Completed") : L("On"))) : L("Off"))
                 if let last = status.lastTickAt { row(L("Last check"), date(last)) }
                 if event.isEnabled, event.sourceKind != .schedule, !AutomationPresentation.needsAgent(event),
                     let next = status.nextTickAt

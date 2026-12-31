@@ -423,7 +423,10 @@ private struct AutomationMenuItems: View {
             MenuLabel(LCached("New Automation…"), AppMenuSymbol.add)
         }
 
-        Button(action: openPage) {
+        Button {
+            ManagementStateManager.shared.pendingAutomationList = true
+            openPage()
+        } label: {
             MenuLabel(LCached("Manage Automations…"), AppMenuSymbol.manage)
         }
     }

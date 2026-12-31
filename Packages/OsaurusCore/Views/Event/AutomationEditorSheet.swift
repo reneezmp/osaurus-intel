@@ -290,12 +290,22 @@ struct AutomationEditorSheet: View {
                 labelled(L("Conditions, one per line")) {
                     AutomationTextEditor(
                         label: L("Conditions, one per line"),
-                        placeholder: "\(draft.kind.descriptor.payloadRoot).title = …",
+                        placeholder: conditionExample,
                         text: $draft.conditions, minHeight: 60)
                 }
             }
-            hint(L("Leave these empty to run every time. Separate words with commas."))
+            hint(
+                draft.filterClauses == [.conditions]
+                    ? L("Leave this empty to run every time.")
+                    : L("Leave these empty to run every time. Separate words with commas."))
         }
+    }
+
+    /// A value this kind really has, so a condition written like it can match.
+    private var conditionExample: String {
+        let paths = draft.kind.descriptor.triggerValues(sample: nil).map(\.path)
+        let path = paths.first { $0.hasSuffix(".name") || $0.hasSuffix(".title") } ?? paths.first ?? "event.name"
+        return "\(path) = …"
     }
 
     @ViewBuilder private var action: some View {
@@ -346,7 +356,8 @@ struct AutomationEditorSheet: View {
 
     /// Buttons that add what the trigger knows to the instructions.
     @ViewBuilder private var values: some View {
-        let catalog = EventTriggerValues.catalog(for: draft.kind)
+        // A schedule has no main text.
+        let catalog = EventTriggerValues.catalog(for: draft.kind).filter { draft.kind != .schedule || $0.path != "text" }
         if !catalog.isEmpty {
             labelled(L("Add a value")) {
                 FlowLayout(spacing: 6) {
@@ -385,16 +396,18 @@ struct AutomationEditorSheet: View {
                     .foregroundColor(theme.primaryText)
             }
             .toggleStyle(ThemedCheckboxToggleStyle())
-            Stepper(value: $draft.maxQueued, in: 0...EventDeliveryPolicy.maxQueuedCeiling) {
-                Text(
-                    verbatim: draft.maxQueued == 0
-                        ? L("None waits its turn")
-                        : String(format: L("Up to %d can wait their turn"), draft.maxQueued)
-                )
-                .font(.system(size: 12))
-                .foregroundColor(theme.primaryText)
+            if !draft.allowsOverlap {
+                Stepper(value: $draft.maxQueued, in: 0...EventDeliveryPolicy.maxQueuedCeiling) {
+                    Text(
+                        verbatim: draft.maxQueued == 0
+                            ? L("If it's still running, skip it")
+                            : String(format: L("Up to %d can wait their turn"), draft.maxQueued)
+                    )
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.primaryText)
+                }
+                .fixedSize()
             }
-            .fixedSize()
             if draft.kind == .schedule {
                 labelled(L("If Osaurus was closed at that time")) {
                     ThemedMenuPicker(

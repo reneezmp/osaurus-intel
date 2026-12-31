@@ -259,7 +259,7 @@ struct RunFailedSourceDescriptor: EventSourceDescriptor {
     func triggerValues(sample: JSONValue?) -> [EventTriggerValue] {
         [
             .init(path: "failure.error", label: L("Error")),
-            .init(path: "failure.automation.name", label: L("Automation name")),
+            .init(path: "failure.automation.name", label: L("Automation that failed")),
             .init(path: "failure.run_id", label: L("Run ID")),
             .init(path: "failure.kind", label: L("What failed")),
             .init(path: "failure.caller", label: L("Started by")),

@@ -38,7 +38,7 @@ The owner wants to bring the app to a good point, release it, and then pause the
 
 - **Do:** the 1.0.67 fixes, menu icons and a tidier Help menu (#3787), × on the Wrapped chip
   (#3848). All in code on `release-optimized`, 2026-12-28.
-- **Should have:** Automations (`W-automations`). Started 2026-12-30, see [`AUTOMATIONS_INTEL.md`](AUTOMATIONS_INTEL.md). Upstream's version replaces
+- **Should have:** Automations (`W-automations`). Built and checked on the M4 2026-12-31, not released; see [`AUTOMATIONS_INTEL.md`](AUTOMATIONS_INTEL.md). Upstream's version replaces
   Schedules and Watchers with one list of events and is tied to Workflows and Channels, so
   scope it first: event model, a migration that keeps the old files, schedule, folder, feed,
   Mac app and failed-run sources, history. Leave out channel and workflow parts.

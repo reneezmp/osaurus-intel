@@ -17,6 +17,8 @@ enum AutomationPresentation {
         case off
         case next(String)
         case last(EventRunStatus)
+        /// A one-time schedule whose time has passed.
+        case completed
         case on
     }
 
@@ -36,7 +38,13 @@ enum AutomationPresentation {
         if !event.isEnabled { return .off }
         if let next = event.nextRunDescription { return .next(next) }
         if let status = event.lastStatus { return .last(status) }
+        if isOver(event) { return .completed }
         return .on
+    }
+
+    /// A one-time schedule whose time has passed.
+    static func isOver(_ event: OsaurusEvent) -> Bool {
+        event.sourceKind == .schedule && event.nextFireDate() == nil
     }
 
     static func label(_ state: State) -> String {
@@ -47,6 +55,7 @@ enum AutomationPresentation {
         case .off: L("Off")
         case .next(let when): when
         case .last(let status): status.displayName
+        case .completed: L("Completed")
         case .on: L("On")
         }
     }

@@ -144,6 +144,9 @@ public final class ManagementStateManager: ObservableObject {
     /// the agent page. `AutomationsView` resets it after applying.
     @Published public var pendingAutomationDetailId: UUID?
 
+    /// One-shot request from the menu bar to leave the details for the list.
+    @Published public var pendingAutomationList = false
+
     /// One-shot request from the menu bar to start a new automation.
     @Published public var pendingNewAutomation = false
 

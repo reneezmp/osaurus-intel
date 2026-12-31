@@ -37,4 +37,6 @@ Run `ROSY_INTERFACE_REVAMP_TEST_LIST.md` on Ventura too. Most likely to differ: 
 window buttons in every state, the "+" menu, the floating sidebar in a narrow
 window, full screen, and switching themes with a chat open.
 
+Automations (1.0.68): sections 1, 2 and 5 of `ROSY_AUTOMATIONS_TEST_LIST.md`.
+
 Full wording of each item above: `ROSY_BUILD_88_SHORT_LIST.md`.

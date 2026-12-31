@@ -24,7 +24,7 @@ struct EventSourceHost {
             events: { [unowned manager] in manager.events },
             submit: { [unowned manager] in manager.submit($0) },
             isStarted: { [unowned manager] in manager.isStarted },
-            status: { [unowned manager] in manager.status(of: $0) },
+            status: { [unowned manager] in manager.publishedStatus(of: $0) },
             setStatus: { [unowned manager] id, mutate in manager.setSourceStatus(id, mutate) },
             clearState: { [unowned manager] in manager.setSourceState(nil, scope: $0) },
             register: { [unowned manager] scopes, owner in await manager.runtime.register(scopes, owner: owner) })

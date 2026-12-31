@@ -131,16 +131,25 @@ struct ManagerHeaderWithActions<Actions: View>: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
+        // In a narrow window the buttons go under the title, which would
+        // otherwise shrink to a few letters beside them.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
                 ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-
-                Spacer()
+                    .frame(minWidth: 0, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
 
                 HStack(spacing: 8) {
                     actions
                 }
             }
+            VStack(alignment: .leading, spacing: 12) {
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
+
+                HStack(spacing: 8) {
+                    actions
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 24)
         .padding(.top, 24)

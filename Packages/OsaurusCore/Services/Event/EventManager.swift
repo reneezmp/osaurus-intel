@@ -241,6 +241,12 @@ public final class EventManager: ObservableObject {
         return adapter.status(eventId)
     }
 
+    /// What an adapter last published. Adapters read this one: `status(of:)`
+    /// asks the adapter, so an adapter asking it back would never return.
+    func publishedStatus(of eventId: UUID) -> EventSourceStatus {
+        sourceStatus[eventId] ?? EventSourceStatus()
+    }
+
     public func queuedCount(_ eventId: UUID) -> Int {
         lanes.filter { $0.key.hasPrefix(eventId.uuidString) }.reduce(0) { $0 + $1.value.waiting.count }
     }

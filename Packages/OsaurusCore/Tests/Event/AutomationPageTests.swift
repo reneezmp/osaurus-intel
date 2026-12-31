@@ -297,6 +297,37 @@ struct AutomationPageTests {
         #expect(AutomationPresentation.state(event, isRunning: false, queued: 0, lookup: there) == .needsAgent)
     }
 
+    @Test func aFinishedOneTimeScheduleSaysCompleted() {
+        let there = EventTargetLookup(agentExists: { _ in true })
+        func state(_ date: Date) -> AutomationPresentation.State {
+            var draft = filled(.schedule)
+            draft.actionKind = .prompt
+            var event = draft.build(loaded: nil, current: nil, now: now)
+            event.source = .schedule(ScheduleSourceConfig(frequency: .once(date: date)))
+            return AutomationPresentation.state(event, isRunning: false, queued: 0, lookup: there)
+        }
+        #expect(state(Date(timeIntervalSinceNow: -3600)) == .completed)
+        #expect(state(Date(timeIntervalSinceNow: 3600)) != .completed)
+    }
+
+    /// The details page crashed for four kinds: the real manager and the
+    /// real source asked each other for the status, without end.
+    @Test func everyKindAnswersWithItsStatusThroughTheRealSources() throws {
+        let manager = EventManager(ledger: try EngineFixtures.ledger(), persistsToDisk: false)
+        manager.connectForApp()
+        for kind in EventSourceRegistry.pickerKinds {
+            var event = filled(kind).build(loaded: nil, current: nil, now: now)
+            event.isEnabled = false
+            manager.create(event)
+            #expect(manager.adapter(for: kind) != nil, "\(kind)")
+            #expect(manager.status(of: event.id).lastError == nil, "\(kind)")
+            manager.setSourceStatus(event.id) { $0.note = "Hello" }
+            if [.rss, .macApp, .app, .runFailed].contains(kind) {
+                #expect(manager.status(of: event.id).note == "Hello", "\(kind)")
+            }
+        }
+    }
+
     @Test func aCopyStartsOffAndBelongsToNoPlugin() {
         let event = rich(sources[1])
         let copy = AutomationPresentation.duplicate(event, now: now)
