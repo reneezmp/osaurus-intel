@@ -265,7 +265,7 @@ final class StreamingDeltaProcessor {
     /// the reply still growing, which stays short unless one paragraph or
     /// code block runs on, so only that raises it.
     private var syncIntervalMs: Double {
-        switch deliveredLength {
+        switch min(deliveredLength, turn.liveTailLength + turn.thinkingLength) {
         case ..<2_000: return 16
         case ..<8_000: return 33
         case ..<32_000: return 66

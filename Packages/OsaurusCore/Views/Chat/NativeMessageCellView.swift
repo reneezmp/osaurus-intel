@@ -1928,7 +1928,11 @@ final class NativeMessageCellView: NSTableCellView {
     // MARK: State
 
     private var currentKindTag: ContentBlockKindTag?
-    private var currentBlockId: String?
+    private(set) var currentBlockId: String?
+    /// The space above and below the current paragraph's markdown view; a row
+    /// cut from a longer reply meets its neighbor without the usual padding.
+    private var paragraphInsets = (top: CGFloat(4), bottom: CGFloat(4))
+    private var paragraphTopConstraint: NSLayoutConstraint?
 
     /// Bounding rect (in this cell's coordinate space) of the find-match
     /// occurrence at `index` within this cell's rendered text, or nil when
@@ -2033,6 +2037,8 @@ final class NativeMessageCellView: NSTableCellView {
         let sameKind = tag == currentKindTag
         currentKindTag = tag
         currentBlockId = block.id
+        // A row refilled while text is selected gets its highlight back.
+        defer { ChatCrossSelection.shared.restoreHighlight(in: self, blockId: block.id) }
 
         switch block.kind {
         case .groupSpacer:
@@ -2335,18 +2341,24 @@ final class NativeMessageCellView: NSTableCellView {
             let mv = NativeMarkdownView()
             mv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(mv)
+            let top = mv.topAnchor.constraint(equalTo: topAnchor, constant: 4)
             NSLayoutConstraint.activate([
                 mv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
                 mv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                mv.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+                top,
             ])
+            paragraphTopConstraint = top
             nativeMarkdownView = mv
         }
         let mv = nativeMarkdownView!
+        // Before `configure`, which measures (upstream #3962).
+        paragraphInsets = Self.paragraphInsets(for: block)
+        paragraphTopConstraint?.constant = paragraphInsets.top
+        mv.setJoins(previous: block.seamBefore != nil, next: block.seamAfter != nil)
         mv.onHeightChanged = { [weak self, weak mv] in
             guard let self, let mv, let id = self.currentBlockId else { return }
             let h = mv.measuredHeight(for: context.width - 32)
-            context.onHeightMeasured?(h + 8, id)
+            context.onHeightMeasured?(h + self.paragraphInsets.top + self.paragraphInsets.bottom, id)
         }
         mv.onImagePreview = { img in context.onImagePreviewImage?(img) }
         mv.linkContextProvider = context.linkContextProvider
@@ -2387,6 +2399,19 @@ final class NativeMessageCellView: NSTableCellView {
         // sppress implicit CABasicAnimation on layer property mutations. Without this,
         // every backgroundColor / cornerRadius change kicks off a 0.25s animation that
         // continues compositing across frames during streaming
+        // The rows of one cut reply are one bubble: square where they meet.
+        var corners: CACornerMask = [
+            .layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner,
+        ]
+        // Layer y runs up here (the cell is not flipped): MaxY is the top.
+        if block.seamBefore != nil { corners.subtract([.layerMinXMaxYCorner, .layerMaxXMaxYCorner]) }
+        if block.seamAfter != nil { corners.subtract([.layerMinXMinYCorner, .layerMaxXMinYCorner]) }
+        if let layer = self.layer, layer.maskedCorners != corners {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.maskedCorners = corners
+            CATransaction.commit()
+        }
         let bgChanged = !cgColorsEqual(lastBubbleBackgroundCGColor, targetBg)
         let radiusChanged = lastBubbleCornerRadius != targetRadius
         if targetBg != nil || bgChanged || radiusChanged {
@@ -2406,8 +2431,14 @@ final class NativeMessageCellView: NSTableCellView {
 
         // always report height: configure() can return early when text is unchanged (e.g. tool row
         // expand/collapse) and otherwise the table keeps a stale row height → clipped / squeezed text.
-        let h = mv.measuredHeight(for: context.width - 32) + 8
+        let h = mv.measuredHeight(for: context.width - 32) + paragraphInsets.top + paragraphInsets.bottom
         context.onHeightMeasured?(h, block.id)
+    }
+
+    /// The cell's space above and below a paragraph. At a cut, the lower row
+    /// holds the whole gap the two blocks had between them.
+    static func paragraphInsets(for block: ContentBlock) -> (top: CGFloat, bottom: CGFloat) {
+        (block.seamBefore?.gap ?? 4, block.seamAfter == nil ? 4 : 0)
     }
 
     // MARK: - Thinking (NativeThinkingView)
@@ -3321,6 +3352,9 @@ final class NativeMessageCellView: NSTableCellView {
     private func removeAllContentViews() {
         self.layer?.backgroundColor = nil
         self.layer?.cornerRadius = 0
+        self.layer?.maskedCorners = [
+            .layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner,
+        ]
         lastBubbleBackgroundCGColor = nil
         lastBubbleCornerRadius = 0
         // Restore the cell-wide default. configureAsChart opts back into
@@ -3645,13 +3679,19 @@ enum NativeCellHeightEstimator {
 
         case let .paragraph(_, text, _, _):
             let innerW = max(width - 32, 100)
+            // A cut side trades its padding for the gap to the next row.
+            let insets = NativeMessageCellView.paragraphInsets(for: block)
+            let seams =
+                insets.top - 4 + insets.bottom - 4
+                - (block.seamBefore == nil ? 0 : ReplySeam.textPaddingTop)
+                - (block.seamAfter == nil ? 0 : ReplySeam.textPaddingBottom)
             let cacheKey = "\(block.id)-w\(Int(innerW))"
             if let cached = ThreadCache.shared.height(for: cacheKey) {
-                return cached + 24
+                return cached + 24 + seams
             }
             let chars = max(Int(innerW / 7), 20)
             let lines = max(1, (text.count + chars - 1) / chars)
-            return CGFloat(lines) * 22 + 24
+            return CGFloat(lines) * 22 + 24 + seams
 
         case let .userMessage(rawText, attachments, _, _, envelope):
             // Enveloped turns paint the human-authored text under a badge row.

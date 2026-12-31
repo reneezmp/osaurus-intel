@@ -18,7 +18,25 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     let id: UUID
     let role: MessageRole
     let createdAt: Date
-    var completedAt: Date?
+    var completedAt: Date? { didSet { touch() } }
+
+    // MARK: - Block revision
+
+    private static let _blockRevision = OSAllocatedUnfairLock<UInt64>(initialState: 0)
+
+    private static func nextBlockRevision() -> UInt64 {
+        _blockRevision.withLock {
+            $0 &+= 1
+            return $0
+        }
+    }
+
+    /// Changes whenever anything this turn's rows are built from does, and is
+    /// never shared with another turn. `BlockMemoizer` reuses the rows of the
+    /// turns above a streaming reply while these stay the same.
+    private(set) var blockRevision: UInt64 = ChatTurn.nextBlockRevision()
+
+    private func touch() { blockRevision = Self.nextBlockRevision() }
 
     // MARK: - Token-estimate revision (upstream #3112)
 
@@ -41,14 +59,26 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
 
     @Published var content: String {
         didSet {
-            _contentLength = content.count
+            if let appendedLength {
+                // An append counts what arrived, not the whole reply again,
+                // and text that showed something still does.
+                _contentLength += appendedLength
+                if _cachedContentIsBlank != false { _cachedContentIsBlank = nil }
+            } else {
+                _contentLength = content.count
+                _cachedContentIsBlank = nil
+                liveSegmenter = ReplySegmenter()
+            }
             _cachedVisibleContent = nil
-            _cachedContentIsBlank = nil
+            _cachedHasVisibleText = nil
+            touch()
             Self.bumpTokenEstimateRevision()
         }
     }
     var contentLength: Int { _contentLength }
     private var _contentLength: Int
+    /// Set only while `appendContent` / `appendThinking` write.
+    private var appendedLength: Int?
 
     var contentIsEmpty: Bool { _contentLength == 0 }
     /// Memoized `contentIsBlank`. Trimming copies the whole message, and
@@ -66,8 +96,14 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
 
     @Published var thinking: String {
         didSet {
-            _thinkingLength = thinking.count
-            _cachedThinkingIsBlank = nil
+            if let appendedLength {
+                _thinkingLength += appendedLength
+                if _cachedThinkingIsBlank != false { _cachedThinkingIsBlank = nil }
+            } else {
+                _thinkingLength = thinking.count
+                _cachedThinkingIsBlank = nil
+            }
+            touch()
             Self.bumpTokenEstimateRevision()
         }
     }
@@ -85,26 +121,71 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
         return blank
     }
 
+    // MARK: - Reply parts (upstream #3962)
+
+    /// Reads the reply as it streams. Kept while text is only appended.
+    private var liveSegmenter = ReplySegmenter()
+    /// Parts of the finished reply and the text they were cut from.
+    private var finishedReplyCache: (text: String, segmenter: ReplySegmenter, tail: String)?
+
+    /// The streaming reply cut into parts, and the part still growing.
+    func liveReply() -> (finished: [ReplySegment], tail: String) {
+        let text = content
+        liveSegmenter.update(text)
+        return (liveSegmenter.finished, liveSegmenter.tail(of: text))
+    }
+
+    /// Bytes in the part of the streaming reply that still changes, which is
+    /// what an update costs.
+    var liveTailLength: Int { max(0, content.utf8.count - liveSegmenter.tailStart) }
+
+    /// Bytes read to cut the streaming reply so far (for tests).
+    var liveReplyBytesRead: Int { liveSegmenter.bytesRead }
+
+    /// `text`, this turn's reply as it reads once finished, cut into parts.
+    func finishedReply(_ text: String) -> (finished: [ReplySegment], tail: String) {
+        if let cached = finishedReplyCache, cached.text == text {
+            return (cached.segmenter.finished, cached.tail)
+        }
+        var segmenter = ReplySegmenter()
+        // The last line is complete now, which a streaming reply learns from
+        // its newline.
+        if text.utf8.count >= ReplySegmenter.minimumLength { segmenter.update(text + "\n") }
+        let tail = segmenter.tail(of: text)
+        finishedReplyCache = (text, segmenter, tail)
+        return (segmenter.finished, tail)
+    }
+
     var hasThinking: Bool { _thinkingLength > 0 }
     var hasRenderableThinking: Bool { hasThinking && !thinkingIsBlank }
 
     @Published var attachments: [Attachment] = [] {
-        didSet { Self.bumpTokenEstimateRevision() }
+        didSet {
+            touch()
+            Self.bumpTokenEstimateRevision()
+        }
     }
     @Published var toolCalls: [ToolCall]? = nil {
-        didSet { Self.bumpTokenEstimateRevision() }
+        didSet {
+            touch()
+            Self.bumpTokenEstimateRevision()
+        }
     }
     var toolCallId: String? = nil {
         didSet { Self.bumpTokenEstimateRevision() }  // upstream #3259
     }
     @Published var toolResults: [String: String] = [:] {
-        didSet { Self.bumpTokenEstimateRevision() }
+        didSet {
+            touch()
+            Self.bumpTokenEstimateRevision()
+        }
     }
     /// Artifact cards on this turn (upstream), e.g. a `/screenshot` capture.
-    @Published var sharedArtifacts: [SharedArtifact] = []
+    @Published var sharedArtifacts: [SharedArtifact] = [] { didSet { touch() } }
 
     var pendingToolName: String? = nil {
         didSet {
+            touch()
             // First detection of a tool starts the clock; the imminent call
             // append consumes it in `markToolCallStarted` (upstream #1259).
             if pendingToolName != nil, pendingToolStartedAt == nil {
@@ -118,8 +199,8 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     /// #1259).
     /// #3434: tool calls that ran without their approval card, and why, by
     /// call id. Collected from `ToolApprovalAudit` when the result lands.
-    var toolCallApprovalSkips: [String: ToolApprovalSkipReason] = [:]
-    @Published var toolCallDurations: [String: TimeInterval] = [:]
+    var toolCallApprovalSkips: [String: ToolApprovalSkipReason] = [:] { didSet { touch() } }
+    @Published var toolCallDurations: [String: TimeInterval] = [:] { didSet { touch() } }
     /// Finished subagent step logs by tool-call id (upstream
     /// `toolCallLogs`, W-subagents stage 5): saved with the turn so an
     /// AppleScript run's activity feed survives the registry's grace tail
@@ -128,7 +209,7 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     /// How long the model spent thinking (seconds) — from the first reasoning
     /// token to the first content/tool that follows. Drives "Thought for
     /// 30s"; persisted.
-    @Published var thinkingDuration: TimeInterval?
+    @Published var thinkingDuration: TimeInterval? { didSet { touch() } }
     /// Anthropic `thinking` / `redacted_thinking` blocks with their
     /// signatures, kept whole so the next request can replay them (upstream
     /// #3203; persisted with the turn).
@@ -137,32 +218,32 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     private var accumulatedThinkingDuration: TimeInterval = 0
     private var pendingToolStartedAt: Date?
     private var toolCallStartedAt: [String: Date] = [:]
-    var pendingToolArgPreview: String? = nil
-    var pendingToolArgSize: Int = 0
+    var pendingToolArgPreview: String? = nil { didSet { touch() } }
+    var pendingToolArgSize: Int = 0 { didSet { touch() } }
     var pendingToolArgFragmentCount: Int = 0
     /// Full accumulated tool arguments during streaming, kept only for
     /// file-writing tools (see `FileDiff.diffProducingToolNames`) so the chat
     /// can render a live, growing code card while the model writes — the
     /// truncated `pendingToolArgPreview` can't back that. Capped so a runaway
     /// arg stream can't balloon memory (upstream #1683).
-    var pendingToolArgFull: String? = nil
+    var pendingToolArgFull: String? = nil { didSet { touch() } }
     private static let maxFullArgAccumulation = 262_144
     var preflightCapabilities: Any? = nil
 
-    var timeToFirstToken: TimeInterval?
-    var generationTokensPerSecond: Double?
-    var generationTokenCount: Int?
-    var unclosedReasoning: Bool = false
+    var timeToFirstToken: TimeInterval? { didSet { touch() } }
+    var generationTokensPerSecond: Double? { didSet { touch() } }
+    var generationTokenCount: Int? { didSet { touch() } }
+    var unclosedReasoning: Bool = false { didSet { touch() } }
     /// Osaurus Router charge for this turn (upstream): stamped from the
     /// stream's billing hint, persisted with the chat.
-    var routerBilling: RouterBillingSummary?
+    var routerBilling: RouterBillingSummary? { didSet { touch() } }
     /// Upstream: kept visible in the transcript but left out of model
     /// history (an ungrounded answer the model then corrected). Persisted.
     var modelContextExcluded: Bool = false
     /// Why the turn ended, when known (upstream #2388): `cancelled` for a
     /// user Stop. Persisted, and kept through the trailing-blank trim so a
     /// Stop before the first delta still leaves a record (#2392).
-    var terminalStopReason: String?
+    var terminalStopReason: String? { didSet { touch() } }
     /// Frozen memory / time block this USER turn was first sent with,
     /// including its trailing separator (upstream #1798,
     /// `SystemPromptComposer.composeInjectedUserPrefix`). Recorded once at
@@ -194,6 +275,15 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
         return cleaned
     }
     private var _cachedVisibleContent: String?
+
+    /// Whether `visibleContent` shows anything. Trimming copies the reply.
+    var hasVisibleText: Bool {
+        if let cached = _cachedHasVisibleText { return cached }
+        let visible = !visibleContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        _cachedHasVisibleText = visible
+        return visible
+    }
+    private var _cachedHasVisibleText: Bool?
 
     init(role: MessageRole, content: String, attachments: [Attachment] = [], id: UUID = UUID(), createdAt: Date = Date()) {
         self.id = id
@@ -248,7 +338,9 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
         guard !s.isEmpty else { return }
         // First visible content marks the end of any thinking phase.
         finalizeThinkingDuration()
+        appendedLength = s.count
         content += s
+        appendedLength = nil
     }
 
     /// Durations shorter than this aren't shown — they're indistinguishable
@@ -308,7 +400,9 @@ final class ChatTurn: ChatTurnProtocol, ObservableObject, Identifiable, @uncheck
     func appendThinking(_ s: String, at: Date = Date()) {
         guard !s.isEmpty else { return }
         if thinkingStartedAt == nil { thinkingStartedAt = at }
+        appendedLength = s.count
         thinking += s
+        appendedLength = nil
     }
 
     func appendThinkingAndNotify(_ s: String) {
@@ -600,6 +694,13 @@ struct ContentBlock: Identifiable, Equatable, @unchecked Sendable {
         }
     }
     var position: BlockPosition = .only
+    /// Set on both sides of a cut in a long reply (see `ReplySegmenter`), so
+    /// the two rows read as one (upstream #3962).
+    var seamBefore: ReplySeam? = nil
+    var seamAfter: ReplySeam? = nil
+
+    /// True for a row that carries on the reply of the row above it.
+    var continuesReply: Bool { seamBefore != nil }
 
     var role: MessageRole {
         switch kind {
@@ -2239,6 +2340,26 @@ struct ServiceToolInvocations: Error, Sendable {
 final class BlockMemoizer: @unchecked Sendable {
     init() {}
     static let shared = BlockMemoizer()
+
+    /// The rows above the streaming reply, kept so that an update builds only
+    /// the reply (upstream #3962).
+    private struct Settled {
+        struct Key: Equatable {
+            let revisions: [UInt64]
+            let streamingTurnId: UUID
+            let streamingRole: MessageRole
+            let agentName: String
+            let sessionSource: SessionSource
+        }
+        let key: Key
+        let blocks: [ContentBlock]
+        let prevSideIsUser: Bool?
+        let replyStartedAt: Date?
+    }
+    private var settled: Settled?
+    /// Turns turned into rows so far (for tests).
+    private(set) var turnsBuilt = 0
+
     func blocks(from turns: [ChatTurn], streamingTurnId: UUID? = nil, agentName: String = "", version: Int = 0, thinkingEnabled: Bool = false, sessionSource: SessionSource = .chat) -> [ContentBlock] {
         let blocks = unrolledBlocks(
             from: turns, streamingTurnId: streamingTurnId, agentName: agentName, sessionSource: sessionSource)
@@ -2270,7 +2391,33 @@ final class BlockMemoizer: @unchecked Sendable {
             return built
         }
         let visibleTurns = turns.filter { $0.role != .tool }
-        for (visibleIndex, turn) in visibleTurns.enumerated() {
+        var firstToBuild = 0
+        var settledKey: Settled.Key?
+        var streamingIndex: Int?
+        if let streamingTurnId, let index = visibleTurns.lastIndex(where: { $0.id == streamingTurnId }) {
+            let key = Settled.Key(
+                revisions: visibleTurns[..<index].map(\.blockRevision), streamingTurnId: streamingTurnId,
+                streamingRole: visibleTurns[index].role, agentName: agentName, sessionSource: sessionSource)
+            if let settled, settled.key == key {
+                blocks = settled.blocks
+                prevSideIsUser = settled.prevSideIsUser
+                replyStartedAt = settled.replyStartedAt
+                firstToBuild = index
+            } else {
+                settledKey = key
+                streamingIndex = index
+            }
+        } else {
+            settled = nil
+        }
+        for visibleIndex in firstToBuild ..< visibleTurns.count {
+            let turn = visibleTurns[visibleIndex]
+            if visibleIndex == streamingIndex, let settledKey {
+                settled = Settled(
+                    key: settledKey, blocks: blocks, prevSideIsUser: prevSideIsUser,
+                    replyStartedAt: replyStartedAt)
+            }
+            turnsBuilt += 1
             // M12 Gap 3: `.tool`-role turns exist ONLY to carry the tool result
             // back to the API on the continuation request. Their content is the
             // raw result envelope and must NOT render as a chat bubble — it's
@@ -2338,7 +2485,7 @@ final class BlockMemoizer: @unchecked Sendable {
                 // stream while it is still arriving).
                 let streaming = turn.id == streamingTurnId
                 blocks.append(contentsOf: Self.replyBlocks(
-                    turnId: turn.id, text: streaming ? turn.content : turn.visibleContent,
+                    turnId: turn.id, reply: streaming ? turn.liveReply() : turn.finishedReply(turn.visibleContent),
                     isStreaming: streaming, firstIndex: blocks.count))
             }
 
@@ -2445,7 +2592,7 @@ final class BlockMemoizer: @unchecked Sendable {
             // reasoning, artifacts or tools: surface the charge with a Retry
             // instead of an empty row (upstream). Only once the turn is done.
             if !isUser, !isStreaming, let billing = turn.routerBilling,
-                turn.visibleContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                !turn.hasVisibleText,
                 !turn.hasRenderableThinking, turn.sharedArtifacts.isEmpty,
                 (turn.toolCalls ?? []).isEmpty, turn.pendingToolName == nil
             {
@@ -2460,7 +2607,7 @@ final class BlockMemoizer: @unchecked Sendable {
                     )
                 ))
             } else if !isUser, !isStreaming, turn.terminalStopReason == "cancelled",
-                turn.visibleContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                !turn.hasVisibleText,
                 turn.sharedArtifacts.isEmpty, (turn.toolCalls ?? []).isEmpty, turn.pendingToolName == nil
             {
                 // Upstream #2516: a cancelled turn with no visible answer used
@@ -2502,10 +2649,11 @@ final class BlockMemoizer: @unchecked Sendable {
                 ))
             }
 
-            let hasFooterableContent =
-                !turn.visibleContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || turn.hasRenderableThinking || !(turn.toolCalls ?? []).isEmpty
-                || !turn.sharedArtifacts.isEmpty
+            // Read only for a finished turn: it cleans the whole reply.
+            var hasFooterableContent: Bool {
+                turn.hasVisibleText || turn.hasRenderableThinking || !(turn.toolCalls ?? []).isEmpty
+                    || !turn.sharedArtifacts.isEmpty
+            }
             if !isUser, !isStreaming, isLastInGroup, hasFooterableContent {
                 blocks.append(ContentBlock(
                     id: "actions-\(turn.id.uuidString)",
@@ -2516,50 +2664,64 @@ final class BlockMemoizer: @unchecked Sendable {
         }
         return blocks
     }
-    /// The reply's text, with each finished ```chart block drawn as a chart
-    /// (upstream `extractChartBlocks`). An unfinished one stays text until
-    /// its closing fence arrives.
-    static func replyBlocks(turnId: UUID, text: String, isStreaming: Bool, firstIndex: Int) -> [ContentBlock] {
+    /// The reply's rows: its text, cut where `ReplySegmenter` cut it, with
+    /// each finished ```chart block drawn as a chart (upstream
+    /// `extractChartBlocks`). The first text row keeps the turn's block id, so
+    /// it survives a chart or a cut arriving after it.
+    static func replyBlocks(
+        turnId: UUID, reply: (finished: [ReplySegment], tail: String), isStreaming: Bool, firstIndex: Int
+    ) -> [ContentBlock] {
         var blocks: [ContentBlock] = []
+        blocks.reserveCapacity(reply.finished.count + 1)
         var paragraphs = 0
-        func paragraph(_ text: String, streaming: Bool) {
-            // The first keeps the turn's block id, so the row survives a
-            // chart arriving after it.
-            let suffix = paragraphs == 0 ? "" : "-p\(paragraphs)"
-            blocks.append(ContentBlock(
-                id: "assistant-\(turnId.uuidString)\(suffix)",
-                turnId: turnId,
-                kind: .paragraph(
-                    index: firstIndex + blocks.count, text: text, isStreaming: streaming, role: .assistant)
-            ))
-            paragraphs += 1
-        }
-        let fence = "```chart"
-        guard text.contains(fence) else {
-            paragraph(text, streaming: isStreaming)
-            return blocks
-        }
         var charts = 0
-        var remaining = text[...]
-        while let open = remaining.range(of: fence),
-            let close = remaining.range(of: "```", range: open.upperBound ..< remaining.endIndex)
-        {
-            let before = remaining[..<open.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
-            if !before.isEmpty { paragraph(before, streaming: false) }
-            let json = remaining[open.upperBound ..< close.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
-            if let spec = try? JSONDecoder().decode(ChartSpec.self, from: Data(json.utf8)) {
-                blocks.append(ContentBlock(
-                    id: "chart-\(turnId.uuidString)-\(charts)", turnId: turnId, kind: .chart(spec: spec.normalized)))
-                charts += 1
-            } else {
-                // Upstream: show what was written instead of nothing.
-                paragraph("⚠️ Could not render chart — invalid spec:\n```\n\(json)\n```", streaming: false)
-            }
-            remaining = remaining[close.upperBound...]
+        var seamBefore: ReplySeam?
+
+        func isParagraph(_ block: ContentBlock) -> Bool {
+            if case .paragraph = block.kind { return true }
+            return false
         }
-        let tail = remaining.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !tail.isEmpty || blocks.isEmpty { paragraph(tail, streaming: isStreaming) }
+        func append(_ parts: [ReplyPart], seamAfter: ReplySeam?, isStreaming: Bool) {
+            let first = blocks.count
+            for (offset, part) in parts.enumerated() {
+                switch part {
+                case let .text(text):
+                    let suffix = paragraphs == 0 ? "" : "-p\(paragraphs)"
+                    blocks.append(ContentBlock(
+                        id: "assistant-\(turnId.uuidString)\(suffix)",
+                        turnId: turnId,
+                        kind: .paragraph(
+                            index: firstIndex + blocks.count, text: text,
+                            isStreaming: isStreaming && offset == parts.count - 1, role: .assistant)
+                    ))
+                    paragraphs += 1
+                case let .chart(spec):
+                    blocks.append(ContentBlock(
+                        id: "chart-\(turnId.uuidString)-\(charts)", turnId: turnId, kind: .chart(spec: spec)))
+                    charts += 1
+                }
+            }
+            // A chart is a row with its own margins, so a cut next to one has
+            // no gap to make up.
+            if let seamBefore, first > 0, first < blocks.count, isParagraph(blocks[first]),
+                isParagraph(blocks[first - 1])
+            {
+                blocks[first].seamBefore = seamBefore
+                blocks[first - 1].seamAfter = seamBefore
+            }
+            seamBefore = seamAfter
+        }
+
+        for segment in reply.finished {
+            append(segment.parts, seamAfter: segment.seamAfter, isStreaming: false)
+        }
+        append(ReplyPart.parts(of: reply.tail), seamAfter: nil, isStreaming: isStreaming)
         return blocks
+    }
+
+    /// `text` as one uncut reply.
+    static func replyBlocks(turnId: UUID, text: String, isStreaming: Bool, firstIndex: Int) -> [ContentBlock] {
+        replyBlocks(turnId: turnId, reply: ([], text), isStreaming: isStreaming, firstIndex: firstIndex)
     }
 
     private final class ParsedCard {

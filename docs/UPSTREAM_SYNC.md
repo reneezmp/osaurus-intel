@@ -8115,3 +8115,28 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
   `ToolsPaths.overrideRoot` now sit behind a lock.
 
 - Automations on Intel (scope, design, migration rules): [`AUTOMATIONS_INTEL.md`](AUTOMATIONS_INTEL.md).
+
+### Chat look #3962, stages 1 and 3: streaming, motion, long replies — 2026-12-31
+
+Upstream `5b3bc0149`; scope in [`CHAT_LOOK_PORT_3962.md`](CHAT_LOOK_PORT_3962.md).
+
+- **Stage 1:** 50 ms beat, word fade (`TrailingTextFader`), glide at the bottom
+  (`ScrollAnchorManager`, driven by a `.common`-mode timer in
+  `ChatFrameAnimator`, since `NSView.displayLink` is macOS 14). Reduce Motion
+  turns both off. Paced typing is gone; a stopped or failed run calls
+  `finishImmediately()`.
+- **Stage 3:** `ReplySegmenter` cuts replies over 4,000 bytes into rows. The
+  first keeps `assistant-<turn>`, later ones add `-p<n>`.
+- **Intel differs:** the block builder is `IntelDataConformers.swift`.
+  `BlockMemoizer` keeps the rows above the streaming reply while every turn's
+  `ChatTurn.blockRevision` is unchanged, so **a new stored property on
+  `ChatTurn` that rows are built from needs `didSet { touch() }`**, or the
+  change will not show while a reply streams. `appendContent` /
+  `appendThinking` count only what arrived.
+- **Intel addition:** Cmd+A in a row of a cut reply selects the whole reply
+  (upstream selects one row).
+- An unfinished ```` ```chart ```` fence stays in the text around it, as before.
+- Not ported: theme inspector scoping, activity row outsets (later stages).
+- Tests: `ReplySegmenterTests` (includes work per update against reply
+  length), `StreamingTextRevealTests`, `ChatGlideTests`,
+  `StreamingDeltaProcessorTests`.

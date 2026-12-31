@@ -592,6 +592,25 @@ extension MessageTableRepresentable {
         }
         /// Block lookup keyed by block ID.
         private(set) var blockLookup: [String: ContentBlock] = [:]
+
+        /// The rows and texts of the reply `blockId` belongs to, when that
+        /// reply was cut into several rows.
+        func cutReply(containing blockId: String) -> (rows: Set<String>, texts: [String], theme: any ThemeProtocol)? {
+            guard let turnId = blockLookup[blockId]?.turnId else { return nil }
+            var rows: Set<String> = []
+            var texts: [String] = []
+            var isCut = false
+            for id in blockIds {
+                guard let block = blockLookup[id], block.turnId == turnId,
+                    case let .paragraph(_, text, _, role) = block.kind, role == .assistant
+                else { continue }
+                rows.insert(id)
+                texts.append(text)
+                if block.seamBefore != nil { isCut = true }
+            }
+            guard isCut, rows.contains(blockId) else { return nil }
+            return (rows, texts, ctx.theme)
+        }
         /// The block ID currently streaming (for fast-path updates).
         private var streamingBlockId: String?
         /// The assistant turn ID we already scrolled to (fire-once guard).

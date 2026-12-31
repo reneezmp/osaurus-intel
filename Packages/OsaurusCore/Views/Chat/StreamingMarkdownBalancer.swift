@@ -13,7 +13,24 @@ enum StreamingMarkdownBalancer {
     /// only the last paragraph after the final fence is rebalanced, because finished
     /// paragraphs already have their final form.
     static func balance(_ text: String) -> String {
-        guard let tailStart = trailingProseStart(in: text) else { return text }
+        var scan = FenceScan()
+        return balance(text, scan: &scan)
+    }
+
+    /// Fence state through the last newline-terminated line of a previous
+    /// text. When the next text extends that text, the scan resumes there
+    /// instead of walking the whole message again.
+    struct FenceScan {
+        fileprivate var scannedPrefix = ""
+        /// The fence open after the last complete line.
+        fileprivate(set) var openFence: CodeFence?
+        fileprivate var tailStartUTF8 = 0
+    }
+
+    /// `balance(text)`, resuming the fence scan from `scan` when `text`
+    /// starts with the text it last scanned.
+    static func balance(_ text: String, scan: inout FenceScan) -> String {
+        guard let tailStart = trailingProseStart(in: text, scan: &scan) else { return text }
         let prefix = String(text[..<tailStart])
         return prefix + balanceTrailingParagraph(String(text[tailStart...]))
     }
@@ -22,10 +39,19 @@ enum StreamingMarkdownBalancer {
     /// inside an open fence (its content is code in progress, leave it alone).
     /// Uses the same fence rules as `parseBlocks`, so a longer fence holding
     /// shorter fence lines stays one code region.
-    private static func trailingProseStart(in text: String) -> String.Index? {
+    private static func trailingProseStart(in text: String, scan: inout FenceScan) -> String.Index? {
         var openFence: CodeFence?
         var tailStart = text.startIndex
         var lineStart = text.startIndex
+        let utf8 = text.utf8
+        if !scan.scannedPrefix.isEmpty, utf8HasPrefix(text, scan.scannedPrefix) {
+            openFence = scan.openFence
+            tailStart = utf8.index(utf8.startIndex, offsetBy: scan.tailStartUTF8)
+            lineStart = utf8.index(utf8.startIndex, offsetBy: scan.scannedPrefix.utf8.count)
+        }
+        // Grapheme clusters always break after "\n", so the start of the line
+        // after a newline stays a valid resume point however the text grows.
+        var committed: (end: String.Index, fence: CodeFence?, tail: String.Index)?
         while lineStart < text.endIndex {
             let lineEnd = text[lineStart...].firstIndex(of: "\n") ?? text.endIndex
             let line = text[lineStart ..< lineEnd]
@@ -38,7 +64,15 @@ enum StreamingMarkdownBalancer {
             } else if let fence = parseCodeFenceOpener(line) {
                 openFence = fence
             }
+            if lineEnd < text.endIndex { committed = (next, openFence, tailStart) }
             lineStart = next
+        }
+        if let committed {
+            scan.scannedPrefix = String(text[..<committed.end])
+            scan.openFence = committed.fence
+            scan.tailStartUTF8 = utf8.distance(from: utf8.startIndex, to: committed.tail)
+        } else if !utf8HasPrefix(text, scan.scannedPrefix) {
+            scan = FenceScan()
         }
         return openFence == nil ? tailStart : nil
     }
@@ -55,8 +89,15 @@ enum StreamingMarkdownBalancer {
     /// Find the range of the last paragraph in `s` (everything after the last `\n\n`).
     private static func lastParagraphRange(in s: String) -> Range<String.Index>? {
         if s.isEmpty { return nil }
-        if let r = s.range(of: "\n\n", options: .backwards) {
-            return r.upperBound ..< s.endIndex
+        let utf8 = s.utf8
+        var index = utf8.endIndex
+        var followedByNewline = false
+        while index > utf8.startIndex {
+            let previous = utf8.index(before: index)
+            let isNewline = utf8[previous] == UInt8(ascii: "\n")
+            if isNewline, followedByNewline { return utf8.index(after: index) ..< s.endIndex }
+            followedByNewline = isNewline
+            index = previous
         }
         return s.startIndex ..< s.endIndex
     }
@@ -116,12 +157,8 @@ enum StreamingMarkdownBalancer {
         }
         if endIdx == s.startIndex { return s }
 
-        let lineStart: String.Index
-        if let nl = s.range(of: "\n", options: .backwards, range: s.startIndex ..< endIdx) {
-            lineStart = nl.upperBound
-        } else {
-            lineStart = s.startIndex
-        }
+        let lineStart =
+            s.utf8[..<endIdx].lastIndex(of: UInt8(ascii: "\n")).map { s.utf8.index(after: $0) } ?? s.startIndex
         let lastLine = String(s[lineStart ..< endIdx]).trimmingCharacters(in: .whitespaces)
         guard isIncompleteListMarker(lastLine) else { return s }
 
@@ -178,24 +215,51 @@ enum StreamingMarkdownBalancer {
 
     /// Counts `**` occurrences (non-overlapping). Odd → unbalanced bold.
     private static func hasOddDoubleAsteriskCount(_ s: String) -> Bool {
-        var count = 0
-        var search = s.startIndex
-        while let r = s.range(of: "**", range: search ..< s.endIndex) {
-            count += 1
-            search = r.upperBound
+        var isOdd = false
+        var afterAsterisk = false
+        for byte in s.utf8 {
+            guard byte == UInt8(ascii: "*") else {
+                afterAsterisk = false
+                continue
+            }
+            if afterAsterisk { isOdd.toggle() }
+            afterAsterisk.toggle()
         }
-        return count % 2 == 1
+        return isOdd
     }
 
     /// Counts single backticks (after stripping all `**`-like content is unnecessary
     /// since `*` and `` ` `` don't interact). Odd → unbalanced inline code.
     private static func hasOddSingleBacktickCount(_ s: String) -> Bool {
-        var count = 0
-        for ch in s where ch == "`" {
-            count += 1
-        }
-        return count % 2 == 1
+        s.utf8.reduce(false) { $1 == UInt8(ascii: "`") ? !$0 : $0 }
     }
+}
+
+/// Byte-wise prefix test. `memcmp` over contiguous UTF-8 when both strings
+/// are native, which streamed text is.
+func utf8HasPrefix(_ text: String, _ prefix: String) -> Bool {
+    let count = prefix.utf8.count
+    guard count <= text.utf8.count else { return false }
+    if count == 0 { return true }
+    let fast = text.utf8.withContiguousStorageIfAvailable { a in
+        prefix.utf8.withContiguousStorageIfAvailable { b in
+            memcmp(a.baseAddress!, b.baseAddress!, count) == 0
+        }
+    }
+    if let fast, let result = fast { return result }
+    return text.utf8.starts(with: prefix.utf8)
+}
+
+/// Byte-wise substring test, for ASCII needles in long streamed text.
+func utf8Contains(_ text: String, _ needle: String) -> Bool {
+    let fast = text.utf8.withContiguousStorageIfAvailable { a in
+        needle.utf8.withContiguousStorageIfAvailable { b -> Bool in
+            guard let haystack = a.baseAddress, let bytes = b.baseAddress else { return b.isEmpty }
+            return memmem(haystack, a.count, bytes, b.count) != nil
+        }
+    }
+    if let fast, let result = fast { return result }
+    return text.contains(needle)
 }
 
 private extension String {
@@ -208,18 +272,4 @@ private extension String {
         }
         return self[idx ..< endIndex]
     }
-}
-
-/// Byte-wise prefix test: `String.hasPrefix` compares by grapheme, which is
-/// too slow to run on a long reply at every update.
-func utf8HasPrefix(_ text: String, _ prefix: String) -> Bool {
-    let fast = text.utf8.withContiguousStorageIfAvailable { a in
-        prefix.utf8.withContiguousStorageIfAvailable { b -> Bool in
-            guard b.count <= a.count else { return false }
-            guard let haystack = a.baseAddress, let bytes = b.baseAddress else { return b.isEmpty }
-            return memcmp(haystack, bytes, b.count) == 0
-        }
-    }
-    if let fast, let result = fast { return result }
-    return text.utf8.starts(with: prefix.utf8)
 }

@@ -11,7 +11,7 @@ import SwiftUI
 // MARK: - Typography Spacing Constants
 
 /// Line spacing within text blocks (space between lines of the same block)
-private enum LineSpacing {
+enum LineSpacing {
     static let paragraph: CGFloat = 7  // ~1.5 line height for body text
     static let heading: CGFloat = 2  // Tighter for headings
     static let blockquote: CGFloat = 5  // Slightly open feel
@@ -19,7 +19,7 @@ private enum LineSpacing {
 }
 
 /// Block spacing between different content blocks
-private enum BlockSpacing {
+enum BlockSpacing {
     static let paragraphAfterOther: CGFloat = 14
     static let headingH1H2AfterOther: CGFloat = 24
     static let headingH3PlusAfterOther: CGFloat = 20
@@ -1193,6 +1193,11 @@ final class SelectableNSTextView: NSTextView, CrossSelectableTextView {
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func selectAll(_ sender: Any?) {
+        if ChatCrossSelection.shared.selectWholeReply(containing: self) { return }
+        super.selectAll(sender)
+    }
 
     /// Context-menu Copy and Edit > Copy prefer the cross-block selection
     /// (see `copyCrossSelectionIfActive`).
