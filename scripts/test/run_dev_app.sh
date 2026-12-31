@@ -32,7 +32,9 @@ echo "Quit the app (Cmd-Q) when done; cleanup runs after."
 # app (computer-use tools can target it); --env passes the safety variables.
 L=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 "$L" -f "$APP_ABS"
+# OSAURUS_DRAWN_TRAFFIC_LIGHTS=1 before the script: use the window buttons and menu item of macOS 13 to 15.
 open -n -W --env OSAURUS_TEST_ROOT="$INTEL_RUN_ROOT" --env OSAURUS_DISABLE_KEYCHAIN_FOR_TESTS=1 \
+  --env OSAURUS_DRAWN_TRAFFIC_LIGHTS="${OSAURUS_DRAWN_TRAFFIC_LIGHTS:-0}" \
   --stdout "${INTEL_RUN_ROOT}.log" --stderr "${INTEL_RUN_ROOT}.log" "$APP_ABS"
 echo "app exited ($?)"
 "$L" -u "$APP_ABS" 2>/dev/null

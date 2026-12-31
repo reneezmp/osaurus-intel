@@ -1542,6 +1542,14 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         return nil
     }
 
+    /// ⌃⌘F on macOS 13 to 15 (see `FullScreenMenuItem`).
+    public func toggleFullScreenInFocusedWindow() {
+        let key = NSApp.keyWindow
+        let window = key?.collectionBehavior.contains(.fullScreenPrimary) == true
+            ? key : lastFocusedWindowId.flatMap { nsWindows[$0] }
+        window?.toggleFullScreen(nil)
+    }
+
     /// ⌃⌘S (and ⌘B) mirrors the toolbar sidebar button for the focused
     /// visible window.
     public func toggleSidebarInFocusedWindow() {

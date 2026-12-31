@@ -64,3 +64,8 @@ Deleted: the "QA prompt" automation (and its run history), my test chats (3 test
 
 ### Osaurus closed for your 1-hour test
 Osaurus was quit from its menu at **18:32 (Rosy local time, 2026-12-31, UTC-3)**. It is not running. Reopen it no earlier than **19:32**.
+
+## Follow-up on the M4
+- Full screen: a real gap, checked by Rosy in a normal window too. Fixed after 112, see `INTERFACE_REVAMP_INTEL.md`.
+- The deleted chat: Renée says nothing important was lost. Intel keeps chats as one file each in `~/.osaurus/sessions`
+  (not a database), so a lost chat can be put back from any older copy of that folder while Osaurus is closed.

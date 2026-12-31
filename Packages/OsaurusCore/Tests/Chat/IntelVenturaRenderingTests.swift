@@ -87,6 +87,13 @@ struct IntelVenturaRenderingTests {
         #expect(delegate.closed == 1)
     }
 
+    @Test("Our green button goes full screen; Option, or a window without full screen, zooms")
+    func greenButtonGoesFullScreen() {
+        #expect(IntelTrafficLightStripView.entersFullScreen(behavior: [.fullScreenPrimary], optionHeld: false))
+        #expect(!IntelTrafficLightStripView.entersFullScreen(behavior: [.fullScreenPrimary], optionHeld: true))
+        #expect(!IntelTrafficLightStripView.entersFullScreen(behavior: [], optionHeld: false))
+    }
+
     @Test("Windows that can't be closed, such as sheets, get no traffic lights")
     func sheetsGetNoTrafficLights() {
         let window = NSWindow(

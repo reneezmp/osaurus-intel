@@ -41,6 +41,7 @@ public enum AppMenuSymbol {
     public static let zoomIn = "plus.magnifyingglass"
     public static let zoomOut = "minus.magnifyingglass"
     public static let actualSize = "1.magnifyingglass"
+    public static let fullScreen = "arrow.up.left.and.arrow.down.right"
 
     // Chat
     public static let stopGenerating = "stop.circle"
@@ -71,7 +72,7 @@ public enum AppMenuSymbol {
         about, checkForUpdates, settings, agents,
         newChat, newTab, newWindow, newWindowWithAgent, agent, reopenClosedTab, automations, add, manage,
         find, findNext, findPrevious, searchChats,
-        toggleSidebar, toggleContextPanel, theme, zoomIn, zoomOut, actualSize,
+        toggleSidebar, toggleContextPanel, theme, zoomIn, zoomOut, actualSize, fullScreen,
         stopGenerating, focusMessageField, nextAgent, previousAgent, voiceDetectionOff, voiceDetectionOn,
         nextTab, previousTab, models, tools, server,
         help, keyboardShortcuts, lessons, layoutTour, changelog, reportIssue, acknowledgements,

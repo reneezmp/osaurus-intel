@@ -260,6 +260,10 @@ never switched to one of them.
   its own old position. It now measures after the layout pass and again on
   `didExitFullScreen`, and a closed rail never insets the tabs. To repeat: Move &
   Resize Left, Return to Previous Size, at once Enter Full Screen, then exit.
+- **Full screen on macOS 13 to 15** (Rosy build 112, 2026-12-31): there was no way in. Our drawn green button only zoomed, and
+  macOS didn't add "Enter Full Screen" to the View menu. The green button now goes full screen (Option zooms) and
+  View has "Toggle Full Screen" (Control-Command-F) on those versions. macOS 26 and later keep the system's own.
+  To see the older buttons on the M4: `OSAURUS_DRAWN_TRAFFIC_LIGHTS=1` before `scripts/test/run_dev_app.sh` (debug builds).
 - Computer use in the dev copy: if clicks report "raw input on AXGroup" and the
   model picker closes on any click without choosing, restart the copy. Seen once
   on 2026-12-27, in a run where the invisible toast panel existed from launch;

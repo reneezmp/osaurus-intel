@@ -34,7 +34,7 @@ final class IntelTrafficLightStripView: NSView {
             switch self {
             case .close: return "Close"
             case .minimize: return "Minimize"
-            case .zoom: return "Zoom"
+            case .zoom: return "Full Screen"
             }
         }
 
@@ -44,7 +44,7 @@ final class IntelTrafficLightStripView: NSView {
             switch self {
             case .close: return "xmark"
             case .minimize: return "minus"
-            case .zoom: return "plus"
+            case .zoom: return "arrow.up.left.and.arrow.down.right"
             }
         }
     }
@@ -65,8 +65,8 @@ final class IntelTrafficLightStripView: NSView {
             button.wantsLayer = true
             button.layer?.cornerRadius = 6
             button.layer?.borderWidth = 0.5
-            button.toolTip = kind.help
-            button.setAccessibilityLabel(kind.help)
+            button.toolTip = LCached(kind.help)
+            button.setAccessibilityLabel(LCached(kind.help))
             button.target = self
             switch kind {
             case .close: button.action = #selector(closeWindow)
@@ -137,7 +137,8 @@ final class IntelTrafficLightStripView: NSView {
         // Hovering lights an inactive window's buttons too, as AppKit does.
         let isActive = window?.isKeyWindow == true || isHovering
         for (kind, button) in buttons {
-            if isHovering, let symbol = NSImage(systemSymbolName: kind.glyph, accessibilityDescription: nil) {
+            let glyph = kind == .zoom && !entersFullScreen ? "plus" : kind.glyph
+            if isHovering, let symbol = NSImage(systemSymbolName: glyph, accessibilityDescription: nil) {
                 let configured = symbol.withSymbolConfiguration(.init(pointSize: 7, weight: .bold)) ?? symbol
                 button.image = configured
                 button.imagePosition = .imageOnly
@@ -170,7 +171,24 @@ final class IntelTrafficLightStripView: NSView {
         }
     }
     @objc private func minimizeWindow() { window?.miniaturize(nil) }
-    @objc private func zoomWindow() { window?.performZoom(nil) }
+
+    /// Green goes full screen, as macOS's own button does; with Option held,
+    /// or in a window that has no full screen, it zooms. Until build 112 it
+    /// only zoomed, which left macOS 13 to 15 without a way in (Rosy,
+    /// 2026-12-31).
+    @objc private func zoomWindow() {
+        if entersFullScreen { window?.toggleFullScreen(nil) } else { window?.performZoom(nil) }
+    }
+
+    private var entersFullScreen: Bool {
+        guard let window else { return false }
+        return Self.entersFullScreen(
+            behavior: window.collectionBehavior, optionHeld: NSEvent.modifierFlags.contains(.option))
+    }
+
+    static func entersFullScreen(behavior: NSWindow.CollectionBehavior, optionHeld: Bool) -> Bool {
+        behavior.contains(.fullScreenPrimary) && !optionHeld
+    }
 }
 
 /// A small hosting-view bridge for settings-style windows.
@@ -421,6 +439,16 @@ enum IntelNativeWindowRendering {
         NSAppearance(named: isDark ? .darkAqua : .aqua)
     }
 
+    /// Lets a debug build on a newer Mac use what macOS 13 to 15 use
+    /// (`OSAURUS_DRAWN_TRAFFIC_LIGHTS=1`), so the strip can be checked there.
+    static let drawsTrafficLightsForTesting: Bool = {
+        #if DEBUG
+            ProcessInfo.processInfo.environment["OSAURUS_DRAWN_TRAFFIC_LIGHTS"] == "1"
+        #else
+            false
+        #endif
+    }()
+
     static func restoreTitlebarControls(in window: NSWindow) {
         guard window.styleMask.contains(.titled) else { return }
         // macOS 26 and later give the space of hidden or transparent window
@@ -428,7 +456,7 @@ enum IntelNativeWindowRendering {
         // strip (measured on macOS 27: 22 pt from the edge instead of 92).
         // The native buttons draw correctly there, so they stay; only red is
         // redirected, to close the whole window like the strip's.
-        if #available(macOS 26.0, *) {
+        if #available(macOS 26.0, *), !drawsTrafficLightsForTesting {
             if window is IntelChatWindow, let close = window.standardWindowButton(.closeButton) {
                 close.target = window
                 close.action = #selector(IntelChatWindow.closeWindowWithAllTabs(_:))

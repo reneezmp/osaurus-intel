@@ -49,7 +49,35 @@ enum OsaurusMain {
         // singleton reads UserDefaults, OsaurusPaths.root() or the Keychain
         // (upstream Spaces; a no-op until a Space is created).
         SpaceLauncher.prepareProcess()
+        // Our own menu item replaces the one macOS may add (`FullScreenMenuItem`).
+        if FullScreenMenuItem.isNeeded {
+            UserDefaults.standard.register(defaults: ["NSFullScreenMenuItemEverywhere": false])
+        }
         osaurusApp.main()
+    }
+}
+
+/// macOS adds "Enter Full Screen" to the View menu by itself, but on macOS 13
+/// to 15 it doesn't for our windows: their own green button is hidden and drawn
+/// by `IntelTrafficLightStripView` (Rosy build 112).
+private struct FullScreenMenuItem: View {
+    static let isNeeded: Bool = {
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["OSAURUS_DRAWN_TRAFFIC_LIGHTS"] == "1" { return true }
+        #endif
+        if #available(macOS 26.0, *) { return false }
+        return true
+    }()
+
+    var body: some View {
+        if Self.isNeeded {
+            Button {
+                Task { @MainActor in ChatWindowManager.shared.toggleFullScreenInFocusedWindow() }
+            } label: {
+                MenuLabel(LCached("Toggle Full Screen"), AppMenuSymbol.fullScreen)
+            }
+            .keyboardShortcut("f", modifiers: [.command, .control])
+        }
     }
 }
 
@@ -252,6 +280,8 @@ private extension osaurusApp {
             Divider()
 
             ThemeMenuItems()
+
+            FullScreenMenuItem()
         }
     }
 
