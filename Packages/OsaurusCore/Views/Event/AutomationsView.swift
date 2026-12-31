@@ -42,6 +42,7 @@ struct AutomationsView: View {
         .environment(\.theme, theme)
         .sheet(item: $editorRequest) { request in
             AutomationEditorSheet(request: request, manager: manager)
+                .intelSheetChrome()
         }
         .themedAlert(
             L("Delete this automation?"),
@@ -343,9 +344,10 @@ struct AutomationActionMenu: View {
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(theme.secondaryText)
                 .frame(width: 26, height: 26)
+                .background(Circle().fill(theme.tertiaryBackground))
+                .contentShape(Circle())
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
+        .themedMenu()
         .fixedSize()
         .accessibilityLabel(Text(verbatim: String(format: L("More actions for %@"), event.name)))
     }

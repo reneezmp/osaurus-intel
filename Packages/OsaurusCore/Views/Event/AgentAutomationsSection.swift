@@ -65,6 +65,7 @@ struct AgentAutomationsSection: View {
         }
         .sheet(item: $editorRequest) { request in
             AutomationEditorSheet(request: request, manager: manager)
+                .intelSheetChrome()
         }
         .themedAlert(
             L("Delete this automation?"),
