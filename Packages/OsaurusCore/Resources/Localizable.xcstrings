@@ -226,6 +226,34 @@
         }
       }
     },
+    "%lld failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld fehlgeschlagen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项失败"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 실패"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ошибок: %lld"
+          }
+        }
+      }
+    },
     "A new post" : {
       "localizations" : {
         "de" : {
@@ -83292,6 +83320,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Пишет названия чатов и вопросы для продолжения, а также обслуживает память, описания агентов и очистку расшифровок. Если не задана, для названий и вопросов используется модель чата, для остального — доступная модель."
+          }
+        }
+      }
+    },
+    "Writing %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird geschrieben"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在写入 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 쓰는 중"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись %@"
           }
         }
       }

@@ -126,7 +126,7 @@ struct IntelFileDiffCardTests {
         running.toolCalls = [call("c1", "file_write", #"{"path":"c.swift","content":"let x = 1"}"#)]
         #expect(
             kinds(BlockMemoizer().blocks(from: [running], streamingTurnId: running.id))
-                == ["group:c1", "diff:c.swift:streaming"])
+                == ["diff:c.swift:streaming"])
         #expect(kinds(BlockMemoizer().blocks(from: [running])) == ["group:c1"], "not streaming: no card yet")
 
         let streaming = ChatTurn(role: .assistant, content: "")
@@ -135,7 +135,7 @@ struct IntelFileDiffCardTests {
         #expect(streaming.pendingToolArgFull != nil)
         #expect(
             kinds(BlockMemoizer().blocks(from: [streaming], streamingTurnId: streaming.id))
-                == ["pending:file_write", "diff:d.txt:streaming"])
+                == ["diff:d.txt:streaming"])
         streaming.clearPendingToolArgs()
         #expect(streaming.pendingToolArgFull == nil)
 

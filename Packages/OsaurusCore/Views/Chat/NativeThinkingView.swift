@@ -2,7 +2,8 @@
 //  NativeThinkingView.swift
 //  osaurus
 //
-//  Pure AppKit thinking/reasoning disclosure block.
+//  Pure AppKit thinking/reasoning disclosure block: an activity row (see
+//  `ActivityHeaderView`) with the reasoning text underneath when open.
 //  Replaces the SwiftUI ThinkingBlockView for table cells, eliminating NSHostingView
 //  overhead and keeping expand/collapse height changes local to the coordinator.
 //
@@ -11,7 +12,6 @@
 //
 
 import AppKit
-import SwiftUI
 
 // MARK: - NativeThinkingView
 
@@ -19,15 +19,7 @@ final class NativeThinkingView: NSView {
 
     // MARK: Subviews
 
-    private let headerButton = NSButton()
-    private let iconView = NSImageView()
-    // Streaming status (in-progress), deliberately a separate catalog key from
-    // the mode label `thinking.mode.label` (upstream #3280).
-    private let titleLabel = NSTextField(labelWithString: L("Thinking"))
-    private let streamingSpinner = NSProgressIndicator()
-    private let charCountLabel = NSTextField(labelWithString: "")
-    private let chevronView = NSImageView()
-    private let separatorView = NSView()
+    private let header = ActivityHeaderView()
     private let contentContainer = NSView()
     private var markdownView: NativeMarkdownView?
 
@@ -43,18 +35,11 @@ final class NativeThinkingView: NSView {
 
     private var isExpanded = false
     private var currentWidth: CGFloat = 0
+    private var metrics = ActivityRowMetrics(LightTheme())
 
     // MARK: Callbacks
 
-    var onToggle: (() -> Void)?
     var onHeightChanged: (() -> Void)?
-
-    // MARK: Colors
-
-    private let thinkingTint = NSColor(red: 0.55, green: 0.45, blue: 0.85, alpha: 1)
-    private let cornerRadius: CGFloat = 10
-    /// reliable stroke in table cells — CALayer `borderWidth` is often invisible when layer-backed
-    private var borderStrokeLayer: CAShapeLayer?
 
     // MARK: Init
 
@@ -64,18 +49,6 @@ final class NativeThinkingView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-
-    override func layout() {
-        super.layout()
-        updateBorderStrokePath()
-        // unshaped shadows force an offscreen rasterization every time the layer
-        // contents change — during streaming that's every token. supply a cheap
-        // rounded-rect path so CoreAnimation composites the shadow directly
-        if let layer {
-            let path = CGPath(roundedRect: bounds, cornerWidth: cornerRadius, cornerHeight: cornerRadius, transform: nil)
-            layer.shadowPath = path
-        }
-    }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let hit = super.hitTest(point)
@@ -90,28 +63,6 @@ final class NativeThinkingView: NSView {
         guard isExpanded, let mdv = markdownView else { return nil }
         let p = convert(point, to: mdv)
         return mdv.hitTest(p)
-    }
-
-    private func updateBorderStrokePath() {
-        let b = bounds
-        guard b.width > 2, b.height > 2 else { return }
-        if borderStrokeLayer == nil {
-            let stroke = CAShapeLayer()
-            stroke.fillColor = nil
-            stroke.lineWidth = 0.5
-            stroke.lineJoin = .round
-            layer?.addSublayer(stroke)
-            borderStrokeLayer = stroke
-        }
-        guard let stroke = borderStrokeLayer else { return }
-        let lw = stroke.lineWidth
-        let inset = lw / 2
-        // path is in stroke layer local coordinates (origin top-left for layer matching view bounds)
-        stroke.frame = b
-        let rect = CGRect(origin: .zero, size: b.size).insetBy(dx: inset, dy: inset)
-        let r = max(cornerRadius - inset, 0)
-        stroke.path = CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
-        stroke.strokeColor = thinkingTint.withAlphaComponent(0.22).cgColor
     }
 
     // MARK: Configure
@@ -129,46 +80,42 @@ final class NativeThinkingView: NSView {
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
-        self.onToggle = onToggle
+        header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
         self.currentWidth = width
+        self.isExpanded = isExpanded
+        metrics = ActivityRowMetrics(theme)
 
         let charCount = thinkingLength ?? thinking.count
 
-        titleLabel.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize), weight: .semibold)
-        titleLabel.textColor = thinkingTint
-
-        streamingSpinner.isHidden = !isStreaming
-        if isStreaming { streamingSpinner.startAnimation(nil) } else { streamingSpinner.stopAnimation(nil) }
+        header.apply(metrics: metrics, theme: theme)
+        header.setIcon(
+            "brain.head.profile", color: NSColor(isStreaming ? theme.secondaryText : theme.tertiaryText))
         // Present tense while streaming; once done, past tense with the
         // elapsed time ("Thought for 30s") when known (upstream #1259).
+        // The in-progress title is deliberately a separate catalog key from
+        // the mode label `thinking.mode.label` (upstream #3280).
+        let title: String
         if isStreaming {
-            titleLabel.stringValue = L("Thinking")
+            title = L("Thinking")
         } else if let duration {
-            titleLabel.stringValue = "\(L("Thought for")) \(Self.formatDuration(duration))"
+            title = "\(L("Thought for")) \(ActivityText.duration(duration))"
         } else {
-            titleLabel.stringValue = L("Thought")
+            title = L("Thought")
         }
-
-        charCountLabel.isHidden = isExpanded || charCount == 0
-        charCountLabel.stringValue = formatCharCount(charCount)
-        charCountLabel.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize) - 2, weight: .medium)
-        charCountLabel.textColor = NSColor(theme.tertiaryText)
-
-        updateChevron(expanded: isExpanded, animated: isExpanded != self.isExpanded)
-        self.isExpanded = isExpanded
-
-        // layer chrome (fill + shadow) is set once in buildViews(). mutating CGColor
-        // per configure() would churn the layer on every streaming token
+        header.setTitle(title, running: isStreaming, theme: theme)
+        var detail = ActivityDetail(theme: theme)
+        if !isExpanded, charCount > 0 { detail.add(formatCharCount(charCount)) }
+        header.setDetail(detail.text)
+        header.setExpanded(isExpanded)
 
         contentContainer.isHidden = !isExpanded
-        separatorView.isHidden = !isExpanded
 
         if isExpanded {
             let mdv = ensureMarkdownView()
             mdv.configure(
                 text: thinking,
-                width: width - 28,
+                width: contentWidth,
                 theme: theme,
                 cacheKey: "\(blockId)-thinking",
                 isStreaming: isStreaming
@@ -188,24 +135,16 @@ final class NativeThinkingView: NSView {
         applyHeight()
     }
 
-    /// Compact duration for "Thought for …": "320ms", "4.2s", "30s", "1m 5s".
-    private static func formatDuration(_ t: TimeInterval) -> String {
-        if t < 1 { return "\(Int((t * 1000).rounded()))ms" }
-        if t < 10 { return String(format: "%.1fs", t) }
-        if t < 60 { return "\(Int(t.rounded()))s" }
-        return "\(Int(t) / 60)m \(Int(t) % 60)s"
+    private var contentWidth: CGFloat {
+        max(0, currentWidth - metrics.contentLeading - metrics.contentTrailing)
     }
 
     // MARK: Measured height (used by cell coordinator)
 
     func measuredHeight() -> CGFloat {
-        let headerH: CGFloat = 44
-        // collapsed: header only — avoid reserving expanded-content slack (was +14, looked like a dead gap)
-        let collapsedBottomInset: CGFloat = 4
-        guard isExpanded, let mdv = markdownView else { return headerH + collapsedBottomInset }
-        // must match `mdv.configure(..., width: width - 28)` — do not subtract container insets twice
-        let contentH = mdv.measuredHeight(for: currentWidth - 28)
-        return headerH + 1 + 8 + contentH + 10
+        guard isExpanded, let mdv = markdownView else { return metrics.height }
+        return metrics.height + metrics.contentTopGap + mdv.measuredHeight(for: contentWidth)
+            + metrics.contentBottomPadding
     }
 
     // MARK: - Private
@@ -219,108 +158,27 @@ final class NativeThinkingView: NSView {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
 
-        // fill + shadow never change once the view exists, so bake them in here instead of
-        // reapplying inside configure() (which runs per streaming token)
-        layer?.cornerRadius = cornerRadius
-        layer?.masksToBounds = false
-        layer?.backgroundColor = thinkingTint.withAlphaComponent(0.05).cgColor
-        layer?.borderWidth = 0
-        layer?.borderColor = nil
-        layer?.shadowColor = thinkingTint.withAlphaComponent(0.04).cgColor
-        layer?.shadowOffset = CGSize(width: 0, height: 1)
-        layer?.shadowRadius = 2
-        layer?.shadowOpacity = 1
-
-        // header button in back - transparent overlay covering the header row for click handling
-        headerButton.translatesAutoresizingMaskIntoConstraints = false
-        headerButton.title = ""; headerButton.isBordered = false; headerButton.bezelStyle = .inline
-        headerButton.target = self; headerButton.action = #selector(headerTapped)
-        addSubview(headerButton)
-
-        // icons/labels
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-        iconView.image = SymbolImageCache.image("brain.head.profile", accessibilityDescription: nil)
-        iconView.contentTintColor = thinkingTint
-        iconView.imageScaling = .scaleProportionallyUpOrDown
-        addSubview(iconView)
-
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.isEditable = false; titleLabel.isBordered = false; titleLabel.drawsBackground = false
-        addSubview(titleLabel)
-
-        streamingSpinner.translatesAutoresizingMaskIntoConstraints = false
-        streamingSpinner.style = .spinning; streamingSpinner.controlSize = .small
-        streamingSpinner.isIndeterminate = true; streamingSpinner.isHidden = true
-        addSubview(streamingSpinner)
-
-        charCountLabel.translatesAutoresizingMaskIntoConstraints = false
-        charCountLabel.isEditable = false; charCountLabel.isBordered = false; charCountLabel.drawsBackground = false
-        addSubview(charCountLabel)
-
-        chevronView.translatesAutoresizingMaskIntoConstraints = false
-        chevronView.wantsLayer = true
-        chevronView.image = SymbolImageCache.image("chevron.right", accessibilityDescription: nil)
-        chevronView.contentTintColor = .tertiaryLabelColor
-        chevronView.imageScaling = .scaleProportionallyUpOrDown
-        addSubview(chevronView)
-
-        separatorView.translatesAutoresizingMaskIntoConstraints = false
-        separatorView.wantsLayer = true
-        separatorView.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.2).cgColor
-        separatorView.isHidden = true
-        addSubview(separatorView)
+        addSubview(header)
 
         contentContainer.translatesAutoresizingMaskIntoConstraints = false
         contentContainer.isHidden = true
         addSubview(contentContainer)
 
-        let headerH: CGFloat = 44
-
         // self sizing height constraint (priority 750, overridden by external bottomAnchor if present)
-        let h = heightAnchor.constraint(equalToConstant: headerH + 4)
+        let h = heightAnchor.constraint(equalToConstant: metrics.height)
         h.priority = NSLayoutConstraint.Priority(rawValue: 750)
         h.isActive = true
         selfHeight = h
 
         NSLayoutConstraint.activate([
-            headerButton.leadingAnchor.constraint(equalTo: leadingAnchor),
-            headerButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            headerButton.topAnchor.constraint(equalTo: topAnchor),
-            headerButton.heightAnchor.constraint(equalToConstant: headerH),
+            header.leadingAnchor.constraint(equalTo: leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor),
+            header.topAnchor.constraint(equalTo: topAnchor),
 
-            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: headerH / 2),
-            iconView.widthAnchor.constraint(equalToConstant: 18),
-            iconView.heightAnchor.constraint(equalToConstant: 18),
-
-            titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 8),
-            titleLabel.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
-
-            streamingSpinner.leadingAnchor.constraint(equalTo: titleLabel.trailingAnchor, constant: 6),
-            streamingSpinner.centerYAnchor.constraint(equalTo: titleLabel.centerYAnchor),
-            streamingSpinner.widthAnchor.constraint(equalToConstant: 16),
-            streamingSpinner.heightAnchor.constraint(equalToConstant: 16),
-
-            chevronView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            chevronView.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
-            chevronView.widthAnchor.constraint(equalToConstant: 12),
-            chevronView.heightAnchor.constraint(equalToConstant: 12),
-
-            charCountLabel.trailingAnchor.constraint(equalTo: chevronView.leadingAnchor, constant: -8),
-            charCountLabel.centerYAnchor.constraint(equalTo: chevronView.centerYAnchor),
-
-            separatorView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            separatorView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            separatorView.topAnchor.constraint(equalTo: topAnchor, constant: headerH),
-            separatorView.heightAnchor.constraint(equalToConstant: 1),
-
-            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            contentContainer.topAnchor.constraint(equalTo: separatorView.bottomAnchor, constant: 8),
+            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: metrics.contentLeading),
+            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -metrics.contentTrailing),
+            contentContainer.topAnchor.constraint(equalTo: header.bottomAnchor, constant: metrics.contentTopGap),
         ])
-
-        // keep the transparent header control behind expanded content so it cannot steal clicks
-        addSubview(headerButton, positioned: .below, relativeTo: nil)
     }
 
     private func ensureMarkdownView() -> NativeMarkdownView {
@@ -338,21 +196,6 @@ final class NativeThinkingView: NSView {
         markdownView = mdv
         return mdv
     }
-
-    private func updateChevron(expanded: Bool, animated: Bool) {
-        let angle: CGFloat = expanded ? .pi / 2 : 0
-        if animated {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.25
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                chevronView.layer?.setAffineTransform(CGAffineTransform(rotationAngle: angle))
-            }
-        } else {
-            chevronView.layer?.setAffineTransform(CGAffineTransform(rotationAngle: angle))
-        }
-    }
-
-    @objc private func headerTapped() { onToggle?() }
 
     private func formatCharCount(_ count: Int) -> String {
         if count < 1000 { return count == 1 ? "1 char" : "\(count) chars" }

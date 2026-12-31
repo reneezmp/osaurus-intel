@@ -2,25 +2,20 @@
 //  NativeActivityGroupView.swift
 //  osaurus
 //
-//  Pure AppKit rollup for a run of consecutive thinking / tool-call blocks.
-//  Collapsed it is a single disclosure row ("Worked for 12s · 6 steps");
-//  expanded it stacks the run's individual NativeThinkingView /
-//  NativeToolCallGroupView children, whose own per-item expansion keeps
-//  working through the shared expandedIds set.
+//  Pure AppKit rollup for a run of consecutive activity: thinking, tool calls,
+//  file changes and the pending call. Collapsed it is a single row, either
+//  what the run is doing now ("Writing index.html") or what it did ("Worked
+//  for 12s · index.html +48 −24"). Expanded it stacks the run's individual
+//  rows beside a guide line; their own expansion keeps working through the
+//  shared expandedIds set. (Upstream #3962.)
 //
 //  Self-sizing: owns a selfHeight constraint (priority 750) like
 //  NativeThinkingView so it reports height to the coordinator without a
 //  bottomAnchor pin to the cell.
 //
-//  Intel adaptations:
-//  - Intel records no per-step durations (upstream's thinking `duration` and
-//    `ToolCallItem.duration`), so the finished title is "Worked"; the reply's
-//    own "Worked for" chip (generation stats) still shows the total.
-//  - Intel's NativeThinkingView / NativeToolCallGroupView take no duration or
-//    streaming flag. Session redactions are passed down as upstream does
-//    (W-privacy-filter stage 6), so thinking children get inbound highlights.
-//  - Step glyphs come from `ToolCategory` only (no subagent registry icons).
-//  - Plain alpha fade instead of `ExpandFade`.
+//  Intel adaptations: session redactions are passed down to thinking children;
+//  step glyphs come from `ToolCategory`; a plain alpha fade instead of
+//  `ExpandFade` and no animated disclosure height.
 //
 
 import AppKit
@@ -29,41 +24,26 @@ final class NativeActivityGroupView: NSView {
 
     // MARK: Subviews
 
-    private let headerButton = NSButton()
-    /// Circular tinted node matching the thinking block / tool timeline nodes.
-    private let iconNode = NSView()
-    private let iconView = NSImageView()
-    private let titleLabel = NSTextField(labelWithString: "")
-    /// Shown in place of `titleLabel` while any child is still streaming.
-    private let shimmerLabel = ShimmerLabel()
-    /// Collapsed-state step preview: overlapping status circles (one per
-    /// step, capped at 3) plus a trailing "steps" word for the overflow case.
-    private let stepChipsStack = NSStackView()
-    private let stepCountLabel = NSTextField(labelWithString: "")
-    /// Signature of the currently built chips so per-token reconfigures
-    /// don't tear down and rebuild identical circles.
-    private var stepChipsSignature: String?
+    private let header = ActivityHeaderView()
     /// Shown while the group is expanded — expands every step inside the
     /// group (in batches, see `expandAllTapped`).
     private let expandAllButton = NSButton()
-    private let chevronView = NSImageView()
-    private let separatorView = NSView()
     private let contentContainer = NSView()
+    private let guideLine = NSView()
     private let childStack = NSStackView()
 
-    // MARK: Self-sizing height constraint
+    // MARK: Layout
 
     private var selfHeight: NSLayoutConstraint?
+    private var metrics = ActivityRowMetrics(LightTheme())
 
     // MARK: State
 
     private var isExpanded = false
     private var currentWidth: CGFloat = 0
-    /// Same-block guard so the chevron only animates on a real expand-state
-    /// change, never on cell recycling (mirrors NativeThinkingView).
     private var configuredBlockId: String?
     /// Child views keyed by their block id, reused across reconfigures so
-    /// streaming appends don't rebuild (and re-animate) existing children.
+    /// streaming appends don't rebuild existing children.
     private var childViews: [String: NSView] = [:]
     private var childOrder: [String] = []
     /// Last configured children/expansion — the expand-all action needs the
@@ -73,10 +53,12 @@ final class NativeActivityGroupView: NSView {
     private var onToggleChild: ((String) -> Void)?
     /// Invalidates in-flight expand-all batches on collapse/teardown.
     private var expandAllGeneration = 0
+    /// Results are written once per call, and deciding whether one failed
+    /// parses it, so verdicts are kept by call id and byte length.
+    private var errorVerdicts: [String: (bytes: Int, isError: Bool)] = [:]
 
     // MARK: Callbacks
 
-    var onToggle: (() -> Void)?
     var onHeightChanged: (() -> Void)?
 
     // MARK: Init
@@ -87,13 +69,6 @@ final class NativeActivityGroupView: NSView {
     }
 
     required init?(coder: NSCoder) { fatalError() }
-
-    override func layout() {
-        super.layout()
-        // Relayout resets view-managed layer geometry; reapply the chevron
-        // state so it doesn't snap back mid-stream (see NativeThinkingView).
-        updateChevron(expanded: isExpanded, animated: false)
-    }
 
     // MARK: Configure
 
@@ -109,91 +84,26 @@ final class NativeActivityGroupView: NSView {
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
-        self.onToggle = onToggle
+        metrics = ActivityRowMetrics(theme)
+        header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
         self.onToggleChild = onToggleChild
-        self.currentWidth = width
-        self.lastChildren = children
-        self.lastExpandedIds = expandedIds
-
-        let tint = NSColor(theme.primaryText)
-        let titleFont = NSFont.systemFont(ofSize: CGFloat(theme.captionSize), weight: .semibold)
-        titleLabel.font = titleFont
-        titleLabel.textColor = tint
-        iconView.contentTintColor = tint
-        iconNode.layer?.backgroundColor = tint.withAlphaComponent(0.15).cgColor
-        iconNode.layer?.borderColor = tint.withAlphaComponent(0.55).cgColor
-
-        // A group is "live" when its own children say so — a thinking child
-        // still streaming, or an unresolved tool call while the table streams.
-        // Gating the tool side on `isStreaming` keeps loaded chats (which can
-        // carry never-resolved calls) static.
-        let live = children.contains { child in
-            switch child.kind {
-            case let .thinking(_, _, streaming, _): return streaming
-            case let .toolCallGroup(calls): return isStreaming && calls.contains { $0.result == nil }
-            default: return false
-            }
-        }
-
-        if live {
-            shimmerLabel.configure(
-                text: L("Working"),
-                font: titleFont,
-                baseColor: tint.withAlphaComponent(0.45),
-                highlightColor: tint
-            )
-            titleLabel.isHidden = true
-            shimmerLabel.isHidden = false
-            shimmerLabel.start()
-        } else {
-            shimmerLabel.stop()
-            shimmerLabel.isHidden = true
-            titleLabel.stringValue = L("Worked")
-            titleLabel.isHidden = false
-        }
+        currentWidth = width
+        lastChildren = children
+        lastExpandedIds = expandedIds
 
         let expanded = expandedIds.contains(blockId)
-
-        let steps = ContentBlock.activityStepCount(of: children)
-        configureStepChips(
-            children: children,
-            stepCount: steps,
-            hidden: expanded || steps == 0,
-            theme: theme,
-            isStreaming: isStreaming
-        )
-
         let isSameBlock = configuredBlockId == blockId
+        if !isSameBlock { errorVerdicts = [:] }
         // Same-block collapsed → expanded: fade the children in instead of
         // popping (cell recycling and streaming reconfigures must not fade).
-        let expandTransition = isSameBlock && expanded && !self.isExpanded
-        updateChevron(
-            expanded: expanded,
-            animated: isSameBlock && expanded != self.isExpanded
-        )
-        self.isExpanded = expanded
+        let expandTransition = isSameBlock && expanded && !isExpanded
+        isExpanded = expanded
         configuredBlockId = blockId
 
+        configureHeader(children: children, isStreaming: isStreaming, theme: theme)
+        guideLine.layer?.backgroundColor = NSColor(theme.tertiaryText).withAlphaComponent(0.25).cgColor
         contentContainer.isHidden = !expanded
-        separatorView.isHidden = !expanded
-
-        // Expand All / Collapse All while the group is open: expand when any
-        // step is still collapsed, collapse once everything is open.
-        let toggleIds = Self.stepToggleIds(of: children)
-        expandAllButton.isHidden = !expanded || toggleIds.isEmpty
-        let allStepsExpanded =
-            !toggleIds.isEmpty && toggleIds.allSatisfy { expandedIds.contains($0) }
-        expandAllButton.title = allStepsExpanded ? L("Collapse All") : L("Expand All")
-        expandAllButton.image = SymbolImageCache.image(
-            allStepsExpanded
-                ? "arrow.down.right.and.arrow.up.left"
-                : "arrow.up.left.and.arrow.down.right",
-            accessibilityDescription: nil, pointSize: 10, weight: .semibold)
-        expandAllButton.toolTip =
-            allStepsExpanded ? L("Collapse all steps") : L("Expand all steps")
-        expandAllButton.setAccessibilityLabel(expandAllButton.toolTip ?? "")
-        expandAllButton.contentTintColor = NSColor(theme.tertiaryText)
 
         if expanded {
             configureChildren(
@@ -210,11 +120,7 @@ final class NativeActivityGroupView: NSView {
             tearDownChildren()
         }
 
-        // After the children are (re)built — the ripple walks the child
-        // stack, which is empty until configureChildren above has run.
-        // Tighter cadence than the in-step reveal: each part here is a whole
-        // step, and a long run at the default interval feels sluggish.
-        if expandTransition {
+        if expandTransition, !ThemeMotion.reduceMotionEnabled {
             childStack.alphaValue = 0
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.2
@@ -225,26 +131,96 @@ final class NativeActivityGroupView: NSView {
         applyHeight()
     }
 
+    // MARK: - Header
+
+    private func configureHeader(children: [ContentBlock], isStreaming: Bool, theme: any ThemeProtocol) {
+        header.apply(metrics: metrics, theme: theme)
+        let liveTitle = ContentBlock.liveActivityTitle(of: children, isStreaming: isStreaming)
+        let total = ContentBlock.activityDuration(of: children)
+        let title =
+            liveTitle ?? (total > 0 ? L("Worked for \(ActivityText.duration(total))") : L("Worked"))
+        header.setIcon("sparkles", color: NSColor(liveTitle == nil ? theme.tertiaryText : theme.secondaryText))
+        header.setTitle(title, running: liveTitle != nil, theme: theme)
+
+        var detail = ActivityDetail(theme: theme)
+        // While the run works, the title already says what matters.
+        if liveTitle == nil, let files = ContentBlock.activityFileSummary(of: children) {
+            detail.add(files.fileName ?? L("\(files.fileCount) files"))
+            detail.addCounts(added: files.added, removed: files.removed)
+        }
+        // Failures show without opening the group, also while it still runs.
+        let failed = failedCount(in: children)
+        if failed > 0 { detail.add(L("\(failed) failed"), color: NSColor(theme.errorColor)) }
+        header.setDetail(detail.text)
+        let steps = ContentBlock.activityStepCount(of: children)
+        header.setToolTip(steps == 1 ? L("1 step") : "\(steps) \(L("steps"))")
+        header.setExpanded(isExpanded)
+
+        // Expand All / Collapse All while the group is open: expand when any
+        // step is still collapsed, collapse once everything is open.
+        let toggleIds = Self.stepToggleIds(of: children)
+        let hidesExpandAll = !isExpanded || toggleIds.isEmpty
+        if expandAllButton.isHidden != hidesExpandAll { expandAllButton.isHidden = hidesExpandAll }
+        guard !hidesExpandAll else { return }
+        let allStepsExpanded = toggleIds.allSatisfy { lastExpandedIds.contains($0) }
+        let buttonTitle = ActivityText.link(
+            allStepsExpanded ? L("Collapse All") : L("Expand All"),
+            color: NSColor(theme.tertiaryText), theme: theme)
+        // Rewriting a button's title ends a click in progress.
+        guard expandAllButton.attributedTitle != buttonTitle else { return }
+        expandAllButton.attributedTitle = buttonTitle
+        expandAllButton.toolTip = allStepsExpanded ? L("Collapse all steps") : L("Expand all steps")
+        expandAllButton.setAccessibilityLabel(expandAllButton.toolTip ?? "")
+    }
+
+    private func failedCount(in children: [ContentBlock]) -> Int {
+        children.reduce(0) { count, child in
+            guard case let .toolCallGroup(calls) = child.kind else { return count }
+            return count + calls.filter { isError($0) }.count
+        }
+    }
+
+    private func isError(_ call: ToolCallItem) -> Bool {
+        guard let result = call.result else { return false }
+        let bytes = result.utf8.count
+        if let known = errorVerdicts[call.call.id], known.bytes == bytes { return known.isError }
+        let verdict = ToolEnvelope.readsAsFailed(result)
+        errorVerdicts[call.call.id] = (bytes, verdict)
+        return verdict
+    }
+
+    /// Children carry their own hover outset, so a step's glyph lands on the
+    /// group's text edge.
+    private var childLeadingInset: CGFloat { metrics.contentLeading - ActivityRowMetrics.hoverOutset }
+    private var childWidth: CGFloat { max(currentWidth - childLeadingInset, 100) }
+
     // MARK: Measured height (used by cell coordinator)
 
     func measuredHeight() -> CGFloat {
-        let headerH: CGFloat = 44
-        let collapsedBottomInset: CGFloat = 4
-        guard isExpanded, !childOrder.isEmpty else { return headerH + collapsedBottomInset }
-        var contentH: CGFloat = 0
-        for id in childOrder {
-            guard let v = childViews[id] else { continue }
-            if let tv = v as? NativeThinkingView {
-                contentH += tv.measuredHeight()
-            } else if let gv = v as? NativeToolCallGroupView {
-                contentH += gv.measuredHeight()
+        guard isExpanded, !childOrder.isEmpty else { return metrics.height }
+        let contentH = childOrder.reduce(CGFloat(0)) { total, id in
+            switch childViews[id] {
+            case let view as NativeThinkingView: return total + view.measuredHeight()
+            case let view as NativeToolCallGroupView: return total + view.measuredHeight()
+            case let view as NativeFileDiffView: return total + view.measuredCardHeight(cardWidth: childWidth)
+            case let view as NativePendingToolCallView: return total + view.measuredHeight()
+            default: return total
             }
         }
-        contentH += childStack.spacing * CGFloat(max(0, childOrder.count - 1))
-        return headerH + 1 + 8 + contentH + 10
+        return metrics.height + metrics.contentTopGap + contentH + metrics.contentBottomPadding
     }
 
     // MARK: - Children
+
+    private static func makeChildView(for kind: ContentBlockKind) -> NSView? {
+        switch kind {
+        case .thinking: return NativeThinkingView()
+        case .toolCallGroup: return NativeToolCallGroupView()
+        case .fileDiff: return NativeFileDiffView()
+        case .pendingToolCall: return NativePendingToolCallView()
+        default: return nil
+        }
+    }
 
     private func configureChildren(
         _ children: [ContentBlock],
@@ -254,52 +230,53 @@ final class NativeActivityGroupView: NSView {
         sessionRedactions: [String: String],
         onToggleChild: @escaping (String) -> Void
     ) {
-        let childWidth = max(currentWidth - 28, 100)
-        let newOrder = children.map(\.id)
-
-        // Rebuild the stack arrangement only when membership/order changed;
-        // per-token reconfigures keep the existing arranged views.
-        if newOrder != childOrder {
-            for v in childStack.arrangedSubviews {
-                childStack.removeArrangedSubview(v)
-                v.removeFromSuperview()
-            }
+        // Rearrange only when membership/order changed, and move only the
+        // views that did: a step finishing swaps one row, and the others keep
+        // their hover, selection and running animations.
+        if children.map(\.id) != childOrder {
             var kept: [String: NSView] = [:]
+            var order: [String] = []
             for child in children {
-                let view: NSView
-                if let existing = childViews[child.id] {
-                    view = existing
-                } else {
-                    switch child.kind {
-                    case .thinking: view = NativeThinkingView()
-                    case .toolCallGroup: view = NativeToolCallGroupView()
-                    default: continue
-                    }
-                }
-                view.translatesAutoresizingMaskIntoConstraints = false
-                childStack.addArrangedSubview(view)
-                view.widthAnchor.constraint(equalTo: childStack.widthAnchor).isActive = true
+                guard kept[child.id] == nil,
+                    let view = childViews[child.id] ?? Self.makeChildView(for: child.kind)
+                else { continue }
                 kept[child.id] = view
+                order.append(child.id)
+            }
+            for (id, view) in childViews where kept[id] == nil {
+                childStack.removeArrangedSubview(view)
+                view.removeFromSuperview()
+            }
+            for (index, id) in order.enumerated() {
+                guard let view = kept[id] else { continue }
+                let arranged = childStack.arrangedSubviews
+                if index < arranged.count, arranged[index] === view { continue }
+                let isNew = view.superview == nil
+                view.translatesAutoresizingMaskIntoConstraints = false
+                childStack.insertArrangedSubview(view, at: index)
+                if isNew { view.widthAnchor.constraint(equalTo: childStack.widthAnchor).isActive = true }
             }
             childViews = kept
-            childOrder = children.filter { childViews[$0.id] != nil }.map(\.id)
+            childOrder = order
         }
 
+        let heightChanged: () -> Void = { [weak self] in self?.applyHeight() }
         for child in children {
             guard let view = childViews[child.id] else { continue }
             switch child.kind {
-            case let .thinking(_, text, streaming, _):
+            case let .thinking(_, text, streaming, duration):
                 (view as? NativeThinkingView)?.configure(
                     thinking: text,
                     thinkingLength: text.count,
                     width: childWidth,
                     isStreaming: streaming,
                     isExpanded: expandedIds.contains(child.id),
+                    duration: duration,
                     theme: theme,
                     blockId: child.id,
                     sessionRedactions: sessionRedactions,
                     onToggle: { onToggleChild(child.id) },
-                    onHeightChanged: { [weak self] in self?.applyHeight() }
+                    onHeightChanged: heightChanged
                 )
             case let .toolCallGroup(calls):
                 (view as? NativeToolCallGroupView)?.configure(
@@ -307,167 +284,23 @@ final class NativeActivityGroupView: NSView {
                     expandedIds: expandedIds,
                     width: childWidth,
                     theme: theme,
+                    isStreaming: isStreaming,
                     onToggle: { id in onToggleChild(id) },
-                    onHeightChanged: { [weak self] in self?.applyHeight() }
+                    onHeightChanged: heightChanged
                 )
+            case let .fileDiff(diff):
+                guard let diffView = view as? NativeFileDiffView else { continue }
+                diffView.onToggleCollapse = { onToggleChild(child.id) }
+                diffView.onHeightChanged = heightChanged
+                diffView.configure(
+                    diff: diff, collapsed: !expandedIds.contains(child.id), width: childWidth, theme: theme)
+            case let .pendingToolCall(toolName, argPreview, argSize):
+                (view as? NativePendingToolCallView)?.configure(
+                    toolName: toolName, argPreview: argPreview, argSize: argSize, theme: theme)
             default:
                 break
             }
         }
-    }
-
-    // MARK: - Step chips
-
-    /// One rendered circle in the collapsed step preview.
-    private struct StepChip: Equatable {
-        /// SF Symbol shown in the circle; nil for the "+N" overflow chip.
-        var glyph: String?
-        /// Overflow text ("+4"); nil for icon chips.
-        var text: String?
-        var colorKey: ChipColor
-
-        enum ChipColor: String {
-            case neutral, running, success, error
-        }
-    }
-
-    /// Flattened per-step descriptors in run order — thinking segments count
-    /// as one step each, tool calls one each (mirrors `activityStepCount`).
-    private static func stepChips(
-        for children: [ContentBlock], stepCount: Int, isStreaming: Bool
-    ) -> [StepChip] {
-        var all: [StepChip] = []
-        for child in children {
-            switch child.kind {
-            case .thinking:
-                all.append(StepChip(glyph: "brain", text: nil, colorKey: .neutral))
-            case let .toolCallGroup(calls):
-                for call in calls {
-                    let name = call.call.function.name
-                    let glyph = ToolCategory.from(toolName: name).icon
-                    let colorKey: StepChip.ChipColor
-                    if call.result == nil {
-                        // Unresolved: running while the table streams; a
-                        // loaded chat's never-resolved call reads neutral.
-                        colorKey = isStreaming ? .running : .neutral
-                    } else if ToolEnvelope.readsAsFailed(call.result ?? "") {
-                        colorKey = .error
-                    } else {
-                        colorKey = .success
-                    }
-                    all.append(StepChip(glyph: glyph, text: nil, colorKey: colorKey))
-                }
-            default:
-                break
-            }
-        }
-        guard all.count > 3 else { return all }
-        return Array(all.prefix(2)) + [
-            StepChip(glyph: nil, text: "+\(stepCount - 2)", colorKey: .neutral)
-        ]
-    }
-
-    private func chipColor(_ key: StepChip.ChipColor, theme: any ThemeProtocol) -> NSColor {
-        switch key {
-        case .neutral: return NSColor(theme.tertiaryText)
-        case .running: return NSColor(theme.accentColor)
-        case .success: return NSColor(theme.successColor)
-        case .error: return NSColor(theme.errorColor)
-        }
-    }
-
-    private func configureStepChips(
-        children: [ContentBlock],
-        stepCount: Int,
-        hidden: Bool,
-        theme: any ThemeProtocol,
-        isStreaming: Bool
-    ) {
-        stepChipsStack.isHidden = hidden
-        stepCountLabel.isHidden = hidden
-        if hidden { return }
-
-        // With an overflow chip the "+N" already carries the number, so the
-        // label is just the word; small groups spell out the full count.
-        stepCountLabel.stringValue =
-            stepCount > 3
-            ? L("steps")
-            : (stepCount == 1 ? L("1 step") : "\(stepCount) \(L("steps"))")
-        stepCountLabel.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize) - 2, weight: .medium)
-        stepCountLabel.textColor = NSColor(theme.tertiaryText)
-
-        let chips = Self.stepChips(for: children, stepCount: stepCount, isStreaming: isStreaming)
-        let signature =
-            chips.map { "\($0.glyph ?? $0.text ?? "")/\($0.colorKey.rawValue)" }
-            .joined(separator: ",") + "|style:\(theme.renderFingerprint)"
-        guard signature != stepChipsSignature else { return }
-        stepChipsSignature = signature
-
-        for v in stepChipsStack.arrangedSubviews {
-            stepChipsStack.removeArrangedSubview(v)
-            v.removeFromSuperview()
-        }
-        // Opaque backing so overlapped circles don't show through each other.
-        let backing = NSColor(theme.primaryBackground)
-        for chip in chips {
-            let color = chipColor(chip.colorKey, theme: theme)
-            stepChipsStack.addArrangedSubview(makeChipView(chip, color: color, backing: backing))
-        }
-        // Trailing "steps" word (overflow case only — hidden views are
-        // detached from the stack's layout). Positive gap after the
-        // negatively-spaced circles.
-        stepChipsStack.addArrangedSubview(stepCountLabel)
-        if let lastChip = stepChipsStack.arrangedSubviews.dropLast().last {
-            stepChipsStack.setCustomSpacing(6, after: lastChip)
-        }
-    }
-
-    private static let chipSize: CGFloat = 20
-
-    private func makeChipView(_ chip: StepChip, color: NSColor, backing: NSColor) -> NSView {
-        let circle = NSView()
-        circle.translatesAutoresizingMaskIntoConstraints = false
-        circle.wantsLayer = true
-        circle.layer?.cornerRadius = Self.chipSize / 2
-        circle.layer?.borderWidth = 1.5
-        circle.layer?.borderColor = color.withAlphaComponent(0.55).cgColor
-        circle.layer?.backgroundColor =
-            (backing.blended(withFraction: 0.14, of: color) ?? backing).cgColor
-        circle.heightAnchor.constraint(equalToConstant: Self.chipSize).isActive = true
-
-        if let glyph = chip.glyph {
-            circle.widthAnchor.constraint(equalToConstant: Self.chipSize).isActive = true
-            let icon = NSImageView()
-            icon.translatesAutoresizingMaskIntoConstraints = false
-            icon.image = SymbolImageCache.image(
-            glyph,
-            accessibilityDescription: nil, pointSize: 9, weight: .semibold)
-            icon.contentTintColor = color
-            icon.imageScaling = .scaleProportionallyDown
-            circle.addSubview(icon)
-            NSLayoutConstraint.activate([
-                icon.centerXAnchor.constraint(equalTo: circle.centerXAnchor),
-                icon.centerYAnchor.constraint(equalTo: circle.centerYAnchor),
-                icon.widthAnchor.constraint(equalToConstant: 10),
-                icon.heightAnchor.constraint(equalToConstant: 10),
-            ])
-        } else {
-            // Overflow "+N": capsule that widens with the text but never
-            // shrinks below a circle.
-            let label = NSTextField(labelWithString: chip.text ?? "")
-            label.translatesAutoresizingMaskIntoConstraints = false
-            label.font = NSFont.systemFont(ofSize: 9, weight: .semibold)
-            label.textColor = color
-            circle.addSubview(label)
-            circle.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.chipSize).isActive = true
-            NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: circle.centerXAnchor),
-                label.centerYAnchor.constraint(equalTo: circle.centerYAnchor),
-                label.leadingAnchor.constraint(
-                    greaterThanOrEqualTo: circle.leadingAnchor, constant: 5),
-            ])
-        }
-        return circle
     }
 
     private func tearDownChildren() {
@@ -491,143 +324,50 @@ final class NativeActivityGroupView: NSView {
     private func buildViews() {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
-        layer?.masksToBounds = false
-        layer?.backgroundColor = NSColor.clear.cgColor
 
-        headerButton.translatesAutoresizingMaskIntoConstraints = false
-        headerButton.title = ""; headerButton.isBordered = false; headerButton.bezelStyle = .inline
-        headerButton.isTransparent = true
-        headerButton.focusRingType = .none
-        headerButton.target = self; headerButton.action = #selector(headerTapped)
-        addSubview(headerButton)
-
-        iconNode.translatesAutoresizingMaskIntoConstraints = false
-        iconNode.wantsLayer = true
-        iconNode.layer?.cornerRadius = 14
-        iconNode.layer?.borderWidth = 1.5
-        iconNode.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.15).cgColor
-        iconNode.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.55).cgColor
-        addSubview(iconNode)
-
-        iconView.translatesAutoresizingMaskIntoConstraints = false
-        iconView.image = SymbolImageCache.image("sparkles", accessibilityDescription: nil)
-        iconView.contentTintColor = NSColor.labelColor
-        iconView.imageScaling = .scaleProportionallyUpOrDown
-        iconNode.addSubview(iconView)
-
-        titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.isEditable = false; titleLabel.isBordered = false; titleLabel.drawsBackground = false
-        addSubview(titleLabel)
-
-        shimmerLabel.translatesAutoresizingMaskIntoConstraints = false
-        shimmerLabel.isHidden = true
-        addSubview(shimmerLabel)
-
-        stepChipsStack.translatesAutoresizingMaskIntoConstraints = false
-        stepChipsStack.orientation = .horizontal
-        stepChipsStack.alignment = .centerY
-        // Negative spacing overlaps the circles into an avatar-style stack.
-        stepChipsStack.spacing = -6
-        addSubview(stepChipsStack)
-
-        stepCountLabel.translatesAutoresizingMaskIntoConstraints = false
-        stepCountLabel.isEditable = false; stepCountLabel.isBordered = false
-        stepCountLabel.drawsBackground = false
-
-        expandAllButton.translatesAutoresizingMaskIntoConstraints = false
-        expandAllButton.image = SymbolImageCache.image(
-            "arrow.up.left.and.arrow.down.right",
-            accessibilityDescription: nil, pointSize: 10, weight: .semibold)
-        expandAllButton.title = L("Expand All")
-        expandAllButton.font = NSFont.systemFont(ofSize: 11, weight: .medium)
-        expandAllButton.imagePosition = .imageLeading
-        expandAllButton.isBordered = false
-        expandAllButton.focusRingType = .none
-        expandAllButton.contentTintColor = .tertiaryLabelColor
-        expandAllButton.toolTip = L("Expand all steps")
-        expandAllButton.setAccessibilityLabel(L("Expand all steps"))
         expandAllButton.target = self
         expandAllButton.action = #selector(expandAllTapped)
         expandAllButton.isHidden = true
-        addSubview(expandAllButton)
-
-        chevronView.translatesAutoresizingMaskIntoConstraints = false
-        chevronView.wantsLayer = true
-        chevronView.image = SymbolImageCache.image(
-            "chevron.right",
-            accessibilityDescription: nil, pointSize: 10, weight: .semibold)
-        chevronView.contentTintColor = .tertiaryLabelColor
-        chevronView.imageScaling = .scaleProportionallyDown
-        addSubview(chevronView)
-
-        separatorView.translatesAutoresizingMaskIntoConstraints = false
-        separatorView.wantsLayer = true
-        separatorView.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.2).cgColor
-        separatorView.isHidden = true
-        addSubview(separatorView)
+        header.addAccessory(expandAllButton)
+        addSubview(header)
 
         contentContainer.translatesAutoresizingMaskIntoConstraints = false
+        contentContainer.wantsLayer = true
         contentContainer.isHidden = true
         addSubview(contentContainer)
 
+        guideLine.translatesAutoresizingMaskIntoConstraints = false
+        guideLine.wantsLayer = true
+        contentContainer.addSubview(guideLine)
+
         childStack.translatesAutoresizingMaskIntoConstraints = false
         childStack.orientation = .vertical
-        childStack.spacing = 2
+        childStack.spacing = 0
         childStack.alignment = .leading
         contentContainer.addSubview(childStack)
 
-        let headerH: CGFloat = 44
-
-        let h = heightAnchor.constraint(equalToConstant: headerH + 4)
-        h.priority = NSLayoutConstraint.Priority(rawValue: 750)
-        h.isActive = true
-        selfHeight = h
+        let height = heightAnchor.constraint(equalToConstant: metrics.height)
+        height.priority = NSLayoutConstraint.Priority(rawValue: 750)
+        selfHeight = height
 
         NSLayoutConstraint.activate([
-            headerButton.leadingAnchor.constraint(equalTo: leadingAnchor),
-            headerButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            headerButton.topAnchor.constraint(equalTo: topAnchor),
-            headerButton.heightAnchor.constraint(equalToConstant: headerH),
+            height,
+            header.leadingAnchor.constraint(equalTo: leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor),
+            header.topAnchor.constraint(equalTo: topAnchor),
 
-            iconNode.leadingAnchor.constraint(equalTo: leadingAnchor),
-            iconNode.centerYAnchor.constraint(equalTo: topAnchor, constant: headerH / 2),
-            iconNode.widthAnchor.constraint(equalToConstant: 28),
-            iconNode.heightAnchor.constraint(equalToConstant: 28),
+            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor),
+            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor),
+            contentContainer.topAnchor.constraint(equalTo: header.bottomAnchor, constant: metrics.contentTopGap),
 
-            iconView.centerXAnchor.constraint(equalTo: iconNode.centerXAnchor),
-            iconView.centerYAnchor.constraint(equalTo: iconNode.centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 14),
-            iconView.heightAnchor.constraint(equalToConstant: 14),
+            guideLine.widthAnchor.constraint(equalToConstant: 1),
+            guideLine.centerXAnchor.constraint(
+                equalTo: contentContainer.leadingAnchor, constant: metrics.iconCenterX),
+            guideLine.topAnchor.constraint(equalTo: contentContainer.topAnchor),
+            guideLine.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
 
-            titleLabel.leadingAnchor.constraint(equalTo: iconNode.trailingAnchor, constant: 10),
-            titleLabel.centerYAnchor.constraint(equalTo: iconNode.centerYAnchor),
-
-            shimmerLabel.leadingAnchor.constraint(equalTo: iconNode.trailingAnchor, constant: 10),
-            shimmerLabel.centerYAnchor.constraint(equalTo: iconNode.centerYAnchor),
-
-            chevronView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            chevronView.centerYAnchor.constraint(equalTo: iconView.centerYAnchor),
-            chevronView.widthAnchor.constraint(equalToConstant: 12),
-            chevronView.heightAnchor.constraint(equalToConstant: 12),
-
-            stepChipsStack.trailingAnchor.constraint(equalTo: chevronView.leadingAnchor, constant: -8),
-            stepChipsStack.centerYAnchor.constraint(equalTo: chevronView.centerYAnchor),
-
-            // Occupies the chips' slot — chips show collapsed, this shows expanded.
-            expandAllButton.trailingAnchor.constraint(equalTo: chevronView.leadingAnchor, constant: -8),
-            expandAllButton.centerYAnchor.constraint(equalTo: chevronView.centerYAnchor),
-            expandAllButton.heightAnchor.constraint(equalToConstant: 20),
-
-            separatorView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            separatorView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            separatorView.topAnchor.constraint(equalTo: topAnchor, constant: headerH),
-            separatorView.heightAnchor.constraint(equalToConstant: 1),
-
-            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            contentContainer.topAnchor.constraint(equalTo: separatorView.bottomAnchor, constant: 8),
-
-            childStack.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
+            childStack.leadingAnchor.constraint(
+                equalTo: contentContainer.leadingAnchor, constant: childLeadingInset),
             childStack.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
             childStack.topAnchor.constraint(equalTo: contentContainer.topAnchor),
             // Bottom pin sizes the container to its children — without it the
@@ -635,26 +375,18 @@ final class NativeActivityGroupView: NSView {
             // clicks on the (still-drawn) child rows.
             childStack.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
         ])
-
-        // Front of Z-order like the tool rows' header overlay, so clicks on
-        // the title / step-count text toggle the same as the empty header
-        // area. Transparent, and only 44pt tall, so it never paints over or
-        // intercepts the expanded children below.
-        addSubview(headerButton, positioned: .above, relativeTo: nil)
-        // The expand-all control must sit above the transparent header
-        // overlay or its clicks would toggle the group instead.
-        addSubview(expandAllButton, positioned: .above, relativeTo: headerButton)
     }
 
     // MARK: - Expand all
 
     /// Toggle ids of every step in the group, in display order: a thinking
-    /// child expands by its block id, a tool-call child by each call id.
+    /// or file child expands by its block id, a tool-call child by each call id.
     private static func stepToggleIds(of children: [ContentBlock]) -> [String] {
         children.flatMap { child -> [String] in
             switch child.kind {
             case .thinking: return [child.id]
             case let .toolCallGroup(calls): return calls.map { $0.call.id }
+            case let .fileDiff(diff): return diff.isStreamingPreview ? [] : [child.id]
             default: return []
             }
         }
@@ -695,15 +427,4 @@ final class NativeActivityGroupView: NSView {
             }
         }
     }
-
-    private func updateChevron(expanded: Bool, animated: Bool) {
-        chevronView.image =
-            expanded
-            ? SymbolImageCache.rotatedDownChevron(pointSize: 10, weight: .semibold)
-            : SymbolImageCache.image(
-            "chevron.right",
-            accessibilityDescription: nil, pointSize: 10, weight: .semibold)
-    }
-
-    @objc private func headerTapped() { onToggle?() }
 }

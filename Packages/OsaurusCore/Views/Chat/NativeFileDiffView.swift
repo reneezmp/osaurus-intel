@@ -2,11 +2,11 @@
 //  NativeFileDiffView.swift
 //  osaurus
 //
-//  AppKit diff card rendered for folder-scoped file edits, replacing the
-//  generic tool-call row. Header carries the file name + add/remove counts +
-//  copy / collapse controls. The body composes a plain `CodeNSTextView` for
-//  text with a sibling `DiffBackgroundView` that paints per-line add/remove
-//  tints behind it — keeping the diff concern out of `CodeNSTextView`.
+//  A file change in the transcript, replacing the generic tool-call row. The
+//  row names the file with its add/remove counts and, on hover or while open,
+//  View / Revert / Copy. Open, a code surface shows the diff: a plain
+//  `CodeNSTextView` for the text with a sibling `DiffBackgroundView` painting
+//  per-line add/remove tints behind it. (Upstream #3962.)
 //
 
 import AppKit
@@ -83,51 +83,36 @@ final class NativeFileDiffView: NSView {
     private static let textInsetRight: CGFloat = 8
     private static let textInsetTop: CGFloat = 6
     private static let textInsetBottom: CGFloat = 6
-    static let headerHeight: CGFloat = 36
 
     // MARK: Subviews
 
-    private let headerView = NSView()
-    /// Transparent overlay covering the header up to the action buttons; toggles
-    /// the card on click. Mirrors `NativeToolCallRowView.headerButton` — an
-    /// NSButton handles repeated clicks reliably inside a table cell, unlike a
-    /// view's `mouseDown`.
-    private let headerButton = NSButton()
-    /// Literal "</>" code glyph — drawn as text so it renders regardless of SF
-    /// Symbol availability, shown before the file name in every state.
-    private let iconLabel = NSTextField(labelWithString: "</>")
-    /// Shown in place of the code glyph while a collapsed card is still
-    /// receiving streamed content, so the header signals work in progress.
-    private let loadingIndicator = NSProgressIndicator()
-    private let fileLabel = NSTextField(labelWithString: "")
-    private let addedLabel = NSTextField(labelWithString: "")
-    private let removedLabel = NSTextField(labelWithString: "")
-    private let previewBadge = NSTextField(labelWithString: "")
-    private let copyButton = NSButton()
-    private let collapseButton = NSButton()
-    /// File-history controls: status badge ("Reverted"), View (opens the
-    /// File Changes inspector on this write) and Revert / Undo.
-    private let historyStack = NSStackView()
-    private let historyBadge = NSTextField(labelWithString: "")
+    private let header = ActivityHeaderView()
     private let viewButton = NSButton()
     private let revertButton = NSButton()
+    private let copyButton = NSButton()
+    /// Clips the tints to the code surface's rounded corners.
+    private let body = NSView()
     private var diffBackground: DiffBackgroundView?
     private var diffTextView: CodeNSTextView?
     private var bodyHeightConstraint: NSLayoutConstraint?
+    private var selfHeight: NSLayoutConstraint?
+    private var metrics = ActivityRowMetrics(LightTheme())
 
     // MARK: Callbacks
 
     var onHeightChanged: (() -> Void)?
-    /// Invoked when the disclosure chevron is tapped; the cell forwards this to
-    /// the coordinator's expand/collapse store.
+    /// Invoked when the row is clicked; the cell forwards this to the
+    /// coordinator's expand/collapse store.
     var onToggleCollapse: (() -> Void)?
 
     // MARK: State
 
     private var lastDiff: FileDiff?
+    /// What the text view shows; only built while the diff is open.
+    private var renderedDiff: FileDiff?
+    private var renderedThemeId: Int?
     private var lastWidth: CGFloat = 0
-    private var lastThemeId: Int?
-    private var isCollapsed = false
+    private var isCollapsed = true
     private var copyResetTask: Task<Void, Never>?
     private var lastTheme: (any ThemeProtocol)?
     private var historySetId: UUID?
@@ -152,20 +137,17 @@ final class NativeFileDiffView: NSView {
 
     // MARK: Configure
 
+    /// `width` is this view's own width.
     func configure(diff: FileDiff, collapsed: Bool, width: CGFloat, theme: any ThemeProtocol) {
         let themeId = theme.renderFingerprint
-        // Only the expensive syntax-highlight pass is gated; header styling and
-        // layout always run so every reconfigure reports an accurate height —
-        // an early return here let the row get stuck after a few toggles when a
-        // SwiftUI update wiped the height cache without a fresh measurement.
-        let diffChanged = diff != lastDiff
-        let themeChanged = themeId != lastThemeId
-
+        // Only the expensive syntax-highlight pass is gated, and it waits for
+        // the diff to be open; header styling and layout always run so every
+        // reconfigure reports an accurate height.
         lastDiff = diff
         lastWidth = width
-        lastThemeId = themeId
         isCollapsed = collapsed
         lastTheme = theme
+        metrics = ActivityRowMetrics(theme)
 
         let setId = diff.isPreview || diff.isStreamingPreview ? nil : diff.operationId
         if setId != historySetId {
@@ -176,15 +158,18 @@ final class NativeFileDiffView: NSView {
             refreshHistoryState()
         }
 
-        applyHeaderStyling(diff: diff, theme: theme)
+        applyHeader(diff: diff, theme: theme)
         applyHistoryControls(theme: theme)
-        updateCollapseChevron(theme: theme)
 
-        let tv = ensureTextView(theme: theme)
-        if diffChanged || themeChanged {
-            applyDiffText(to: tv, diff: diff, theme: theme)
+        if !collapsed {
+            let tv = ensureTextView(theme: theme)
+            if diff != renderedDiff || themeId != renderedThemeId {
+                applyDiffText(to: tv, diff: diff, theme: theme)
+                renderedDiff = diff
+                renderedThemeId = themeId
+            }
         }
-        layoutBody(width: width, collapsed: collapsed, theme: theme)
+        layoutBody(theme: theme)
     }
 
     /// TextKit-only height for the cell's height cache — never calls
@@ -192,23 +177,25 @@ final class NativeFileDiffView: NSView {
     /// what the chart / tool-group height paths guard against). Uses the view's
     /// own `isCollapsed` so a local toggle reports the correct height without the
     /// caller threading a (potentially stale) collapsed flag.
-    func measuredCardHeight(outerWidth: CGFloat) -> CGFloat {
-        if isCollapsed { return Self.headerHeight }
-        guard let tv = diffTextView, let tc = tv.textContainer, let lm = tv.layoutManager else {
-            return Self.headerHeight + 40
+    func measuredCardHeight(cardWidth: CGFloat) -> CGFloat {
+        guard !isCollapsed, diffTextView != nil else { return metrics.height }
+        return metrics.height + metrics.contentTopGap + measuredBodyHeight(cardWidth: cardWidth)
+            + metrics.contentBottomPadding
+    }
+
+    private func measuredBodyHeight(cardWidth: CGFloat) -> CGFloat {
+        guard let container = diffTextView?.textContainer, let layoutManager = diffTextView?.layoutManager else {
+            return 0
         }
-        let innerW = max(1, bodyTextWidth(forOuterWidth: outerWidth))
-        let wasTracking = tc.widthTracksTextView
-        let wasSize = tc.containerSize
-        tc.widthTracksTextView = false
-        tc.containerSize = NSSize(width: innerW, height: .greatestFiniteMagnitude)
-        defer {
-            tc.widthTracksTextView = wasTracking
-            tc.containerSize = wasSize
+        let textWidth = max(
+            1,
+            cardWidth - metrics.contentLeading - metrics.contentTrailing - Self.textInsetLeft - Self.textInsetRight)
+        if container.containerSize.width != textWidth {
+            container.containerSize = NSSize(width: textWidth, height: .greatestFiniteMagnitude)
         }
-        lm.ensureLayout(for: tc)
-        let textH = ceil(lm.usedRect(for: tc).height)
-        return Self.headerHeight + Self.textInsetTop + max(textH, 1) + Self.textInsetBottom
+        layoutManager.ensureLayout(for: container)
+        return max(ceil(layoutManager.usedRect(for: container).height), 1) + Self.textInsetTop
+            + Self.textInsetBottom
     }
 
     // MARK: - Private: Build
@@ -216,165 +203,52 @@ final class NativeFileDiffView: NSView {
     private func buildViews() {
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
-        layer?.cornerRadius = 8
-        layer?.borderWidth = 1
-        layer?.masksToBounds = true
 
-        headerView.translatesAutoresizingMaskIntoConstraints = false
-        headerView.wantsLayer = true
-        addSubview(headerView)
-
-        iconLabel.translatesAutoresizingMaskIntoConstraints = false
-        iconLabel.isEditable = false
-        iconLabel.isBordered = false
-        iconLabel.drawsBackground = false
-        headerView.addSubview(iconLabel)
-
-        loadingIndicator.translatesAutoresizingMaskIntoConstraints = false
-        loadingIndicator.style = .spinning
-        loadingIndicator.controlSize = .small
-        loadingIndicator.isDisplayedWhenStopped = false
-        headerView.addSubview(loadingIndicator)
-
-        for label in [fileLabel, addedLabel, removedLabel, previewBadge] {
-            label.translatesAutoresizingMaskIntoConstraints = false
-            label.isEditable = false
-            label.isBordered = false
-            label.drawsBackground = false
-            headerView.addSubview(label)
-        }
-        fileLabel.lineBreakMode = .byTruncatingMiddle
-
-        copyButton.translatesAutoresizingMaskIntoConstraints = false
-        copyButton.title = ""
-        copyButton.image = SymbolImageCache.image("doc.on.doc", accessibilityDescription: nil)
-        copyButton.isBordered = false
-        copyButton.target = self
-        copyButton.action = #selector(copyDiff)
-        copyButton.alphaValue = 0.55
-        headerView.addSubview(copyButton)
-
-        collapseButton.translatesAutoresizingMaskIntoConstraints = false
-        collapseButton.title = ""
-        collapseButton.image = SymbolImageCache.image("chevron.down", accessibilityDescription: nil)
-        collapseButton.isBordered = false
-        collapseButton.target = self
-        collapseButton.action = #selector(toggleCollapse)
-        collapseButton.alphaValue = 0.55
-        headerView.addSubview(collapseButton)
-
-        historyStack.translatesAutoresizingMaskIntoConstraints = false
-        historyStack.orientation = .horizontal
-        historyStack.spacing = 6
-        historyStack.alignment = .centerY
-        historyBadge.isEditable = false
-        historyBadge.isBordered = false
-        historyBadge.drawsBackground = false
-        viewButton.title = ""
-        viewButton.image = SymbolImageCache.image("sidebar.right", accessibilityDescription: L("View change"))
+        viewButton.image = SymbolImageCache.image(
+            "sidebar.right", accessibilityDescription: L("View change"), pointSize: 11, weight: .medium)
         viewButton.toolTip = L("Show in File Changes")
-        viewButton.isBordered = false
-        viewButton.target = self
+        viewButton.setAccessibilityLabel(L("View change"))
         viewButton.action = #selector(openInPanel)
-        viewButton.alphaValue = 0.55
-        viewButton.widthAnchor.constraint(equalToConstant: 20).isActive = true
-        viewButton.heightAnchor.constraint(equalToConstant: 20).isActive = true
-        revertButton.isBordered = false
-        revertButton.bezelStyle = .inline
-        revertButton.target = self
         revertButton.action = #selector(revertOrUndo)
-        revertButton.alphaValue = 0.75
-        for view in [historyBadge, viewButton, revertButton] as [NSView] {
-            historyStack.addArrangedSubview(view)
+        copyButton.image = SymbolImageCache.image(
+            "doc.on.doc", accessibilityDescription: L("Copy"), pointSize: 11, weight: .medium)
+        copyButton.toolTip = L("Copy")
+        copyButton.setAccessibilityLabel(L("Copy"))
+        copyButton.action = #selector(copyDiff)
+        for button in [revertButton, viewButton, copyButton] {
+            button.title = ""
+            button.target = self
+            button.alphaValue = 0
+            header.addAccessory(button)
         }
-        historyStack.isHidden = true
-        headerView.addSubview(historyStack)
+        viewButton.isHidden = true
+        revertButton.isHidden = true
+        header.onTap = { [weak self] in self?.toggleCollapse() }
+        header.onHover = { [weak self] _ in self?.updateActionVisibility(animated: true) }
+        addSubview(header)
 
-        // Transparent toggle overlay over the header up to the action buttons,
-        // added last so it sits in front of the icon/labels and captures their
-        // clicks while copy / collapse keep their own.
-        headerButton.translatesAutoresizingMaskIntoConstraints = false
-        headerButton.title = ""
-        headerButton.isBordered = false
-        headerButton.bezelStyle = .inline
-        headerButton.isTransparent = true
-        headerButton.focusRingType = .none
-        headerButton.target = self
-        headerButton.action = #selector(toggleCollapse)
-        headerView.addSubview(headerButton)
+        body.translatesAutoresizingMaskIntoConstraints = false
+        body.wantsLayer = true
+        body.layer?.masksToBounds = true
+        body.layer?.cornerRadius = 6
+        body.layer?.cornerCurve = .continuous
+        body.isHidden = true
+        addSubview(body)
 
+        let height = heightAnchor.constraint(equalToConstant: metrics.height)
+        height.priority = NSLayoutConstraint.Priority(rawValue: 750)
+        selfHeight = height
+        let bodyHeight = body.heightAnchor.constraint(equalToConstant: 0)
+        bodyHeightConstraint = bodyHeight
         NSLayoutConstraint.activate([
-            headerButton.leadingAnchor.constraint(equalTo: headerView.leadingAnchor),
-            headerButton.topAnchor.constraint(equalTo: headerView.topAnchor),
-            headerButton.bottomAnchor.constraint(equalTo: headerView.bottomAnchor),
-            headerButton.trailingAnchor.constraint(equalTo: historyStack.leadingAnchor),
+            height, bodyHeight,
+            header.leadingAnchor.constraint(equalTo: leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor),
+            header.topAnchor.constraint(equalTo: topAnchor),
+            body.leadingAnchor.constraint(equalTo: leadingAnchor, constant: metrics.contentLeading),
+            body.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -metrics.contentTrailing),
+            body.topAnchor.constraint(equalTo: header.bottomAnchor, constant: metrics.contentTopGap),
         ])
-
-        NSLayoutConstraint.activate([
-            headerView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            headerView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            headerView.topAnchor.constraint(equalTo: topAnchor),
-            headerView.heightAnchor.constraint(equalToConstant: Self.headerHeight),
-
-            iconLabel.leadingAnchor.constraint(equalTo: headerView.leadingAnchor, constant: 10),
-            // The file name is the header's single vertical reference: the icon
-            // glyph and streaming spinner align to ITS row rather than each
-            // taking their own centerY on the header. Independently centered,
-            // the spinner drifted below the text (NSProgressIndicator's drawn
-            // glyph doesn't sit where its squeezed 14pt frame's center says),
-            // leaving the collapsed card's header visibly misaligned.
-            iconLabel.firstBaselineAnchor.constraint(equalTo: fileLabel.firstBaselineAnchor),
-
-            loadingIndicator.centerXAnchor.constraint(equalTo: iconLabel.centerXAnchor),
-            loadingIndicator.centerYAnchor.constraint(equalTo: fileLabel.centerYAnchor),
-            // Size to the `.small` spinning style's natural 16pt. A smaller frame
-            // (we used to pin 14pt) is below the indicator's intrinsic content
-            // size, so AppKit draws the animated glyph outside — below — the
-            // squeezed frame's center: the frame is centered on the file name but
-            // the visible spinner hangs ~5pt low. Matching the natural size keeps
-            // frame == drawn content so centerY actually lands on the text row.
-            loadingIndicator.widthAnchor.constraint(equalToConstant: 16),
-            loadingIndicator.heightAnchor.constraint(equalToConstant: 16),
-
-            fileLabel.leadingAnchor.constraint(equalTo: iconLabel.trailingAnchor, constant: 7),
-            fileLabel.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
-
-            // Baseline-align the counts/badge to the file name — these labels
-            // use different fonts (semibold name vs smaller monospaced-digit
-            // counts), so centering their frames leaves the text visibly
-            // off-axis.
-            addedLabel.leadingAnchor.constraint(equalTo: fileLabel.trailingAnchor, constant: 8),
-            addedLabel.firstBaselineAnchor.constraint(equalTo: fileLabel.firstBaselineAnchor),
-
-            removedLabel.leadingAnchor.constraint(equalTo: addedLabel.trailingAnchor, constant: 5),
-            removedLabel.firstBaselineAnchor.constraint(equalTo: fileLabel.firstBaselineAnchor),
-
-            previewBadge.leadingAnchor.constraint(equalTo: removedLabel.trailingAnchor, constant: 8),
-            previewBadge.firstBaselineAnchor.constraint(equalTo: fileLabel.firstBaselineAnchor),
-            previewBadge.trailingAnchor.constraint(
-                lessThanOrEqualTo: historyStack.leadingAnchor,
-                constant: -8
-            ),
-
-            historyStack.trailingAnchor.constraint(equalTo: copyButton.leadingAnchor, constant: -6),
-            historyStack.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
-
-            collapseButton.trailingAnchor.constraint(equalTo: headerView.trailingAnchor, constant: -8),
-            collapseButton.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
-            collapseButton.widthAnchor.constraint(equalToConstant: 20),
-            collapseButton.heightAnchor.constraint(equalToConstant: 20),
-
-            copyButton.trailingAnchor.constraint(equalTo: collapseButton.leadingAnchor, constant: -4),
-            copyButton.centerYAnchor.constraint(equalTo: headerView.centerYAnchor),
-            copyButton.widthAnchor.constraint(equalToConstant: 20),
-            copyButton.heightAnchor.constraint(equalToConstant: 20),
-        ])
-
-        // Keep the file name from shoving the counts off the trailing edge.
-        fileLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        addedLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        removedLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        historyStack.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         historyObserver = NotificationCenter.default.addObserver(
             forName: .fileChangesDidChange,
@@ -388,11 +262,10 @@ final class NativeFileDiffView: NSView {
     private func ensureTextView(theme: any ThemeProtocol) -> CodeNSTextView {
         if let tv = diffTextView { return tv }
 
-        // Background sits under the text, spanning the full card width so the
-        // line tint runs edge-to-edge.
+        // The tints sit under the text and span the full code surface.
         let bgView = DiffBackgroundView()
         bgView.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(bgView)
+        body.addSubview(bgView)
         diffBackground = bgView
 
         // TextKit 1 from birth: this view reads `.layoutManager`, and a default-init
@@ -410,25 +283,21 @@ final class NativeFileDiffView: NSView {
         tv.isHorizontallyResizable = false
         tv.textContainer?.widthTracksTextView = false
         tv.textContainer?.lineFragmentPadding = 0
-        // Diff card draws no gutter — keep CodeNSTextView's line numbers off.
+        // The diff draws no gutter — keep CodeNSTextView's line numbers off.
         tv.lineCount = 0
         tv.selectedTextAttributes = [.backgroundColor: NSColor(theme.selectionColor)]
-        addSubview(tv)
+        body.addSubview(tv)
         bgView.textView = tv
 
-        let hc = tv.heightAnchor.constraint(equalToConstant: 0)
-        hc.isActive = true
-        bodyHeightConstraint = hc
-
         NSLayoutConstraint.activate([
-            tv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.textInsetLeft),
-            tv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.textInsetRight),
-            tv.topAnchor.constraint(equalTo: headerView.bottomAnchor, constant: Self.textInsetTop),
-
-            bgView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            bgView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            bgView.topAnchor.constraint(equalTo: headerView.bottomAnchor),
-            bgView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            tv.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: Self.textInsetLeft),
+            tv.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -Self.textInsetRight),
+            tv.topAnchor.constraint(equalTo: body.topAnchor, constant: Self.textInsetTop),
+            tv.bottomAnchor.constraint(equalTo: body.bottomAnchor, constant: -Self.textInsetBottom),
+            bgView.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            bgView.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            bgView.topAnchor.constraint(equalTo: body.topAnchor),
+            bgView.bottomAnchor.constraint(equalTo: body.bottomAnchor),
         ])
         diffTextView = tv
         return tv
@@ -436,73 +305,56 @@ final class NativeFileDiffView: NSView {
 
     // MARK: - Private: Styling
 
-    private func applyHeaderStyling(diff: FileDiff, theme: any ThemeProtocol) {
-        // Match NativeCodeBlockView: pair the card with the active highlight
-        // theme's background so syntax colors land on the surface they were
-        // tuned for. Diff tints are semi-transparent and blend over it.
-        ensureHighlightrTheme(for: theme)
-        let bgColor = highlightrThemeBackgroundNSColor()
-        layer?.backgroundColor = bgColor.cgColor
-        layer?.borderColor =
-            NSColor(theme.primaryBorder)
-            .withAlphaComponent(theme.borderOpacity).cgColor
-        headerView.layer?.backgroundColor = bgColor.withAlphaComponent(0.6).cgColor
-
-        iconLabel.font = NSFont.monospacedSystemFont(
-            ofSize: CGFloat(theme.captionSize),
-            weight: .semibold
-        )
-        iconLabel.textColor = NSColor(theme.tertiaryText)
-
-        // Collapsed + still streaming: swap the code glyph for a spinner so the
-        // header shows the write is in flight even with the body hidden.
-        let showSpinner = isCollapsed && diff.isStreamingPreview
-        iconLabel.isHidden = showSpinner
-        if showSpinner {
-            loadingIndicator.startAnimation(nil)
-        } else {
-            loadingIndicator.stopAnimation(nil)
-        }
-
+    private func applyHeader(diff: FileDiff, theme: any ThemeProtocol) {
+        header.apply(metrics: metrics, theme: theme)
+        let live = diff.isStreamingPreview
+        header.setIcon("doc.text", color: NSColor(live ? theme.secondaryText : theme.tertiaryText))
         // The path argument may not have streamed yet — hold the name slot
-        // with a placeholder so the header doesn't render as a bare count.
-        fileLabel.stringValue = diff.fileName.isEmpty ? L("Untitled") : diff.fileName
-        fileLabel.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize), weight: .semibold)
-        fileLabel.textColor = NSColor(theme.primaryText)
+        // with a placeholder so the row doesn't render as a bare count.
+        header.setTitle(
+            live ? diff.liveTitle : diff.fileName.isEmpty ? L("Untitled") : diff.fileName,
+            running: live, theme: theme, lineBreakMode: .byTruncatingMiddle)
+        header.setExpanded(!isCollapsed)
 
-        let countFont = NSFont.monospacedDigitSystemFont(
-            ofSize: CGFloat(theme.captionSize) - 1,
-            weight: .medium
-        )
-        addedLabel.font = countFont
-        removedLabel.font = countFont
-        addedLabel.stringValue = diff.addedCount > 0 ? "+\(diff.addedCount)" : ""
-        removedLabel.stringValue = diff.removedCount > 0 ? "−\(diff.removedCount)" : ""
-        addedLabel.textColor = NSColor(theme.successColor)
-        removedLabel.textColor = NSColor(theme.errorColor)
-
-        // The spinner already signals streaming; the "…" badge would duplicate it.
-        if showSpinner {
-            previewBadge.stringValue = ""
-            previewBadge.isHidden = true
-        } else if diff.isStreamingPreview || diff.isPreview {
-            previewBadge.stringValue = diff.isStreamingPreview ? "…" : L("preview")
-            previewBadge.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize) - 2, weight: .medium)
-            previewBadge.textColor = NSColor(theme.tertiaryText)
-            previewBadge.isHidden = false
-        } else {
-            previewBadge.stringValue = ""
-            previewBadge.isHidden = true
+        var detail = ActivityDetail(theme: theme)
+        detail.addCounts(added: diff.addedCount, removed: diff.removedCount)
+        if diff.isPreview, !live { detail.add(L("preview")) }
+        if let duration = diff.duration { detail.add(ActivityText.duration(duration)) }
+        if diff.approvalSkip != nil { detail.add(L("Ran without asking")) }
+        switch historyStatus {
+        case .reverted: detail.add(L("Reverted"))
+        case .partiallyReverted: detail.add(L("Partly reverted"))
+        case .untracked: detail.add(L("Not tracked"))
+        default: break
         }
+        header.setDetail(detail.text)
+        let path = diff.path.isEmpty ? nil : diff.path
+        let skip = diff.approvalSkip.map { "\(L("Ran without asking")): \($0.displayDetail)" }
+        let tip = [path, skip].compactMap { $0 }.joined(separator: "\n")
+        header.setToolTip(tip.isEmpty ? nil : tip)
 
         copyButton.contentTintColor = NSColor(theme.tertiaryText)
-        collapseButton.contentTintColor = NSColor(theme.tertiaryText)
+        updateActionVisibility(animated: false)
     }
 
-    private func updateCollapseChevron(theme: any ThemeProtocol) {
-        let symbol = isCollapsed ? "chevron.right" : "chevron.down"
-        collapseButton.image = SymbolImageCache.image(symbol, accessibilityDescription: nil)
-        collapseButton.contentTintColor = NSColor(theme.tertiaryText)
+    /// Actions show while the pointer is on the row or the diff is open. They
+    /// stay visible for VoiceOver and full keyboard access, which have no
+    /// pointer to reveal them with.
+    private func updateActionVisibility(animated: Bool) {
+        let shows =
+            header.isHovered || !isCollapsed || NSWorkspace.shared.isVoiceOverEnabled
+            || NSApp?.isFullKeyboardAccessEnabled == true
+        let alpha: CGFloat = shows ? 1 : 0
+        for button in [viewButton, revertButton, copyButton] where button.alphaValue != alpha {
+            guard animated, !ThemeMotion.reduceMotionEnabled else {
+                button.alphaValue = alpha
+                continue
+            }
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.15
+                button.animator().alphaValue = alpha
+            }
+        }
     }
 
     private func applyDiffText(to tv: CodeNSTextView, diff: FileDiff, theme: any ThemeProtocol) {
@@ -511,9 +363,18 @@ final class NativeFileDiffView: NSView {
         let para = NSMutableParagraphStyle()
         para.lineBreakMode = .byCharWrapping
 
-        tv.textStorage?.setAttributedString(
-            highlightedBody(diff: diff, theme: theme, font: font, paragraphStyle: para)
-        )
+        let text = NSMutableAttributedString(
+            attributedString: highlightedBody(diff: diff, theme: theme, font: font, paragraphStyle: para))
+        // What the write's own tool row showed besides the change.
+        for warning in diff.resultWarnings {
+            text.append(
+                NSAttributedString(
+                    string: "\n" + warning,
+                    attributes: [
+                        .font: font, .foregroundColor: NSColor(theme.tertiaryText), .paragraphStyle: para,
+                    ]))
+        }
+        tv.textStorage?.setAttributedString(text)
 
         diffBackground?.lineKinds = diff.lines.map(\.kind)
         diffBackground?.addedBackground = NSColor(theme.successColor).withAlphaComponent(0.14)
@@ -576,73 +437,24 @@ final class NativeFileDiffView: NSView {
         return body
     }
 
-    private func bodyTextWidth(forOuterWidth outerWidth: CGFloat) -> CGFloat {
-        // Card spans the cell minus 16pt insets on each side (see configureAsFileDiff);
-        // the text view is further inset by the left/right insets.
-        let cardWidth = outerWidth - 32
-        return cardWidth - Self.textInsetLeft - Self.textInsetRight
-    }
-
-    private func layoutBody(width: CGFloat, collapsed: Bool, theme: any ThemeProtocol) {
-        guard let tv = diffTextView, let tc = tv.textContainer, let lm = tv.layoutManager else {
-            return
+    private func layoutBody(theme: any ThemeProtocol) {
+        body.isHidden = isCollapsed
+        if !isCollapsed {
+            // Match NativeCodeBlockView: pair the surface with the active
+            // highlight theme's background so syntax colors land on what they
+            // were tuned for. Diff tints are semi-transparent over it.
+            ensureHighlightrTheme(for: theme)
+            body.layer?.backgroundColor = highlightrThemeBackgroundNSColor().cgColor
+            bodyHeightConstraint?.constant = measuredBodyHeight(cardWidth: lastWidth)
+            diffBackground?.needsDisplay = true
         }
-        tv.isHidden = collapsed
-        diffBackground?.isHidden = collapsed
-        if collapsed {
-            bodyHeightConstraint?.constant = 0
-            invalidateIntrinsicContentSize()
-            onHeightChanged?()
-            return
-        }
-        let innerW = max(1, bodyTextWidth(forOuterWidth: width))
-        tc.containerSize = NSSize(width: innerW, height: .greatestFiniteMagnitude)
-        lm.ensureLayout(for: tc)
-        let h = ceil(lm.usedRect(for: tc).height)
-        bodyHeightConstraint?.constant = h
-        diffBackground?.needsDisplay = true
+        selfHeight?.constant = measuredCardHeight(cardWidth: lastWidth)
         invalidateIntrinsicContentSize()
         onHeightChanged?()
     }
 
     override var intrinsicContentSize: NSSize {
-        let bodyH = isCollapsed ? 0 : (Self.textInsetTop + (bodyHeightConstraint?.constant ?? 0) + Self.textInsetBottom)
-        return NSSize(width: NSView.noIntrinsicMetric, height: Self.headerHeight + bodyH)
-    }
-
-    // MARK: - Hover (copy button visibility)
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        for area in trackingAreas { removeTrackingArea(area) }
-        addTrackingArea(
-            NSTrackingArea(
-                rect: bounds,
-                options: [.mouseEnteredAndExited, .activeInKeyWindow],
-                owner: self,
-                userInfo: nil
-            )
-        )
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.15
-            copyButton.animator().alphaValue = 1
-            collapseButton.animator().alphaValue = 1
-            viewButton.animator().alphaValue = 1
-            revertButton.animator().alphaValue = 1
-        }
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.15
-            copyButton.animator().alphaValue = 0.55
-            collapseButton.animator().alphaValue = 0.55
-            viewButton.animator().alphaValue = 0.55
-            revertButton.animator().alphaValue = 0.75
-        }
+        NSSize(width: NSView.noIntrinsicMetric, height: measuredCardHeight(cardWidth: lastWidth))
     }
 
     // MARK: - Actions
@@ -659,13 +471,15 @@ final class NativeFileDiffView: NSView {
         guard let diff = lastDiff else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(diff.rawDiff, forType: .string)
-        copyButton.image = SymbolImageCache.image("checkmark", accessibilityDescription: nil)
-        copyButton.contentTintColor = .systemGreen
+        copyButton.image = SymbolImageCache.image(
+            "checkmark", accessibilityDescription: nil, pointSize: 11, weight: .medium)
+        copyButton.contentTintColor = lastTheme.map { NSColor($0.successColor) } ?? .systemGreen
         copyResetTask?.cancel()
         copyResetTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
-            self.copyButton.image = SymbolImageCache.image("doc.on.doc", accessibilityDescription: nil)
-            self.copyButton.contentTintColor = nil
+            self.copyButton.image = SymbolImageCache.image(
+                "doc.on.doc", accessibilityDescription: L("Copy"), pointSize: 11, weight: .medium)
+            self.copyButton.contentTintColor = self.lastTheme.map { NSColor($0.tertiaryText) }
         }
     }
 
@@ -686,51 +500,33 @@ final class NativeFileDiffView: NSView {
             self.historySessionId = set?.sessionId
             self.historyStatus = set?.status
             self.historyUndoSetId = undo?.id
-            if let theme = self.lastTheme { self.applyHistoryControls(theme: theme) }
+            if let theme = self.lastTheme, let diff = self.lastDiff {
+                self.applyHeader(diff: diff, theme: theme)
+                self.applyHistoryControls(theme: theme)
+            }
         }
     }
 
     private func applyHistoryControls(theme: any ThemeProtocol) {
-        guard historySetId != nil, historySessionId != nil, let status = historyStatus else {
-            historyStack.isHidden = true
-            return
-        }
-        historyStack.isHidden = false
-        let captionFont = NSFont.systemFont(ofSize: CGFloat(theme.captionSize) - 1, weight: .medium)
-
-        let badge: String?
-        switch status {
-        case .reverted: badge = L("Reverted")
-        case .partiallyReverted: badge = L("Partly reverted")
-        case .untracked: badge = L("Not tracked")
-        default: badge = nil
-        }
-        historyBadge.stringValue = badge ?? ""
-        historyBadge.isHidden = badge == nil
-        historyBadge.font = captionFont
-        historyBadge.textColor = NSColor(theme.tertiaryText)
-
+        let status = historySetId != nil && historySessionId != nil ? historyStatus : nil
         let title: String?
-        if status == .reverted {
-            title = historyUndoSetId == nil ? nil : L("Undo")
-        } else if status == .applied || status == .partiallyReverted {
-            title = L("Revert")
-        } else {
-            title = nil
+        switch status {
+        case .reverted: title = historyUndoSetId == nil ? nil : L("Undo")
+        case .applied, .partiallyReverted: title = L("Revert")
+        default: title = nil
         }
+        viewButton.isHidden = status == nil
+        viewButton.contentTintColor = NSColor(theme.tertiaryText)
         revertButton.isHidden = title == nil
         revertButton.isEnabled = !historyBusy
-        if let title {
-            revertButton.attributedTitle = NSAttributedString(
-                string: title,
-                attributes: [.font: captionFont, .foregroundColor: NSColor(theme.secondaryText)]
-            )
-            revertButton.toolTip =
-                status == .reverted
-                ? L("Put this change back")
-                : L("Restore the file to how it was before this change")
-        }
-        viewButton.contentTintColor = NSColor(theme.tertiaryText)
+        guard let title else { return }
+        let styled = ActivityText.link(title, color: NSColor(theme.secondaryText), theme: theme)
+        if revertButton.attributedTitle != styled { revertButton.attributedTitle = styled }
+        revertButton.setAccessibilityLabel(title)
+        revertButton.toolTip =
+            status == .reverted
+            ? L("Put this change back")
+            : L("Restore the file to how it was before this change")
     }
 
     @objc private func openInPanel() {

@@ -306,7 +306,6 @@ final class NativeToolCallGroupView: NSView {
 
     // MARK: Subviews
 
-    private let accentStrip = NSView()
     private let rowStack = NSStackView()
     private var rowViews: [NativeToolCallRowView] = []
 
@@ -341,24 +340,18 @@ final class NativeToolCallGroupView: NSView {
 
     // MARK: Configure
 
+    /// `isStreaming` lets an unresolved call shimmer; a saved chat stays still.
     func configure(
         calls: [ToolCallItem],
         expandedIds: Set<String>,
         width: CGFloat,
         theme: any ThemeProtocol,
+        isStreaming: Bool = false,
         onToggle: @escaping (String) -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
         self.onToggle = onToggle
         self.onHeightChanged = onHeightChanged
-
-        let statusColor = statusNSColor(calls: calls, theme: theme)
-        accentStrip.layer?.backgroundColor = statusColor.withAlphaComponent(0.7).cgColor
-
-        layer?.backgroundColor = NSColor(theme.secondaryBackground).withAlphaComponent(0.5).cgColor
-        layer?.cornerRadius = 10
-        layer?.borderWidth = 1
-        layer?.borderColor = statusColor.withAlphaComponent(0.25).cgColor
 
         while rowViews.count < calls.count {
             let row = NativeToolCallRowView()
@@ -374,29 +367,35 @@ final class NativeToolCallGroupView: NSView {
             removed.removeFromSuperview()
         }
 
-        let innerWidth = max(0, width - 8 - 6)  // subtract accent strip + padding
+        let innerWidth = max(0, width)
         for (index, item) in calls.enumerated() {
             let row = rowViews[index]
             let isExpanded = expandedIds.contains(item.call.id)
             row.configure(
                 item: item,
-                index: index,
-                totalCount: calls.count,
                 isExpanded: isExpanded,
+                isStreaming: isStreaming,
                 width: innerWidth,
                 theme: theme
             ) { [weak self] in
                 self?.onToggle?(item.call.id)
             } onHeightChanged: { [weak self] in
+                self?.syncGroupHeight()
                 self?.onHeightChanged?()
             }
         }
 
-        let totalH = measuredHeight()
+        syncGroupHeight()
+    }
+
+    /// The group's height is required, so it must follow every row change,
+    /// not only a reconfigure, or a row resizing on its own is squeezed.
+    private func syncGroupHeight() {
+        let totalH = max(measuredHeight(), 1)
         if let c = groupHeightConstraint {
-            c.constant = max(totalH, 1)
+            c.constant = totalH
         } else {
-            let c = heightAnchor.constraint(equalToConstant: max(totalH, 1))
+            let c = heightAnchor.constraint(equalToConstant: totalH)
             c.priority = .required
             c.isActive = true
             groupHeightConstraint = c
@@ -422,11 +421,6 @@ final class NativeToolCallGroupView: NSView {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
 
-        accentStrip.translatesAutoresizingMaskIntoConstraints = false
-        accentStrip.wantsLayer = true
-        accentStrip.layer?.cornerRadius = 2
-        addSubview(accentStrip)
-
         rowStack.orientation = .vertical
         rowStack.spacing = 0
         rowStack.distribution = .fill
@@ -436,27 +430,11 @@ final class NativeToolCallGroupView: NSView {
         addSubview(rowStack)
 
         NSLayoutConstraint.activate([
-            // accentStrip tracks rowStack height (not the group view's total height)
-            accentStrip.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 0),
-            accentStrip.topAnchor.constraint(equalTo: topAnchor),
-            accentStrip.bottomAnchor.constraint(equalTo: rowStack.bottomAnchor),
-            accentStrip.widthAnchor.constraint(equalToConstant: 3),
-
-            rowStack.leadingAnchor.constraint(equalTo: accentStrip.trailingAnchor, constant: 5),
+            rowStack.leadingAnchor.constraint(equalTo: leadingAnchor),
             rowStack.trailingAnchor.constraint(equalTo: trailingAnchor),
             rowStack.topAnchor.constraint(equalTo: topAnchor),
             rowStack.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
-    }
-
-    private func statusNSColor(calls: [ToolCallItem], theme: any ThemeProtocol) -> NSColor {
-        if calls.contains(where: { $0.result == nil }) {
-            return NSColor(theme.accentColor)
-        } else if calls.contains(where: { ($0.result.map(ToolEnvelope.readsAsFailed) ?? false) }) {
-            return NSColor(theme.errorColor)
-        } else {
-            return NSColor(theme.successColor)
-        }
     }
 }
 
@@ -466,16 +444,7 @@ final class NativeToolCallRowView: NSView {
 
     // MARK: Subviews
 
-    private let headerButton = NSButton()
-    private let statusIcon = NSImageView()
-    /// Replaces `statusIcon` while this row's `speak` call is still
-    /// playing audio (matched via `TTSService.activeSpeakCallId`).
-    private let statusSpinner = NSProgressIndicator()
-    private let categoryIcon = NSImageView()
-    private let categoryBg = NSView()
-    private let nameLabel = NSTextField(labelWithString: "")
-    private let argPreviewLabel = NSTextField(labelWithString: "")
-    private let chevron = NSImageView()
+    private let header = ActivityHeaderView()
 
     // Expanded content
     private let contentContainer = NSView()
@@ -524,17 +493,16 @@ final class NativeToolCallRowView: NSView {
     /// Tool-call id the hosted pane was built for; a reused row re-hosts
     /// when it is configured for a different call.
     private var subagentFeedHostedCallId: String?
-    private let separatorView = NSView()
     /// pins contentContainer height for hit-testing; toggled when result section is shown
     private var contentBottomToArgs: NSLayoutConstraint?
     private var contentBottomToResult: NSLayoutConstraint?
     private var resultTitleTopToArgs: NSLayoutConstraint?
     private var resultViewTopToTitle: NSLayoutConstraint?
 
-    /// headings + body share the same left/right inset (matches reference: ARGUMENTS/RESULT align with code/result text)
-    private static let sectionContentInset: CGFloat = 12
-    /// row `contentContainer` is inset 12+12; section content is inset 12+12 → `innerWidth - 48` for markdown
-    private static var sectionMarkdownWidthDeduction: CGFloat { 4 * sectionContentInset }
+    /// The section text sits on the title's text edge, which the content
+    /// container is already inset to.
+    private static let sectionContentInset: CGFloat = 0
+    private var sectionMarkdownWidthDeduction: CGFloat { metrics.contentLeading + metrics.contentTrailing }
 
     // MARK: Self-sizing height constraint
 
@@ -548,6 +516,8 @@ final class NativeToolCallRowView: NSView {
     private var currentItem: ToolCallItem?
     private var currentWidth: CGFloat = 0
     private var lastConfiguredTheme: (any ThemeProtocol)?
+    private var metrics = ActivityRowMetrics(LightTheme())
+    private var isStreaming = false
     /// `nonisolated(unsafe)` so deinit can read it; only ever set in
     /// init on the main actor.
     nonisolated(unsafe) private var ttsObservation: NSObjectProtocol?
@@ -560,13 +530,8 @@ final class NativeToolCallRowView: NSView {
     private var fileChangeSet: FileChangeSet?
     private var fileChangeLookupCallId: String?
     nonisolated(unsafe) private var fileChangeObservation: NSObjectProtocol?
-    /// The arg preview yields to the link while it shows.
-    private var argPreviewToChevron: NSLayoutConstraint?
-    private var argPreviewToFileChanges: NSLayoutConstraint?
-
     // MARK: Callbacks
 
-    var onToggle: (() -> Void)?
     var onHeightChanged: (() -> Void)?
 
     // MARK: Init
@@ -580,7 +545,7 @@ final class NativeToolCallRowView: NSView {
             queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.refreshStatusIndicator()
+                self?.applyStatus()
             }
         }
         mcpProgressObservation = NotificationCenter.default.addObserver(
@@ -591,7 +556,7 @@ final class NativeToolCallRowView: NSView {
             let callId = note.object as? String
             MainActor.assumeIsolated {
                 guard let self, callId == self.currentItem?.call.id else { return }
-                self.applyNameLabel(expanded: self.isExpanded)
+                self.applyStatus()
             }
         }
         fileChangeObservation = NotificationCenter.default.addObserver(
@@ -644,18 +609,19 @@ final class NativeToolCallRowView: NSView {
 
     func configure(
         item: ToolCallItem,
-        index: Int,
-        totalCount: Int,
         isExpanded: Bool,
+        isStreaming: Bool,
         width: CGFloat,
         theme: any ThemeProtocol,
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
-        self.onToggle = onToggle
+        header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
+        self.isStreaming = isStreaming
         self.currentWidth = width
         self.lastConfiguredTheme = theme
+        metrics = ActivityRowMetrics(theme)
 
         let isNew = item.call.id != currentItemId
         if isNew { stopRegistryObservation() }
@@ -666,30 +632,11 @@ final class NativeToolCallRowView: NSView {
         currentItemId = item.call.id
         currentItem = item
 
-        refreshStatusIndicator()
-
-        let category = ToolCategory.from(toolName: item.call.function.name)
-        categoryIcon.image = SymbolImageCache.image(category.icon, accessibilityDescription: nil)
-        let tintColor = category.primaryNSColor
-        categoryIcon.contentTintColor = tintColor
-        categoryBg.layer?.backgroundColor = tintColor.withAlphaComponent(0.15).cgColor
-
-        applyNameLabel(expanded: isExpanded)
-        nameLabel.textColor = NSColor(theme.primaryText)
-
-        if let preview = PreviewGenerator.jsonPreview(item.call.function.arguments, maxLength: 80) {
-            argPreviewLabel.stringValue = preview
-            argPreviewLabel.isHidden = false
-        } else {
-            argPreviewLabel.isHidden = true
-        }
-        argPreviewLabel.font = NSFont.systemFont(ofSize: 11)
-        argPreviewLabel.textColor = NSColor(theme.tertiaryText)
-
-        updateChevron(expanded: isExpanded, animated: !isNew && isExpanded != self.isExpanded)
         self.isExpanded = isExpanded
-
-        separatorView.isHidden = !isExpanded
+        header.apply(metrics: metrics, theme: theme)
+        applyStatus()
+        applyDetail()
+        header.setExpanded(isExpanded)
         contentContainer.isHidden = !isExpanded
 
         if isNew {
@@ -709,7 +656,7 @@ final class NativeToolCallRowView: NSView {
             }
             if let args = cachedArgs {
                 let av = ensureArgsView()
-                let textW = max(0, width - Self.sectionMarkdownWidthDeduction)
+                let textW = max(0, width - sectionMarkdownWidthDeduction)
                 av.configure(
                     text: "```json\n\(args)\n```",
                     width: textW,
@@ -741,21 +688,16 @@ final class NativeToolCallRowView: NSView {
         }
 
         applyHeight()
-
-        // row separator (hidden for last row)
-        if let sep = subviews.last, sep.identifier?.rawValue == "rowSep" {
-            sep.isHidden = index >= totalCount - 1
-        }
     }
 
     // MARK: Measured height
 
     func measuredHeight() -> CGFloat {
-        let rowH: CGFloat = 40
-        guard isExpanded else { return rowH + 1 }  // 40pt header + 1pt separator line at bottom
+        let rowH = metrics.height
+        guard isExpanded else { return rowH }
         // matches InlineToolCallView ToolDetailSection header row (~9pt bold + padding)
         let sectionTitleH: CGFloat = 22
-        let textW = max(0, currentWidth - Self.sectionMarkdownWidthDeduction)
+        let textW = max(0, currentWidth - sectionMarkdownWidthDeduction)
         let argsH = argsView?.measuredHeight(for: textW) ?? 0
         let resultH: CGFloat
         if let rv = resultView, !rv.isHidden {
@@ -772,7 +714,8 @@ final class NativeToolCallRowView: NSView {
             terminalH = 0
         }
         let subagentH: CGFloat = subagentFeedHostingView != nil ? (8 + Self.subagentPaneHeight) : 0
-        return rowH + 1 + 8 + sectionTitleH + argsH + terminalH + subagentH + resultH + 8
+        return rowH + metrics.contentTopGap + sectionTitleH + argsH + terminalH + subagentH + resultH
+            + metrics.contentBottomPadding
     }
 
     // MARK: - Terminal pane bindings
@@ -841,7 +784,7 @@ final class NativeToolCallRowView: NSView {
         ensureResultSectionTitle(theme: theme).isHidden = false
         let rv = ensureResultView()
         rv.isHidden = false
-        let textW = max(0, width - Self.sectionMarkdownWidthDeduction)
+        let textW = max(0, width - sectionMarkdownWidthDeduction)
         let resultMarkdown = Self.markdownForToolResultDisplay(result)
         rv.configure(
             text: resultMarkdown,
@@ -1171,58 +1114,12 @@ final class NativeToolCallRowView: NSView {
         wantsLayer = true
         translatesAutoresizingMaskIntoConstraints = false
 
-        // content views first (behind button)
-        statusIcon.translatesAutoresizingMaskIntoConstraints = false
-        statusIcon.imageScaling = .scaleProportionallyUpOrDown
-        addSubview(statusIcon)
-
-        statusSpinner.translatesAutoresizingMaskIntoConstraints = false
-        statusSpinner.style = .spinning
-        statusSpinner.controlSize = .small
-        statusSpinner.isIndeterminate = true
-        statusSpinner.isDisplayedWhenStopped = false
-        addSubview(statusSpinner)
-
-        categoryBg.translatesAutoresizingMaskIntoConstraints = false
-        categoryBg.wantsLayer = true
-        categoryBg.layer?.cornerRadius = 6
-        addSubview(categoryBg)
-
-        categoryIcon.translatesAutoresizingMaskIntoConstraints = false
-        categoryIcon.imageScaling = .scaleProportionallyUpOrDown
-        categoryBg.addSubview(categoryIcon)
-
-        nameLabel.translatesAutoresizingMaskIntoConstraints = false
-        nameLabel.isEditable = false; nameLabel.isBordered = false; nameLabel.drawsBackground = false
-        nameLabel.lineBreakMode = .byTruncatingTail; nameLabel.maximumNumberOfLines = 1
-        nameLabel.alignment = .left
-        nameLabel.usesSingleLineMode = true
-        // keep tool name visible — arg preview + chevron must shrink first
-        nameLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        nameLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        addSubview(nameLabel)
-
-        argPreviewLabel.translatesAutoresizingMaskIntoConstraints = false
-        argPreviewLabel.isEditable = false; argPreviewLabel.isBordered = false
-        argPreviewLabel.drawsBackground = false
-        argPreviewLabel.lineBreakMode = .byTruncatingTail; argPreviewLabel.maximumNumberOfLines = 1
-        argPreviewLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        argPreviewLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        addSubview(argPreviewLabel)
-
-        chevron.translatesAutoresizingMaskIntoConstraints = false
-        chevron.wantsLayer = true
-        chevron.image = SymbolImageCache.image("chevron.right", accessibilityDescription: nil)
-        chevron.contentTintColor = .tertiaryLabelColor
-        chevron.imageScaling = .scaleProportionallyUpOrDown
-        chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
-        addSubview(chevron)
-
-        separatorView.translatesAutoresizingMaskIntoConstraints = false
-        separatorView.wantsLayer = true
-        separatorView.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.2).cgColor
-        separatorView.isHidden = true
-        addSubview(separatorView)
+        fileChangesButton.title = ""
+        fileChangesButton.isHidden = true
+        fileChangesButton.target = self
+        fileChangesButton.action = #selector(openFileChanges)
+        header.addAccessory(fileChangesButton)
+        addSubview(header)
 
         contentContainer.translatesAutoresizingMaskIntoConstraints = false
         contentContainer.isHidden = true
@@ -1232,119 +1129,25 @@ final class NativeToolCallRowView: NSView {
         argumentsSectionTitle.isEditable = false
         argumentsSectionTitle.isBordered = false
         argumentsSectionTitle.drawsBackground = false
-        argumentsSectionTitle.alignment = .left
         contentContainer.addSubview(argumentsSectionTitle)
 
-        NSLayoutConstraint.activate([
-            argumentsSectionTitle.leadingAnchor.constraint(
-                equalTo: contentContainer.leadingAnchor,
-                constant: Self.sectionContentInset
-            ),
-            argumentsSectionTitle.trailingAnchor.constraint(lessThanOrEqualTo: contentContainer.trailingAnchor),
-            argumentsSectionTitle.topAnchor.constraint(equalTo: contentContainer.topAnchor),
-        ])
-
-        // header button ON TOP — transparent overlay for click handling
-        headerButton.translatesAutoresizingMaskIntoConstraints = false
-        headerButton.title = ""
-        headerButton.isBordered = false
-        headerButton.bezelStyle = .inline
-        headerButton.isTransparent = true
-        headerButton.focusRingType = .none
-        headerButton.target = self; headerButton.action = #selector(tapped)
-        addSubview(headerButton)  // added last → front of Z-order
-
-        // The file changes link sits above the header button so its clicks
-        // open File Changes instead of toggling the row.
-        fileChangesButton.translatesAutoresizingMaskIntoConstraints = false
-        fileChangesButton.isBordered = false
-        fileChangesButton.bezelStyle = .inline
-        fileChangesButton.focusRingType = .none
-        fileChangesButton.isHidden = true
-        fileChangesButton.setContentCompressionResistancePriority(.required, for: .horizontal)
-        fileChangesButton.target = self
-        fileChangesButton.action = #selector(openFileChanges)
-        addSubview(fileChangesButton)
-
-        let rowH: CGFloat = 40
-
         // self-sizing height constraint
-        let h = heightAnchor.constraint(equalToConstant: rowH + 1)
+        let h = heightAnchor.constraint(equalToConstant: metrics.height)
         h.priority = NSLayoutConstraint.Priority(rawValue: 750)
         h.isActive = true
         rowHeight = h
 
         NSLayoutConstraint.activate([
-            headerButton.leadingAnchor.constraint(equalTo: leadingAnchor),
-            headerButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            headerButton.topAnchor.constraint(equalTo: topAnchor),
-            headerButton.heightAnchor.constraint(equalToConstant: rowH),
-
-            statusIcon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            statusIcon.centerYAnchor.constraint(equalTo: topAnchor, constant: rowH / 2),
-            statusIcon.widthAnchor.constraint(equalToConstant: 14),
-            statusIcon.heightAnchor.constraint(equalToConstant: 14),
-
-            statusSpinner.centerXAnchor.constraint(equalTo: statusIcon.centerXAnchor),
-            statusSpinner.centerYAnchor.constraint(equalTo: statusIcon.centerYAnchor),
-
-            categoryBg.leadingAnchor.constraint(equalTo: statusIcon.trailingAnchor, constant: 8),
-            categoryBg.centerYAnchor.constraint(equalTo: statusIcon.centerYAnchor),
-            categoryBg.widthAnchor.constraint(equalToConstant: 24),
-            categoryBg.heightAnchor.constraint(equalToConstant: 24),
-
-            categoryIcon.centerXAnchor.constraint(equalTo: categoryBg.centerXAnchor),
-            categoryIcon.centerYAnchor.constraint(equalTo: categoryBg.centerYAnchor),
-            categoryIcon.widthAnchor.constraint(equalToConstant: 14),
-            categoryIcon.heightAnchor.constraint(equalToConstant: 14),
-
-            nameLabel.leadingAnchor.constraint(equalTo: categoryBg.trailingAnchor, constant: 8),
-            nameLabel.centerYAnchor.constraint(equalTo: categoryBg.centerYAnchor),
-
-            argPreviewLabel.leadingAnchor.constraint(equalTo: nameLabel.trailingAnchor, constant: 6),
-            argPreviewLabel.centerYAnchor.constraint(equalTo: categoryBg.centerYAnchor),
-            fileChangesButton.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -8),
-            fileChangesButton.centerYAnchor.constraint(equalTo: categoryBg.centerYAnchor),
-            fileChangesButton.leadingAnchor.constraint(
-                greaterThanOrEqualTo: nameLabel.trailingAnchor, constant: 10),
-
-            chevron.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            chevron.centerYAnchor.constraint(equalTo: categoryBg.centerYAnchor),
-            chevron.widthAnchor.constraint(equalToConstant: 10),
-            chevron.heightAnchor.constraint(equalToConstant: 10),
-
-            separatorView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            separatorView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            separatorView.topAnchor.constraint(equalTo: topAnchor, constant: rowH),
-            separatorView.heightAnchor.constraint(equalToConstant: 1),
-
-            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            contentContainer.topAnchor.constraint(equalTo: separatorView.bottomAnchor, constant: 8),
+            header.leadingAnchor.constraint(equalTo: leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor),
+            header.topAnchor.constraint(equalTo: topAnchor),
+            contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: metrics.contentLeading),
+            contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -metrics.contentTrailing),
+            contentContainer.topAnchor.constraint(equalTo: header.bottomAnchor, constant: metrics.contentTopGap),
+            argumentsSectionTitle.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
+            argumentsSectionTitle.trailingAnchor.constraint(lessThanOrEqualTo: contentContainer.trailingAnchor),
+            argumentsSectionTitle.topAnchor.constraint(equalTo: contentContainer.topAnchor),
         ])
-
-        // row separator line at bottom
-        let rowSep = NSView()
-        rowSep.identifier = NSUserInterfaceItemIdentifier("rowSep")
-        rowSep.translatesAutoresizingMaskIntoConstraints = false
-        rowSep.wantsLayer = true
-        rowSep.layer?.backgroundColor = NSColor.separatorColor.withAlphaComponent(0.15).cgColor
-        addSubview(rowSep)
-        NSLayoutConstraint.activate([
-            rowSep.leadingAnchor.constraint(equalTo: leadingAnchor),
-            rowSep.trailingAnchor.constraint(equalTo: trailingAnchor),
-            rowSep.bottomAnchor.constraint(equalTo: bottomAnchor),
-            rowSep.heightAnchor.constraint(equalToConstant: 1),
-        ])
-
-        // Intel: the row also shows an argument preview after the name
-        // (upstream's row doesn't), so it ends at the chevron or, while the
-        // file changes link shows, at the link.
-        argPreviewToChevron = argPreviewLabel.trailingAnchor.constraint(
-            lessThanOrEqualTo: chevron.leadingAnchor, constant: -8)
-        argPreviewToFileChanges = argPreviewLabel.trailingAnchor.constraint(
-            lessThanOrEqualTo: fileChangesButton.leadingAnchor, constant: -8)
-        argPreviewToChevron?.isActive = true
     }
 
     private func ensureArgsView() -> NativeMarkdownView {
@@ -1488,113 +1291,54 @@ final class NativeToolCallRowView: NSView {
         return verdict
     }
 
-    private func statusInfo(item: ToolCallItem, theme: any ThemeProtocol) -> (String, NSColor) {
-        if item.result == nil { return ("circle.dotted", NSColor(theme.accentColor)) }
-        if let r = item.result, isErrorResult(r, callId: item.call.id) {
-            return ("xmark.circle.fill", NSColor(theme.errorColor))
+    /// Apply the run's state to the row: a running call shimmers its title, a
+    /// failed one shows a red cross, and anything else stays quiet. Also called
+    /// from the TTS and MCP progress observers, so a `speak` call counts as
+    /// running while it plays.
+    private func applyStatus() {
+        guard let item = currentItem, let theme = lastConfiguredTheme else { return }
+        let toolName = item.call.function.name
+        let speaking = toolName == "speak" && TTSService.shared.activeSpeakCallId == item.call.id
+        let running = speaking || (item.result == nil && isStreaming)
+        let failed = item.result.map { isErrorResult($0, callId: item.call.id) } ?? false
+        // Upstream `W-tool-catalog-ui`: plain words ("Read a file"); the open
+        // row adds the raw tool name in its details.
+        var title = ToolDisplayName.friendly(
+            for: toolName, running: speaking || item.result == nil,
+            arguments: item.call.function.arguments, failed: failed)
+        // A running MCP call that reports progress shows it (upstream #2990).
+        if item.result == nil, let progress = MCPToolProgressRegistry.shared.message(for: item.call.id) {
+            title += " · \(progress)"
         }
-        return ("checkmark.circle.fill", NSColor(theme.successColor))
+        header.setIcon(
+            failed ? "xmark.circle.fill" : ToolCategory.from(toolName: toolName).icon,
+            color: NSColor(failed ? theme.errorColor : running ? theme.secondaryText : theme.tertiaryText))
+        header.setTitle(title, running: running, theme: theme)
     }
 
-    /// Upstream `W-tool-catalog-ui`: collapsed rows say what happened in
-    /// plain words ("Read a file"); the expanded detail keeps the raw,
-    /// monospaced tool name. A running MCP call that reports progress shows
-    /// it after the title (upstream #2990; upstream draws it in its shimmer
-    /// label, which Intel's row doesn't have).
-    /// "320ms", "4.2s", "1m 5s" (upstream #1259).
-    private static func formatElapsed(_ t: TimeInterval) -> String {
-        if t < 1 { return "\(Int((t * 1000).rounded()))ms" }
-        if t < 60 { return String(format: "%.1fs", t) }
-        return "\(Int(t) / 60)m \(Int(t) % 60)s"
-    }
-
-    private func applyNameLabel(expanded: Bool) {
-        guard let item = currentItem else { return }
+    private func applyDetail() {
+        guard let item = currentItem, let theme = lastConfiguredTheme else { return }
+        var detail = ActivityDetail(theme: theme)
+        if isExpanded { detail.add(item.call.function.name) }
+        if let elapsed = item.duration { detail.add(ActivityText.duration(elapsed)) }
         // #3434: an audit marker for a call that ran without its approval card.
-        nameLabel.toolTip = item.approvalSkip?.displayDetail
-        if expanded {
-            nameLabel.stringValue = item.call.function.name
-            nameLabel.font = NSFont.monospacedSystemFont(ofSize: 12, weight: .semibold)
-        } else {
-            let failed = item.result.map { isErrorResult($0, callId: item.call.id) } ?? false
-            var title = ToolDisplayName.friendly(
-                for: item.call.function.name,
-                running: item.result == nil,
-                arguments: item.call.function.arguments,
-                failed: failed
-            )
-            if item.approvalSkip != nil { title += " · " + L("Ran without asking") }
-            let progress = item.result == nil ? MCPToolProgressRegistry.shared.message(for: item.call.id) : nil
-            let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
-            nameLabel.font = font
-            if progress == nil, let elapsed = item.duration, let theme = lastConfiguredTheme {
-                // Append the recorded duration after an interpunct, dimmed
-                // (upstream #1259).
-                let s = NSMutableAttributedString(
-                    string: title,
-                    attributes: [.font: font, .foregroundColor: NSColor(theme.primaryText)]
-                )
-                s.append(
-                    NSAttributedString(
-                        string: " · \(Self.formatElapsed(elapsed))",
-                        attributes: [
-                            .font: NSFont.systemFont(ofSize: 12, weight: .regular),
-                            .foregroundColor: NSColor(theme.tertiaryText),
-                        ]
-                    )
-                )
-                nameLabel.attributedStringValue = s
-            } else {
-                nameLabel.stringValue = progress.map { "\(title) · \($0)" } ?? title
-            }
+        if item.approvalSkip != nil { detail.add(L("Ran without asking")) }
+        if !isExpanded,
+            let preview = PreviewGenerator.jsonPreview(item.call.function.arguments, maxLength: 80)
+        {
+            detail.add(preview)
         }
+        header.setDetail(detail.text)
+        header.setToolTip(item.approvalSkip?.displayDetail)
     }
 
-    /// Spinner if this is a `speak` call still playing; otherwise the
-    /// static dotted/check/xmark icon.
-    private func refreshStatusIndicator() {
-        guard let item = currentItem, let theme = lastConfiguredTheme else {
-            statusSpinner.stopAnimation(nil)
-            statusIcon.isHidden = false
-            return
-        }
-        let isSpeakInFlight =
-            item.call.function.name == "speak"
-            && TTSService.shared.activeSpeakCallId == item.call.id
-        if isSpeakInFlight {
-            statusIcon.isHidden = true
-            statusSpinner.startAnimation(nil)
-        } else {
-            statusSpinner.stopAnimation(nil)
-            statusIcon.isHidden = false
-            let (statusImg, statusColor) = statusInfo(item: item, theme: theme)
-            statusIcon.image = NSImage(systemSymbolName: statusImg, accessibilityDescription: nil)
-            statusIcon.contentTintColor = statusColor
-        }
+    /// Show or hide the files link. Writes only on change: reassigning an
+    /// `NSButton`'s state while the mouse is down on it ends the click.
+    private func setFileChangesLinkHidden(_ hidden: Bool) {
+        if fileChangesButton.isHidden != hidden { fileChangesButton.isHidden = hidden }
     }
-
-    private func updateChevron(expanded: Bool, animated: Bool) {
-        let angle: CGFloat = expanded ? .pi / 2 : 0
-        if animated {
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.2
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                chevron.layer?.setAffineTransform(CGAffineTransform(rotationAngle: angle))
-            }
-        } else {
-            chevron.layer?.setAffineTransform(CGAffineTransform(rotationAngle: angle))
-        }
-    }
-
-    @objc private func tapped() { onToggle?() }
 
     // MARK: - File changes link (upstream #2907 part A)
-
-    private func setFileChangesLinkHidden(_ hidden: Bool) {
-        fileChangesButton.isHidden = hidden
-        argPreviewToFileChanges?.isActive = !hidden
-        argPreviewToChevron?.isActive = hidden
-    }
 
     private func refreshFileChangesLink(expanded: Bool? = nil) {
         guard let item = currentItem, item.result != nil, !(expanded ?? isExpanded),
@@ -1631,13 +1375,9 @@ final class NativeToolCallRowView: NSView {
         default: title = L("\(count) files changed")
         }
         if set.status == .reverted { title += " · " + L("reverted") }
-        fileChangesButton.attributedTitle = NSAttributedString(
-            string: title,
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 11, weight: .semibold),
-                .foregroundColor: NSColor(set.status == .reverted ? theme.tertiaryText : theme.accentColor),
-            ]
-        )
+        let styled = ActivityText.link(
+            title, color: NSColor(set.status == .reverted ? theme.tertiaryText : theme.accentColor), theme: theme)
+        if fileChangesButton.attributedTitle != styled { fileChangesButton.attributedTitle = styled }
         fileChangesButton.toolTip = L("Show in File Changes")
         setFileChangesLinkHidden(false)
     }

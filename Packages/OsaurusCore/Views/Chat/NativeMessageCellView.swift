@@ -1882,6 +1882,10 @@ final class NativeEmptyResponseNoticeView: NSView {
 
 final class NativeMessageCellView: NSTableCellView {
 
+    /// Activity rows reach past the 16pt column by their hover outset, which
+    /// puts their glyphs, not their hover fill, on the column's edge.
+    static let activityInset: CGFloat = 16 - ActivityRowMetrics.hoverOutset
+
     // MARK: Subviews
 
     private var spacerView: NSView?
@@ -2426,8 +2430,8 @@ final class NativeMessageCellView: NSTableCellView {
             tv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(tv)
             NSLayoutConstraint.activate([
-                tv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-                tv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+                tv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                tv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
                 tv.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             ])
             nativeThinkingView = tv
@@ -2441,7 +2445,7 @@ final class NativeMessageCellView: NSTableCellView {
         tv.configure(
             thinking: text,
             thinkingLength: thinkingLen,
-            width: context.width - 32,
+            width: context.width - 2 * Self.activityInset,
             isStreaming: isStreaming,
             isExpanded: isExpanded,
             duration: duration,
@@ -2491,8 +2495,8 @@ final class NativeMessageCellView: NSTableCellView {
             gv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(gv)
             NSLayoutConstraint.activate([
-                gv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-                gv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+                gv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                gv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
                 gv.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             ])
             nativeToolCallGroupView = gv
@@ -2501,8 +2505,9 @@ final class NativeMessageCellView: NSTableCellView {
         nativeToolCallGroupView?.configure(
             calls: calls,
             expandedIds: context.expandedIds,
-            width: context.width - 32,
+            width: context.width - 2 * Self.activityInset,
             theme: context.theme,
+            isStreaming: context.isStreaming,
             onToggle: { id in context.onToggleExpand(id) },
             onHeightChanged: { [weak self] in
                 guard let self, let gv = self.nativeToolCallGroupView, let id = self.currentBlockId else { return }
@@ -2885,10 +2890,9 @@ final class NativeMessageCellView: NSTableCellView {
             pv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(pv)
             NSLayoutConstraint.activate([
-                pv.leadingAnchor.constraint(equalTo: leadingAnchor),
-                pv.trailingAnchor.constraint(equalTo: trailingAnchor),
-                pv.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-                pv.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+                pv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                pv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
+                pv.topAnchor.constraint(equalTo: topAnchor, constant: ActivityRowMetrics.cellInset),
             ])
             nativePendingView = pv
         }
@@ -3096,17 +3100,10 @@ final class NativeMessageCellView: NSTableCellView {
             let dv = NativeFileDiffView()
             dv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(dv)
-            // Weak bottom-to-cell pin (matches the chart/artifact cells): the
-            // card sizes to its own intrinsicContentSize, and this just keeps
-            // the cell content anchored. It must NOT be strong enough to
-            // stretch the card to fill the row.
-            let bottomToCell = dv.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6)
-            bottomToCell.priority = NSLayoutConstraint.Priority(250)
             NSLayoutConstraint.activate([
-                dv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-                dv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-                dv.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-                bottomToCell,
+                dv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                dv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
+                dv.topAnchor.constraint(equalTo: topAnchor, constant: ActivityRowMetrics.cellInset),
             ])
             nativeFileDiffView = dv
         }
@@ -3118,16 +3115,17 @@ final class NativeMessageCellView: NSTableCellView {
         nativeFileDiffView?.onToggleCollapse = {
             context.onToggleExpand(blockId)
         }
+        let cardWidth = max(1, context.width - 2 * Self.activityInset)
         nativeFileDiffView?.onHeightChanged = { [weak self] in
             guard let self, let dv = self.nativeFileDiffView else { return }
             guard self.currentBlockId == blockId else { return }
-            let h = dv.measuredCardHeight(outerWidth: context.width) + 12
+            let h = dv.measuredCardHeight(cardWidth: cardWidth) + 2 * ActivityRowMetrics.cellInset
             context.onHeightMeasured?(h, blockId)
         }
         nativeFileDiffView?.configure(
             diff: diff,
             collapsed: collapsed,
-            width: context.width,
+            width: cardWidth,
             theme: context.theme
         )
     }
@@ -3243,8 +3241,8 @@ final class NativeMessageCellView: NSTableCellView {
             av.translatesAutoresizingMaskIntoConstraints = false
             addSubview(av)
             NSLayoutConstraint.activate([
-                av.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-                av.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+                av.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                av.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
                 av.topAnchor.constraint(equalTo: topAnchor, constant: 4),
             ])
             nativeActivityGroupView = av
@@ -3252,7 +3250,7 @@ final class NativeMessageCellView: NSTableCellView {
         nativeActivityGroupView?.configure(
             children: children,
             expandedIds: context.expandedIds,
-            width: context.width - 32,
+            width: context.width - 2 * Self.activityInset,
             theme: context.theme,
             isStreaming: context.isStreaming,
             blockId: block.id,
@@ -3632,16 +3630,19 @@ enum NativeCellHeightEstimator {
             // 4 top + ~22 content + 6 bottom (tight to header / thinking row above)
             return 32
 
-        case let .pendingToolCall(_, argPreview, _):
-            // header row + 52pt arg box + cell vertical insets
-            return argPreview != nil ? 112 : 62
+        case .pendingToolCall:
+            return ActivityRowMetrics(theme).height + 2 * ActivityRowMetrics.cellInset
 
         case let .thinking(_, text, _, _):
-            if !isExpanded { return 56 }
-            let innerW = max(width - 64, 100)
+            let metrics = ActivityRowMetrics(theme)
+            let row = metrics.height + 2 * ActivityRowMetrics.cellInset
+            if !isExpanded { return row }
+            let innerW = max(
+                width - 2 * NativeMessageCellView.activityInset - metrics.contentLeading - metrics.contentTrailing,
+                100)
             let charsPerLine = max(Int(innerW / 7), 20)
             let lines = max(1, (text.count + charsPerLine - 1) / charsPerLine)
-            return 58 + min(CGFloat(lines) * 22 + 32, 356)
+            return row + metrics.contentTopGap + min(CGFloat(lines) * 22 + 8, 356) + metrics.contentBottomPadding
 
         case let .paragraph(_, text, _, _):
             let innerW = max(width - 32, 100)
@@ -3691,19 +3692,19 @@ enum NativeCellHeightEstimator {
             return max(h, 56)
 
         case let .toolCallGroup(calls):
-            // each row self-sizes at ~41pt (40pt header + 1pt separator)
-            return CGFloat(calls.count) * 41 + 8
+            return CGFloat(calls.count) * ActivityRowMetrics(theme).height + 2 * ActivityRowMetrics.cellInset
 
         case let .activityGroup(children):
-            // collapsed: 44pt header + 4pt inset + 8pt cell gap (upstream)
-            if !isExpanded { return 56 }
-            // expanded: header + separator/gaps + children estimated
-            // collapsed; per-child expansion is corrected by the measured
-            // height report
+            let metrics = ActivityRowMetrics(theme)
+            let row = metrics.height + 2 * ActivityRowMetrics.cellInset
+            if !isExpanded { return row }
+            // Children are estimated collapsed, without their cell insets;
+            // per-child expansion is corrected by the measured-height report.
             let childrenH = children.reduce(CGFloat(0)) { acc, child in
-                acc + estimatedHeight(for: child, width: width - 28, theme: theme, isExpanded: false)
+                acc + estimatedHeight(for: child, width: width, theme: theme, isExpanded: false)
+                    - 2 * ActivityRowMetrics.cellInset
             }
-            return 44 + 1 + 8 + childrenH + 10 + 8
+            return row + metrics.contentTopGap + childrenH + metrics.contentBottomPadding
 
         case let .preflightCapabilities(items):
             return 8 + PreflightCapabilitiesRowHeight.estimated(items: items, tableWidth: width)
@@ -3752,20 +3753,21 @@ enum NativeCellHeightEstimator {
             return h
 
         case let .fileDiff(diff):
-            // Diff cards default to collapsed and only expand when the user
-            // opted in via `expandedIds`. configureAsFileDiff reports
-            // measuredCardHeight(...) + 12 for the cell top/bottom inset —
-            // match that. Upstream.
-            let header = NativeFileDiffView.headerHeight
-            if !isExpanded { return header + 12 }
-            let innerW = max(width - 32 - 14 - 8, 100)
+            // Collapsed until the user opens it (`expandedIds`).
+            let metrics = ActivityRowMetrics(theme)
+            let row = metrics.height + 2 * ActivityRowMetrics.cellInset
+            if !isExpanded { return row }
+            let innerW = max(
+                width - 2 * NativeMessageCellView.activityInset - metrics.contentLeading
+                    - metrics.contentTrailing - 14 - 8, 100)
             let chars = max(Int(innerW / 7), 20)
             var lineRows = 0
             for line in diff.lines {
                 lineRows += max(1, (line.text.count + chars - 1) / chars)
             }
             let fontLineHeight: CGFloat = max(10, CGFloat(theme.codeSize) - 1) * 1.35
-            return header + 6 + CGFloat(lineRows) * fontLineHeight + 6 + 12
+            return row + metrics.contentTopGap + 6 + CGFloat(lineRows) * fontLineHeight + 6
+                + metrics.contentBottomPadding
 
         case let .followUpSuggestions(_, suggestions):
             // Mirrors `FollowUpSuggestionsBar` (upstream estimate); corrected
