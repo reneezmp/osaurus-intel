@@ -155,7 +155,7 @@ final class ChatCrossSelection {
         guard let window = anchorView.window else { return }
         clear()
         selectionWindow = window
-        selectionThread = anchorView.enclosingScrollView?.documentView ?? anchorView.superview
+        selectionThread = anchorView.enclosingScrollView?.documentView
 
         let anchorPoint = documentPoint(of: event, in: anchorView)
         let anchorIndex = anchorView.characterIndexForInsertion(
@@ -353,6 +353,7 @@ extension ChatCrossSelection {
     func dragForTesting(from anchorView: NSTextView, down: NSEvent, to focus: NSEvent) {
         clear()
         selectionWindow = anchorView.window
+        selectionThread = anchorView.enclosingScrollView?.documentView
         let anchorPoint = documentPoint(of: down, in: anchorView)
         let anchorIndex = anchorView.characterIndexForInsertion(
             at: anchorView.convert(down.locationInWindow, from: nil))
