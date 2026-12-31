@@ -225,6 +225,8 @@ struct FloatingInputCard: View {
     /// Width of the toggle-chip region in the selector row; drives
     /// `chipsCompact` (upstream #2038).
     @State private var chipRegionWidth: CGFloat = 0
+    /// Width of the card's button bar; the folder name hides when it is narrow.
+    @State private var buttonBarWidth: CGFloat = 0
     /// Read here only so the row above the card appears with its chip.
     @AppStorage(ToolApprovalSettings.autoAllowAllDefaultsKey) private var autoAllowAllTools = false
     @State private var slashSelectedIndex: Int = 0
@@ -2079,7 +2081,12 @@ extension FloatingInputCard {
         appConfig.chatConfig.enableClipboardMonitoring && clipboardService.hasNewContent
     }
 
-    private var hasFolderChip: Bool { folderState.hasActiveFolder || folderState.isRestoring }
+    private var hasFolderSelection: Bool { folderState.hasActiveFolder || folderState.isRestoring }
+
+    /// The working folder sits beside the model, in the same quiet style, once
+    /// one is set. Until then it is a row in the + menu. Media models don't
+    /// read folders.
+    private var showsFolderControl: Bool { hasFolderSelection && !isMediaComposerActive }
 
     private var showSelectorRow: Bool { isMediaComposerActive || visibleToggleChipCount > 0 }
 
@@ -2132,7 +2139,6 @@ extension FloatingInputCard {
             count += 1
         }
         if showsClipboardChip { count += 1 }
-        if hasFolderChip { count += 1 }
         return count
     }
 
@@ -2161,12 +2167,6 @@ extension FloatingInputCard {
         // Clipboard chip (visible when there's something new on the clipboard and monitoring is enabled)
         if showsClipboardChip {
             clipboardToggleChip(compact: compact)
-        }
-
-        // The folder is picked from the composer's + menu; the chip shows the
-        // one in use, with change, refresh and clear.
-        if hasFolderChip {
-            folderContextChip(compact: compact)
         }
     }
 
@@ -3169,8 +3169,8 @@ extension FloatingInputCard {
     }
 
     /// Disable sandbox (if enabled) then open the system folder picker.
-    /// Drives both the chip's main tap and the context-menu "Change Folder"
-    /// item so they share one mutual-exclusion path.
+    /// Drives the + menu's "Add folder" and the folder menu's "Change Folder"
+    /// so they share one mutual-exclusion path.
     private func selectFolderWithSandboxOff() {
         confirmingHarnessFolderChange { performSelectFolder() }
     }
@@ -3624,81 +3624,88 @@ extension FloatingInputCard {
         }
     }
 
-    // MARK: - Folder Context Chip
+    // MARK: - Folder Control
 
-    private func folderContextChip(compact: Bool = false) -> some View {
-        let hasFolder = folderState.hasActiveFolder || folderState.isRestoring
+    /// The folder's name, or its last known one while a restore is scanning.
+    private var folderDisplayName: String {
+        folderState.context?.rootPath.lastPathComponent
+            ?? folderState.lastKnownPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? ""
+    }
 
-        return HStack(spacing: 4) {
-            Button(action: selectFolderWithSandboxOff) {
-                folderChipContent(hasFolder: hasFolder, canEdit: true, compact: compact)
-            }
-            .buttonStyle(.plain)
-            .disabled(folderLockedByHarnessTurn)
-            .help(
-                folderLockedByHarnessTurn
-                    ? Text(localized: "The folder can change after this reply finishes.")
-                    : hasFolder ? Text(localized: "Change working folder") : Text(localized: "Select a working folder")
-            )
-            // The selected-folder name is decorative in the chip, so expose a
-            // stable name, value, and identifier to VoiceOver and UI tests.
-            .accessibilityLabel(Text("Folder", bundle: .module))
-            .accessibilityValue(Text(verbatim: hasFolder
-                ? (folderState.context?.rootPath.lastPathComponent
-                    ?? folderState.lastKnownPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "") : ""))
-            .accessibilityIdentifier("composer.folderChip")
-            .contextMenu {
-                if hasFolder {
-                    Button {
-                        selectFolderWithSandboxOff()
-                    } label: {
-                        Label {
-                            Text("Change Folder", bundle: .module)
-                        } icon: {
-                            Image(systemName: "folder.badge.gear")
-                        }
-                    }
-                    Button {
-                        Task { await folderState.refreshContext() }
-                    } label: {
-                        Label {
-                            Text("Refresh Context", bundle: .module)
-                        } icon: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                    }
-                    Divider()
-                    Button(role: .destructive) {
-                        confirmingHarnessFolderChange { folderState.clearFolder() }
-                    } label: {
-                        Label {
-                            Text("Clear Folder", bundle: .module)
-                        } icon: {
-                            Image(systemName: "folder.badge.minus")
-                        }
-                    }
-                }
-                agentDefaultFolderMenuItems
-                recentFolderMenuItems
-            }
+    /// The name goes first when the bar is tight; the icon keeps the menu, and
+    /// its tooltip names the folder.
+    private var showsFolderName: Bool {
+        let needed: CGFloat = showCreditsChip ? 560 : 440
+        return buttonBarWidth == 0 || buttonBarWidth >= needed
+    }
 
-            if hasFolder && !folderState.isRestoring {
-                Button {
-                    confirmingHarnessFolderChange { folderState.clearFolder() }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(theme.font(size: CGFloat(theme.captionSize) - 4, weight: .bold))
-                        .foregroundColor(theme.tertiaryText)
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(theme.secondaryBackground.opacity(0.8)))
-                        .overlay(Circle().strokeBorder(theme.primaryBorder.opacity(0.5), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .localizedHelp("Clear folder selection")
-                .transition(.opacity.combined(with: .scale(scale: 0.8)))
-            }
+    private var folderControlHelp: Text {
+        if folderLockedByHarnessTurn {
+            return Text(localized: "The folder can change after this reply finishes.")
         }
-        .animation(.easeOut(duration: 0.15), value: hasFolder)
+        return Text(verbatim: [L("Change working folder"), folderState.persistedPath]
+            .compactMap { $0 }.joined(separator: "\n"))
+    }
+
+    private var folderControl: some View {
+        Menu {
+            Button(action: selectFolderWithSandboxOff) {
+                Label {
+                    Text("Change Folder", bundle: .module)
+                } icon: {
+                    Image(systemName: "folder.badge.gear")
+                }
+            }
+            recentFolderMenuItems
+            Divider()
+            if !folderState.isRestoring {
+                Button {
+                    Task { await folderState.refreshContext() }
+                } label: {
+                    Label {
+                        Text("Refresh Context", bundle: .module)
+                    } icon: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+            }
+            Button(role: .destructive) {
+                confirmingHarnessFolderChange { folderState.clearFolder() }
+            } label: {
+                Label {
+                    Text("Remove Folder", bundle: .module)
+                } icon: {
+                    Image(systemName: "folder.badge.minus")
+                }
+            }
+            agentDefaultFolderMenuItems
+        } label: {
+            FolderControlLabel(
+                name: showsFolderName ? Self.folderLabelName(folderDisplayName) : nil,
+                isRestoring: folderState.isRestoring
+            )
+        }
+        .themedMenu()
+        .fixedSize()
+        .disabled(folderLockedByHarnessTurn)
+        .help(folderControlHelp)
+        // The icon-only form has no text, so name the control and keep the
+        // folder readable through its value.
+        .accessibilityLabel(Text("Folder", bundle: .module))
+        .accessibilityValue(Text(verbatim: folderDisplayName))
+        .accessibilityIdentifier("composer.folderChip")
+    }
+
+    /// Menu rows size to their text, so one very long folder name would
+    /// stretch the whole menu.
+    static func menuFolderName(_ name: String) -> String { middleTruncated(name, limit: 36) }
+
+    /// The bar's shorter limit; the tooltip has the full path.
+    static func folderLabelName(_ name: String) -> String { middleTruncated(name, limit: 22) }
+
+    private static func middleTruncated(_ name: String, limit: Int) -> String {
+        guard name.count > limit else { return name }
+        return "\(name.prefix(limit / 2))…\(name.suffix(limit / 2 - 1))"
     }
 
     /// The agent's default working folder (upstream #25). Intel makes it an
@@ -3740,7 +3747,7 @@ extension FloatingInputCard {
     }
 
     /// Recent working folders (upstream 3034800ef), excluding the current
-    /// one. Intel shows them in the folder chip's context menu.
+    /// one. In the folder menu, or the + menu until a folder is set.
     @ViewBuilder
     private var recentFolderMenuItems: some View {
         let current = folderState.persistedPath
@@ -3753,7 +3760,7 @@ extension FloatingInputCard {
                         useRecentFolder(entry)
                     } label: {
                         Label {
-                            Text(verbatim: entry.name)
+                            Text(verbatim: Self.menuFolderName(entry.name))
                         } icon: {
                             Image(systemName: "folder")
                         }
@@ -3786,57 +3793,6 @@ extension FloatingInputCard {
                 RecentFoldersStore.shared.record(path: url.standardizedFileURL.path)
             }
         }
-    }
-
-    @ViewBuilder
-    /// A chosen folder keeps its name when `compact` (it's live state); only
-    /// the "Folder" placeholder and its chevron collapse to the icon
-    /// (upstream #2038).
-    private func folderChipContent(hasFolder: Bool, canEdit: Bool, compact: Bool = false) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: hasFolder ? "folder.fill" : "folder.badge.plus")
-                .font(theme.font(size: CGFloat(theme.captionSize) - 2))
-                .foregroundColor(hasFolder ? theme.accentColor : theme.tertiaryText)
-                .opacity(canEdit ? 1.0 : 0.7)
-
-            if let context = folderState.context {
-                Text(context.rootPath.lastPathComponent)
-                    .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
-                    .foregroundColor(canEdit ? theme.secondaryText : theme.tertiaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            } else if folderState.isRestoring, let path = folderState.lastKnownPath {
-                Text(verbatim: URL(fileURLWithPath: path).lastPathComponent)
-                    .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
-                    .foregroundColor(theme.tertiaryText)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                ProgressView().controlSize(.small).scaleEffect(0.5)
-                    .frame(width: 10, height: 10)
-            } else if canEdit && !compact {
-                Text("Folder", bundle: .module)
-                    .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
-                    .foregroundColor(theme.tertiaryText)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-
-            if canEdit && (!compact || folderState.context != nil) {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(theme.font(size: CGFloat(theme.captionSize) - 3, weight: .semibold))
-                    .foregroundColor(theme.tertiaryText)
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(
-            Capsule()
-                .fill(theme.secondaryBackground.opacity(canEdit ? 0.6 : 0.4))
-        )
-        .overlay(
-            Capsule()
-                .strokeBorder(theme.primaryBorder.opacity(canEdit ? 0.4 : 0.2), lineWidth: 0.5)
-        )
     }
 
     private func dismissModelPicker() {
@@ -4441,6 +4397,9 @@ extension FloatingInputCard {
                 {
                     modelSelectorChip
                 }
+                if showsFolderControl {
+                    folderControl.transition(.opacity)
+                }
             }
 
             Spacer(minLength: 0)
@@ -4483,6 +4442,12 @@ extension FloatingInputCard {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            buttonBarWidth = width
+        }
+        .animation(.easeOut(duration: 0.15), value: showsFolderControl)
     }
 
     // MARK: - Action Buttons
@@ -4491,14 +4456,17 @@ extension FloatingInputCard {
     /// folder, files, slash commands, then the recent folders.
     private var addToChatMenu: some View {
         Menu {
-            Button(action: selectFolderWithSandboxOff) {
-                Label {
-                    Text("Add folder", bundle: .module)
-                } icon: {
-                    Image(systemName: "folder")
+            // Once a folder is set, its own control beside the model changes it.
+            if !showsFolderControl {
+                Button(action: selectFolderWithSandboxOff) {
+                    Label {
+                        Text("Add folder", bundle: .module)
+                    } icon: {
+                        Image(systemName: "folder")
+                    }
                 }
+                .disabled(folderLockedByHarnessTurn)
             }
-            .disabled(folderLockedByHarnessTurn)
             Button(action: pickAttachment) {
                 Label {
                     Text("Attach files", bundle: .module)
@@ -4513,7 +4481,7 @@ extension FloatingInputCard {
                     Image(systemName: "command")
                 }
             }
-            if !folderLockedByHarnessTurn {
+            if !showsFolderControl && !folderLockedByHarnessTurn {
                 agentDefaultFolderMenuItems
                 recentFolderMenuItems
             }
@@ -5941,6 +5909,47 @@ private struct AddToChatMenuLabel: View {
             .overlay(Circle().strokeBorder(theme.border.subtle, lineWidth: theme.stroke.default))
             .contentShape(Circle())
             .onHover { isHovered = $0 }
+    }
+}
+
+// MARK: - Folder Control Label
+
+/// The working folder beside the model chip, in the same quiet style: no
+/// surface at rest, a soft fill on hover. `name` is nil when the bar is narrow.
+private struct FolderControlLabel: View {
+    let name: String?
+    let isRestoring: Bool
+
+    @State private var isHovered = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 6) {
+            // One slot for both states, so the name never shifts.
+            Group {
+                if isRestoring {
+                    ProgressView().controlSize(.small).scaleEffect(0.5)
+                } else {
+                    Image(systemName: "folder")
+                        .font(theme.font(size: CGFloat(theme.captionSize) - 1))
+                        .foregroundColor(theme.tertiaryText)
+                }
+            }
+            .frame(width: 14, height: 14)
+            if let name {
+                Text(verbatim: name)
+                    .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
+                    .foregroundColor(isRestoring ? theme.tertiaryText : theme.secondaryText)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(theme.font(size: CGFloat(theme.captionSize) - 3, weight: .semibold))
+                    .foregroundColor(theme.tertiaryText)
+            }
+        }
+        .modifier(QuietChipSurface(isActive: false, isHovered: isHovered))
+        .onHover { hovering in
+            withAnimation(theme.motion.quick) { isHovered = hovering }
+        }
     }
 }
 

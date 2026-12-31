@@ -69,7 +69,7 @@ struct IntelAnnounceRecoveryTests {
         #expect(text.contains("right now in this chat are: capabilities, share_artifact."))
         #expect(text.contains("call capabilities with ids [\"tool/<name>\"] first, then emit the call: web_search."))
         #expect(text.contains("file_read, file_write need a workspace attached"))
-        #expect(text.contains("Folder chip"))
+        #expect(text.contains("Add folder"))
         #expect(text.contains("(share_artifact can carry it)."))
         let picker = AgentToolLoop.AnnouncedToolCallRecovery(
             exposed: [PromptWorkingFolderTool.toolName], workspaceBlocked: ["file_write"])

@@ -43,7 +43,7 @@ General (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys,
 |---|---|---|
 | Memory budget / token budget (memories) | Memory Budget | Settings… (⌘,) → Memory |
 | Max tokens (reply length) | Max Output Tokens | Settings… (⌘,) → Orchestrator → Generation |
-| Orchestrator folder / file access | Add folder (a working folder belongs to the chat) | The **+** in the chat's message box |
+| Orchestrator folder / file access | Add folder (a working folder belongs to the chat) | The **+** in the chat's message box; once set, the folder name beside the model |
 | Ask before delegating / who it can delegate to | Delegation | Settings… (⌘,) → Orchestrator → Delegation |
 | Audit log / activity history | Insights (dashboard) and Keep Activity History (policy) | Settings… (⌘,) → Insights; Settings… (⌘,) → General → Advanced |
 | Undo agent file changes / how long to keep them | Keep File History | Settings… (⌘,) → General → Advanced → Data & Storage |

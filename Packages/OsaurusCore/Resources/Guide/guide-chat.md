@@ -28,7 +28,7 @@ Beside the chat there is a sidebar on the left and an inspector on the right. Bo
 
 ## Working folder
 
-**+** → **Add folder** in the message box grants the current chat access to one folder: file read/write/edit/search, shell, and undo/history tools (plus git tools if it's a repo). It's per-chat, persists across relaunch, and new chats start folder-less. When a chat has no folder and the agent needs one, the agent can ask for it directly: its `prompt_working_folder` tool opens the same folder picker, with the agent's reason shown in the dialog. Picking a folder attaches it to the chat (and remembers it on the agent, as choosing it yourself does) and the agent continues on its own with the file tools; cancelling leaves the chat folder-less and ends that turn with a short notice, so nothing is written and the picker is not re-opened until you ask again. On the **Orchestrator** the same command sets its working folder, and agents it delegates to work from the text it passes them.
+A working folder grants the current chat access to one folder: file read/write/edit/search, shell, and undo/history tools (plus git tools if it's a repo). Choose one with **+** → **Add folder** in the message box. It then shows beside the model; click it for **Change Folder**, your recent folders, **Refresh Context** and **Remove Folder**. It's per-chat, persists across relaunch, and new chats start folder-less. When a chat has no folder and the agent needs one, the agent can ask for it directly: its `prompt_working_folder` tool opens the same folder picker, with the agent's reason shown in the dialog. Picking a folder attaches it to the chat (and remembers it on the agent, as choosing it yourself does) and the agent continues on its own with the file tools; cancelling leaves the chat folder-less and ends that turn with a short notice, so nothing is written and the picker is not re-opened until you ask again. On the **Orchestrator** the same command sets its working folder, and agents it delegates to work from the text it passes them.
 
 ### File formats the folder tools handle
 
@@ -61,7 +61,7 @@ Settings → General → Advanced → Data & Storage → **File History** contro
 
 ## Useful chat extras
 
-- The **+** in the message box adds things to a chat: **Add folder**, **Attach files**, **Slash commands**, and your recent folders. You can also drop or paste files.
+- The **+** in the message box adds things to a chat: **Add folder**, **Attach files**, **Slash commands**, and your recent folders (until a folder is set; then they are in the folder menu beside the model). You can also drop or paste files.
 - `/screenshot` captures your main display into the chat's artifacts (needs Screen Recording permission).
 - `/skill-name` force-loads a skill for one message.
 - Voice: the mic button dictates with Apple Speech (see the Voice topic); the speaker button reads replies aloud when text-to-speech is enabled.

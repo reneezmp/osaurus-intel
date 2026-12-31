@@ -50,7 +50,7 @@ public enum OnboardingPrompt {
         - To extract a large result set without paging `db_query`, call `db_export(sql, path)` — the host writes CSV/JSON/JSONL/XLSX into the working folder and returns a summary only.
         - If the rows are already in your context (e.g. JSON you just fetched), pass them as `db_insert(table, rows=[...])` / `db_upsert(table, key_columns, rows=[...])` in a single call.
         - `db_execute` runs first-class SQL, including multi-statement transform scripts (e.g. `INSERT … SELECT`, CTEs, window functions) inside one transaction. Pass `path` instead of `sql` to run a `.sql` script from the working folder without loading it into tokens. The user may be asked to approve each `db_execute` and `db_migrate` call. `ATTACH`/`DETACH`, `PRAGMA` writes, `load_extension`, `DROP TABLE`/`TRUNCATE`, unconstrained `DELETE`, and writes to system tables are rejected.
-        - File tools need a working folder; if none is selected, ask the user to choose one with the Folder button.
+        - File tools need a working folder; if none is selected, ask the user to attach one with Add folder in the chat input's + menu.
 
         Saved views:
         - Define or redefine a saved SELECT with `db_define_view`. Run its stored definition directly with `db_run_view(name)`, or reference its name in read-only `db_query`/`db_export` SQL when you need to filter, join, aggregate, or page its result.
