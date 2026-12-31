@@ -7,6 +7,14 @@ real data. Everything that behaves the same on both Macs is checked on the M4 (`
 in QA test folders (Renée, 2026-12-25). Leave macOS permission pop-ups and settings, passwords, anything that spends
 Osaurus credits, real mail and plugin Approve buttons to Renée. Use a cheap model that is already set up (deepseek-flash).
 
+**The build.** `Osaurus-Intel-1.0.68-112.zip` on the iCloud Desktop, from `4841c2034`, SHA-256
+`1c8486b5bd543ab0f548761b227d5d0bd0b2169c0d90808b429028a24a948a48`. Check it before unpacking.
+
+## 0. Before installing
+- [ ] Write down the version that is installed now. If it isn't 1.0.67, say so and compare with that version instead.
+- [ ] Measure section 2 on the installed version first. Afterwards it is gone. Same model, same request, same chat.
+- [ ] Keep the installed app: move it to a dated folder, don't delete it.
+
 ## 1. Install over 1.0.67
 - [ ] First copy `~/.osaurus/schedules` and `~/.osaurus/watchers` to a dated folder outside `~/.osaurus`.
 - [ ] It opens without a Keychain question it didn't ask before. Chats, agents, keys, theme and memory are all there.
@@ -29,6 +37,8 @@ Osaurus credits, real mail and plugin Approve buttons to Renée. Use a cheap mod
 - [ ] Traffic lights show, are coloured, and are clear of the items beside them: chat, Settings, Automations, Server,
       Projects, the theme editor; normal, narrow, full screen, sidebar hidden; light and dark.
 - [ ] The theme editor's footer, the automation editor's Save and the project editor's buttons are on screen.
+
+- [ ] The narrowest window: the icon strip and the sidebar stay side by side on every Settings page.
 
 ## After
 Remove the QA automations and chats made here, and write the results in this file.
