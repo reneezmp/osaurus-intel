@@ -103,4 +103,4 @@ Every shortcut is in the menu bar, and Help ▸ Keyboard Shortcuts (⌘/, or `/h
 - Edit ▸ Find: **Find…** ⌘F, **Find Next** ⌘G, **Find Previous** ⇧⌘G, **Search Chats** ⌥⌘F (opens the History pane on its search field).
 - View: **Toggle Sidebar** ⌃⌘S (⌘B still works), **Toggle Inspector** ⌃⌘I, **Zoom In** / **Zoom Out** / **Actual Size** ⌘= / ⌘- / ⌘0.
 - Chat menu: **Stop Generating** ⌘., **Focus Message Field** ⌘L, **Next Agent** / **Previous Agent** ⌥⌘↓ / ⌥⌘↑, **Toggle Voice Detection** ⌃⌘V.
-- Message field: Return sends, Shift-Return adds a line, ↑ / ↓ recall sent messages, `/` opens commands and `@` mentions a file. Escape closes the open menu, prompt or panel first, then the window.
+- Message field: Return sends, Shift-Return adds a line. ↑ / ↓ move through your text line by line and never replace it. In an empty message field, ↑ recalls the messages you sent in this chat, newest first; keep pressing ↑ for older ones and ↓ to come back to the empty field. Editing a recalled message makes it your draft, so the arrows go back to moving the caret. `/` opens commands and `@` mentions a file. Escape closes the open menu, prompt or panel first, then the window.
