@@ -718,16 +718,16 @@ final class HeaderCircleActionControl: NSView {
         button.image = image
         button.toolTip = toolTip
         button.contentTintColor = iconTint ?? NSColor(theme.tertiaryText)
-        let secondary = NSColor(theme.secondaryBackground)
-        fillBase = secondary.withAlphaComponent(0.8)
-        fillHover = secondary.withAlphaComponent(0.95)
+        // A bare glyph; the fill shows on hover (upstream #3962).
+        fillBase = .clear
+        fillHover = NSColor(theme.surface.hover)
         layer?.backgroundColor = fillBase.cgColor
     }
 
     override func layout() {
         super.layout()
-        let side = min(bounds.width, bounds.height)
-        layer?.cornerRadius = side > 0 ? side / 2 : 0
+        layer?.cornerRadius = 6
+        layer?.cornerCurve = .continuous
     }
 
     override func updateTrackingAreas() {
@@ -2967,7 +2967,7 @@ final class NativeMessageCellView: NSTableCellView {
             av.translatesAutoresizingMaskIntoConstraints = false
             addSubview(av)
             NSLayoutConstraint.activate([
-                av.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+                av.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
                 av.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -16),
                 av.topAnchor.constraint(equalTo: topAnchor, constant: 4),
                 av.heightAnchor.constraint(equalToConstant: 28),
@@ -3207,8 +3207,9 @@ final class NativeMessageCellView: NSTableCellView {
             hv.translatesAutoresizingMaskIntoConstraints = false
             addSubview(hv)
             NSLayoutConstraint.activate([
-                hv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-                hv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+                // The bar pads itself to the column, so hover fills reach past it.
+                hv.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.activityInset),
+                hv.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.activityInset),
                 hv.topAnchor.constraint(equalTo: topAnchor, constant: 4),
                 // Pin the bottom so the cell's `fittingSize` reflects the
                 // hosted content and the row sizes to it.
@@ -3770,17 +3771,16 @@ enum NativeCellHeightEstimator {
                 + metrics.contentBottomPadding
 
         case let .followUpSuggestions(_, suggestions):
-            // Mirrors `FollowUpSuggestionsBar` (upstream estimate); corrected
-            // by the measured-height report either way.
-            let innerW = max(width - 80, 100)
+            // Mirrors `FollowUpSuggestionsBar`: 8+8 around it, the "Follow up"
+            // line and a 4pt gap, one row per question (4+4 around its wrapped
+            // lines), and the cell's 4pt top / 8pt bottom insets.
+            let innerW = max(width - 62, 100)
             let chars = max(Int(innerW / 7), 20)
-            var rows: CGFloat = 0
-            for s in suggestions {
-                let lines = max(1, (s.count + chars - 1) / chars)
-                rows += CGFloat(lines) * 18 + 20
+            let rows = suggestions.reduce(CGFloat(0)) { height, suggestion in
+                let lines = max(1, (suggestion.count + chars - 1) / chars)
+                return height + max(28, CGFloat(lines) * 18 + 8)
             }
-            let dividers = CGFloat(max(0, suggestions.count - 1))
-            return 23 + rows + dividers + 16 + 12
+            return 16 + 4 + rows + 16 + 12
 
         case let .compactionMarker(_, _, summaryText):
             // Collapsed: 4 top inset + 32 header + 8 cell gap. Expanded adds
