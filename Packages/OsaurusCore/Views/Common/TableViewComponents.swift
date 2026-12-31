@@ -34,6 +34,11 @@ final class HoverTrackingTableView: NSTableView {
         )
     }
 
+    override func keyDown(with event: NSEvent) {
+        if enclosingMessageScrollView?.handleScrollKey(event) == true { return }
+        super.keyDown(with: event)
+    }
+
     override func mouseMoved(with event: NSEvent) { onMouseMoved?(event) }
     override func mouseEntered(with event: NSEvent) { onMouseMoved?(event) }
     override func mouseExited(with event: NSEvent) { onMouseExited?() }

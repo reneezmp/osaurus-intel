@@ -105,6 +105,14 @@ Found while checking the app:
     counts as the reader's, but only 0.3 s after the last size change. Without that wait the
     table's own late corrections stopped the following, and a chat opened two sections early.
     While a reply streams, sizes change all the time, so such a move is undone.
+  - **Home bounced back to where the reader was**, from anywhere in a long chat. The table
+    corrects guessed heights while its own scroll runs and cancels it. Home, End, Command-Up
+    and Command-Down now use our scroll (`CenteredMessageScrollView.handleScrollKey`), from
+    the table and from a selected text block. Minimap and find jumps re-read the target row
+    on every step, for the same reason. Tests: `homeGoesToTheTopAndStays`.
+  - For whoever tests this with a screen-control tool: setting the scrollbar's value in a
+    chat just opened may do nothing the first time (the table is still measuring). Repeat it,
+    or use the keys, before calling it a bug.
 - **Grey icons in the thread turned red after a theme change.** The Settings colour sweep
   (`IntelControlRendering`) shares the window; it now skips message cells.
 - **A changed line showed new before old.** `WorkspaceWriteSafety.unifiedDiff` prefers the
@@ -119,6 +127,8 @@ Checked by eye with a real model (deepseek-flash): bold and italic, the activity
 and open, a failed step, Revert (the file really goes back), follow-ups, light theme, narrow
 window, scrolling up and Stop mid-reply, switching chats mid-reply, folder beside the model.
 
-Still to check by eye: the reopened chat once more after the 0.3 s change, opening a row
-while at the bottom, drag selection past the edge, Cmd+A, find, minimap, Raw JSON box,
-Ventura.
+Checked since: a long chat opens at its end.
+
+Still to check by eye: Home and End in the app, opening a row while at the bottom, drag
+selection past the edge, Cmd+A, find, minimap, Raw JSON box, the old thread's CPU on a quiet
+Mac, Ventura.

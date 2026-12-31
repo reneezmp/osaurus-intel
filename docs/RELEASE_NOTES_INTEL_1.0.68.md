@@ -19,6 +19,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Thinking, tools and file changes line up in one tidy list. A changed file is one row, with View, Copy and Revert.
 - Your working folder sits beside the model in the message box.
 - Sending a message from further up takes you to it.
+- Home and End take you to the start and the end of a long chat.
 
 **Settings**
 - Server has clearer pages, and says in plain words who can connect to your Mac.

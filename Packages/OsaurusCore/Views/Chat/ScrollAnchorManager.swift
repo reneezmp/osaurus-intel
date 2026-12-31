@@ -27,7 +27,7 @@
 //  Taken from upstream's #3411 / #3962 when the reply became many rows: guessed
 //  row heights moved the bottom away, which used to read as the reader leaving.
 //  Intel: `ChatDisplayTicker` drives the animated scrolls (upstream's animator
-//  needs macOS 14), and `scrollToY` serves the minimap and the find bar.
+//  needs macOS 14), and `scrollTo` serves Home, the minimap and the find bar.
 //
 
 import AppKit
@@ -96,7 +96,13 @@ final class ScrollAnchorManager {
     /// When a row height, the document or the viewport last changed size.
     private var sizesChangedAt: CFTimeInterval = 0
     private static let sizeSettleTime: CFTimeInterval = 0.3
-    private func noteSizesChanged() { sizesChangedAt = CACurrentMediaTime() }
+    private func noteSizesChanged() {
+        sizesChangedAt = CACurrentMediaTime()
+        // Kept current here too: a resize that leaves the origin alone is
+        // followed by no bounds change, and the reader's next move would
+        // otherwise be taken for part of it.
+        if let scrollView { lastGeometry = Geometry(scrollView) }
+    }
     /// > 0 while this manager moves the origin itself.
     private var programmaticScrollDepth = 0
     /// > 0 while a disclosure toggle holds the origin still (see `beginHoldingPosition`).
@@ -335,15 +341,16 @@ final class ScrollAnchorManager {
         animateScroll(from: startY) { [weak self] in self?.bottomOriginY ?? startY }
     }
 
-    /// Scroll to a set place: a minimap or find bar jump. Doesn't follow.
-    func scrollToY(_ y: CGFloat, animated: Bool) {
+    /// Scroll to a set place: Home, or a minimap or find bar jump. Doesn't
+    /// follow. `target` is read on every step.
+    func scrollTo(animated: Bool, _ target: @escaping () -> CGFloat) {
         guard let scrollView else { return }
         stopMotion()
         guard animated, !ChatFrameAnimator.reduceMotion else {
-            setScrollOriginY(y)
+            setScrollOriginY(target())
             return
         }
-        animateScroll(from: scrollView.contentView.bounds.origin.y) { y }
+        animateScroll(from: scrollView.contentView.bounds.origin.y, to: target)
     }
 
     /// Ease from `startY` to `target`, which is read every frame because the
@@ -536,7 +543,6 @@ final class ScrollAnchorManager {
         let geometry = Geometry(scrollView)
         let sameGeometry = geometry == lastGeometry
         if !sameGeometry { noteSizesChanged() }
-        lastGeometry = geometry
         guard programmaticScrollDepth == 0, !scrollAnimation.isRunning, abs(delta) > 0.5 else { return }
         // Intel: VoiceOver and other assistive apps move the scroller without
         // any event. With no size changed for a while, a move is the reader's;

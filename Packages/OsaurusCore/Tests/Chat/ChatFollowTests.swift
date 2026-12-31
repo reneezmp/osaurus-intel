@@ -9,6 +9,7 @@
 //
 
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 import Testing
 
@@ -46,6 +47,7 @@ struct ChatFollowTests {
                 scrollView: scrollView, tableView: tableView, onScrolledToBottom: {}, onScrolledAwayFromBottom: {})
             scrollView.onUserScroll = { [weak coordinator] in coordinator?.userDidScroll() }
             scrollView.onUserScrolledUp = { [weak coordinator] in coordinator?.userDidScrollUp() }
+            scrollView.onJumpToEdge = { [weak coordinator] in coordinator?.jumpToEdge(top: $0) }
             scrollView.onContentWidthChanged = { [weak coordinator] in coordinator?.tiledContentWidthDidChange($0) }
             coordinator.lastSwiftUIWidth = 700
         }
@@ -296,6 +298,37 @@ struct ChatFollowTests {
         #expect(!t.coordinator.scrollAnchor.isPinnedToBottom)
         await t.settle()
         #expect(abs(t.originY) <= 40, "pulled back to \(t.originY)")
+    }
+
+    /// Home, End and the page keys, through the table's own key handling.
+    private func press(_ key: Int, _ characters: Int, in t: Thread) {
+        guard
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: .function, timestamp: 0,
+                windowNumber: t.window.windowNumber, context: nil,
+                characters: String(UnicodeScalar(characters)!),
+                charactersIgnoringModifiers: String(UnicodeScalar(characters)!), isARepeat: false,
+                keyCode: UInt16(key))
+        else { return }
+        t.tableView.keyDown(with: event)
+    }
+
+    @Test(arguments: [0.25, 0.5, 0.75, 1.0])
+    func homeGoesToTheTopAndStays(from fraction: Double) async {
+        let t = await longThread()
+        defer { t.window.close() }
+        if fraction < 1 {
+            t.scroll(toY: t.coordinator.scrollAnchor.bottomOriginY * fraction)
+            await t.settle(0.6)
+        }
+        press(kVK_Home, NSHomeFunctionKey, in: t)
+        await t.settle(0.5)
+        #expect(t.originY <= 1, "from \(fraction): at \(t.originY)")
+        await t.settle(0.8)
+        #expect(t.originY <= 1, "from \(fraction): went back to \(t.originY)")
+        press(kVK_End, NSEndFunctionKey, in: t)
+        await t.settle(1)
+        #expect(distanceFromBottom(t) <= 1, "End from the top: \(distanceFromBottom(t)) short")
     }
 
     @Test func sendingFromFurtherUpGoesToTheNewMessage() async {

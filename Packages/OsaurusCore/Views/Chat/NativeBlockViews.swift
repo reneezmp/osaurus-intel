@@ -1140,6 +1140,11 @@ final class CellTextView: NSTextView, CrossSelectableTextView {
     override var acceptsFirstResponder: Bool { isSelectable }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { isSelectable }
 
+    override func keyDown(with event: NSEvent) {
+        if !isEditable, enclosingMessageScrollView?.handleScrollKey(event) == true { return }
+        super.keyDown(with: event)
+    }
+
     /// Static fallback link context (used when rendered outside a chat table).
     var linkContext: ChatLinkContext = ChatLinkContext()
     /// Live per-chat link context provider.

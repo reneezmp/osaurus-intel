@@ -1190,6 +1190,11 @@ final class SelectableNSTextView: NSTextView, CrossSelectableTextView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    override func keyDown(with event: NSEvent) {
+        if !isEditable, enclosingMessageScrollView?.handleScrollKey(event) == true { return }
+        super.keyDown(with: event)
+    }
+
     override func selectAll(_ sender: Any?) {
         if ChatCrossSelection.shared.selectWholeReply(containing: self) { return }
         super.selectAll(sender)

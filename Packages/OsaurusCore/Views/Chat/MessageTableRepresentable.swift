@@ -189,17 +189,57 @@ final class CenteredMessageScrollView: NSScrollView {
         super.scrollWheel(with: event)
     }
 
+    /// Home and End (Command-Up and Command-Down too): true goes to the top.
+    var onJumpToEdge: ((Bool) -> Void)?
+
     override func keyDown(with event: NSEvent) {
-        let upwardKeys: Set<Int> = [kVK_PageUp, kVK_Home, kVK_UpArrow]
-        let scrollKeys = upwardKeys.union([kVK_PageDown, kVK_End, kVK_DownArrow, kVK_Space])
-        let key = Int(event.keyCode)
-        if scrollKeys.contains(key) {
-            onUserScroll?()
-            if upwardKeys.contains(key) || (key == kVK_Space && event.modifierFlags.contains(.shift)) {
-                onUserScrolledUp?()
-            }
-        }
+        if handleScrollKey(event) { return }
         super.keyDown(with: event)
+    }
+
+    /// Called first by whatever has the keys in the thread: the table, a text
+    /// block or this view. Returns true when nothing is left to do.
+    ///
+    /// Home and End are ours, not AppKit's: rows not drawn yet have guessed
+    /// heights, and the table correcting them mid-way cancelled its own
+    /// scroll and put the reader back where they started.
+    func handleScrollKey(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        // With Shift these extend a text selection.
+        guard modifiers.subtracting(.command).isEmpty || Int(event.keyCode) == kVK_Space else { return false }
+        let command = modifiers == .command
+        switch Int(event.keyCode) {
+        case kVK_Home, kVK_UpArrow where command:
+            onJumpToEdge?(true)
+            return onJumpToEdge != nil
+        case kVK_End, kVK_DownArrow where command:
+            onJumpToEdge?(false)
+            return onJumpToEdge != nil
+        case kVK_PageUp, kVK_UpArrow:
+            onUserScroll?()
+            onUserScrolledUp?()
+        case kVK_PageDown, kVK_DownArrow:
+            onUserScroll?()
+        case kVK_Space:
+            onUserScroll?()
+            if modifiers.contains(.shift) { onUserScrolledUp?() }
+        default:
+            break
+        }
+        return false
+    }
+}
+
+extension NSView {
+    /// The chat thread this view is in. Skips a code block's own scroller,
+    /// which `enclosingScrollView` would stop at.
+    var enclosingMessageScrollView: CenteredMessageScrollView? {
+        var view: NSView? = self
+        while let current = view {
+            if let thread = current as? CenteredMessageScrollView { return thread }
+            view = current.superview
+        }
+        return nil
     }
 }
 
@@ -289,6 +329,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         coordinator.setupHoverTracking(on: tableView)
         scrollView.onUserScroll = { [weak coordinator] in coordinator?.userDidScroll() }
         scrollView.onUserScrolledUp = { [weak coordinator] in coordinator?.userDidScrollUp() }
+        scrollView.onJumpToEdge = { [weak coordinator] in coordinator?.jumpToEdge(top: $0) }
         scrollView.onContentWidthChanged = { [weak coordinator] width in
             coordinator?.tiledContentWidthDidChange(width)
         }
@@ -696,6 +737,21 @@ extension MessageTableRepresentable {
         /// until they return to it.
         func userDidScrollUp() {
             scrollAnchor.userScrolledUp()
+        }
+
+        /// Home and End.
+        func jumpToEdge(top: Bool) {
+            userDidScroll()
+            guard top else {
+                scrollAnchor.scrollToBottom(animated: true)
+                return
+            }
+            scrollAnchor.unpinFromBottom()
+            lastScrolledToTurnId = ctx.lastAssistantTurnId
+            scrollAnchor.scrollTo(animated: true) { [weak self] in -(self?.scrollView?.contentInsets.top ?? 0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.scheduleVisibleUserTurnUpdate()
+            }
         }
 
         // MARK: Rendering Context
@@ -1945,11 +2001,15 @@ extension MessageTableRepresentable {
             // new turn auto-scroll path doesn't fire mid-animation
             lastScrolledToTurnId = ctx.lastAssistantTurnId
 
-            let rowRect = tableView.rect(ofRow: targetRow)
-            // Leave a little breathing room above the target.
-            let targetY = max(0, rowRect.origin.y - 12)
-
-            scrollAnchor.scrollToY(targetY, animated: true)
+            // Read again on every step: rows measured on the way move the target.
+            // Leave a little breathing room above it.
+            let targetId = targetRow < blockIds.count ? blockIds[targetRow] : nil
+            scrollAnchor.scrollTo(animated: true) { [weak self, weak tableView] in
+                guard let tableView else { return 0 }
+                let row = targetId.flatMap { self?.rowIndexByBlockId[$0] } ?? targetRow
+                guard row < tableView.numberOfRows else { return 0 }
+                return max(0, tableView.rect(ofRow: row).origin.y - 12)
+            }
 
             // Schedule an active-marker refresh after the animation settles so
             // the minimap highlights the newly visible turn.
@@ -2038,7 +2098,7 @@ extension MessageTableRepresentable {
                 let maxY = max(0, tableView.bounds.height - clipBounds.height)
                 // Land the match around the upper third of the viewport.
                 let targetY = min(maxY, max(0, rectInTable.midY - clipBounds.height * 0.35))
-                scrollAnchor.scrollToY(targetY, animated: true)
+                scrollAnchor.scrollTo(animated: true) { targetY }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
                     self?.scheduleVisibleUserTurnUpdate()
                 }
