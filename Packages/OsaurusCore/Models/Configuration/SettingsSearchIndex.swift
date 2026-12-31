@@ -346,7 +346,7 @@ public enum SettingsSearchIndex {
         "knowledge.overview", "tools.overview", "skills.overview", "commands.overview",
         "plugins.overview", "automations.overview", "insights.overview",
         "permissions.overview", "sandbox.overview", "agentRuntimes.overview", "modelDefaults.overview",
-        "keys.overview",
+        "keys.overview", "projects.overview",
     ]
 
     public static let entries: [SettingsSearchEntry] = [
@@ -1143,6 +1143,34 @@ public enum SettingsSearchIndex {
         .init(
             id: "knowledge.overview", tab: .knowledge, title: "Knowledge",
             keywords: ["documents", "collections", "rag", "folders", "index"]),
+        // Landing anchors live on `ProjectsView`.
+        .init(
+            id: "projects.overview", tab: .projects, title: "Projects",
+            keywords: ["project", "group chats", "project settings", "manage projects"]),
+        .init(
+            id: "projects.new", tab: .projects, title: "New Project",
+            keywords: ["create project", "add project"]),
+        .init(
+            id: "projects.name", tab: .projects, section: "General", title: "Name",
+            keywords: ["project name", "rename project"]),
+        .init(
+            id: "projects.defaultAgent", tab: .projects, section: "General", title: "Default Agent",
+            keywords: ["project agent"]),
+        .init(
+            id: "projects.instructions", tab: .projects, title: "Instructions",
+            keywords: ["project instructions", "project prompt", "shared instructions"]),
+        .init(
+            id: "projects.knowledge", tab: .projects, title: "Knowledge",
+            keywords: ["project knowledge", "project collections"]),
+        .init(
+            id: "projects.workingFolder", tab: .projects, title: "Working Folder",
+            keywords: ["project folder"]),
+        .init(
+            id: "projects.sharedMemory", tab: .projects, title: "Shared Memory",
+            keywords: ["project memory"]),
+        .init(
+            id: "projects.delete", tab: .projects, section: "Danger Zone", title: "Delete Project",
+            keywords: ["remove project"]),
         .init(
             id: "memory.budget", tab: .memory, title: "Memory Budget",
             keywords: ["memory", "recall", "tokens"]),

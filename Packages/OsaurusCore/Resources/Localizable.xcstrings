@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\"%@\" and its instructions will be deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ und seine Anweisungen werden gelöscht."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」とその指示が削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”와(과) 지침이 삭제돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» и его инструкции будут удалены."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”及其指令将被删除。"
+          }
+        }
+      }
+    },
     "\"%@\" and its run history will be removed." : {
       "localizations" : {
         "de" : {
@@ -351,6 +385,40 @@
         }
       }
     },
+    "1 chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 件のチャット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 1개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 чат"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个聊天"
+          }
+        }
+      }
+    },
     "A new post" : {
       "localizations" : {
         "de" : {
@@ -387,6 +455,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "一篇新文章"
+          }
+        }
+      }
+    },
+    "A project keeps related chats together and gives them the same background." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Projekt hält zusammengehörige Chats beisammen und gibt ihnen denselben Hintergrund."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトは、関連するチャットをまとめ、同じ前提情報を共有します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트는 관련된 채팅을 한곳에 모으고 같은 배경 정보를 제공해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект держит связанные чаты вместе и даёт им общий контекст."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目把相关的聊天放在一起，并给它们相同的背景信息。"
           }
         }
       }
@@ -2267,6 +2369,40 @@
         }
       }
     },
+    "Delete Project" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt löschen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトを削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트 삭제"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить проект"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除项目"
+          }
+        }
+      }
+    },
     "Delete this automation?" : {
       "localizations" : {
         "de" : {
@@ -2417,6 +2553,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "執行"
+          }
+        }
+      }
+    },
+    "Documents every chat can search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente, die jeder Chat durchsuchen kann."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのチャットが検索できる書類です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 채팅에서 검색할 수 있는 문서예요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документы, доступные для поиска в каждом чате."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个聊天都能搜索的文档。"
           }
         }
       }
@@ -3280,6 +3450,40 @@
         }
       }
     },
+    "Group chats around shared instructions, knowledge and a working folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bündle Chats mit gemeinsamen Anweisungen, Wissen und einem Arbeitsordner"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共通の指示、ナレッジ、作業フォルダでチャットをまとめます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공통 지침, 지식, 작업 폴더로 채팅을 묶어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединяйте чаты общими инструкциями, знаниями и рабочей папкой"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用共同的指令、知识和工作文件夹来组织聊天"
+          }
+        }
+      }
+    },
     "Has all of these words" : {
       "localizations" : {
         "de" : {
@@ -3842,6 +4046,40 @@
         }
       }
     },
+    "It has no chats." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es enthält keine Chats."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В нём нет чатов."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中没有聊天。"
+          }
+        }
+      }
+    },
     "It has no starters of its own yet." : {
       "localizations" : {
         "de" : {
@@ -4270,6 +4508,108 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "條目標題"
+          }
+        }
+      }
+    },
+    "Its %lld chats are kept and move out of the project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine %lld Chats bleiben erhalten und werden aus dem Projekt entfernt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件のチャットは残り、プロジェクトの外に移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 %lld개는 유지되고 프로젝트에서 빠져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чаты (%lld) сохранятся и будут убраны из проекта."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的 %lld 个聊天会保留，并移出该项目。"
+          }
+        }
+      }
+    },
+    "Its chat is kept and moves out of the project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Chat bleibt erhalten und wird aus dem Projekt entfernt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットは残り、プロジェクトの外に移動します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅은 유지되고 프로젝트에서 빠져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чат сохранится и будет убран из проекта."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的聊天会保留，并移出该项目。"
+          }
+        }
+      }
+    },
+    "Its chats are kept. Nothing on your Mac is deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Chats bleiben erhalten. Auf deinem Mac wird nichts gelöscht."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットは残ります。Mac上のファイルやフォルダは削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅은 유지돼요. Mac에서 아무것도 삭제되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чаты сохранятся. На вашем Mac ничего не удаляется."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的聊天会保留。你 Mac 上的内容不会被删除。"
           }
         }
       }
@@ -5116,6 +5456,40 @@
         }
       }
     },
+    "New chats open in the same folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Chats öffnen sich im selben Ordner."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新規チャットは同じフォルダで開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 채팅이 같은 폴더에서 열려요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые чаты открываются в одной папке."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新聊天在同一个文件夹中打开。"
+          }
+        }
+      }
+    },
     "New chats with this agent open in this folder, unless their project has its own. You can also set it from the folder menu beside the model in chat." : {
       "localizations" : {
         "de" : {
@@ -5382,6 +5756,40 @@
         }
       }
     },
+    "No Projects Yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Projekte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトはまだありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 프로젝트가 없어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет проектов"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目"
+          }
+        }
+      }
+    },
     "No app chosen" : {
       "comment" : "Label for the case when no app is selected.",
       "isCommentAutoGenerated" : true,
@@ -5578,6 +5986,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "無訂閱源 URL"
+          }
+        }
+      }
+    },
+    "No folders or files on your Mac are deleted, and knowledge collections stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem Mac werden keine Ordner oder Dateien gelöscht, und Wissenssammlungen bleiben erhalten."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac上のフォルダやファイルは削除されず、ナレッジのコレクションも残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 폴더나 파일은 삭제되지 않고, 지식 컬렉션도 그대로 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки и файлы на вашем Mac не удаляются, коллекции знаний остаются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你 Mac 上的文件夹和文件不会被删除，知识集合也会保留。"
           }
         }
       }
@@ -5976,6 +6418,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "僅當"
+          }
+        }
+      }
+    },
+    "Open in Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Chat öffnen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットで開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅에서 열기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в чате"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聊天中打开"
           }
         }
       }
@@ -100061,6 +100537,40 @@
         }
       }
     },
+    "What its chats learned stays in Settings → Memory → Agents until you remove it there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was seine Chats gelernt haben, bleibt unter Einstellungen → Gedächtnis → Agenten, bis du es dort entfernst."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チャットから学習した内容は、「設定」→「メモリ」→「エージェント」で削除するまで残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅에서 배운 내용은 직접 삭제하기 전까지 설정 → 메모리 → 에이전트에 남아 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что узнали его чаты, остаётся в разделе «Настройки → Память → Агенты», пока вы не удалите это там."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其聊天学到的内容会保留在“设置 → 记忆 → 智能体”中，直到你在那里移除。"
+          }
+        }
+      }
+    },
     "What leaves your Mac and what Osaurus collects." : {
       "localizations" : {
         "de" : {
@@ -133364,6 +133874,12 @@
             "value" : "Zugelassen"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可済み"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -155796,6 +156312,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Prüfergebnis kopieren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続テストの結果をコピー"
           }
         },
         "ko" : {
@@ -191747,6 +192269,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Letzte Prüfung"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前回の接続テスト"
           }
         },
         "ko" : {
@@ -228534,6 +229062,12 @@
             "value" : "Prüfung fehlgeschlagen"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続テストに失敗"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -228567,6 +229101,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Prüfung bestanden"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続テストに成功"
           }
         },
         "ko" : {
@@ -256787,6 +257327,12 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Phase"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "段階"
           }
         },
         "ko" : {

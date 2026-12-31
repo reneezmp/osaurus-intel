@@ -8117,6 +8117,7 @@ Intel addition (Renée, 2026-12-04, after Rosy 84 AE): `OrchestratorSettingsView
   `ToolsPaths.overrideRoot` now sit behind a lock.
 
 - Automations on Intel (scope, design, migration rules): [`AUTOMATIONS_INTEL.md`](AUTOMATIONS_INTEL.md).
+- Settings → Projects (behaviour, what Delete does, differences): [`PROJECTS_SETTINGS_INTEL.md`](PROJECTS_SETTINGS_INTEL.md).
 
 ### Chat look #3962, stages 1 and 3: streaming, motion, long replies — 2026-12-31
 

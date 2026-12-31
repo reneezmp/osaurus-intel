@@ -27,7 +27,7 @@ struct ProjectInspectorPanel: View {
     /// Draft of the instructions editor. Auto-saved (debounced) as the
     /// user types; `autoSaveTask` holds the pending write and the
     /// `justSaved` flash gives quiet confirmation.
-    @State private var instructionsDraft: String = ""
+    @State private var draft = ProjectTextDraft()
     @State private var instructionsAutoSaveTask: Task<Void, Never>?
     @State private var instructionsJustSaved: Bool = false
     @State private var loadedProjectId: UUID?
@@ -67,6 +67,9 @@ struct ProjectInspectorPanel: View {
         // Same view instance can be repointed at another project (sidebar
         // click while the page is open) — reload the draft for the new one.
         .onChange(of: project.id) { _ in syncDraft() }
+        // Settings → Projects, or another window, may change the same project.
+        .onChange(of: project.instructions) { draft.storedChanged(to: $0) }
+        .onChange(of: project.folderPath) { folderDisplayPath = $0 }
     }
 
     private func syncDraft() {
@@ -75,7 +78,7 @@ struct ProjectInspectorPanel: View {
         // not on the one arriving.
         flushInstructionsSave(to: loadedProjectId)
         loadedProjectId = project.id
-        instructionsDraft = project.instructions
+        draft = ProjectTextDraft(project.instructions)
         instructionsJustSaved = false
         folderDisplayPath = project.folderPath
         loadMemoryPreview()
@@ -151,7 +154,7 @@ struct ProjectInspectorPanel: View {
                 }
             }
 
-            TextEditor(text: $instructionsDraft)
+            TextEditor(text: $draft.text)
                 .font(.system(size: 12))
                 .foregroundColor(theme.primaryText)
                 .scrollContentBackground(.hidden)
@@ -160,7 +163,7 @@ struct ProjectInspectorPanel: View {
                 // TextEditor has no prompt; overlay one until text arrives.
                 // allowsHitTesting(false) keeps clicks landing in the editor.
                 .overlay(alignment: .topLeading) {
-                    if instructionsDraft.isEmpty {
+                    if draft.text.isEmpty {
                         Text(
                             "Add instructions the assistant should follow in every chat in this project…",
                             bundle: .module
@@ -176,47 +179,46 @@ struct ProjectInspectorPanel: View {
                 // Debounced auto-save: writes ~0.6s after the user stops
                 // typing, so instructions can never be lost by navigating
                 // away without hitting a Save button.
-                .onChange(of: instructionsDraft) { _ in scheduleInstructionsAutoSave() }
+                .onChange(of: draft.text) { _ in scheduleInstructionsAutoSave() }
         }
         .animation(theme.animationQuick(), value: instructionsJustSaved)
         // Persist immediately if the user leaves before the debounce fires.
         .onDisappear { flushInstructionsSave(to: loadedProjectId) }
     }
 
-    private var hasEdits: Bool {
-        instructionsDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-            != project.instructions.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     private func scheduleInstructionsAutoSave() {
-        guard hasEdits else { return }
+        guard draft.isEdited else { return }
         instructionsJustSaved = false
         instructionsAutoSaveTask?.cancel()
         instructionsAutoSaveTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 600_000_000)
-            guard !Task.isCancelled, hasEdits else { return }
+            guard !Task.isCancelled, draft.isEdited else { return }
             saveInstructions()
         }
     }
 
-    /// Write the draft to `projectId` now (the project the draft was
-    /// loaded for) if it differs from what is stored.
+    /// Write what was typed to `projectId` now (the project the draft was
+    /// loaded for). An untouched draft writes nothing: Settings → Projects
+    /// may have changed the instructions since.
     private func flushInstructionsSave(to projectId: UUID?) {
         instructionsAutoSaveTask?.cancel()
         instructionsAutoSaveTask = nil
-        guard let projectId, var stored = ProjectManager.shared.project(for: projectId) else { return }
-        let trimmed = instructionsDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed != stored.instructions.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-        stored.instructions = trimmed
+        guard let projectId, let value = draft.valueToSave,
+            var stored = ProjectManager.shared.project(for: projectId)
+        else { return }
+        stored.instructions = value
         ProjectManager.shared.update(stored)
+        draft.storedChanged(to: value)
     }
 
     private func saveInstructions() {
         // The stored project, not this view's copy: the delayed save keeps the
         // copy from the last keystroke, and would undo a change made since.
+        guard let value = draft.valueToSave else { return }
         var updated = ProjectManager.shared.project(for: project.id) ?? project
-        updated.instructions = instructionsDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.instructions = value
         ProjectManager.shared.update(updated)
+        draft.storedChanged(to: value)
         withAnimation(theme.animationQuick()) { instructionsJustSaved = true }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_800_000_000)
@@ -601,7 +603,7 @@ struct ProjectInspectorPanel: View {
     /// Agents offered as project defaults: the built-in Osaurus setup agent
     /// is excluded — it exists to configure the app, not to own project work.
     private var selectableAgents: [Agent] {
-        agentManager.agents.filter { $0.id != Agent.defaultId }
+        ProjectAgentOptions.agents(agentManager.agents)
     }
 
     /// What the dropdown shows ticked: the pinned default when set and

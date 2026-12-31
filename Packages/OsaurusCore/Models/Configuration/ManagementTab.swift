@@ -57,7 +57,7 @@ public enum ManagementSection: String, CaseIterable, Identifiable, Sendable {
         // (`W-model-defaults-page`).
         case .models: [.providers, .modelDefaults]
         case .agents: [.orchestrator, .agents, .agentRuntimes]
-        case .capabilities: [.search, .knowledge, .memory, .tools, .skills, .commands, .plugins]
+        case .capabilities: [.search, .knowledge, .projects, .memory, .tools, .skills, .commands, .plugins]
         case .automation: [.automations, .computerUse, .browser]
         case .unavailable: [.models]
         case .developerTools: [.tasks, .server, .sandbox, .insights]
@@ -91,6 +91,8 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
     case skills
     case commands
     case knowledge
+    /// Upstream's Settings > Projects.
+    case projects
     case memory
     case automations
     case voice
@@ -148,6 +150,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .skills: "sparkles"
         case .commands: "command"
         case .knowledge: "books.vertical.fill"
+        case .projects: "folder.fill"
         case .memory: "brain.head.profile"  // the `.fill` variant is macOS 14+; renders blank on Ventura
         case .automations: "bolt.fill"
         case .voice: "waveform"
@@ -185,6 +188,7 @@ public enum ManagementTab: String, CaseIterable, Identifiable, Sendable {
         case .skills: LCached("Skills")
         case .commands: LCached("Commands")
         case .knowledge: LCached("Knowledge")
+        case .projects: LCached("Projects")
         case .memory: LCached("Memory")
         case .automations: LCached("Automations")
         case .voice: LCached("Voice")

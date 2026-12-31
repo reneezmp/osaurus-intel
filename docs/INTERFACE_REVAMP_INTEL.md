@@ -85,7 +85,8 @@ Built and checked in the dev app 2026-12-27.
   History, so the sidebar has no selection mode.
 - Clicking a closed agent opens it on its new chat, as upstream; Intel reuses
   an untouched tab (`showNewChat(with:)`) so the strip does not fill up.
-- Projects keep Intel's own page (folder button), not Settings > Projects.
+- Projects keep Intel's own page (folder button). Settings > Projects was added
+  beside it on 2026-12-31 ([`PROJECTS_SETTINGS_INTEL.md`](PROJECTS_SETTINGS_INTEL.md)).
   Deleting an agent stays in Settings.
 - An agent's group moves as one when reordered (upstream moves only the row).
 
