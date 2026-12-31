@@ -465,6 +465,20 @@ public struct AgentSubagentsEntry: Codable, Equatable, Sendable {
     public init() {}
 }
 
+/// One Action Bar starter (`AgentQuickAction`). Tapping it fills the
+/// composer with `prompt`; `icon` is an SF Symbol name.
+public struct AgentQuickActionEntry: Codable, Equatable, Sendable {
+    public var label: String
+    public var prompt: String
+    public var icon: String?
+
+    public init(label: String, prompt: String, icon: String? = nil) {
+        self.label = label
+        self.prompt = prompt
+        self.icon = icon
+    }
+}
+
 /// A custom agent. Matched to existing agents by `name` (case-insensitive);
 /// an unmatched entry is created, a matched one is patched.
 public struct AgentEntry: Equatable, Sendable {
@@ -483,6 +497,11 @@ public struct AgentEntry: Equatable, Sendable {
     public var modelLocked: Bool?
     public var temperature: ConfigField<Double> = .absent
     public var maxTokens: ConfigField<Int> = .absent
+    /// The agent's own Action Bar starters. Absent leaves them alone. From
+    /// a chat apply the list only adds (`ConfigQuickActionsMode.addOnly`);
+    /// from everything else it sets the list exactly. See
+    /// `ConfigQuickActions`.
+    public var quickActions: [AgentQuickActionEntry]?
     /// Replaces the advanced override group; null clears it, absent preserves it.
     public var generationSettings: ConfigField<AgentGenerationSettings> = .absent
     /// Omission preserves the current display choice; explicit false disables it.
@@ -532,6 +551,7 @@ extension AgentEntry: Codable {
         case modelLocked = "model_locked"
         case maxTokens = "max_tokens"
         case generationSettings = "generation_settings"
+        case quickActions = "quick_actions"
         case capabilities
         case tools
         case mcpServers = "mcp_servers"
@@ -559,6 +579,7 @@ extension AgentEntry: Codable {
         temperature = try c.configField(Double.self, forKey: .temperature)
         maxTokens = try c.configField(Int.self, forKey: .maxTokens)
         generationSettings = try c.configField(AgentGenerationSettings.self, forKey: .generationSettings)
+        quickActions = try c.decodeIfPresent([AgentQuickActionEntry].self, forKey: .quickActions)
         capabilities = try c.decodeIfPresent(AgentCapabilitiesEntry.self, forKey: .capabilities)
         tools = try c.decodeIfPresent(AgentToolsEntry.self, forKey: .tools)
         mcpServers = try c.decodeIfPresent(AgentToolGroupsEntry.self, forKey: .mcpServers)
@@ -586,6 +607,7 @@ extension AgentEntry: Codable {
         try c.encode(configField: temperature, forKey: .temperature)
         try c.encode(configField: maxTokens, forKey: .maxTokens)
         try c.encode(configField: generationSettings, forKey: .generationSettings)
+        try c.encodeIfPresent(quickActions, forKey: .quickActions)
         try c.encodeIfPresent(capabilities, forKey: .capabilities)
         try c.encodeIfPresent(tools, forKey: .tools)
         try c.encodeIfPresent(mcpServers, forKey: .mcpServers)

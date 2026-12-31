@@ -236,6 +236,8 @@ extension Template {
         // nothing is carried into `reqs.knowledge`.
         // Relay exposure is a per-Mac decision, never part of a template.
         entry.capabilities?.relayEnabled = nil
+        // Starters travel as `actions`, which re-import merges by source.
+        entry.quickActions = nil
 
         if let path = agent.workingFolderPath, !path.isEmpty {
             reqs.workingFolder = PathHint(path: abbreviateHome(path), label: L("Working Folder"))

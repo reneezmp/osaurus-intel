@@ -35,7 +35,9 @@ enum ConfigPlanner {
 
     /// Build the plan. Throws `ConfigPlanIssues` when the document is
     /// invalid (every issue listed at once).
-    static func plan(document: OsaurusConfigDocument, prune: Bool) throws -> ConfigPlan {
+    static func plan(
+        document: OsaurusConfigDocument, prune: Bool, quickActions: ConfigQuickActionsMode = .exact
+    ) throws -> ConfigPlan {
         var issues: [String] = []
         validate(document: document, prune: prune, into: &issues)
         if prune { validatePruneAgentReferences(document: document, into: &issues) }
@@ -60,7 +62,7 @@ enum ConfigPlanner {
             planDefaultAgent(section, current: current.defaultAgent, into: &actions)
         }
         if let entries = document.agents {
-            planAgents(entries, prune: prune, into: &actions, notes: &notes)
+            planAgents(entries, prune: prune, quickActions: quickActions, into: &actions, notes: &notes)
         }
         if let name = document.activeAgent {
             planActiveAgent(name, current: current.activeAgent ?? "default", into: &actions)
@@ -1355,8 +1357,24 @@ enum ConfigPlanner {
         }
     }
 
+    /// Same resolution apply runs, so the card lists what apply does.
+    private static func diffQuickActions(
+        _ entry: AgentEntry, agent: Agent, mode: ConfigQuickActionsMode,
+        into changes: inout [String], notes: inout [String]
+    ) {
+        guard let entries = entry.quickActions,
+            let resolution = ConfigQuickActions.resolve(entries, for: agent, mode: mode)
+        else { return }
+        if let summary = ConfigQuickActions.summary(
+            resolution, existing: agent.ownQuickActions, hidden: agent.isActionBarHidden)
+        {
+            changes.append(summary)
+        }
+        notes.append(contentsOf: resolution.notes.map { "\(entry.name): \($0)" })
+    }
+
     private static func planAgents(
-        _ entries: [AgentEntry], prune: Bool,
+        _ entries: [AgentEntry], prune: Bool, quickActions: ConfigQuickActionsMode,
         into actions: inout [ConfigPlanAction], notes: inout [String]
     ) {
         let existing = AgentManager.shared.agents.filter { !$0.isBuiltIn }
@@ -1392,6 +1410,7 @@ enum ConfigPlanner {
                     diffCapabilities(caps, agent: agent, into: &changes, risks: &risks)
                 }
                 diffPortableSettings(entry, agent: agent, into: &changes)
+                diffQuickActions(entry, agent: agent, mode: quickActions, into: &changes, notes: &notes)
                 diffToolApprovals(entry, current: agent, into: &changes, risks: &risks)
                 risks.append(
                     contentsOf: Self.sandboxRisks(
@@ -1431,6 +1450,9 @@ enum ConfigPlanner {
                     }
                 }
                 summarizePortableSettings(entry, into: &changes)
+                diffQuickActions(
+                    entry, agent: AgentManager.newCustomAgentRecord(name: entry.name), mode: quickActions,
+                    into: &changes, notes: &notes)
                 diffToolApprovals(entry, current: nil, into: &changes, risks: &risks)
                 risks.append(
                     contentsOf: Self.sandboxRisks(

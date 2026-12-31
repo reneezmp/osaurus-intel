@@ -73,10 +73,14 @@ struct ConfigApplyOptions: Sendable, Equatable {
     /// apply the user approved after seeing the high-risk plan may; a bundle
     /// import and a template draft never carry the switch (#3434).
     var appliesToolApprovals = true
+    /// How `agents[].quick_actions` lands. Chat applies only add.
+    var quickActions: ConfigQuickActionsMode = .exact
 
     static let `default` = ConfigApplyOptions()
+    static let chat = ConfigApplyOptions(quickActions: .addOnly)
     static let bundleImport = ConfigApplyOptions(
-        keepUnregisteredTools: true, registerWithUnresolvedSecrets: true, appliesToolApprovals: false)
+        keepUnregisteredTools: true, registerWithUnresolvedSecrets: true, appliesToolApprovals: false,
+        quickActions: .keepExisting)
     static let draft = ConfigApplyOptions(appliesToolApprovals: false)
 }
 
@@ -515,6 +519,17 @@ enum ConfigApplier {
             agent.temperature = entry.temperature.valueOrNil.map(Float.init)
         }
         if entry.maxTokens.isSpecified { agent.maxTokens = entry.maxTokens.valueOrNil }
+        if let entries = entry.quickActions,
+            let resolution = ConfigQuickActions.resolve(entries, for: agent, mode: options.quickActions)
+        {
+            outcome.notes.append(contentsOf: resolution.notes)
+            if options.quickActions == .addOnly,
+                let report = ConfigQuickActions.addedReport(resolution, existing: agent.ownQuickActions)
+            {
+                outcome.notes.append(report)
+            }
+            ConfigQuickActions.apply(resolution, to: &agent)
+        }
         if entry.generationSettings.isSpecified {
             agent.generationSettings = entry.generationSettings.valueOrNil
         }

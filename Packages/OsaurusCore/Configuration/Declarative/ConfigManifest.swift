@@ -217,6 +217,25 @@ public enum ConfigManifest {
                     ConfigKeySpec(
                         "max_tokens", .scalar(.integer, example: "null", nullable: true)),
                     ConfigKeySpec(
+                        "quick_actions",
+                        .entityList(
+                            [
+                                ConfigKeySpec(
+                                    "label", .scalar(.string, example: "Plan My Meals"),
+                                    comment: "button text, 1-4 words, Title Case"),
+                                ConfigKeySpec(
+                                    "prompt", .scalar(.string, example: "Plan my meals for the next 7 days."),
+                                    comment: "fills the composer when tapped"),
+                                ConfigKeySpec(
+                                    "icon", .scalar(.string, example: "fork.knife"),
+                                    comment: "SF Symbol; one this Mac lacks becomes sparkles"),
+                            ], requiredKey: "label"),
+                        comment: "Action Bar starters. From chat: ADD ONLY, at most 4 per apply and 8 per agent;",
+                        moreComments: [
+                            "duplicates skipped, nothing removed or replaced (the user removes them on the",
+                            "agent's General → Action Bar). Other callers set the list exactly; [] restores the defaults.",
+                        ]),
+                    ConfigKeySpec(
                         "generation_settings", .nullableMapping(agentGenerationKeys),
                         comment: "replaces advanced overrides; absent preserves, null clears"),
                     ConfigKeySpec(

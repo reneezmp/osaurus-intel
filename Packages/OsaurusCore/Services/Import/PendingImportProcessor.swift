@@ -585,7 +585,8 @@ public final class PendingImportProcessor {
             }
             let planned: ConfigPlan
             do {
-                planned = try ConfigPlanner.plan(document: document, prune: false)
+                // As `.bundleImport` applies it: starters are merged separately.
+                planned = try ConfigPlanner.plan(document: document, prune: false, quickActions: .keepExisting)
             } catch {
                 throw PrepareFailure(message: Self.describe(error))
             }

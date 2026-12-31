@@ -396,8 +396,9 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
         }
 
         do {
+            let mode = Self.quickActionsMode(template: basedOn)
             let plan = try await MainActor.run { [document] in
-                var plan = try ConfigPlanner.plan(document: document, prune: prune)
+                var plan = try ConfigPlanner.plan(document: document, prune: prune, quickActions: mode)
                 Self.annotate(&plan, basedOn: basedOn, autoNamed: autoNamed)
                 return plan
             }
@@ -454,10 +455,12 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             autoNamed = generatedName
         }
 
+        // Goes to both plan and apply, so the card lists what apply does.
+        let quickActions = Self.quickActionsMode(template: basedOn)
         let plan: ConfigPlan
         do {
             plan = try await MainActor.run { [document] in
-                var plan = try ConfigPlanner.plan(document: document, prune: prune)
+                var plan = try ConfigPlanner.plan(document: document, prune: prune, quickActions: quickActions)
                 Self.annotate(&plan, basedOn: basedOn, autoNamed: autoNamed)
                 return plan
             }
@@ -548,7 +551,9 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
             )
         }
 
-        let results = await ConfigApplier.apply(document: document, prune: prune)
+        var options = ConfigApplyOptions.default
+        options.quickActions = quickActions
+        let results = await ConfigApplier.apply(document: document, prune: prune, options: options)
         if let template = basedOn, let actions = template.quickActions,
             let name = document.agents?.first?.name,
             plan.actions.contains(where: { $0.section == "agents" && $0.target == name && $0.kind == .create })
@@ -852,6 +857,12 @@ public final class OsaurusConfigTool: OsaurusTool, PermissionedTool, @unchecked 
         }
         document.agents = [entry]
         return .success(document, basedOn: template)
+    }
+
+    /// A chat apply only adds starters (Mac or paired phone); a template
+    /// install sets the template's list.
+    static func quickActionsMode(template: AgentTemplate?) -> ConfigQuickActionsMode {
+        template == nil ? .addOnly : .exact
     }
 
     /// Models that fill every argument send `yaml: "{}"` next to a
