@@ -1023,7 +1023,7 @@ private struct KnowledgeCollectionEditorSheet: View {
         .frame(width: 520)
         .background(theme.primaryBackground)
         .environment(\.theme, theme)
-        .intelControlRendering(theme: theme)
+        .intelControlRendering(theme: theme, followsThemeAppearance: true)
     }
 
     private func chooseFolder() {
@@ -1303,7 +1303,7 @@ private struct KnowledgeCollectionDetailSheet: View {
         .frame(width: 560, height: 640)
         .background(theme.primaryBackground)
         .environment(\.theme, theme)
-        .intelControlRendering(theme: theme)
+        .intelControlRendering(theme: theme, followsThemeAppearance: true)
         .onAppear(perform: loadDocuments)
     }
 

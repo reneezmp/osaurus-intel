@@ -7459,7 +7459,7 @@ private extension View {
     func bundleSheetChrome(theme: ThemeProtocol) -> some View {
         background(theme.primaryBackground)
             .environment(\.theme, theme)
-            .intelControlRendering(theme: theme)
+            .intelControlRendering(theme: theme, followsThemeAppearance: true)
     }
 }
 

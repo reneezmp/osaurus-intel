@@ -114,3 +114,12 @@ catalog (give each one owner).
   Hover, menu rules, store topics.
 - Tests: `ThemeEditorTabTests` (new), plus the existing suites listed above
   (38 tests, passed). Not checked by eye.
+
+Checked in the running app 2026-12-31 (M4, dark theme): every tab, search landing,
+small window. Two older bugs fixed: the Raw JSON box was white on white
+(`TextEditor` needs `.scrollContentBackground(.hidden)`), and sheets that call
+`intelControlRendering` themselves got light-mode controls. A sheet must pass
+`followsThemeAppearance: true`; without it the window is forced to Aqua, which is
+only meant for Settings pages. A sheet wider than its window is not cut off:
+`IntelSheetPlacement` shifts the window. Judge it by the screen, not by a
+picture of the window.

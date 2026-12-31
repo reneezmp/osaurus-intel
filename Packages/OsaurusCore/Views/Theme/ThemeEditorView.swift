@@ -106,7 +106,7 @@ struct ThemeEditorView: View {
         // injection and the Intel caret/appearance repair; without them the
         // themed controls fall back to LightTheme and Ventura hides the caret.
         .environment(\.theme, currentTheme)
-        .intelControlRendering(theme: currentTheme)
+        .intelControlRendering(theme: currentTheme, followsThemeAppearance: true)
         .task(id: editingTheme.background.imageData) {
             backgroundPreviewImage = await decodeThemeBackgroundImage(editingTheme.background.imageData)
         }
@@ -885,6 +885,7 @@ struct ThemeEditorView: View {
                     TextEditor(text: rawThemeJSONBinding)
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundColor(currentTheme.primaryText)
+                        .scrollContentBackground(.hidden)
                         .frame(minHeight: 220)
                         .padding(6)
                         .background(

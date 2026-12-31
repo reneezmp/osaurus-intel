@@ -137,3 +137,8 @@ overview copy for off-network, exposed, relay; addresses.
 - Tests: `ServerSettingsPagesTests` (new); `SettingsSearchIndexTests` updated
   for `openRequestedPage()`. With the other suites listed above: 110 tests,
   passed. Not checked by eye.
+
+Checked in the running app 2026-12-31 (M4): all tabs, dots, edits kept across tab
+switches, saving a port (server rebinds to 127.0.0.1), search landing, widths
+1470, 740 and 580 pt, window buttons clear. Not checked by eye: exposure on,
+a relay on, light theme.

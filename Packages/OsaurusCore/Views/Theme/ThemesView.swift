@@ -242,7 +242,7 @@ struct ThemesView: View {
             // Intel: a sheet is its own window, so it gets the theme and the
             // Ventura caret/control repair here (as `ThemeEditorView` does).
             .environment(\.theme, theme)
-            .intelControlRendering(theme: theme)
+            .intelControlRendering(theme: theme, followsThemeAppearance: true)
         }
         .sheet(isPresented: $showingImportByIdSheet) {
             ImportThemeByIdSheet(
@@ -264,7 +264,7 @@ struct ThemesView: View {
                 }
             )
             .environment(\.theme, theme)
-            .intelControlRendering(theme: theme)
+            .intelControlRendering(theme: theme, followsThemeAppearance: true)
         }
         .onChange(of: highlightCoordinator.pending) { pending in  // Intel: single-value onChange (macOS 13)
             routeSettingsLanding(pending)
