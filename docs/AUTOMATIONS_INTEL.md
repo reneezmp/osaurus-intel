@@ -80,7 +80,34 @@ action Intel lacks is skipped and **never deleted or rewritten**. Self-schedulin
 - `merge-upstream-keys.py` takes path fragments: `Event/` also matches `Tests/Event/` and adds sample words. Name the
   source folders in full.
 
+- The menu bar lives in `App/osaurus/osaurusApp.swift`, outside the package: `swift build` and the gate don't compile it.
+  After removing or renaming anything public, build the app too (`xcodebuild`, end of `scripts/test/run_dev_app.sh`).
+
+## Checking in the app
+
+`scripts/test/automation_seed.py make <folder>` writes a throwaway setup (old schedules and watchers, all six kinds, one
+file from a newer Osaurus); `... feed <folder>` serves its feed. With `mock_provider.py` running:
+`DEV_SEED=<folder> zsh scripts/test/run_dev_app.sh`. No key or credits needed, and it works with the screen locked.
+To test a restart, copy the data root before quitting (the script deletes it) and use the copy as the next `DEV_SEED`.
+With the Keychain off the storage key changes at every start, so **every** encrypted file (run history, Tasks, scheduler)
+fails with "file is not a database" after such a restart. That is the test setup, not a bug.
+
+Checked on the M4, 2026-12-31:
+
+| Check | Result |
+|---|---|
+| Three old schedules, one old watcher, one broken file | converted; broken file skipped and noted; old files byte for byte the same |
+| Finished one-time schedule, schedule with a deleted agent | did not run |
+| Schedule, folder, feed, Mac app (open and quit), Osaurus starts | each ran once, right text, feed text quoted and marked as outside content |
+| Failed automation | "When one fails" ran once |
+| Closed across a scheduled time | ran once after the restart; nothing converted again |
+| File from a newer Osaurus | skipped and unchanged |
+| Run history on disk | encrypted; when it can't be opened, automations still run |
+
+Still open: how the page looks (all window states, traffic lights), "Ask a Model" with a real model, and on Rosy the run
+history after a restart (real Keychain), feed items that arrived while the app was closed, and speed.
+
 ## Status
 
-- 2026-12-30: foundation, engine, all six sources and "Ask a model" joined on `automations`. Not yet run in the real app.
-
+- 2026-12-31: engine, sources, page, menu, guide and translations are on `automations`. Full suite: 8,614 tests, one
+  outdated wording test (fixed). Not released.

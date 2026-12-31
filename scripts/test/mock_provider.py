@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local fake OpenAI-compatible provider for testing the Intel dev build.
 Listens on 127.0.0.1 only. The reply depends on a keyword in the latest user
-message. Keywords: BIG REPLY (speed test), WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, MIDERROR, TRUNCATE,
+message. Keywords: BIG REPLY (speed test), WRITE TWO, CONFIG PLAN, ANNOUNCE, SLOW, FAIL NOW (HTTP 400), MIDERROR, TRUNCATE,
 ASK COLOUR (clarify), ASK MANY (several answers), ASK LONG (a tall card), MAC EDIT / MAC CLOSE (Mac Automation on an open TextEdit
 document named $MOCK_DOC, default qa.txt; it never names another document).
 Every request body is appended to $MOCK_LOG (default
@@ -76,6 +76,9 @@ class H(BaseHTTPRequestHandler):
         tool_results = [m for m in msgs if m.get("role") == "tool"]
         stream = body.get("stream", False)
         usage = {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18}
+
+        if "FAIL NOW" in text.upper():
+            return self._json(400, {"error": {"message": "Mock failure on purpose"}})
 
         if not stream:
             return self._json(200, {"id": "x", "object": "chat.completion", "model": MODEL,

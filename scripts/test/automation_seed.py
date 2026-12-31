@@ -27,8 +27,9 @@ def make(root):
     if os.path.exists(root) and os.listdir(root):
         sys.exit("refusing: %s is not empty" % root)
     shutil.copytree(os.path.join(HERE, "dev-seed"), root, dirs_exist_ok=True)
-    watched = os.path.join(root, "qa-watched")
-    os.makedirs(watched)
+    # Next to the folder: run_dev_app.sh copies the folder and removes the copy.
+    watched = os.path.abspath(root).rstrip("/") + "-watched"
+    os.makedirs(watched, exist_ok=True)
     agent_file = os.path.join(root, "agents", AGENT + ".json")
     agent = json.load(open(agent_file))
     agent["defaultModel"] = MODEL
@@ -62,7 +63,7 @@ def make(root):
         "bundleID": "com.apple.calculator", "name": "Calculator", "events": ["launched", "quit"]}}, ask("MAC APP"))
     event(0xC3, "Osaurus starts", {"kind": "app", "app": {"reasons": ["app_launched"]}}, ask("APP STARTED"))
     event(0xC4, "Fails on purpose", {"kind": "app", "app": {"reasons": ["app_launched"]}},
-          {"kind": "prompt", "prompt": {"instructions": "MIDERROR", "model": MODEL}})
+          {"kind": "prompt", "prompt": {"instructions": "FAIL NOW", "model": MODEL}})
     event(0xC5, "When one fails", {"kind": "run_failed", "runFailed": {}}, ask("ONE FAILED"))
     # From a newer Osaurus: must be left alone.
     event(0xC6, "Webhook", {"kind": "webhook", "webhook": {"slug": "x"}}, ask("MUST NOT RUN"))

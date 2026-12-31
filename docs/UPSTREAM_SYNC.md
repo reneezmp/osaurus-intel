@@ -440,7 +440,7 @@ retained terminal Activity tabs (#3351), toasts / notch / plugin events.
   `ForegroundReservationCenter` (model-RAM claims; Intel's `TaskDispatcher` and
   chat engine stay the executors), `TaskBus` / `TaskControl`, workers
   (`AgentTurnWorker`, `PromptRunWorker`, `WorkflowRunWorker`), workflow and
-  automation tasks (`W-workflows`, `W-automations`, deferred), user-made queues,
+  automation tasks (`W-workflows` deferred; `W-automations` built 2026-12-31, see `AUTOMATIONS_INTEL.md`), user-made queues,
   ordering modes, overflow policies other than refuse, retries, timers, run
   windows, chain-depth cap, `agent_runs` import (Intel's `agent_runs` table
   stays; it is the per-agent Activity ledger), TaskMigration, Insights task
