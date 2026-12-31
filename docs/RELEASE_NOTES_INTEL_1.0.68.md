@@ -21,6 +21,9 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Sending a message from further up takes you to it.
 - Home and End take you to the start and the end of a long chat.
 
+**New app icon**
+- The green Osaurus, the same as the official app.
+
 **Settings**
 - Server has clearer pages, and says in plain words who can connect to your Mac.
 - Reset to Defaults on the Server page now resets only the page you see.

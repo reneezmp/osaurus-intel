@@ -22,3 +22,12 @@ Small fixes ported on branch `starters-1231` the same day. Larger items Renée p
 | #3965, #3972 | Later | Workflows. |
 | #3894 | Docs only | Claude-Mem as an MCP server; works through Custom Server. |
 | Japanese batches | Waitlist | |
+
+## App icon (Renée, 2026-12-31: "the green, the official one")
+
+- `AppIcon.appiconset` is upstream's (from `15d4089fe`, Osaurus 1.0), unchanged. The older blue set had its corners fixed by hand in `0cccb95a1`; the green one has transparent corners already.
+- It feeds every full-colour place: Finder, Dock, About, notifications, the update window and the menu bar panel's header (`applicationIconImage`). The menu bar glyph, `osaurus-logo` and the wordmark are single-colour drawings, already equal to upstream's.
+- `osaurus-app-icon.icon` is still blue, upstream too; the build doesn't use it.
+- Not taken: #3819's installer window (`assets/dmg-bg.tiff`, `create_dmgs.sh`). The fork ships a zip.
+- **A dev build can keep showing the old icon** (update window, About). macOS keeps finished drawings per app, build number and size, and every dev build is build 1: only the sizes drawn before stayed blue (64 and 128 px). A copy with another `CFBundleVersion` was green at all sizes and in both windows. A release has a new build number, so it isn't affected.
+- #3978 (iPhone messages through Sync): Incompatible.
