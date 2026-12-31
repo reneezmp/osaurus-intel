@@ -319,27 +319,7 @@ private struct IntelControlRenderingBridge: NSViewRepresentable {
         }
 
         private func applyAccent(to view: NSView?) {
-            guard let view else { return }
-            // `contentTintColor` lives on the concrete AppKit controls that
-            // render template content, not on NSControl itself. Keep the walk
-            // deliberately narrow so text fields retain their own foreground
-            // colours while buttons, switches, and image-backed controls pick
-            // up the active agent accent before first interaction.
-            if let button = view as? NSButton {
-                // Do not force an accent tint onto text-bearing AppKit controls.
-                // On Ventura that tint is also applied to switch labels, menu
-                // titles, and disabled button text; the result is white glyphs
-                // on the Settings paper background until the control is used.
-                // SwiftUI's explicit button/toggle styles own accent colour.
-                button.contentTintColor = nil
-                button.needsDisplay = true
-            } else if let imageView = view as? NSImageView {
-                imageView.contentTintColor = accentColor
-                imageView.needsDisplay = true
-            }
-            for child in view.subviews {
-                applyAccent(to: child)
-            }
+            IntelNativeWindowRendering.applyAccent(accentColor, to: view)
         }
     }
 
@@ -398,6 +378,34 @@ enum IntelFieldEditorStyle {
 /// while native controls can retain the launch appearance after SwiftUI repaints.
 @MainActor
 enum IntelNativeWindowRendering {
+    /// Recolours native controls below `view` after a theme change.
+    static func applyAccent(_ accentColor: NSColor, to view: NSView?) {
+        // Chat rows colour their own icons. Settings shares the chat's window,
+        // so this sweep would otherwise paint grey activity icons in the
+        // accent colour (red, in the default theme).
+        guard let view, !(view is NativeMessageCellView) else { return }
+        // `contentTintColor` lives on the concrete AppKit controls that
+        // render template content, not on NSControl itself. Keep the walk
+        // deliberately narrow so text fields retain their own foreground
+        // colours while buttons, switches, and image-backed controls pick
+        // up the active agent accent before first interaction.
+        if let button = view as? NSButton {
+            // Do not force an accent tint onto text-bearing AppKit controls.
+            // On Ventura that tint is also applied to switch labels, menu
+            // titles, and disabled button text; the result is white glyphs
+            // on the Settings paper background until the control is used.
+            // SwiftUI's explicit button/toggle styles own accent colour.
+            button.contentTintColor = nil
+            button.needsDisplay = true
+        } else if let imageView = view as? NSImageView {
+            imageView.contentTintColor = accentColor
+            imageView.needsDisplay = true
+        }
+        for child in view.subviews {
+            applyAccent(accentColor, to: child)
+        }
+    }
+
     static func appearance(declaredDark _: Bool, backgroundColor _: NSColor) -> NSAppearance? {
         // The Intel Settings shell uses the upstream light paper palette even
         // when an agent's chat theme is dark. Tying native controls to the

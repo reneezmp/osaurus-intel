@@ -333,7 +333,8 @@ enum WorkspaceWriteSafety {
                 oldIndex += 1
                 newIndex += 1
             } else if newIndex < newLines.count,
-                oldIndex == oldLines.count || table[oldIndex][newIndex + 1] >= table[oldIndex + 1][newIndex]
+                // On a tie the old line comes first, the order people expect.
+                oldIndex == oldLines.count || table[oldIndex][newIndex + 1] > table[oldIndex + 1][newIndex]
             {
                 lines.append("+\(newLines[newIndex])")
                 newIndex += 1
