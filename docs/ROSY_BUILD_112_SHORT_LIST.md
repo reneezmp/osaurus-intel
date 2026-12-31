@@ -43,3 +43,6 @@ Osaurus credits, real mail and plugin Approve buttons to Renée. Use a cheap mod
 ## After
 Remove the QA automations and chats made here, and write the results in this file.
 Ventura is still untested: see `VENTURA_TEST_LIST.md`.
+
+**Lesson from this run (2026-12-31):** a batch of clicks that deleted 39 test chats also deleted one of Renée's own. In future plans: put test chats in their own QA agent or project, delete them one at a time after reading the name in the dialog, or leave them for Renée to delete. Never delete by position in the list.
+Results: `ROSY_BUILD_112_RESULTS.md`.
