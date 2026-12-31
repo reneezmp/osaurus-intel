@@ -117,7 +117,9 @@ small): list, details, all six editor forms, model list, agent page. "Ask a Mode
   Settings sidebar is 80 points wide, because at 64 its edge ran through the window's sidebar button (since 1.0.66).
 - "Manage Automations…" stayed on an open details page. The failure form's example condition named a value that doesn't exist.
 
-Not checked by a click: choosing a row in the model list (background control clicks what is behind the pop-over).
+- The small lists (agent, how often, date, month) had the form's own colour; they use the window colour now.
+
+Not checked by a click: choosing a row in the model or agent list (background control clicks what is behind the pop-over).
 Still open, on Rosy: `ROSY_AUTOMATIONS_TEST_LIST.md`.
 
 ## Status

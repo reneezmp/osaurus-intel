@@ -78,7 +78,7 @@ struct FrequencySelector: View {
             }
             .padding(6)
             .frame(width: 200)
-            .background(theme.cardBackground)
+            .background(theme.primaryBackground)
         }
     }
 }
@@ -530,7 +530,7 @@ struct OnceDatePicker: View {
                 .labelsHidden()
                 .padding(8)
             }
-            .background(theme.cardBackground)
+            .background(theme.primaryBackground)
         }
     }
 }
@@ -779,7 +779,7 @@ struct MonthPicker: View {
             }
             .padding(6)
             .frame(width: 160)
-            .background(theme.cardBackground)
+            .background(theme.primaryBackground)
         }
     }
 }
@@ -1042,21 +1042,32 @@ struct AgentPicker: View {
                         .foregroundColor(theme.secondaryText)
                         .padding(10)
                 }
-                ForEach(agents, id: \.id) { agent in
-                    AgentOptionRow(
-                        name: agent.name,
-                        description: agent.routingDescription,
-                        isSelected: selectedAgentId == agent.id,
-                        action: {
-                            selectedTarget = .local(agent.id)
-                            showingPopover = false
-                        }
-                    )
+                if agents.count > 8 {
+                    ScrollView { rows }
+                        .frame(height: 380)
+                } else {
+                    rows
                 }
             }
             .padding(8)
             .frame(width: 360)
-            .background(theme.cardBackground)
+            .background(theme.primaryBackground)
+        }
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(agents, id: \.id) { agent in
+                AgentOptionRow(
+                    name: agent.name,
+                    description: agent.routingDescription,
+                    isSelected: selectedAgentId == agent.id,
+                    action: {
+                        selectedTarget = .local(agent.id)
+                        showingPopover = false
+                    }
+                )
+            }
         }
     }
 }
