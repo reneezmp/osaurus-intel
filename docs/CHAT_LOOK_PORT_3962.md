@@ -98,8 +98,8 @@ Found while checking the app:
   from further up didn't show the new message.** Our bug, from cutting replies into rows:
   rows not drawn yet have guessed heights, and each correction read as the reader leaving
   the bottom. Fixed with the *follow* part of #3411 (Batch H): `ScrollAnchorManager` now
-  holds "following" as a state that only the reader changes. Not taken from #3411: animated
-  opening and closing of rows, row heights kept per width, the docked sidebar. Sending always
+  holds "following" as a state that only the reader changes. Not taken from #3411 then: animated
+  opening and closing of rows (in since the same day, below), row heights kept per width, the docked sidebar. Sending always
   goes to the new message, as upstream. Height guesses now count lines. `ChatFollowTests`.
   - Intel extra: a scroller moved with no event (VoiceOver, and the test tools used here)
     counts as the reader's, but only 0.3 s after the last size change. Without that wait the
@@ -148,3 +148,16 @@ in one reply; the theme editor's tabs and its Raw JSON box in dark mode.
 
 Still to check by a person: clicking the minimap (screen-control clicks don't reach its
 list), the folder and "…" menus, dragging a selection past the edge, Rosy, Ventura.
+
+## Steps open and close smoothly (rest of #3411, 2026-12-31)
+
+- `DisclosureHeightAnimation` (`ChatFrameAnimator.swift`): 0.24 s from the height on screen
+  to the measured one. Used by thinking, tool rows, activity groups and changed-file rows.
+- A row reports `displayedHeight()` to its group and to the table; `measuredHeight()` stays
+  the height it is heading for. Use the first anywhere a height is applied or added up.
+- Content is hidden and torn down at the end of a close, not at its start.
+- A view reused for another message cancels the run and shows the new height at once.
+- **Reduce Motion: no animation, same as before. Rosy has it on**, so this needs a look on
+  Rosy only for "nothing changed", unless Reduce Motion is turned off for the test.
+- Runs only in a visible window; anything else gets the final height at once.
+- Tests: `DisclosureHeightTests`, `ChatFollowTests.openingAStepKeepsItsHeaderStill`.

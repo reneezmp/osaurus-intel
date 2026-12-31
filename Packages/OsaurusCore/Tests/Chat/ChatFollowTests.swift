@@ -406,6 +406,40 @@ struct ChatFollowTests {
         #expect(!t.coordinator.scrollAnchor.isPinnedToBottom)
     }
 
+    /// Opening a step at the bottom of the thread: its header stays put and
+    /// the rows below move with every frame, never over it.
+    @Test func openingAStepKeepsItsHeaderStill() async throws {
+        ChatFrameAnimator.reduceMotionOverride = false
+        defer { ChatFrameAnimator.reduceMotionOverride = nil }
+        let t = Thread(viewportHeight: 400)
+        defer { t.window.close() }
+        for i in 1 ... 6 {
+            t.turns.append(ChatTurn(role: .user, content: "Question \(i)"))
+            let reply = ChatTurn(role: .assistant, content: Thread.paragraph)
+            reply.appendThinking(Array(repeating: "A line of reasoning.", count: 10).joined(separator: "\n\n"))
+            t.turns.append(reply)
+        }
+        t.window.orderFront(nil)
+        t.apply()
+        await t.settle()
+        t.coordinator.scrollAnchor.scrollToBottom()
+        await t.settle()
+        let row = try #require(t.coordinator.blockIds.lastIndex { $0.contains("thinking") })
+        let id = t.coordinator.blockIds[row]
+        let before = t.tableView.rect(ofRow: row)
+        let top = before.minY - t.originY
+        t.coordinator.toggleExpand(id: id, sessionStore: ExpandedBlocksStore())
+        var heights: [CGFloat] = []
+        for _ in 0 ..< 20 {
+            await t.settle(0.025)
+            heights.append(t.tableView.rect(ofRow: row).height)
+            #expect(abs(t.tableView.rect(ofRow: row).minY - t.originY - top) < 1)
+        }
+        #expect(heights == heights.sorted())
+        #expect(Set(heights.map { Int($0) }).count > 3, "\(heights)")
+        #expect(try #require(heights.last) > before.height + 100)
+    }
+
     @Test func sendingFromFurtherUpGoesToTheNewMessage() async {
         let t = await longThread()
         defer { t.window.close() }

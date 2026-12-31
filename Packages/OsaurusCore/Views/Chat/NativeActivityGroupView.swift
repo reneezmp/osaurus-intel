@@ -15,7 +15,7 @@
 //
 //  Intel adaptations: session redactions are passed down to thinking children;
 //  step glyphs come from `ToolCategory`; a plain alpha fade instead of
-//  `ExpandFade` and no animated disclosure height.
+//  `ExpandFade`.
 //
 
 import AppKit
@@ -35,6 +35,7 @@ final class NativeActivityGroupView: NSView {
     // MARK: Layout
 
     private var selfHeight: NSLayoutConstraint?
+    private let heightAnimation = DisclosureHeightAnimation()
     private var metrics = ActivityRowMetrics(LightTheme())
 
     // MARK: State
@@ -84,6 +85,7 @@ final class NativeActivityGroupView: NSView {
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
+        heightAnimation.isConfiguring = true
         metrics = ActivityRowMetrics(theme)
         header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
@@ -94,16 +96,22 @@ final class NativeActivityGroupView: NSView {
 
         let expanded = expandedIds.contains(blockId)
         let isSameBlock = configuredBlockId == blockId
-        if !isSameBlock { errorVerdicts = [:] }
+        if !isSameBlock {
+            errorVerdicts = [:]
+            heightAnimation.cancel()
+        }
         // Same-block collapsed → expanded: fade the children in instead of
         // popping (cell recycling and streaming reconfigures must not fade).
-        let expandTransition = isSameBlock && expanded && !isExpanded
+        let toggled = isSameBlock && expanded != isExpanded
+        let expandTransition = toggled && expanded
         isExpanded = expanded
         configuredBlockId = blockId
 
         configureHeader(children: children, isStreaming: isStreaming, theme: theme)
         guideLine.layer?.backgroundColor = NSColor(theme.tertiaryText).withAlphaComponent(0.25).cgColor
-        contentContainer.isHidden = !expanded
+        // A group on its way shut keeps its steps drawn until it is.
+        let showsContent = expanded || toggled || heightAnimation.isRunning
+        contentContainer.isHidden = !showsContent
 
         if expanded {
             configureChildren(
@@ -114,7 +122,7 @@ final class NativeActivityGroupView: NSView {
                 sessionRedactions: sessionRedactions,
                 onToggleChild: onToggleChild
             )
-        } else {
+        } else if !showsContent {
             // Collapsed: drop child views so a huge expanded run doesn't keep
             // its markdown/tool layers alive off-screen.
             tearDownChildren()
@@ -128,7 +136,19 @@ final class NativeActivityGroupView: NSView {
             }
         }
 
-        applyHeight()
+        heightAnimation.isConfiguring = false
+        guard toggled else { return applyHeight() }
+        heightAnimation.run(
+            on: self,
+            from: selfHeight?.constant ?? metrics.height,
+            target: { [weak self] in self?.measuredHeight() ?? 0 },
+            apply: { [weak self] in self?.setHeight($0) },
+            finish: { [weak self] in
+                guard let self, !self.isExpanded else { return }
+                self.contentContainer.isHidden = true
+                self.tearDownChildren()
+            }
+        )
     }
 
     // MARK: - Header
@@ -200,9 +220,9 @@ final class NativeActivityGroupView: NSView {
         guard isExpanded, !childOrder.isEmpty else { return metrics.height }
         let contentH = childOrder.reduce(CGFloat(0)) { total, id in
             switch childViews[id] {
-            case let view as NativeThinkingView: return total + view.measuredHeight()
+            case let view as NativeThinkingView: return total + view.displayedHeight()
             case let view as NativeToolCallGroupView: return total + view.measuredHeight()
-            case let view as NativeFileDiffView: return total + view.measuredCardHeight(cardWidth: childWidth)
+            case let view as NativeFileDiffView: return total + view.displayedHeight(cardWidth: childWidth)
             case let view as NativePendingToolCallView: return total + view.measuredHeight()
             default: return total
             }
@@ -316,8 +336,16 @@ final class NativeActivityGroupView: NSView {
 
     // MARK: - Private
 
+    /// The height on screen: mid-disclosure the moving one.
+    func displayedHeight() -> CGFloat { heightAnimation.displayed ?? measuredHeight() }
+
     private func applyHeight() {
-        selfHeight?.constant = measuredHeight()
+        guard !heightAnimation.holdsHeight else { return }
+        setHeight(measuredHeight())
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        selfHeight?.constant = height
         onHeightChanged?()
     }
 

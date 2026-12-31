@@ -30,6 +30,8 @@ final class NativeThinkingView: NSView {
     // MARK: Self-sizing height constraint
 
     private var selfHeight: NSLayoutConstraint?
+    private let heightAnimation = DisclosureHeightAnimation()
+    private var configuredBlockId: String?
 
     // MARK: State
 
@@ -80,9 +82,14 @@ final class NativeThinkingView: NSView {
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
+        heightAnimation.isConfiguring = true
         header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
         self.currentWidth = width
+        let isSameBlock = configuredBlockId == blockId
+        if !isSameBlock { heightAnimation.cancel() }
+        configuredBlockId = blockId
+        let toggled = isSameBlock && isExpanded != self.isExpanded
         self.isExpanded = isExpanded
         metrics = ActivityRowMetrics(theme)
 
@@ -109,7 +116,8 @@ final class NativeThinkingView: NSView {
         header.setDetail(detail.text)
         header.setExpanded(isExpanded)
 
-        contentContainer.isHidden = !isExpanded
+        // A step on its way shut keeps its text drawn until it is.
+        contentContainer.isHidden = !(isExpanded || toggled || heightAnimation.isRunning)
 
         if isExpanded {
             let mdv = ensureMarkdownView()
@@ -132,7 +140,18 @@ final class NativeThinkingView: NSView {
             mdv.onHeightChanged = { [weak self] in self?.applyHeight() }
         }
 
-        applyHeight()
+        heightAnimation.isConfiguring = false
+        guard toggled else { return applyHeight() }
+        heightAnimation.run(
+            on: self,
+            from: selfHeight?.constant ?? metrics.height,
+            target: { [weak self] in self?.measuredHeight() ?? 0 },
+            apply: { [weak self] in self?.setHeight($0) },
+            finish: { [weak self] in
+                guard let self, !self.isExpanded else { return }
+                self.contentContainer.isHidden = true
+            }
+        )
     }
 
     private var contentWidth: CGFloat {
@@ -149,8 +168,16 @@ final class NativeThinkingView: NSView {
 
     // MARK: - Private
 
+    /// The height on screen: mid-disclosure the moving one.
+    func displayedHeight() -> CGFloat { heightAnimation.displayed ?? measuredHeight() }
+
     private func applyHeight() {
-        selfHeight?.constant = measuredHeight()
+        guard !heightAnimation.holdsHeight else { return }
+        setHeight(measuredHeight())
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        selfHeight?.constant = height
         onHeightChanged?()
     }
 

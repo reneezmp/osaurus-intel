@@ -2490,7 +2490,7 @@ final class NativeMessageCellView: NSTableCellView {
             },
             onHeightChanged: { [weak self] in
                 guard let self, let tv = self.nativeThinkingView, let id = self.currentBlockId else { return }
-                let h = tv.measuredHeight() + 8
+                let h = tv.displayedHeight() + 8
                 context.onHeightMeasured?(h, id)
             }
         )
@@ -3150,7 +3150,7 @@ final class NativeMessageCellView: NSTableCellView {
         nativeFileDiffView?.onHeightChanged = { [weak self] in
             guard let self, let dv = self.nativeFileDiffView else { return }
             guard self.currentBlockId == blockId else { return }
-            let h = dv.measuredCardHeight(cardWidth: cardWidth) + 2 * ActivityRowMetrics.cellInset
+            let h = dv.displayedHeight(cardWidth: cardWidth) + 2 * ActivityRowMetrics.cellInset
             context.onHeightMeasured?(h, blockId)
         }
         nativeFileDiffView?.configure(
@@ -3295,7 +3295,7 @@ final class NativeMessageCellView: NSTableCellView {
             },
             onHeightChanged: { [weak self] in
                 guard let self, let av = self.nativeActivityGroupView, let id = self.currentBlockId else { return }
-                let h = av.measuredHeight() + 8
+                let h = av.displayedHeight() + 8
                 context.onHeightMeasured?(h, id)
             }
         )

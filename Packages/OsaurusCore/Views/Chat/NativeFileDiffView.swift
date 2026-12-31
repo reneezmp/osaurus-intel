@@ -96,6 +96,7 @@ final class NativeFileDiffView: NSView {
     private var diffTextView: CodeNSTextView?
     private var bodyHeightConstraint: NSLayoutConstraint?
     private var selfHeight: NSLayoutConstraint?
+    private let heightAnimation = DisclosureHeightAnimation()
     private var metrics = ActivityRowMetrics(LightTheme())
 
     // MARK: Callbacks
@@ -143,6 +144,9 @@ final class NativeFileDiffView: NSView {
         // Only the expensive syntax-highlight pass is gated, and it waits for
         // the diff to be open; header styling and layout always run so every
         // reconfigure reports an accurate height.
+        let isSameFile = lastDiff.map { $0.path == diff.path && $0.operationId == diff.operationId } ?? false
+        if !isSameFile { heightAnimation.cancel() }
+        let toggled = isSameFile && collapsed != isCollapsed
         lastDiff = diff
         lastWidth = width
         isCollapsed = collapsed
@@ -169,7 +173,7 @@ final class NativeFileDiffView: NSView {
                 renderedThemeId = themeId
             }
         }
-        layoutBody(theme: theme)
+        layoutBody(theme: theme, toggled: toggled)
     }
 
     /// TextKit-only height for the cell's height cache — never calls
@@ -437,8 +441,9 @@ final class NativeFileDiffView: NSView {
         return body
     }
 
-    private func layoutBody(theme: any ThemeProtocol) {
-        body.isHidden = isCollapsed
+    private func layoutBody(theme: any ThemeProtocol, toggled: Bool) {
+        // A file on its way shut keeps its lines drawn until it is.
+        body.isHidden = isCollapsed && !toggled && !heightAnimation.isRunning
         if !isCollapsed {
             // Match NativeCodeBlockView: pair the surface with the active
             // highlight theme's background so syntax colors land on what they
@@ -448,13 +453,38 @@ final class NativeFileDiffView: NSView {
             bodyHeightConstraint?.constant = measuredBodyHeight(cardWidth: lastWidth)
             diffBackground?.needsDisplay = true
         }
-        selfHeight?.constant = measuredCardHeight(cardWidth: lastWidth)
+        guard toggled else {
+            if !heightAnimation.isRunning { setHeight(measuredCardHeight(cardWidth: lastWidth)) }
+            return
+        }
+        heightAnimation.run(
+            on: self,
+            from: selfHeight?.constant ?? metrics.height,
+            target: { [weak self] in
+                guard let self else { return 0 }
+                return self.measuredCardHeight(cardWidth: self.lastWidth)
+            },
+            apply: { [weak self] in self?.setHeight($0) },
+            finish: { [weak self] in
+                guard let self, self.isCollapsed else { return }
+                self.body.isHidden = true
+            }
+        )
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        selfHeight?.constant = height
         invalidateIntrinsicContentSize()
         onHeightChanged?()
     }
 
+    /// The height on screen: mid-disclosure the moving one.
+    func displayedHeight(cardWidth: CGFloat) -> CGFloat {
+        heightAnimation.displayed ?? measuredCardHeight(cardWidth: cardWidth)
+    }
+
     override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: measuredCardHeight(cardWidth: lastWidth))
+        NSSize(width: NSView.noIntrinsicMetric, height: displayedHeight(cardWidth: lastWidth))
     }
 
     // MARK: - Actions

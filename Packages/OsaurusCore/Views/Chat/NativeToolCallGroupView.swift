@@ -406,7 +406,7 @@ final class NativeToolCallGroupView: NSView {
     // MARK: Measured height (used by cell coordinator)
 
     func measuredHeight() -> CGFloat {
-        rowViews.reduce(0) { $0 + $1.measuredHeight() }
+        rowViews.reduce(0) { $0 + $1.displayedHeight() }
     }
 
     // provide intrinsic content size for auto layout
@@ -507,6 +507,7 @@ final class NativeToolCallRowView: NSView {
     // MARK: Self-sizing height constraint
 
     private var rowHeight: NSLayoutConstraint?
+    private let heightAnimation = DisclosureHeightAnimation()
 
     // MARK: State
 
@@ -616,6 +617,7 @@ final class NativeToolCallRowView: NSView {
         onToggle: @escaping () -> Void,
         onHeightChanged: @escaping () -> Void
     ) {
+        heightAnimation.isConfiguring = true
         header.onTap = onToggle
         self.onHeightChanged = onHeightChanged
         self.isStreaming = isStreaming
@@ -624,7 +626,11 @@ final class NativeToolCallRowView: NSView {
         metrics = ActivityRowMetrics(theme)
 
         let isNew = item.call.id != currentItemId
-        if isNew { stopRegistryObservation() }
+        if isNew {
+            stopRegistryObservation()
+            heightAnimation.cancel()
+        }
+        let toggled = !isNew && isExpanded != self.isExpanded
         // Upstream #3203: a running call's arguments can still grow (streamed
         // or replayed), so the pretty-printed copy is rebuilt when they change.
         let argumentsChanged = item.call.function.arguments != currentItem?.call.function.arguments
@@ -637,7 +643,9 @@ final class NativeToolCallRowView: NSView {
         applyStatus()
         applyDetail()
         header.setExpanded(isExpanded)
-        contentContainer.isHidden = !isExpanded
+        // A row on its way shut keeps its details drawn until it is.
+        let showsContent = isExpanded || toggled || heightAnimation.isRunning
+        contentContainer.isHidden = !showsContent
 
         if isNew {
             fileChangeLookupCallId = nil
@@ -681,13 +689,27 @@ final class NativeToolCallRowView: NSView {
         }
 
         // Tear down panes when the row collapses.
-        if !isExpanded {
-            stopRegistryObservation()
-            tearDownTerminalView()
-            tearDownSubagentFeedView()
-        }
+        if !showsContent { tearDownCollapsedContent() }
 
-        applyHeight()
+        heightAnimation.isConfiguring = false
+        guard toggled else { return applyHeight() }
+        heightAnimation.run(
+            on: self,
+            from: rowHeight?.constant ?? metrics.height,
+            target: { [weak self] in self?.measuredHeight() ?? 0 },
+            apply: { [weak self] in self?.setHeight($0) },
+            finish: { [weak self] in
+                guard let self, !self.isExpanded else { return }
+                self.contentContainer.isHidden = true
+                self.tearDownCollapsedContent()
+            }
+        )
+    }
+
+    private func tearDownCollapsedContent() {
+        stopRegistryObservation()
+        tearDownTerminalView()
+        tearDownSubagentFeedView()
     }
 
     // MARK: Measured height
@@ -1104,8 +1126,16 @@ final class NativeToolCallRowView: NSView {
     }
 
 
+    /// The height on screen: mid-disclosure the moving one.
+    func displayedHeight() -> CGFloat { heightAnimation.displayed ?? measuredHeight() }
+
     private func applyHeight() {
-        rowHeight?.constant = measuredHeight()
+        guard !heightAnimation.holdsHeight else { return }
+        setHeight(measuredHeight())
+    }
+
+    private func setHeight(_ height: CGFloat) {
+        rowHeight?.constant = height
         invalidateIntrinsicContentSize()
         onHeightChanged?()
     }
