@@ -23,7 +23,9 @@ only copy of the data with an older version afterwards.
 - [ ] "Open Chat" on the oldest run opens that chat.
 
 ## 3. While Osaurus is closed
-Behaves the same on both Macs, so it is checked on the M4 (`M4_CHECKS_1.0.68.md`), not here.
+Schedules and folders are checked on the M4 (`M4_CHECKS_1.0.68.md`). A feed needs the real Keychain: what it has already
+seen is in the encrypted history, which the M4's test copy can't open after a restart.
+- [ ] A feed that gets new items often: let it check once, quit for an hour, open. The new items run; the old ones don't.
 
 ## 4. Speed
 - [ ] With ten automations on and nothing running, Osaurus's processor use over 2 minutes is like 1.0.67's.

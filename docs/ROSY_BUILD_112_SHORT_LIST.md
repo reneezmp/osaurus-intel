@@ -11,8 +11,8 @@ Osaurus credits, real mail and plugin Approve buttons to Renée. Use a cheap mod
 - [ ] First copy `~/.osaurus/schedules` and `~/.osaurus/watchers` to a dated folder outside `~/.osaurus`.
 - [ ] It opens without a Keychain question it didn't ask before. Chats, agents, keys, theme and memory are all there.
 - [ ] The icon is green in the Dock, Finder, About and the menu bar panel.
-- [ ] Sections 1 and 2 of [`ROSY_AUTOMATIONS_TEST_LIST.md`](ROSY_AUTOMATIONS_TEST_LIST.md): moving over, and history after
-      a restart.
+- [ ] Sections 1, 2 and 3 of [`ROSY_AUTOMATIONS_TEST_LIST.md`](ROSY_AUTOMATIONS_TEST_LIST.md): moving over, history after
+      a restart, and a feed across a restart.
 
 ## 2. Speed on the Core m3 (compare with 1.0.67, same model, same request)
 - [ ] A long reply (about 60 short sections): total processor time of Osaurus from sending to the end, and whether the

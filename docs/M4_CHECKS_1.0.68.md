@@ -6,8 +6,8 @@ Earlier results are in `AUTOMATIONS_INTEL.md`, `CHAT_LOOK_PORT_3962.md`, `SERVER
 `THEME_DESIGNER_PORT_3843.md`.
 
 ## Automations while Osaurus is closed
-- [ ] A schedule due in 3 minutes: quit, wait 5, open. It runs once, not twice.
-- [ ] A feed: let it check once, quit, add an item, open. The new item runs, the old ones don't.
+- [x] A schedule due while closed: ran once after the restart, not twice (2026-12-31, `AUTOMATIONS_INTEL.md`).
+- A feed across a restart needs the real Keychain: on Rosy's list.
 - [ ] A folder: quit, add a file, open: nothing runs. Add another: it runs once.
 
 ## Server: unsaved changes
