@@ -1027,21 +1027,17 @@ struct SelectableTextView: NSViewRepresentable {
                 return
             }
 
-            if attributes[.font] is NSFont {
-                // Determine weight and italic from existing font or intent
-                let isBold =
-                    traits.contains(.bold) || intent.contains(.stronglyEmphasized)
-                    || baseWeight == .bold || baseWeight == .semibold
-                let fontIsItalic = traits.contains(.italic) || intent.contains(.emphasized) || isItalic
-
-                // Use pre-cached fonts
-                if isBold && fontIsItalic {
-                    newFont = boldItalicFont
-                } else if isBold {
-                    newFont = boldFont
-                } else if fontIsItalic {
-                    newFont = italicFont
-                }
+            // Weight and slant come from the font or the parser's intent.
+            // `NSAttributedString(markdown:)` attaches no font at all, only the
+            // intent, so this must not depend on one being there: bold and
+            // italic were dropped from every reply (fixed 2026-12-31).
+            let isBold =
+                traits.contains(.bold) || intent.contains(.stronglyEmphasized) || baseWeight == .bold
+            let fontIsItalic = traits.contains(.italic) || intent.contains(.emphasized) || isItalic
+            if isBold {
+                newFont = fontIsItalic ? boldItalicFont : boldFont
+            } else if fontIsItalic {
+                newFont = italicFont
             }
 
             attrString.addAttribute(.font, value: newFont, range: range)
