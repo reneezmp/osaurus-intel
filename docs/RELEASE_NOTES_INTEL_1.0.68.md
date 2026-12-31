@@ -30,6 +30,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Deleting a chat also removes its text from memory search, so agents can no longer quote it. Anything memory already learned from it stays until you remove it.
 - A plugin's skill can no longer replace one of yours with the same name.
 - Command-C copies what you selected last.
+- Find goes to the exact line in a long message, not just to the top of it.
 
 **Gone**
 - Wrapped and the snow.

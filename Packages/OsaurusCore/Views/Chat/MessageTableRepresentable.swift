@@ -1990,6 +1990,19 @@ extension MessageTableRepresentable {
             scrollToRow(targetRow)
         }
 
+        /// Jump to a place in a row. The row is looked up again on every
+        /// step: rows measured on the way move it.
+        private func jump(toRow targetRow: Int, offset: @escaping (Int) -> CGFloat) {
+            let targetId = targetRow < blockIds.count ? blockIds[targetRow] : nil
+            scrollAnchor.scrollTo(animated: true) { [weak self] in
+                guard let self, let tableView = self.tableView else { return 0 }
+                let row = targetId.flatMap { self.rowIndexByBlockId[$0] } ?? targetRow
+                guard row < tableView.numberOfRows else { return 0 }
+                let y = tableView.rect(ofRow: row).origin.y + offset(row)
+                return max(0, min(y, self.scrollAnchor.bottomOriginY))
+            }
+        }
+
         private func scrollToRow(_ targetRow: Int) {
             guard let tableView, targetRow < tableView.numberOfRows else { return }
 
@@ -2001,15 +2014,8 @@ extension MessageTableRepresentable {
             // new turn auto-scroll path doesn't fire mid-animation
             lastScrolledToTurnId = ctx.lastAssistantTurnId
 
-            // Read again on every step: rows measured on the way move the target.
-            // Leave a little breathing room above it.
-            let targetId = targetRow < blockIds.count ? blockIds[targetRow] : nil
-            scrollAnchor.scrollTo(animated: true) { [weak self, weak tableView] in
-                guard let tableView else { return 0 }
-                let row = targetId.flatMap { self?.rowIndexByBlockId[$0] } ?? targetRow
-                guard row < tableView.numberOfRows else { return 0 }
-                return max(0, tableView.rect(ofRow: row).origin.y - 12)
-            }
+            // Leave a little breathing room above the target.
+            jump(toRow: targetRow) { _ in -12 }
 
             // Schedule an active-marker refresh after the animation settles so
             // the minimap highlights the newly visible turn.
@@ -2095,10 +2101,20 @@ extension MessageTableRepresentable {
                 }
                 scrollAnchor.unpinFromBottom()
                 lastScrolledToTurnId = ctx.lastAssistantTurnId
-                let maxY = max(0, tableView.bounds.height - clipBounds.height)
-                // Land the match around the upper third of the viewport.
-                let targetY = min(maxY, max(0, rectInTable.midY - clipBounds.height * 0.35))
-                scrollAnchor.scrollTo(animated: true) { targetY }
+                // Land the match around the upper third of the viewport. Its
+                // line is read again on every step: a cell just drawn is
+                // still finding its height, and its lines move with it.
+                var lineInRow = rectInTable.midY - tableView.rect(ofRow: row).origin.y
+                jump(toRow: row) { [weak tableView] row in
+                    if let tableView,
+                        let cell = tableView.view(atColumn: 0, row: row, makeIfNecessary: false)
+                            as? NativeMessageCellView,
+                        let current = cell.searchOccurrenceRect(localOccurrence)
+                    {
+                        lineInRow = cell.convert(current, to: tableView).midY - tableView.rect(ofRow: row).origin.y
+                    }
+                    return lineInRow - clipBounds.height * 0.35
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
                     self?.scheduleVisibleUserTurnUpdate()
                 }

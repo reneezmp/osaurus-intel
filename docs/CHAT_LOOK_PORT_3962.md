@@ -109,7 +109,15 @@ Found while checking the app:
     corrects guessed heights while its own scroll runs and cancels it. Home, End, Command-Up
     and Command-Down now use our scroll (`CenteredMessageScrollView.handleScrollKey`), from
     the table and from a selected text block. Minimap and find jumps re-read the target row
-    on every step, for the same reason. Tests: `homeGoesToTheTopAndStays`.
+    on every step, for the same reason. A jump holds its target until no height has changed
+    for 0.4 s (2 s at most): the rows it lands on get their real height only once drawn.
+    Tests: `homeGoesToTheTopAndStays`, `homeStaysWhileTheTopRowsMeasure`,
+    `minimapGoesToTheMessage`.
+  - **Find stopped at the top of a tall message instead of the match.** Older than this port:
+    `firstRect(forCharacterRange:)` answers with an empty rect for a line that is off screen.
+    `rectOfSearchOccurrence` now asks the text layout. Message cells are not flipped, so
+    convert to the table before comparing. Test: `findShowsTheMatch`. Upstream has the same
+    `firstRect` code.
   - For whoever tests this with a screen-control tool: setting the scrollbar's value in a
     chat just opened may do nothing the first time (the table is still measuring). Repeat it,
     or use the keys, before calling it a bug.
@@ -118,17 +126,25 @@ Found while checking the app:
 - **A changed line showed new before old.** `WorkspaceWriteSafety.unifiedDiff` prefers the
   old line on a tie. Both: `ChatLookCheckFixesTests`.
 - `BIG REPLY` (60 sections) streams with no seams. CPU seconds for one reply (~22 s, Debug,
-  quiet M4), before the follow change: 10.5 at 60 frames/s, 10.6 at 30, 9.2 with Reduce
-  Motion; level while the reply grows. The old thread took 13.2 and grew, but on a busier
-  Mac, so repeat it before quoting. Measure only when the load is low: the same build read
-  20.4 on a busy Mac. 60 frames/s stays, since 30 saves nothing.
+  quiet M4, 60 frames/s, one run each, 2026-12-31):
+
+  | | first 5 s | peak 5 s | whole reply |
+  |---|---|---|---|
+  | old thread | 1.6 | 3.8 | 12.7 |
+  | new thread | 1.8 | 2.9 | 11.0 |
+
+  The old thread climbs with the reply's length; the new one stays nearly level. An earlier
+  set gave 10.6 at 30 frames/s and 9.2 with Reduce Motion, so 60 stays. Measure only when the
+  load is low: the same build read 20.4 on a busy Mac. **Not measured on Rosy yet.**
 
 Checked by eye with a real model (deepseek-flash): bold and italic, the activity list closed
 and open, a failed step, Revert (the file really goes back), follow-ups, light theme, narrow
 window, scrolling up and Stop mid-reply, switching chats mid-reply, folder beside the model.
 
-Checked since: a long chat opens at its end.
+Checked since, in the app: a long chat opens at its end and keeps its place after switching
+chats; Home and End; find (first and next match); selecting across blocks and Select All;
+opening and closing the steps at the bottom, with the header staying put; two written files
+in one reply; the theme editor's tabs and its Raw JSON box in dark mode.
 
-Still to check by eye: Home and End in the app, opening a row while at the bottom, drag
-selection past the edge, Cmd+A, find, minimap, Raw JSON box, the old thread's CPU on a quiet
-Mac, Ventura.
+Still to check by a person: clicking the minimap (screen-control clicks don't reach its
+list), the folder and "…" menus, dragging a selection past the edge, Rosy, Ventura.

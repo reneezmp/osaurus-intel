@@ -29,6 +29,8 @@ struct ChatFollowTests {
         let coordinator = MessageTableRepresentable.Coordinator()
         let memoizer = BlockMemoizer()
         var turns: [ChatTurn] = []
+        /// What the find bar is looking for, and the match it is on.
+        var find: (query: String, turn: UUID, occurrence: Int)?
 
         init(viewportHeight: CGFloat) {
             tableView = MessageTableRepresentable.makeTableView()
@@ -60,7 +62,9 @@ struct ChatFollowTests {
                 expandedIds: coordinator.expandedIds, onToggleExpand: { _ in },
                 onHeightMeasured: { [weak coordinator] height, id in
                     coordinator?.reportMeasuredHeight(height, forBlockId: id)
-                })
+                },
+                searchHighlightQuery: find?.query ?? "", searchCurrentTurnId: find?.turn,
+                searchCurrentOccurrence: find?.occurrence ?? 0)
             coordinator.applyBlocks(
                 memoizer.blocks(from: turns, streamingTurnId: streaming?.id, agentName: "Osaurus"),
                 groupHeaderMap: memoizer.groupHeaderMap, context: context, isStreaming: streaming != nil,
@@ -331,6 +335,77 @@ struct ChatFollowTests {
         #expect(distanceFromBottom(t) <= 1, "End from the top: \(distanceFromBottom(t)) short")
     }
 
+    /// In the app, the top rows get their real height once Home has arrived,
+    /// and the table moves the origin by the difference.
+    @Test func homeStaysWhileTheTopRowsMeasure() async {
+        let t = await longThread()
+        defer { t.window.close() }
+        // Frames only tick in a window on screen.
+        t.window.orderFront(nil)
+        guard t.window.isVisible else { return }
+        press(kVK_Home, NSHomeFunctionKey, in: t)
+        await t.settle(0.4)
+        t.scrollView.contentView.setBoundsOrigin(NSPoint(x: t.scrollView.contentView.bounds.origin.x, y: 1955))
+        await t.settle(0.2)
+        #expect(t.originY <= 1, "moved to \(t.originY)")
+        // The reader takes over at once.
+        t.scroll(toY: 900)
+        await t.settle(0.8)
+        #expect(t.originY > 800, "pulled back to \(t.originY)")
+    }
+
+    /// The headings in the viewport, top to bottom.
+    private func visibleText(_ t: Thread) -> String {
+        var found: [String] = []
+        func visit(_ view: NSView) {
+            if let text = view as? NSTextView, !text.visibleRect.isEmpty {
+                let ns = text.string as NSString
+                for match in ns.ranges(of: "Section ") {
+                    let line = ns.lineRange(for: match)
+                    let onScreen = text.firstRect(forCharacterRange: match, actualRange: nil)
+                    guard let window = text.window else { continue }
+                    let rect = t.tableView.convert(window.convertFromScreen(onScreen), from: nil)
+                    if t.scrollView.contentView.bounds.intersects(rect) {
+                        found.append(ns.substring(with: line).trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                }
+            }
+            view.subviews.forEach(visit)
+        }
+        visit(t.tableView)
+        return found.joined(separator: ", ")
+    }
+
+    @Test(arguments: [(23, 0), (4, 0), (4, 1), (4, 7), (59, 0)])
+    func findShowsTheMatch(section: Int, occurrence: Int) async {
+        let t = await longThread()
+        defer { t.window.close() }
+        t.window.orderFront(nil)
+        let reply = t.turns[1]
+        t.find = ("Section \(section)", reply.id, occurrence)
+        t.apply()
+        t.coordinator.scrollToFindMatch(turnId: reply.id, occurrence: occurrence)
+        await t.settle(2)
+        // "Section 4" is also in 40, 41, ...
+        let wanted = occurrence == 0 ? section : section * 10 + occurrence - 1
+        let visible = visibleText(t)
+        #expect(visible.components(separatedBy: ", ").contains("Section \(wanted)"), "shows \(visible)")
+    }
+
+    /// A click in the minimap.
+    @Test(arguments: [0, 2])
+    func minimapGoesToTheMessage(turn: Int) async {
+        let t = await longThread()
+        defer { t.window.close() }
+        t.window.orderFront(nil)
+        t.coordinator.scrollToTurn(t.turns[turn].id)
+        await t.settle(1.5)
+        let first = t.tableView.rows(in: t.scrollView.contentView.bounds).location
+        let shown = t.coordinator.blockIds[first ..< min(first + 3, t.coordinator.blockIds.count)]
+        #expect(shown.contains { $0.contains(t.turns[turn].id.uuidString) }, "shows \(shown)")
+        #expect(!t.coordinator.scrollAnchor.isPinnedToBottom)
+    }
+
     @Test func sendingFromFurtherUpGoesToTheNewMessage() async {
         let t = await longThread()
         defer { t.window.close() }
@@ -344,5 +419,19 @@ struct ChatFollowTests {
         #expect(t.coordinator.scrollAnchor.isPinnedToBottom)
         #expect(distanceFromBottom(t) <= 1)
         #expect(lastRowIsVisible(t))
+    }
+}
+
+private extension NSString {
+    func ranges(of needle: String) -> [NSRange] {
+        var result: [NSRange] = []
+        var from = 0
+        while from < length {
+            let found = range(of: needle, range: NSRange(location: from, length: length - from))
+            guard found.location != NSNotFound else { break }
+            result.append(found)
+            from = NSMaxRange(found)
+        }
+        return result
     }
 }

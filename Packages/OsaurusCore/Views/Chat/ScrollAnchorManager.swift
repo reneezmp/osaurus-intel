@@ -141,6 +141,9 @@ final class ScrollAnchorManager {
     }
 
     private static let scrollAnimationDuration: CFTimeInterval = 0.25
+    /// A jump has landed once no size changed for this long, or at the limit.
+    private static let landingQuietTime: CFTimeInterval = 0.4
+    private static let landingLimit: CFTimeInterval = 2
 
     private struct Anchor {
         let row: Int
@@ -342,26 +345,43 @@ final class ScrollAnchorManager {
     }
 
     /// Scroll to a set place: Home, or a minimap or find bar jump. Doesn't
-    /// follow. `target` is read on every step.
+    /// follow. `target` is read on every step, and kept for a moment after
+    /// arriving: rows drawn there for the first time trade their guessed
+    /// height for the real one, and the table moves the origin to match.
     func scrollTo(animated: Bool, _ target: @escaping () -> CGFloat) {
         guard let scrollView else { return }
         stopMotion()
-        guard animated, !ChatFrameAnimator.reduceMotion else {
-            setScrollOriginY(target())
-            return
-        }
-        animateScroll(from: scrollView.contentView.bounds.origin.y, to: target)
+        let moves = animated && !ChatFrameAnimator.reduceMotion
+        animateScroll(
+            from: scrollView.contentView.bounds.origin.y, to: target,
+            duration: moves ? Self.scrollAnimationDuration : 0, keepsTarget: true)
     }
 
     /// Ease from `startY` to `target`, which is read every frame because the
     /// bottom can move meanwhile.
-    private func animateScroll(from startY: CGFloat, to target: @escaping () -> CGFloat) {
+    private func animateScroll(
+        from startY: CGFloat, to target: @escaping () -> CGFloat,
+        duration: CFTimeInterval = ScrollAnchorManager.scrollAnimationDuration, keepsTarget: Bool = false
+    ) {
         guard let scrollView else { return }
         stopMotion()
+        if duration <= 0 { setScrollOriginY(target()) }
         let startedAt = CACurrentMediaTime()
         scrollAnimation.start(on: scrollView) { [weak self] now in
             guard let self else { return }
-            let t = min(1, max(0, (now - startedAt) / Self.scrollAnimationDuration))
+            let elapsed = max(0, now - startedAt)
+            if elapsed >= duration, keepsTarget {
+                let y = target()
+                if let current = self.scrollView?.contentView.bounds.origin.y, abs(current - y) > 0.5 {
+                    self.setScrollOriginY(y)
+                }
+                let quiet = now - max(self.sizesChangedAt, startedAt + duration)
+                if quiet > Self.landingQuietTime || elapsed > duration + Self.landingLimit || self.isDraggingInThread {
+                    self.scrollAnimation.stop()
+                }
+                return
+            }
+            let t = duration > 0 ? min(1, elapsed / duration) : 1
             let eased = CGFloat(1 - (1 - t) * (1 - t))
             self.setScrollOriginY(startY + (target() - startY) * eased)
             if t >= 1 {

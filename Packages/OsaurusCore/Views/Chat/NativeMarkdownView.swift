@@ -329,8 +329,7 @@ final class NativeMarkdownView: NSView {
     /// Bounding rect (in this view's coordinate space) of the occurrence at
     /// `index`, distributing across mixed-segment children the same way
     /// `setSearchHighlight` does. Nil when the index is out of range or the
-    /// view isn't in a window yet (rects come from first-rect geometry,
-    /// which needs live layout). Lets the find bar scroll to the exact line
+    /// view isn't in a window yet. Lets the find bar scroll to the exact line
     /// of the current match inside a message taller than the viewport.
     func rectOfSearchOccurrence(_ index: Int) -> NSRect? {
         // The upper bound was checked here; the lower bound was not, and this
@@ -347,12 +346,17 @@ final class NativeMarkdownView: NSView {
         if index < searchAllOccurrenceRanges.count {
             guard let tv = textView, tv.window != nil else { return nil }
             let range = searchAllOccurrenceRanges[index]
-            // firstRect works across TextKit 1/2 without forcing a layout-
-            // manager downgrade; it returns screen coordinates.
-            let screenRect = tv.firstRect(forCharacterRange: range, actualRange: nil)
-            guard screenRect.height > 0, let window = tv.window else { return nil }
-            let windowRect = window.convertFromScreen(screenRect)
-            let tvRect = tv.convert(windowRect, from: nil)
+            // From the layout, not `firstRect(forCharacterRange:)`: that answers
+            // with an empty rect for a line that is off screen, so the find bar
+            // stopped at the top of a tall message.
+            guard let layout = tv.layoutManager, let container = tv.textContainer,
+                NSMaxRange(range) <= (tv.string as NSString).length
+            else { return nil }
+            let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            let origin = tv.textContainerOrigin
+            let tvRect = layout.boundingRect(forGlyphRange: glyphs, in: container)
+                .offsetBy(dx: origin.x, dy: origin.y)
+            guard tvRect.height > 0 else { return nil }
             return tv.convert(tvRect, to: self)
         }
         var consumed = searchAllOccurrenceRanges.count
