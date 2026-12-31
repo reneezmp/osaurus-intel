@@ -17,6 +17,7 @@
 //
 
 import AppKit
+import Carbon.HIToolbox
 import Combine
 import SwiftUI
 
@@ -177,9 +178,28 @@ final class CenteredMessageScrollView: NSScrollView {
     /// position holds (restore, bottom re-pin) can stand down for the user.
     var onUserScroll: (() -> Void)?
 
+    /// Fired after `onUserScroll` when the scroll goes toward older content.
+    var onUserScrolledUp: (() -> Void)?
+
     override func scrollWheel(with event: NSEvent) {
         onUserScroll?()
+        // Judge by direction, not by the origin: a mouse-wheel notch scrolls
+        // with an animation, so the origin hasn't moved when super returns.
+        if event.scrollingDeltaY > abs(event.scrollingDeltaX) { onUserScrolledUp?() }
         super.scrollWheel(with: event)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        let upwardKeys: Set<Int> = [kVK_PageUp, kVK_Home, kVK_UpArrow]
+        let scrollKeys = upwardKeys.union([kVK_PageDown, kVK_End, kVK_DownArrow, kVK_Space])
+        let key = Int(event.keyCode)
+        if scrollKeys.contains(key) {
+            onUserScroll?()
+            if upwardKeys.contains(key) || (key == kVK_Space && event.modifierFlags.contains(.shift)) {
+                onUserScrolledUp?()
+            }
+        }
+        super.keyDown(with: event)
     }
 }
 
@@ -268,6 +288,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         )
         coordinator.setupHoverTracking(on: tableView)
         scrollView.onUserScroll = { [weak coordinator] in coordinator?.userDidScroll() }
+        scrollView.onUserScrolledUp = { [weak coordinator] in coordinator?.userDidScrollUp() }
         scrollView.onContentWidthChanged = { [weak coordinator] width in
             coordinator?.tiledContentWidthDidChange(width)
         }
@@ -487,7 +508,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         )
     }
 
-    private static func makeTableView() -> HoverTrackingTableView {
+    static func makeTableView() -> HoverTrackingTableView {
         let tv = HoverTrackingTableView()
         tv.style = .plain
         tv.headerView = nil
@@ -512,7 +533,7 @@ struct MessageTableRepresentable: NSViewRepresentable {
         return tv
     }
 
-    private static func makeScrollView(documentView: NSView) -> CenteredMessageScrollView {
+    static func makeScrollView(documentView: NSView) -> CenteredMessageScrollView {
         let sv = CenteredMessageScrollView()
         sv.documentView = documentView
         sv.hasVerticalScroller = true
@@ -620,10 +641,6 @@ extension MessageTableRepresentable {
         var scrollPositionStore: ThreadScrollPositionStore?
         /// Position to restore on the first snapshot that has rows.
         var pendingScrollRestore: ThreadScrollPosition?
-        /// Until this time, row measurements re-pin a pinned reader to the
-        /// bottom (see `reportMeasuredHeight`).
-        private var pinSettleDeadline: Date = .distantPast
-        private static let pinSettleDuration: TimeInterval = 1.0
 
         /// Restored position held while the remounted table settles. Rows
         /// just above the viewport measure after the restore (shifting the
@@ -668,12 +685,17 @@ extension MessageTableRepresentable {
 
         /// The user took over scrolling: stop holding or re-pinning.
         func userDidScroll() {
-            pinSettleDeadline = .distantPast
-            scrollAnchor.stopGlide()
+            scrollAnchor.userWillScroll()
             if heldScrollRestore != nil {
                 restoreHoldDeadline = .distantPast
                 endRestoreHold()
             }
+        }
+
+        /// The user scrolled toward older content: stop following the bottom
+        /// until they return to it.
+        func userDidScrollUp() {
+            scrollAnchor.userScrolledUp()
         }
 
         // MARK: Rendering Context
@@ -807,35 +829,8 @@ extension MessageTableRepresentable {
             pendingHeightNoteIds.removeAll()
             guard !rows.isEmpty else { return }
             ChatPerfTrace.shared.count("heightNotes.flush")
-            // Read before re-noting: the height change itself can move the
-            // bottom away and flip the pinned flag in the bounds callback.
-            let wasPinned = scrollAnchor.isPinnedToBottom
             noteRowHeightsChanged(rows, bypassBatch: true)
             reapplyHeldRestore()
-            // Freshly shown rows usually measure taller than their
-            // estimate, growing the content below a reader who was just
-            // put at the bottom. Follow it, but only while settling, so a
-            // reader starting to scroll up is never pulled back down.
-            //
-            // INVARIANT (streaming auto-scroll): when the batch contains the
-            // streaming block and the reader was pinned to the bottom, ALWAYS
-            // follow, settling or not. Do not fold this back into the
-            // `pinSettleDeadline` check.
-            //
-            // Why: inside `applyBlocks` the streaming cell's height report is
-            // batched and lands here. `noteRowHeightsChanged` below records
-            // `lastNotedHeight[streamingBlockId]` as already noted, so the
-            // throttled `scheduleStreamingHeightUpdate` work item, which used
-            // to be the only thing scrolling to follow new tokens, now sees
-            // "height unchanged" and returns before its scroll. If this flush
-            // does not scroll, nothing does, and users must scroll by hand to
-            // see the reply (regression introduced by #3080). A reader who
-            // scrolled up is unaffected: `wasPinned` is false for them.
-            let streamingRowGrew =
-                streamingBlockId.map { flushedIds.contains($0) } ?? false
-            if wasPinned, streamingRowGrew || Date() < pinSettleDeadline {
-                scrollAnchor.scrollToBottomCoalesced()
-            }
         }
 
         // MARK: Minimap Tracking
@@ -1007,6 +1002,13 @@ extension MessageTableRepresentable {
 
             if let row {
                 let blockId = blockIds[row]
+                // The clicked header stays where it is while the row opens or
+                // closes, instead of being carried along with the bottom.
+                scrollAnchor.beginHoldingPosition()
+                let expanding = expandedIds.contains(id)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                    self?.scrollAnchor.endHoldingPosition(resumeFollowing: !expanding)
+                }
                 heightCache.removeValue(forKey: blockId)
                 if let cell = tableView?.view(atColumn: 0, row: row, makeIfNecessary: false) as? NativeMessageCellView,
                     let block = blockLookup[blockId]
@@ -1051,16 +1053,16 @@ extension MessageTableRepresentable {
             }
             ChatPerfTrace.shared.count("noteHeightOfRows")
             ChatPerfTrace.shared.count("noteHeightOfRows.rows", rows.count)
-            // No anchor capture/restore around the note (upstream #1272): it
-            // fought the user's own scroll and jumped the view mid-stream.
             for row in rows where row < blockIds.count {
                 let bid = blockIds[row]
                 if let h = heightCache[bid] { lastNotedHeight[bid] = h }
             }
-            NSAnimationContext.beginGrouping()
-            NSAnimationContext.current.duration = 0
-            tableView.noteHeightOfRows(withIndexesChanged: rows)
-            NSAnimationContext.endGrouping()
+            scrollAnchor.keepingVisibleContent(whileChanging: rows) {
+                NSAnimationContext.beginGrouping()
+                NSAnimationContext.current.duration = 0
+                tableView.noteHeightOfRows(withIndexesChanged: rows)
+                NSAnimationContext.endGrouping()
+            }
         }
 
         // MARK: - Apply Blocks (Main Entry Point)
@@ -1363,10 +1365,6 @@ extension MessageTableRepresentable {
             ChatPerfTrace.shared.count("reconfigureChangedCells.rows", reconfigured)
             if !nonStreamingRows.isEmpty {
                 noteRowHeightsChanged(nonStreamingRows)
-                if scrollAnchor.isPinnedToBottom {
-                    ChatPerfTrace.shared.count("scrollToBottom.path2")
-                    scrollAnchor.scrollToBottomCoalesced()
-                }
             }
         }
 
@@ -1485,27 +1483,17 @@ extension MessageTableRepresentable {
             }
         }
 
-        /// Post-snapshot scroll routing:
-        ///   - new assistant turn AND user was pinned to bottom → animate to
-        ///     the new header (so the next reply lands at the visible top).
-        ///   - pinned to bottom → stay at bottom.
-        ///   - otherwise → restore the saved anchor (preserves reading
-        ///     position; never yanks the user to a new turn while they're
-        ///     scrolled up reading earlier content).
-        ///
+        /// Post-snapshot scroll: a new exchange (its assistant header just
+        /// appeared) glides to the bottom and follows it; following stays at
+        /// the bottom; otherwise the anchor is restored.
         /// `wasPinnedToBottom` must be captured before `apply()` since the
         /// snapshot may shift bounds first.
         ///
-        /// The header homing is gated on `isStreaming`: we only auto-scroll
-        /// to a turn's header while a response is actively generating. At
-        /// completion, `completeRunCleanup` trims a trailing empty assistant
-        /// turn, which shifts `lastAssistantTurnId` back to an earlier turn
-        /// whose header still exists. Without the gate that identity change
-        /// re-fires the homing and yanks the viewport up to that header
-        /// (dragging the minimap's active marker with it) every time a
-        /// tool/agent response finishes — visible as a jump while the user
-        /// has scrolled away. When not streaming we preserve the user's
-        /// position (pinned → bottom, otherwise → restore anchor).
+        /// The new-exchange scroll is gated on `isStreaming`: at completion,
+        /// `completeRunCleanup` trims a trailing empty assistant turn, which
+        /// shifts `lastAssistantTurnId` back to an earlier turn whose header
+        /// still exists. Without the gate that re-fires the scroll and yanks
+        /// a reader who has scrolled away.
         private func handlePostSnapshotScroll(
             lastAssistantTurnId: UUID?,
             autoScrollEnabled: Bool,
@@ -1529,30 +1517,24 @@ extension MessageTableRepresentable {
                 }
             }
 
-            let isNewTurn =
-                autoScrollEnabled
-                && isStreaming
-                && lastAssistantTurnId != nil
-                && lastAssistantTurnId != lastScrolledToTurnId
-
-            if isNewTurn { lastScrolledToTurnId = lastAssistantTurnId }
-
-            if isNewTurn, wasPinnedToBottom, let turnId = lastAssistantTurnId {
-                let headerId = "header-\(turnId.uuidString)"
-                if let row = rowIndexByBlockId[headerId] {
-                    scrollAnchor.scrollToRow(row, animated: true)
+            if autoScrollEnabled, isStreaming, let turnId = lastAssistantTurnId,
+                turnId != lastScrolledToTurnId
+            {
+                lastScrolledToTurnId = turnId
+                if rowIndexByBlockId["header-\(turnId.uuidString)"] != nil {
+                    scrollAnchor.scrollToBottom(animated: true)
+                    return
+                }
+            }
+            if wasPinnedToBottom {
+                if scrollAnchor.easesFollowing {
+                    scrollAnchor.followAppendedRows()
                 } else {
                     scrollAnchor.scrollToBottom()
-                    pinSettleDeadline = Date() + Self.pinSettleDuration
                 }
-            } else if wasPinnedToBottom {
-                scrollAnchor.scrollToBottom()
-                pinSettleDeadline = Date() + Self.pinSettleDuration
             } else {
                 scrollAnchor.restoreAnchor()
             }
-
-            scrollAnchor.checkPinnedState()
         }
 
         /// Record the reading position on the session so the next mount
@@ -1642,10 +1624,6 @@ extension MessageTableRepresentable {
                 guard !affectedRows.isEmpty else { return }
                 ChatPerfTrace.shared.count("reconfigureAllCells.rows", affectedRows.count)
                 noteRowHeightsChanged(affectedRows)
-                if scrollAnchor.isPinnedToBottom {
-                    ChatPerfTrace.shared.count("scrollToBottom.allCells")
-                    scrollAnchor.scrollToBottomCoalesced()
-                }
             }
         }
 
@@ -1681,11 +1659,6 @@ extension MessageTableRepresentable {
                 }
 
                 self.noteRowHeightsChanged(IndexSet(integer: row))
-
-                if self.scrollAnchor.isPinnedToBottom {
-                    ChatPerfTrace.shared.count("scrollToBottom.streaming")
-                    self.scrollAnchor.scrollToBottomCoalesced()
-                }
             }
             streamingHeightWorkItem = work
             DispatchQueue.main.asyncAfter(deadline: .now() + streamingHeightInterval, execute: work)
@@ -1856,20 +1829,8 @@ extension MessageTableRepresentable {
             let laidOut = lastNotedHeight[blockId] ?? heightCache[blockId] ?? 0
             heightCache[blockId] = height
             if abs(laidOut - height) > 0.5 {
-                // Read before re-noting: the height change itself can move the
-                // bottom away and flip the pinned flag in the bounds callback.
-                let wasPinned = scrollAnchor.isPinnedToBottom
                 noteRowHeightsChanged(IndexSet(integer: row))
                 reapplyHeldRestore()
-                // Freshly shown rows usually measure taller than their
-                // estimate, growing the content below a reader who was just
-                // put at the bottom. Follow it, but only while settling, so a
-                // reader starting to scroll up is never pulled back down
-                // (upstream #2911).
-                let settling = Date() < pinSettleDeadline
-                if wasPinned, settling {
-                    scrollAnchor.scrollToBottomCoalesced()
-                }
             }
         }
 
@@ -1988,10 +1949,6 @@ extension MessageTableRepresentable {
             // Leave a little breathing room above the target.
             let targetY = max(0, rowRect.origin.y - 12)
 
-            // Route through ScrollAnchorManager so the bounds mutation is
-            // bracketed by `isMutatingScrollOrigin` and not misread as a
-            // user scroll (which would extend the live-scroll grace
-            // window and suppress legitimate post-jump anchor restores).
             scrollAnchor.scrollToY(targetY, animated: true)
 
             // Schedule an active-marker refresh after the animation settles so

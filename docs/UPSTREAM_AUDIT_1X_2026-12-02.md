@@ -237,7 +237,7 @@ Sizes: S = under a day with tests, M = 1-3 days. L items are listed last and nee
 **Batch G (M, 8 rows): working folder tools, delegation, main-thread chat IO.** Rows 174, 176, 191, 182, 39, 157, 156, 51.
 - 174 `Folder/FolderTools.swift`; 176/191 `FolderContext.swift`, `FolderContextService.swift`, `AgentTaskState`, `SystemPromptComposer.swift`, `ChatFolderState`; 182 `AgentDelegationDispatcher.swift`, `DispatchRequest.swift`, `ExecutionContext.swift`; 39/157/156 `ChatSessionsManager.swift`, `ChatWindowState.swift`, `ChatSessionExportCoordinator.swift`, `ChatSessionSidebar.swift` (read the diffs first, partial); 51 `CapabilityClaimsEvaluator.swift`, `ToolRegistry`. 176/191/182 are mostly for local models: check each hunk for cloud value before taking it.
 
-**Batch H (L, owner decision): chat thread smoothness.** Row 17 (#3411). Hand port into `ChatView`/`MessageTableRepresentable`; high regression risk, needs a full Rosy scroll/stream retest.
+**Batch H (L, owner decision): chat thread smoothness.** Row 17 (#3411). Hand port into `ChatView`/`MessageTableRepresentable`; high regression risk, needs a full Rosy scroll/stream retest. **2026-12-31:** the follow part is in, needed by #3962 (`CHAT_LOOK_PORT_3962.md`, Status); the rest is still open.
 
 **Batch H2 (M each): UI features.** Rows 185 (menu bar inbox: new `AttentionAnswerModel`, `AppDelegate`, `StatusPanelView`, `AttentionProducers` reply options), 196 (export thinking and diagnostics: `ChatSessionExporter`, `ChatExportOptions`, `ExportChooserSheet`; S-M), 193 (keyboard shortcuts: `osaurusApp.swift`, `AppShortcutCatalog`, `ChatConfiguration`, `SettingsSearchIndex`).
 

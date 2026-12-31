@@ -42,8 +42,11 @@ struct ChatGlideTests {
 
         @MainActor var originY: CGFloat { scrollView.contentView.bounds.origin.y }
 
+        /// The document stands in for the table, whose own growth the manager
+        /// watches, so report it.
         @MainActor func grow(_ points: CGFloat) {
             document.setFrameSize(NSSize(width: 300, height: document.frame.height + points))
+            anchor.followAppendedRows()
         }
 
         @MainActor func run(_ seconds: TimeInterval) {
@@ -63,7 +66,6 @@ struct ChatGlideTests {
             defer { t.window.close() }
             t.anchor.easesFollowing = true
             t.grow(100)
-            t.anchor.scrollToBottom()
             #expect(t.anchor.isGliding)
             #expect(t.originY < 500, "not there yet")
             t.anchor.checkPinnedState()
@@ -81,7 +83,7 @@ struct ChatGlideTests {
             defer { t.window.close() }
             t.anchor.easesFollowing = true
             t.grow(100)
-            t.anchor.scrollToBottom()
+            t.anchor.userWillScroll()
             t.scrollView.contentView.setBoundsOrigin(NSPoint(x: 0, y: 100))
             #expect(!t.anchor.isGliding)
             #expect(!t.anchor.isPinnedToBottom)
@@ -97,7 +99,6 @@ struct ChatGlideTests {
                 defer { t.window.close() }
                 t.anchor.easesFollowing = eases
                 t.grow(100)
-                t.anchor.scrollToBottom()
                 #expect(!t.anchor.isGliding)
                 #expect(abs(t.originY - 500) <= 1)
             }
@@ -110,7 +111,6 @@ struct ChatGlideTests {
             defer { t.window.close() }
             t.anchor.easesFollowing = true
             t.grow(ScrollAnchorManager.maxGlideDistance + 50)
-            t.anchor.scrollToBottom()
             #expect(!t.anchor.isGliding)
         }
     }

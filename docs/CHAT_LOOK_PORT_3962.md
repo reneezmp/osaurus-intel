@@ -3,7 +3,7 @@
 Upstream commit `5b3bc0149` (2026-12-31). Renée chose it on 2026-12-31. Scoped by a Sonnet helper, reviewed by the lead.
 Paths are under `Packages/OsaurusCore/`. Progress is in "Status" at the end.
 
-**Earlier decision that overlaps:** #3411's motion work was gated on the owner (Batch H). Asking for #3962 covers the parts it needs, nothing more.
+**Earlier decision that overlaps:** #3411's motion work was gated on the owner (Batch H). Asking for #3962 covers the parts it needs, nothing more. The follow part turned out to be needed (see Status).
 
 **Main finding:** `Models/Chat/ContentBlock.swift`, `ChatTurn.swift` and `Managers/BlockMemoizer.swift` are excluded in `Package.swift`. The live code is `Models/Chat/IntelConformers/IntelDataConformers.swift` (ChatTurn :17, ContentBlock :583, BlockMemoizer :2239).
 
@@ -94,9 +94,31 @@ Found while checking the app:
 - **Bold and italic never showed in replies.** `NSAttributedString(markdown:)` attaches only
   an intent, no font, and the styling pass skipped runs without one. Upstream has the same
   code. Test: `InlineEmphasisRenderTests`.
-- `BIG REPLY` (60 sections) streams with no seams. CPU per 5 s stays level while it grows
-  (4.3, 5.1, 4.8, 4.3 s, Debug, on a busy M4). Not yet compared with the old thread.
+- **A reopened long chat opened at its top, "go to bottom" landed near the top, and sending
+  from further up didn't show the new message.** Our bug, from cutting replies into rows:
+  rows not drawn yet have guessed heights, and each correction read as the reader leaving
+  the bottom. Fixed with the *follow* part of #3411 (Batch H): `ScrollAnchorManager` now
+  holds "following" as a state that only the reader changes. Not taken from #3411: animated
+  opening and closing of rows, row heights kept per width, the docked sidebar. Sending always
+  goes to the new message, as upstream. Height guesses now count lines. `ChatFollowTests`.
+  - Intel extra: a scroller moved with no event (VoiceOver, and the test tools used here)
+    counts as the reader's, but only 0.3 s after the last size change. Without that wait the
+    table's own late corrections stopped the following, and a chat opened two sections early.
+    While a reply streams, sizes change all the time, so such a move is undone.
+- **Grey icons in the thread turned red after a theme change.** The Settings colour sweep
+  (`IntelControlRendering`) shares the window; it now skips message cells.
+- **A changed line showed new before old.** `WorkspaceWriteSafety.unifiedDiff` prefers the
+  old line on a tie. Both: `ChatLookCheckFixesTests`.
+- `BIG REPLY` (60 sections) streams with no seams. CPU seconds for one reply (~22 s, Debug,
+  quiet M4), before the follow change: 10.5 at 60 frames/s, 10.6 at 30, 9.2 with Reduce
+  Motion; level while the reply grows. The old thread took 13.2 and grew, but on a busier
+  Mac, so repeat it before quoting. Measure only when the load is low: the same build read
+  20.4 on a busy Mac. 60 frames/s stays, since 30 saves nothing.
 
-Still to check by eye: scrolling up mid-reply, Stop, copying and Cmd+A on a long reply,
-find, minimap, hover actions on file rows, open tool rows, light theme, narrow window,
-Reduce Motion, Ventura.
+Checked by eye with a real model (deepseek-flash): bold and italic, the activity list closed
+and open, a failed step, Revert (the file really goes back), follow-ups, light theme, narrow
+window, scrolling up and Stop mid-reply, switching chats mid-reply, folder beside the model.
+
+Still to check by eye: the reopened chat once more after the 0.3 s change, opening a row
+while at the bottom, drag selection past the edge, Cmd+A, find, minimap, Raw JSON box,
+Ventura.

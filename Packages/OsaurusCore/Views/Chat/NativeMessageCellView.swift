@@ -3692,8 +3692,11 @@ enum NativeCellHeightEstimator {
                 return cached + 24 + seams
             }
             let chars = max(Int(innerW / 7), 20)
-            let lines = max(1, (text.count + chars - 1) / chars)
-            return CGFloat(lines) * 22 + 24 + seams
+            // Intel: line by line. A list or a code block is many short lines,
+            // and one row per piece of a reply adds the misses up.
+            var lines = 0
+            for line in text.split(separator: "\n") { lines += (line.count + chars - 1) / chars }
+            return CGFloat(max(1, lines)) * 22 + 24 + seams
 
         case let .userMessage(rawText, attachments, _, _, envelope):
             // Enveloped turns paint the human-authored text under a badge row.
