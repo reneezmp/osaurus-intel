@@ -90,12 +90,12 @@ struct AutomationSourceEditor: View {
                 label: L("Feed address"), placeholder: "https://example.com/feed.xml", text: $draft.feed.url,
                 icon: "dot.radiowaves.up.forward")
         }
-        Stepper(value: $draft.feed.pollMinutes, in: 1...1440, step: 1) {
-            Text(verbatim: String(format: L("Check every %d minutes"), draft.feed.pollMinutes))
-                .font(.system(size: 12))
-                .foregroundColor(theme.primaryText)
+        labelled(L("Check for new items")) {
+            ThemedMenuPicker(
+                selection: $draft.feed.pollMinutes,
+                options: draft.pollChoices.map { ($0, AutomationDraft.pollTitle(minutes: $0)) },
+                width: 220)
         }
-        .fixedSize()
         labelled(L("After Osaurus was closed")) {
             ThemedMenuPicker(
                 selection: $draft.feed.catchUp,

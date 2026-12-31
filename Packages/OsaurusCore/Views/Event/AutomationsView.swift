@@ -96,6 +96,9 @@ struct AutomationsView: View {
                 subtitle: L("Let agents do things on their own: on a schedule, or when something happens."),
                 count: manager.events.isEmpty ? nil : manager.events.count
             ) {
+                HeaderSecondaryButton(L("Import"), icon: "square.and.arrow.down") {
+                    AutomationActions.importFiles(manager: manager)
+                }
                 HeaderPrimaryButton(L("Add Automation"), icon: "plus") { add() }
                     .lessonAnchor("lessons.createSchedule", radius: 8)
             }

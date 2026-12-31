@@ -183,14 +183,64 @@ struct AutomationPageTests {
         #expect(saved.filter == opened.filter)
     }
 
-    @Test func aNewTimeLetsAOneTimeScheduleRunAgain() {
-        let event = rich(.schedule(ScheduleSourceConfig(frequency: .once(date: now))))
+    @Test func aNewTimeLetsAOneTimeScheduleRunAgain() throws {
+        let (manager, _) = try EngineFixtures.manager()
+        let ran = Date().addingTimeInterval(-3600)
+        var event = EngineFixtures.manual("Once")
+        event.source = .schedule(ScheduleSourceConfig(frequency: .once(date: ran)))
+        event.lastFiredAt = ran
+        event.lastRunAt = ran
+        manager.create(event)
+
+        var renamed = event
+        renamed.name = "Other"
+        manager.update(renamed)
+        #expect(manager.event(for: event.id)?.lastFiredAt == ran)
+
+        var moved = renamed
+        moved.source = .schedule(ScheduleSourceConfig(frequency: .once(date: Date().addingTimeInterval(3600))))
+        manager.update(moved)
+        #expect(manager.event(for: event.id)?.lastFiredAt == nil)
+        #expect(manager.event(for: event.id)?.nextFireDate() != nil)
+    }
+
+    @Test func aOneTimeScheduleThatIsOverCanBeRenamed() {
+        let event = OsaurusEvent(
+            name: "Over", source: .schedule(ScheduleSourceConfig(frequency: .once(date: Date(timeIntervalSince1970: 1_700_000_000)))),
+            action: .prompt(.init(instructions: "x")))
         let loaded = AutomationDraft(event: event)
         var draft = loaded
-        draft.schedule.date = now.addingTimeInterval(3600)
-        let saved = draft.build(loaded: loaded, current: event)
-        #expect(saved.lastFiredAt == nil)
-        #expect(saved.lastRunAt == nil)
+        draft.name = "Over and done"
+        #expect(draft.problem(loaded: loaded, agentExists: { _ in true }) == nil)
+        draft.schedule.date = Date(timeIntervalSince1970: 1_700_000_600)
+        #expect(draft.problem(loaded: loaded, agentExists: { _ in true }) != nil)
+    }
+
+    @Test func anUnusualFeedIntervalStaysInTheMenu() {
+        var draft = AutomationDraft(kind: .rss)
+        #expect(draft.pollChoices.contains(15))
+        draft.feed.pollMinutes = 47
+        #expect(draft.pollChoices.contains(47))
+        #expect(draft.pollChoices == draft.pollChoices.sorted())
+    }
+
+    @Test func anImportedAutomationIsNewOffAndCarriesNoFolderPermission() throws {
+        var event = OsaurusEvent(
+            name: "Files", source: .folder(.init(path: "/tmp/x", bookmark: Data([1]))),
+            action: .agent(.init(target: .local(UUID()), instructions: "Go", folderPath: "/tmp/y", folderBookmark: Data([2]))),
+            parameters: [OsaurusEvent.pluginIdParameterKey: "p"])
+        event.lastFiredAt = Date()
+        event.lastSessionId = UUID()
+        let copy = try #require(AutomationPresentation.imported(from: AutomationPresentation.exportData(event)))
+        #expect(copy.id != event.id)
+        #expect(copy.name == "Files")
+        #expect(!copy.isEnabled)
+        #expect(copy.source.folder?.path == "/tmp/x")
+        #expect(copy.source.folder?.bookmark == nil)
+        #expect(copy.action.agent?.folderBookmark == nil)
+        #expect(copy.lastFiredAt == nil && copy.lastSessionId == nil)
+        #expect(copy.parameters.isEmpty)
+        #expect(AutomationPresentation.imported(from: Data("{}".utf8)) == nil)
     }
 
     @Test func changingFiltersKeepsTheSenderList() {

@@ -41,6 +41,34 @@ enum AutomationActions {
         }
     }
 
+    /// Adds the automations in the chosen files, turned off.
+    static func importFiles(manager: EventManager) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.title = L("Import Automations")
+        panel.prompt = L("Import")
+        Task { @MainActor in
+            guard await panel.beginModal() == .OK else { return }
+            var added = 0
+            for url in panel.urls {
+                guard let data = try? Data(contentsOf: url), let event = AutomationPresentation.imported(from: data)
+                else {
+                    ToastManager.shared.error(
+                        String(format: L("%@ couldn't be imported"), url.lastPathComponent),
+                        message: L("It isn't an automation this version of Osaurus can run."))
+                    continue
+                }
+                manager.create(event)
+                added += 1
+            }
+            if added > 0 {
+                ToastManager.shared.success(L("Imported"), message: L("It's turned off until you turn it on."))
+            }
+        }
+    }
+
     static func runNow(_ event: OsaurusEvent, manager: EventManager) {
         Task { @MainActor in
             let result = await manager.fireNow(event.id)
@@ -194,9 +222,13 @@ struct AutomationDetailView: View {
         let status = manager.status(of: eventId)
         return SettingsTitledCard(theme: theme, title: L("Source")) {
             VStack(alignment: .leading, spacing: 10) {
-                row(L("Status"), event.isEnabled ? (status.note ?? L("Watching")) : L("Off"))
+                row(L("Status"), event.isEnabled ? (status.note ?? L("On")) : L("Off"))
                 if let last = status.lastTickAt { row(L("Last check"), date(last)) }
-                if event.isEnabled, !AutomationPresentation.needsAgent(event), let next = status.nextTickAt { row(L("Next check"), date(next)) }
+                if event.isEnabled, event.sourceKind != .schedule, !AutomationPresentation.needsAgent(event),
+                    let next = status.nextTickAt
+                {
+                    row(L("Next check"), date(next))
+                }
                 if let next = event.nextRunDescription, !AutomationPresentation.needsAgent(event) {
                     row(L("Next run"), next)
                 }

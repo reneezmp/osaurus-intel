@@ -57,7 +57,6 @@ struct AutomationDraft: Equatable {
 
     var allowsOverlap = false
     var maxQueued = 0
-    var dedupeMinutes = 0
     var missedFire: EventMissedFirePolicy = .runOnce
 
     /// A new automation of `kind`, with that kind's usual queueing.
@@ -116,7 +115,6 @@ struct AutomationDraft: Equatable {
     private mutating func load(delivery: EventDeliveryPolicy) {
         allowsOverlap = delivery.allowsOverlappingRuns
         maxQueued = delivery.maxQueued
-        dedupeMinutes = Int(delivery.dedupeWindowSeconds) / 60
         missedFire = delivery.missedFirePolicy
     }
 
@@ -125,15 +123,34 @@ struct AutomationDraft: Equatable {
     var filterClauses: Set<EventFilterClause> { kind.descriptor.filterClauses }
     /// Feed items carry their own id and are never repeated.
     var dedupesForGood: Bool { kind.descriptor.dedupeMode == .durable }
+    /// A folder is worked through by one loop, so it has no queue to set.
+    var hasQueue: Bool { kind != .folder }
+    /// Check intervals the editor offers, in minutes, and the stored one when
+    /// it is another.
+    var pollChoices: [Int] {
+        let usual = [5, 15, 30, 60, 180, 360, 720, 1440]
+        return usual.contains(feed.pollMinutes) ? usual : (usual + [feed.pollMinutes]).sorted()
+    }
+
+    static func pollTitle(minutes: Int) -> String {
+        switch minutes {
+        case 60: return L("Every hour")
+        case 1440: return L("Once a day")
+        case let m where m > 60 && m % 60 == 0: return String(format: L("Every %d hours"), m / 60)
+        default: return String(format: L("Every %d minutes"), minutes)
+        }
+    }
 
     // MARK: - Validation
 
     /// Why this can't be saved yet, in words for the person; nil when it can.
-    func problem(agentExists: (UUID) -> Bool, now: Date = Date()) -> String? {
+    /// `loaded` is the draft as the editor opened it: a one-time schedule that
+    /// is over can still be renamed.
+    func problem(loaded: AutomationDraft? = nil, agentExists: (UUID) -> Bool, now: Date = Date()) -> String? {
         if trimmed(name).isEmpty { return L("Give it a name.") }
         switch kind {
         case .schedule:
-            if schedule.type == .once, schedule.date <= now { return L("Pick a time that is still to come.") }
+            if schedule.type == .once, schedule.date <= now, schedule != loaded?.schedule { return L("Pick a time that is still to come.") }
             if schedule.type == .cron, CronParser(schedule.cron) == nil {
                 return L("The cron expression isn't valid.")
             }
@@ -188,12 +205,6 @@ struct AutomationDraft: Equatable {
                 let frequency = schedule.frequency
                 if frequency != config.frequency {
                     config.frequency = frequency
-                    // A one-time schedule that already ran must be able to
-                    // run at its new time.
-                    if case .once = frequency {
-                        event.lastFiredAt = nil
-                        event.lastRunAt = nil
-                    }
                 }
                 event.source = .schedule(config)
             }
@@ -267,9 +278,6 @@ struct AutomationDraft: Equatable {
         if changed(\.allowsOverlap) { delivery.allowsOverlappingRuns = allowsOverlap }
         if changed(\.maxQueued) {
             delivery.maxQueued = min(max(0, maxQueued), EventDeliveryPolicy.maxQueuedCeiling)
-        }
-        if !dedupesForGood, kind != .schedule, changed(\.dedupeMinutes) {
-            delivery.dedupeWindowSeconds = TimeInterval(dedupeMinutes * 60)
         }
         if kind == .schedule, changed(\.missedFire) { delivery.missedFirePolicy = missedFire }
         event.delivery = delivery

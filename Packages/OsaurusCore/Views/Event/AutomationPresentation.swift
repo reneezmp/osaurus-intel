@@ -106,6 +106,27 @@ enum AutomationPresentation {
             updatedAt: now)
     }
 
+    /// An automation from an exported file: a new one, off, without the run
+    /// state or folder permission of the Mac it came from. nil when the file
+    /// isn't an automation this app can run.
+    static func imported(from data: Data, now: Date = Date()) -> OsaurusEvent? {
+        guard var event = try? EventStore.decoder.decode(OsaurusEvent.self, from: data) else { return nil }
+        // A bookmark opens a folder without asking, so only the path is
+        // taken: the person sees it and turns the automation on themselves.
+        if case .folder(var config) = event.source {
+            config.bookmark = nil
+            event.source = .folder(config)
+        }
+        if case .agent(var action) = event.action {
+            action.folderBookmark = nil
+            event.action = .agent(action)
+        }
+        event.name = event.name.replacingOccurrences(of: "\n", with: " ")
+        var copy = duplicate(event, now: now)
+        copy.name = event.name
+        return copy
+    }
+
     // MARK: - History
 
     /// Why a run did not happen, or how it ended; nil when the status says it all.

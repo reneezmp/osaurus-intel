@@ -52,7 +52,7 @@ struct AutomationEditorSheet: View {
     }
 
     private var problem: String? {
-        draft.problem(agentExists: { agentManager.agent(for: $0) != nil })
+        draft.problem(loaded: loaded, agentExists: { agentManager.agent(for: $0) != nil })
     }
 
     var body: some View {
@@ -243,7 +243,9 @@ struct AutomationEditorSheet: View {
                     SettingsTitledCard(theme: theme, title: L("Only when")) { filters }
                 }
                 SettingsTitledCard(theme: theme, title: L("Do")) { action }
-                SettingsTitledCard(theme: theme, title: L("If it happens again")) { delivery }
+                if draft.hasQueue {
+                    SettingsTitledCard(theme: theme, title: L("If it happens again")) { delivery }
+                }
             }
             .padding(24)
         }
@@ -364,7 +366,9 @@ struct AutomationEditorSheet: View {
                     }
                 }
             }
-            hint(L("Each value is filled in as short quoted text when it runs."))
+            if draft.kind == .rss {
+                hint(L("Each value is filled in as short quoted text when it runs."))
+            }
         }
     }
 
@@ -400,17 +404,6 @@ struct AutomationEditorSheet: View {
                 }
             } else if draft.dedupesForGood {
                 hint(L("Each item is handled once, even after a restart."))
-            } else {
-                Stepper(value: $draft.dedupeMinutes, in: 0...1440) {
-                    Text(
-                        verbatim: draft.dedupeMinutes == 0
-                            ? L("Don't skip repeats")
-                            : String(format: L("Skip repeats for %d minutes"), draft.dedupeMinutes)
-                    )
-                    .font(.system(size: 12))
-                    .foregroundColor(theme.primaryText)
-                }
-                .fixedSize()
             }
         }
     }

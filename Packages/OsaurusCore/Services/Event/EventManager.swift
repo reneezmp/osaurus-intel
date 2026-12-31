@@ -309,6 +309,12 @@ public final class EventManager: ObservableObject {
         updated.updatedAt = Date()
         let previous = self.event(for: event.id)
         let resourced = previous.map { $0.source != updated.source } ?? false
+        // A one-time schedule that already ran must be able to run at its new
+        // time, whichever screen or file changed it.
+        if resourced, case .once(let date)? = updated.source.schedule?.frequency, date > Date() {
+            updated.lastFiredAt = nil
+            updated.lastRunAt = nil
+        }
         if let previous, resourced, let old = adapter(for: previous.sourceKind) {
             old.forget(event.id)
             sourceStatus.removeValue(forKey: event.id)

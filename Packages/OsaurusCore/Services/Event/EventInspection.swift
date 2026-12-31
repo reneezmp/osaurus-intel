@@ -69,8 +69,13 @@ enum EventInspection {
         if let status = event.lastStatus { item["last_status"] = status.rawValue }
         if let last = event.lastRunAt { item["last_run_at"] = EventPayload.iso8601(last) }
         if let next = event.nextFireDate() { item["next_fire_at"] = EventPayload.iso8601(next) }
-        if let problem = targetProblem(event) { item["problem"] = problem.reason }
+        if let problem = targetProblem(event)?.reason ?? agentProblem(event) { item["problem"] = problem }
         return item
+    }
+
+    /// An agent that exists but may not run automations (the Default agent).
+    private static func agentProblem(_ event: OsaurusEvent) -> String? {
+        event.action.agent.flatMap { AutomationTurnWorker.agentRejection($0.target) }
     }
 
     static func find(_ idOrName: String, scope: String) -> OsaurusEvent? {
