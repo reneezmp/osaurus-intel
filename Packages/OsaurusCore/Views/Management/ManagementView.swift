@@ -239,6 +239,8 @@ private extension ManagementView {
             SlashCommandsView()
         case .knowledge:
             KnowledgeView()
+        case .projects:
+            ProjectsView()
         case .memory:
             MemoryView()
         case .automations:

@@ -1448,6 +1448,27 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
         bringToFront(window)
     }
 
+    /// Settings → Projects "Open in Chat": the project's page, in the window
+    /// that was showing Settings.
+    func openProject(_ projectId: UUID) {
+        let id =
+            windowStates.first { $0.value.mainSurface == .settings }?.key
+            ?? preferredWindowId() ?? createWindow()
+        showWindow(id: id)
+        windowStates[id]?.openProjectId = projectId
+    }
+
+    /// Delete a project from outside any chat window (Settings → Projects):
+    /// its chats move out, and no window keeps its page or its id.
+    func deleteProject(id: UUID) {
+        ChatSessionsManager.shared.deleteProject(id: id)
+        for state in windowStates.values {
+            state.syncTabSessions(withProjectId: id) { $0.projectId = nil }
+            if state.openProjectId == id { state.openProjectId = nil }
+            state.refreshSessions()
+        }
+    }
+
     /// Settings shows in one window at a time.
     func leaveSettings(except windowId: UUID) {
         for (id, state) in windowStates where id != windowId { state.showMainSurface(.chat) }

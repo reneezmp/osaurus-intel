@@ -1,6 +1,34 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "\"%@\" and its instructions will be deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ und seine Anweisungen werden gelöscht."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”及其指令将被删除。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”와(과) 지침이 삭제돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» и его инструкции будут удалены."
+          }
+        }
+      }
+    },
     "\"%@\" and its run history will be removed." : {
       "localizations" : {
         "de" : {
@@ -254,6 +282,34 @@
         }
       }
     },
+    "1 chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 1개"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 чат"
+          }
+        }
+      }
+    },
     "A new post" : {
       "localizations" : {
         "de" : {
@@ -290,6 +346,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "一篇新文章"
+          }
+        }
+      }
+    },
+    "A project keeps related chats together and gives them the same background." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Projekt hält zusammengehörige Chats beisammen und gibt ihnen denselben Hintergrund."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目把相关的聊天放在一起，并给它们相同的背景信息。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트는 관련된 채팅을 한곳에 모으고 같은 배경 정보를 제공해요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проект держит связанные чаты вместе и даёт им общий контекст."
           }
         }
       }
@@ -1791,6 +1875,34 @@
         }
       }
     },
+    "Delete Project" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projekt löschen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除项目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로젝트 삭제"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить проект"
+          }
+        }
+      }
+    },
     "Delete this automation?" : {
       "localizations" : {
         "de" : {
@@ -1923,6 +2035,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "執行"
+          }
+        }
+      }
+    },
+    "Documents every chat can search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente, die jeder Chat durchsuchen kann."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个聊天都能搜索的文档。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 채팅에서 검색할 수 있는 문서예요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Документы, доступные для поиска в каждом чате."
           }
         }
       }
@@ -2636,6 +2776,34 @@
         }
       }
     },
+    "Group chats around shared instructions, knowledge and a working folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bündle Chats mit gemeinsamen Anweisungen, Wissen und einem Arbeitsordner"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用共同的指令、知识和工作文件夹来组织聊天"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공통 지침, 지식, 작업 폴더로 채팅을 묶어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединяйте чаты общими инструкциями, знаниями и рабочей папкой"
+          }
+        }
+      }
+    },
     "Has all of these words" : {
       "localizations" : {
         "de" : {
@@ -3120,6 +3288,34 @@
         }
       }
     },
+    "It has no chats." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es enthält keine Chats."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中没有聊天。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅이 없어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В нём нет чатов."
+          }
+        }
+      }
+    },
     "It hasn't run yet." : {
       "localizations" : {
         "de" : {
@@ -3472,6 +3668,90 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "條目標題"
+          }
+        }
+      }
+    },
+    "Its %lld chats are kept and move out of the project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine %lld Chats bleiben erhalten und werden aus dem Projekt entfernt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的 %lld 个聊天会保留，并移出该项目。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅 %lld개는 유지되고 프로젝트에서 빠져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чаты (%lld) сохранятся и будут убраны из проекта."
+          }
+        }
+      }
+    },
+    "Its chat is kept and moves out of the project." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sein Chat bleibt erhalten und wird aus dem Projekt entfernt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的聊天会保留，并移出该项目。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅은 유지되고 프로젝트에서 빠져요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чат сохранится и будет убран из проекта."
+          }
+        }
+      }
+    },
+    "Its chats are kept. Nothing on your Mac is deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Chats bleiben erhalten. Auf deinem Mac wird nichts gelöscht."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中的聊天会保留。你 Mac 上的内容不会被删除。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅은 유지돼요. Mac에서 아무것도 삭제되지 않아요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чаты сохранятся. На вашем Mac ничего не удаляется."
           }
         }
       }
@@ -4139,6 +4419,34 @@
         }
       }
     },
+    "New chats open in the same folder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Chats öffnen sich im selben Ordner."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新聊天在同一个文件夹中打开。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 채팅이 같은 폴더에서 열려요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые чаты открываются в одной папке."
+          }
+        }
+      }
+    },
     "New chats with this agent open in this folder, unless their project has its own. You can also set it from the folder menu beside the model in chat." : {
       "localizations" : {
         "de" : {
@@ -4366,6 +4674,34 @@
       }
     },
     "File type .%@ is not supported as an attachment." : {},
+    "No Projects Yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Projekte"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 프로젝트가 없어요"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет проектов"
+          }
+        }
+      }
+    },
     "No app chosen" : {
       "comment" : "Label for the case when no app is selected.",
       "isCommentAutoGenerated" : true
@@ -4536,6 +4872,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "無訂閱源 URL"
+          }
+        }
+      }
+    },
+    "No folders or files on your Mac are deleted, and knowledge collections stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf deinem Mac werden keine Ordner oder Dateien gelöscht, und Wissenssammlungen bleiben erhalten."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你 Mac 上的文件夹和文件不会被删除，知识集合也会保留。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 폴더나 파일은 삭제되지 않고, 지식 컬렉션도 그대로 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папки и файлы на вашем Mac не удаляются, коллекции знаний остаются."
           }
         }
       }
@@ -4892,6 +5256,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "僅當"
+          }
+        }
+      }
+    },
+    "Open in Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Chat öffnen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聊天中打开"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅에서 열기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть в чате"
           }
         }
       }
@@ -82466,6 +82858,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它是什麼"
+          }
+        }
+      }
+    },
+    "What its chats learned stays in Settings → Memory → Agents until you remove it there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was seine Chats gelernt haben, bleibt unter Einstellungen → Gedächtnis → Agenten, bis du es dort entfernst."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其聊天学到的内容会保留在“设置 → 记忆 → 智能体”中，直到你在那里移除。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "채팅에서 배운 내용은 직접 삭제하기 전까지 설정 → 메모리 → 에이전트에 남아 있어요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что узнали его чаты, остаётся в разделе «Настройки → Память → Агенты», пока вы не удалите это там."
           }
         }
       }

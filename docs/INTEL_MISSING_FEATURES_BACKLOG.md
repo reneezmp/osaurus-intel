@@ -46,7 +46,8 @@ The owner wants to bring the app to a good point, release it, and then pause the
   publishing themes, Log in with Osaurus, Channels, shared workspaces.
 - **Lead's advice, awaiting the owner's word:** skip Workflows and Architect, the
   Configurator, the 1.0 welcome, Action Bar starters, Server settings redesign, Theme
-  Designer polish. Projects in Settings only if they want to manage projects there.
+  Designer polish. Projects in Settings only if they want to manage projects there
+  (added 2026-12-31, [`PROJECTS_SETTINGS_INTEL.md`](PROJECTS_SETTINGS_INTEL.md)).
 
 ## Where things stand — 2026-11-28
 
