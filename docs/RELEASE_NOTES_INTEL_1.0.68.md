@@ -13,4 +13,23 @@ Automations: one place for everything Osaurus does on its own.
 
 Automations run while Osaurus is open. If a scheduled time passes while it's closed, that schedule runs once when you open it again. Files changed while it was closed don't start a run.
 
+**New chat look**
+- Replies arrive in a steady flow, and long ones no longer get heavier to draw as they grow.
+- **Bold** and *italic* text shows in replies. It was missing before.
+- Thinking, tools and file changes line up in one tidy list. A changed file is one row, with View, Copy and Revert.
+- Your working folder sits beside the model in the message box.
+
+**Settings**
+- Server has clearer pages, and says in plain words who can connect to your Mac.
+- Reset to Defaults on the Server page now resets only the page you see.
+- The theme editor has tabs, with the preview always beside them. Its Raw JSON box is readable again in dark themes.
+
+**Fixed**
+- Deleting a chat also removes its text from memory search, so agents can no longer quote it. Anything memory already learned from it stays until you remove it.
+- A plugin's skill can no longer replace one of yours with the same name.
+- Command-C copies what you selected last.
+
+**Gone**
+- Wrapped and the snow.
+
 Local models still need an Apple Silicon Mac.
