@@ -255,66 +255,73 @@ struct ServerSettingsTabContent: View {
 
 #else
 
-// Intel Server → Settings tab. Upstream wraps its whole real
-// implementation in `#if !OSAURUS_INTEL` and this branch used to just
-// render `AppleSiliconOnlyTab` — so a user on Intel couldn't even
-// change the port the local HTTP server listens on. Port, CORS,
-// outbound proxy, and request-body caps have nothing to do with the
-// chip; only the local-inference sections (sampling, concurrency/
-// batching, cache, speculative decoding, live activity, multimodal,
-// tools/templates, model memory, power) are Apple-Silicon-only, and
-// those stay excluded here. Mirrors the non-Intel structure above:
-// same scroll + anchor + sidebar-minimap pattern, narrowed section
-// list, edits a local `draftLegacy: ServerConfiguration` and saves
-// through `ServerController.restartServer()`.
+// Intel Server → Network & Access. Upstream wraps its whole real
+// implementation in `#if !OSAURUS_INTEL`; only port, network exposure, CORS,
+// access keys, request-body caps and the outbound proxy apply to a cloud-only
+// Mac, one sub-tab each. `ServerView` owns the draft, so switching tabs keeps
+// unsaved edits; Save writes it and restarts the server in place. See
+// docs/SERVER_SETTINGS_PORT_3846.md.
 struct ServerSettingsTabContent: View {
+    @Binding var draft: ServerConfiguration
+    @Binding var page: ServerNetworkTab
+    /// A just-generated access key, shown once; kept while tabs change.
+    @Binding var generatedKey: String?
+
     @EnvironmentObject var server: ServerController
     @ObservedObject private var themeManager = ThemeManager.shared
 
-    @State private var draftLegacy: ServerConfiguration = .default
-    @State private var hasLoaded: Bool = false
     @State private var saving: Bool = false
     @State private var successMessage: String?
-    @State private var activeSection: ServerSettingsSection = .connection
-    @ObservedObject private var managementState = ManagementStateManager.shared
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
-    /// Fields that require restarting the live `OsaurusServer` to take
-    /// effect (port + CORS are read once at bind time; body-size caps
-    /// are read live, but grouping them here keeps the chip conservative).
-    private var pendingRestart: Bool {
-        draftLegacy.port != server.configuration.port
-            || draftLegacy.allowedOrigins != server.configuration.allowedOrigins
-            || draftLegacy.maxRequestBodyBytes != server.configuration.maxRequestBodyBytes
-            || draftLegacy.maxPairingBodyBytes != server.configuration.maxPairingBodyBytes
-    }
-
     private var hasUnsavedChanges: Bool {
-        draftLegacy != server.configuration
+        ServerSettingsDraftRules.hasUnsavedChanges(draft, saved: server.configuration)
     }
 
-    private var requiresRestart: Bool { pendingRestart && server.isRunning }
+    private var requiresRestart: Bool {
+        server.isRunning && ServerSettingsDraftRules.needsRestart(draft, saved: server.configuration)
+    }
 
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    ServerSettingsSidebarNav(selection: $activeSection)
-                        .frame(width: 220)
-
-                    contentPane
+                ServerScrollingTabs {
+                    AnimatedTabSelector(
+                        selection: $page,
+                        marked: ServerSettingsDraftRules.unsavedTabs(draft, saved: server.configuration)
+                    )
                 }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 8)
                 .settingsPageColumn()
-                .frame(maxHeight: .infinity)
 
-                ServerSettingsActionBar(
-                    hasUnsavedChanges: hasUnsavedChanges,
-                    requiresRestart: requiresRestart,
-                    saving: saving,
-                    onSave: { Task { await save() } },
-                    onReset: resetToDefaults
-                )
+                ServerPageScroll {
+                    switch page {
+                    case .connection:
+                        ConnectionSection(draft: $draft)
+                    case .accessKeys:
+                        AccessKeysSection(generatedKey: $generatedKey)
+                            .settingsLandingAnchor("server.accessKeys")
+                    case .requestLimits:
+                        AdvancedHTTPSection(draft: $draft)
+                    case .globalProxy:
+                        GlobalProxySection(draft: $draft)
+                    }
+                }
+                .id(page)
+
+                // Access keys apply at once, so that tab has nothing to save.
+                if page != .accessKeys || hasUnsavedChanges {
+                    ServerSettingsActionBar(
+                        hasUnsavedChanges: hasUnsavedChanges,
+                        requiresRestart: requiresRestart,
+                        saving: saving,
+                        onSave: { Task { await save() } },
+                        onReset: resetToDefaults,
+                        resetTitle: L("Reset Network & Access")
+                    )
+                }
             }
 
             if let message = successMessage {
@@ -325,74 +332,19 @@ struct ServerSettingsTabContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.primaryBackground)
-        .onAppear {
-            // Defer a beat so the section scroll runs after first layout.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                applySectionRequest()
-            }
-            guard !hasLoaded else { return }
-            hasLoaded = true
-            draftLegacy = server.configuration
-        }
-        .onChange(of: server.configuration) { newValue in
-            if !hasUnsavedChanges { draftLegacy = newValue }
-        }
-        .onChange(of: managementState.serverSectionRequest) { _ in applySectionRequest() }
-    }
-
-    /// Honour a settings-search result that targets a Server section
-    /// (upstream): scroll to it and clear the one-shot request.
-    private func applySectionRequest() {
-        guard let raw = managementState.serverSectionRequest,
-            let section = ServerSettingsSection(rawValue: raw)
-        else { return }
-        managementState.serverSectionRequest = nil
-        activeSection = section
-    }
-
-    // MARK: - Content pane
-
-    private var contentPane: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
-                    ConnectionSection(draft: $draftLegacy)
-                        .id(ServerSettingsSection.connection)
-                    GlobalProxySection(draft: $draftLegacy)
-                        .id(ServerSettingsSection.globalProxy)
-                    AuthenticationSection()
-                        .id(ServerSettingsSection.authentication)
-                    AdvancedHTTPSection(draft: $draftLegacy)
-                        .id(ServerSettingsSection.requestLimits)
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 24)
-                .settingsPageColumn()
-            }
-            // Gives `scrollTo(_:anchor: .top)` a breathing-room buffer so
-            // anchored sections don't kiss the top edge of the scroll.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                Color.clear.frame(height: 12)
-            }
-            .onChange(of: activeSection) { new in
-                withAnimation(.smooth(duration: 0.45)) {
-                    proxy.scrollTo(new, anchor: .top)
-                }
-            }
-        }
     }
 
     // MARK: - Actions
 
     private func resetToDefaults() {
-        draftLegacy = .default
+        draft = ServerSettingsDraftRules.resetToDefaults(draft)
     }
 
     private func save() async {
         saving = true
         defer { saving = false }
 
-        server.configuration = draftLegacy
+        server.configuration = ServerSettingsDraftRules.applying(draft, to: server.configuration)
         await server.restartServer()
         showSuccess(L("Settings saved successfully"))
     }

@@ -40,7 +40,7 @@ Your paired iPhone runs agents through this server too. Shortcuts and Siri run a
 
 ## Expose to Network
 
-Settings → Server → Settings → Connection → **Expose to Network** lets phones, iPads and other computers on your network reach the server at your Mac's network address (the Server tab shows it). While it's on, every caller needs an access key, including apps on this Mac; Osaurus's own Shortcuts actions keep working. Turning on **Local Network Discovery** for an agent also turns this on. Updating to this version turned the switch off once if it was saved on, because earlier Intel builds never honoured it.
+Settings → Server → Network & Access → Connection → **Expose to Network** lets phones, iPads and other computers on your network reach the server at your Mac's network address (Server → Overview shows it, and says who can connect). While it's on, every caller needs an access key, including apps on this Mac; Osaurus's own Shortcuts actions keep working. Turning on **Local Network Discovery** for an agent also turns this on. Updating to this version turned the switch off once if it was saved on, because earlier Intel builds never honoured it.
 
 ## Pair your iPhone
 
@@ -48,18 +48,18 @@ Settings → **Mobile** pairs the Osaurus iPhone app with this Mac. Turn on **Ex
 
 ## Access keys
 
-**Require an access key for local apps** (Settings → Server → Settings → Connection) makes apps on this Mac send a key for chats, agents, tools and settings. Model lists and plain model requests such as `/chat/completions` stay open to apps on this Mac without one, unless Expose to Network is on.
+**Require an access key for local apps** (Settings → Server → Network & Access → Connection) makes apps on this Mac send a key for chats, agents, tools and settings. Model lists and plain model requests such as `/chat/completions` stay open to apps on this Mac without one, unless Expose to Network is on.
 
-Settings → Server → Access Keys: **Generate Key** creates an `osk-v1` key for callers when network exposure is on. The full key is shown once; Revoke takes effect immediately. Agent-scoped keys come from the agent's row in Settings → Identity.
+Settings → Server → Network & Access → Access Keys: **Generate Key** creates an `osk-v1` key for callers when network exposure is on. The full key is shown once; Revoke takes effect immediately. Agent-scoped keys come from the agent's row in Settings → Identity.
 
 Models from the Osaurus Router spend your credits, so another app on this Mac can only use them over the API with your access key (`Authorization: Bearer <key>`), or once you turn on **Allow local API access without a key** in Credits. Chats in the app aren't affected.
 
 ## Use with Codex CLI
 
-Server → Overview → **Use with Codex CLI** sets up OpenAI's Codex CLI to use this Mac as its model provider. Pick one of the models shared in Server → Models, then **Copy** the two files, or write them with the Add to `~/.codex` button, and run `codex --profile osaurus`. Only an `osaurus` section of Codex's `config.toml` is touched, plus its own `osaurus.config.toml`. Osaurus Router models also need **Allow local API access without a key** in Credits, or an access key while Expose to Network is on.
+Server → Connect Apps → **Use with Codex CLI** sets up OpenAI's Codex CLI to use this Mac as its model provider. Pick one of the models shared in Server → Models, then **Copy** the two files, or write them with the Add to `~/.codex` button, and run `codex --profile osaurus`. Only an `osaurus` section of Codex's `config.toml` is touched, plus its own `osaurus.config.toml`. Osaurus Router models also need **Allow local API access without a key** in Credits, or an access key while Expose to Network is on.
 
 ## Command-line tool
 
-Settings → Server → Command Line Tool installs the `osaurus` CLI (`osaurus status`, `osaurus serve`, `osaurus ui`, `osaurus version`).
+Settings → Server → Connect Apps → Command Line Tool installs the `osaurus` CLI (`osaurus status`, `osaurus serve`, `osaurus ui`, `osaurus version`).
 
-It also has `osaurus agent list` / `osaurus agent run <agent> -p "…"` and `osaurus mcp install --client <name>` (`--print` shows the config without writing it). It never starts a second copy of Osaurus. When a command needs a key (Expose to Network, or Settings → Server → Settings → Connection → **Require an access key for local apps**), the app asks once with an **Allow / Don't Allow** alert. Allow gives the CLI its own new token (never one of your access keys); Don't Allow or no answer grants nothing, and a refusal makes it wait before asking again. Only a program on this Mac can ask (never a web page, the network or the relay), and the request never turns on Expose to Network. Settings → Server → Overview → **Command-Line Tool Access** shows when it was allowed, and **Revoke** makes it ask again.
+It also has `osaurus agent list` / `osaurus agent run <agent> -p "…"` and `osaurus mcp install --client <name>` (`--print` shows the config without writing it). It never starts a second copy of Osaurus. When a command needs a key (Expose to Network, or Settings → Server → Network & Access → Connection → **Require an access key for local apps**), the app asks once with an **Allow / Don't Allow** alert. Allow gives the CLI its own new token (never one of your access keys); Don't Allow or no answer grants nothing, and a refusal makes it wait before asking again. Only a program on this Mac can ask (never a web page, the network or the relay), and the request never turns on Expose to Network. Settings → Server → Connect Apps → **Command-Line Tool Access** shows when it was allowed, and **Revoke** makes it ask again.

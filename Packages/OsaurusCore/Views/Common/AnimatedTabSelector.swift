@@ -25,6 +25,8 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
     let tabs: [Tab]
     let counts: [Tab: Int]?
     let badges: [Tab: Int]?
+    /// Tabs with unsaved edits, shown with a dot.
+    let marked: Set<Tab>
 
     @Namespace private var tabNamespace
 
@@ -32,12 +34,14 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
         selection: Binding<Tab>,
         tabs: [Tab]? = nil,
         counts: [Tab: Int]? = nil,
-        badges: [Tab: Int]? = nil
+        badges: [Tab: Int]? = nil,
+        marked: Set<Tab> = []
     ) {
         self._selection = selection
         self.tabs = tabs ?? Array(Tab.allCases)
         self.counts = counts
         self.badges = badges
+        self.marked = marked
     }
 
     var body: some View {
@@ -48,6 +52,7 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
                     isSelected: selection == tab,
                     count: counts?[tab],
                     badge: badges?[tab],
+                    isMarked: marked.contains(tab),
                     namespace: tabNamespace
                 ) {
                     withAnimation(.easeOut(duration: 0.2)) {
@@ -73,6 +78,7 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
     let isSelected: Bool
     let count: Int?
     let badge: Int?
+    let isMarked: Bool
     let namespace: Namespace.ID
     let action: () -> Void
 
@@ -89,6 +95,13 @@ private struct AnimatedTabButton<Tab: AnimatedTabItem>: View {
                     Text("\(count)", bundle: .module)
                         .textStyle(.footnote, weight: 600, theme: theme)
                         .foregroundColor(isSelected ? theme.text.secondary : theme.text.tertiary)
+                }
+
+                if isMarked {
+                    Circle()
+                        .fill(theme.warningColor)
+                        .frame(width: 6, height: 6)
+                        .accessibilityLabel(Text("Unsaved changes", bundle: .module))
                 }
 
                 if let badge = badge, badge > 0 {

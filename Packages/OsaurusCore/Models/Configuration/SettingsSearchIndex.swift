@@ -38,7 +38,7 @@ public struct SettingsSearchEntry: Identifiable, Sendable, Hashable {
     /// from `title` (e.g. the "Tools" subsection hosts "Disable tools").
     public let anchorLabel: String?
     /// Sub-tab to open, as upstream does: a `VoiceTab` or `ToolsTab` raw
-    /// value, or a Server settings section (`ServerSettingsSection`).
+    /// value, or a Server page (`ServerRoute`: a tab or Network & Access sub-tab).
     public let subTab: String?
 
     public init(
@@ -737,8 +737,9 @@ public enum SettingsSearchIndex {
 
         // MARK: Developer Tools › Server
         .init(
-            id: "server.cli", tab: .server,
-            title: "Command Line Tool", keywords: ["cli", "terminal", "symlink", "install"]),
+            id: "server.cli", tab: .server, section: "Connect Apps",
+            title: "Command Line Tool", keywords: ["cli", "terminal", "symlink", "install"],
+            subTab: "connectApps"),
 
         // MARK: Themes, Credits, Identity, Permissions
         .init(
@@ -904,8 +905,9 @@ public enum SettingsSearchIndex {
             id: "search.routing", tab: .search, section: "Advanced", title: "Category preferences",
             keywords: ["fallback", "ranking", "routing", "news", "images", "priority", "provider order"]),
         .init(
-            id: "server.codexCLI", tab: .server, title: "Use with Codex CLI",
-            keywords: ["codex", "openai codex", "config.toml", "codex home", "cli", "add to codex"]),
+            id: "server.codexCLI", tab: .server, section: "Connect Apps", title: "Use with Codex CLI",
+            keywords: ["codex", "openai codex", "config.toml", "codex home", "cli", "add to codex"],
+            subTab: "connectApps"),
         .init(
             id: "voice.stt.model", tab: .voice, section: "Setup", title: "Speech Recognition",
             keywords: ["transcription model", "speech model", "apple speech", "dictation", "requirement"],
@@ -1199,26 +1201,37 @@ public enum SettingsSearchIndex {
 
         // MARK: Developer tools
         .init(
-            id: "server.url", tab: .server, title: "Server URL",
-            keywords: ["local server", "port", "api", "localhost"]),
+            id: "server.url", tab: .server, section: "Overview", title: "Server URL",
+            keywords: ["local server", "port", "api", "localhost", "address"], subTab: "Overview"),
         .init(
-            id: "server.accessKeys", tab: .server, title: "Access Keys",
-            keywords: ["api keys", "tokens", "authentication", "revoke"]),
+            id: "server.whoCanConnect", tab: .server, section: "Overview", title: "Who Can Connect",
+            keywords: ["who can reach", "network access", "this mac only", "security"], subTab: "Overview"),
         .init(
-            id: "server.connection.port", tab: .server, section: "Connection", title: "Listening Port",
+            id: "server.relays", tab: .server, section: "Overview", title: "Relays",
+            keywords: ["relay", "tunnel", "public url", "internet", "agent.osaurus.ai"], subTab: "Overview"),
+        .init(
+            id: "server.accessKeys", tab: .server, section: "Network & Access", title: "Access Keys",
+            keywords: ["api keys", "tokens", "authentication", "revoke"], subTab: "accessKeys"),
+        .init(
+            id: "server.requestLimits", tab: .server, section: "Network & Access",
+            title: "Max Request Body (MB)",
+            keywords: ["request limits", "body size", "payload", "413", "pairing body"],
+            subTab: "requestLimits"),
+        .init(
+            id: "server.connection.port", tab: .server, section: "Network & Access", title: "Listening Port",
             keywords: ["port", "host", "bind", "1337"], subTab: "connection"),
         .init(
-            id: "server.connection.expose", tab: .server, section: "Connection", title: "Expose to Network",
+            id: "server.connection.expose", tab: .server, section: "Network & Access", title: "Expose to Network",
             keywords: ["network", "lan", "0.0.0.0", "127.0.0.1", "other devices", "local network"],
             subTab: "connection"),
         .init(
-            id: "server.cors", tab: .server, section: "Connection", title: "Allowed Origins (CORS)",
+            id: "server.cors", tab: .server, section: "Network & Access", title: "Allowed Origins (CORS)",
             keywords: ["cors", "browser origin", "allowed origins"], subTab: "connection"),
         .init(
-            id: "server.proxy", tab: .server, section: "Global Proxy", title: "Proxy URL",
+            id: "server.proxy", tab: .server, section: "Network & Access", title: "Proxy URL",
             keywords: ["proxy", "socks", "http proxy", "network proxy"], subTab: "globalProxy"),
         .init(
-            id: "server.localAccessKey", tab: .server, section: "Connection",
+            id: "server.localAccessKey", tab: .server, section: "Network & Access",
             title: "Require an access key for local apps",
             keywords: [
                 "local access key", "local api key", "require key locally", "loopback auth", "localhost key",
@@ -1226,8 +1239,8 @@ public enum SettingsSearchIndex {
             ],
             subTab: "connection"),
         .init(
-            id: "server.endpoints", tab: .server, title: "API Endpoints",
-            keywords: ["openai compatible", "rest", "documentation", "test endpoint"]),
+            id: "server.endpoints", tab: .server, section: "API Reference", title: "API Endpoints",
+            keywords: ["openai compatible", "rest", "documentation", "test endpoint"], subTab: "API Reference"),
         .init(
             id: "sandbox.overview", tab: .sandbox, title: "Sandbox",
             keywords: [

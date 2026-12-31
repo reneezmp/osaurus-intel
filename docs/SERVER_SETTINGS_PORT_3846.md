@@ -108,3 +108,32 @@ overview copy for off-network, exposed, relay; addresses.
 - "Expose to Network" stays a switch, off by default. No "Who Can Connect" picker; the overview says it in words.
 - API error text and the comment in generated Codex profiles name the new pages.
 - Stage 4: unsaved dots yes; API category tabs no.
+
+## Status (2026-12-31): stages 1-3 and the unsaved dots built
+
+- **Tabs:** Overview, Network & Access, Connect Apps, Models, API Reference.
+  Network & Access has sub-tabs Connection, Access Keys, Request Limits and
+  Proxy; the side list and the Authentication pointer card are gone. The pure
+  rules (search routing, save/reset/dots, overview wording, command-line link
+  check) are in `Views/Settings/ServerSettings/ServerPages.swift`.
+- **Draft:** `ServerView` owns it, so tab switches keep edits (leaving the
+  Server page still drops them, as before). Save writes only the six settings
+  the page shows. A setting changed elsewhere while editing is followed unless
+  the same setting was edited here.
+- **Reset** ("Reset Network & Access") puts back only those six. It is enabled
+  only with unsaved edits, as before. The local-key switch applies at once and
+  is not reset.
+- **Overview:** addresses, and Who Can Connect from the saved exposure switch
+  and the number of agents with the relay on (also when the relay is not
+  connected: it states what is configured). Relays stay on the Overview.
+- **Connect Apps:** the CLI card says "Installed at …" / Reinstall only when
+  the first `osaurus` link points at this app.
+- API error text: `HTTPHandler`'s "enable it in Server → Overview" is left as
+  is. Overview still exists, but Intel has no switch for peer inference
+  sharing, there or anywhere.
+- Left out: "Who Can Connect" picker, API category tabs, everything marked
+  Skip above. A half-typed, invalid port or proxy URL is not kept across a
+  sub-tab switch (it could not be saved).
+- Tests: `ServerSettingsPagesTests` (new); `SettingsSearchIndexTests` updated
+  for `openRequestedPage()`. With the other suites listed above: 110 tests,
+  passed. Not checked by eye.

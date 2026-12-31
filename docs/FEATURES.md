@@ -366,7 +366,9 @@ This command bridge is for external clients connecting to Osaurus. It is separat
 
 **Features:**
 
-- Live server status
+- Tabs: Overview, Network & Access, Connect Apps, Models, API Reference
+  (`docs/SERVER_SETTINGS_PORT_3846.md`)
+- Live server status, addresses and who can connect
 - Interactive endpoint catalog
 - Test endpoints with editable payloads
 - Formatted response viewer

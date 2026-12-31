@@ -17,21 +17,25 @@ struct ServerSettingsActionBar: View {
     let saving: Bool
     let onSave: () -> Void
     let onReset: () -> Void
+    /// What Reset puts back, when it covers one page only (already localized).
+    var resetTitle: String? = nil
 
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 10) {
-            statusBadge
-
-            if requiresRestart {
-                restartChip
+            // Stacked, so the bar still fits a narrow window.
+            VStack(alignment: .leading, spacing: 4) {
+                statusBadge
+                if requiresRestart {
+                    restartChip
+                }
             }
 
             Spacer(minLength: 12)
 
             Button(action: onReset) {
-                Text("Reset", bundle: .module)
+                Text(verbatim: resetTitle ?? L("Reset"))
             }
             .buttonStyle(SettingsButtonStyle())
             .disabled(saving || !hasUnsavedChanges)

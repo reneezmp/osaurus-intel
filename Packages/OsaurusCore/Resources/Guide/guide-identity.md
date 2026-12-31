@@ -24,7 +24,7 @@ Osaurus gives you and each agent a cryptographic address. Osaurus Cloud credits,
 ## Access keys (osk-v1)
 
 - Tokens (`osk-v1.…`) that let external tools authenticate against this Mac's Osaurus server when it is exposed to the network.
-- Master-scoped keys (Settings → Server → Access Keys) grant access to all agents; agent-scoped keys (the agent's row in Identity) work only for one agent.
+- Master-scoped keys (Settings → Server → Network & Access → Access Keys) grant access to all agents; agent-scoped keys (the agent's row in Identity) work only for one agent.
 - The full key is shown once and never stored — only its label, prefix, and dates. Revocation takes effect immediately.
 
 ## Not in this build

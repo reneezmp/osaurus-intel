@@ -2,7 +2,7 @@
 //  CommandLineToolSection.swift
 //  osaurus
 //
-//  "Command Line Tool" card on Developer Tools → Server → Overview. Installs
+//  "Command Line Tool" card on Developer Tools → Server → Connect Apps. Installs
 //  the `osaurus` CLI into the user's PATH via a symlink to the embedded
 //  binary. Lived on the General tab until the settings cleanup moved every
 //  developer-facing control under Developer Tools.
@@ -21,6 +21,8 @@ struct CommandLineToolSection: View {
 
     @State private var installMessage: String? = nil
     @State private var installSucceeded: Bool = false
+    /// Where this app's `osaurus` command is linked, if it is.
+    @State private var installedPath: String? = nil
 
     var body: some View {
         SettingsTitledCard(theme: theme, title: L("Command Line Tool")) {
@@ -33,8 +35,11 @@ struct CommandLineToolSection: View {
             .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 12) {
-                Button(action: installCLI) {
-                    Text("Install CLI", bundle: .module)
+                Button(action: {
+                    installCLI()
+                    refreshInstalledPath()
+                }) {
+                    Text(verbatim: installedPath == nil ? L("Install CLI") : L("Reinstall"))
                 }
                 .buttonStyle(SettingsButtonStyle())
                 .localizedHelp("Create a symlink to the embedded CLI")
@@ -52,6 +57,11 @@ struct CommandLineToolSection: View {
                             .lineLimit(2)
                     }
                     .foregroundColor(installSucceeded ? theme.successColor : theme.warningColor)
+                } else if let installedPath {
+                    Text(verbatim: String(format: L("Installed at %@"), installedPath))
+                        .font(.system(size: 11))
+                        .foregroundColor(theme.secondaryText)
+                        .lineLimit(2)
                 }
             }
 
@@ -63,6 +73,7 @@ struct CommandLineToolSection: View {
         // its text and is narrower than the Overview cards around it.
         .frame(maxWidth: .infinity, alignment: .leading)
         .settingsLandingAnchor("server.cli")
+        .onAppear { refreshInstalledPath() }
     }
 }
 
@@ -115,6 +126,10 @@ private struct CLIAccessRow: View {
 // MARK: - Install Helper
 
 extension CommandLineToolSection {
+    private func refreshInstalledPath() {
+        installedPath = resolveCLIExecutableURL().flatMap { CLIInstallStatus.installedPath(cli: $0) }
+    }
+
     private func installCLI() {
         let fm = FileManager.default
 

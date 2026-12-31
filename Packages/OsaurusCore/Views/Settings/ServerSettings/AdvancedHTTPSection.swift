@@ -27,6 +27,7 @@ struct AdvancedHTTPSection: View {
                 value: requestBodyBinding,
                 clamp: 1 ... 8192
             )
+            .settingsLandingAnchor("server.requestLimits")
 
             OptionalIntField(
                 label: "Max Pairing Body (KB)",
