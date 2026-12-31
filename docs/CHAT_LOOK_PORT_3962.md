@@ -73,4 +73,30 @@ Record the port in `docs/UPSTREAM_SYNC.md`, as `AGENTS.md` requires.
 
 ## Status
 
-- 2026-12-31: scoped; stages 1 and 2 started.
+2026-12-31: all stages built and joined on `chat-look`, together with #3843 and #3846.
+
+- Stages 1 and 3: see "Chat look #3962, stages 1 and 3" in [`UPSTREAM_SYNC.md`](UPSTREAM_SYNC.md).
+- Stage 2: the folder is a native menu beside the model (not upstream's menu component);
+  icon only in a narrow bar. Until one is set, + has Add folder and the recents. The chip's
+  x is gone (Remove Folder). Rings: `TurningRing` in the sidebar, tabs and
+  `ChatNavigatorRows`; the navigator keeps a solid quarter arc.
+- Stage 4: `ActivityNodeView` is the shared row; `ContentBlock+Activity.swift` folds a
+  successful write into its file row, for display only. Failed writes and dry runs keep both
+  rows. Intel keeps the argument preview on collapsed tool rows, shows "N failed" while
+  running, and puts a write's warnings under the open diff.
+  **Given up:** the raw JSON arguments and the one-line result of a successful write are no
+  longer readable in the thread.
+- Stage 5: follow-ups without a card, bare message actions. No `MessageRowView`: the 16 pt
+  row inset leaves room for the hover fill.
+
+Found while checking the app:
+
+- **Bold and italic never showed in replies.** `NSAttributedString(markdown:)` attaches only
+  an intent, no font, and the styling pass skipped runs without one. Upstream has the same
+  code. Test: `InlineEmphasisRenderTests`.
+- `BIG REPLY` (60 sections) streams with no seams. CPU per 5 s stays level while it grows
+  (4.3, 5.1, 4.8, 4.3 s, Debug, on a busy M4). Not yet compared with the old thread.
+
+Still to check by eye: scrolling up mid-reply, Stop, copying and Cmd+A on a long reply,
+find, minimap, hover actions on file rows, open tool rows, light theme, narrow window,
+Reduce Motion, Ventura.
