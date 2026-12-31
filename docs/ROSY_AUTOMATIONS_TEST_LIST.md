@@ -1,5 +1,7 @@
 # Rosy test list: Automations (1.0.68)
 
+**The build's own list is [`ROSY_BUILD_112_SHORT_LIST.md`](ROSY_BUILD_112_SHORT_LIST.md); it points here for Automations.**
+
 Only what depends on Rosy: a real Keychain, real data, and a slow processor. Everything else was checked on the M4
 (`AUTOMATIONS_INTEL.md`, "Checking in the app"). Design and known traps are in that file too.
 
@@ -21,9 +23,7 @@ only copy of the data with an older version afterwards.
 - [ ] "Open Chat" on the oldest run opens that chat.
 
 ## 3. While Osaurus is closed
-- [ ] A schedule due in 5 minutes: quit, wait 10 minutes, open. It runs once, not twice.
-- [ ] A feed that gets new items often: let it check once, quit for an hour, open. The new items run; the old ones don't.
-- [ ] A folder watcher on a QA folder: quit, add a file, open. Nothing runs (as before). Add another: it runs once.
+Behaves the same on both Macs, so it is checked on the M4 (`M4_CHECKS_1.0.68.md`), not here.
 
 ## 4. Speed
 - [ ] With ten automations on and nothing running, Osaurus's processor use over 2 minutes is like 1.0.67's.
