@@ -5,7 +5,7 @@
 //  Pure AppKit views for block types that avoid SwiftUI in table cells.
 //
 //    NativeTypingIndicatorView     — bouncing CALayer dots + memory label
-//    NativePendingToolCallView     — pulsing dot + tool name + scrolling arg preview
+//    NativePendingToolCallView     — the call being written, one activity row
 //    (NativeArtifactCardView lives in NativeArtifactCardView.swift)
 //
 
@@ -316,210 +316,58 @@ final class NativeTypingIndicatorView: NSView {
 
 // MARK: - NativePendingToolCallView
 
+/// The call being written, as one activity row (upstream #3962).
 final class NativePendingToolCallView: NSView {
 
-    // MARK: Subviews
-
-    private let pulseLayer = CALayer()
-    private let pulseHost = NSView()
-    private let categoryIcon = NSImageView()
-    private let nameLabel = NSTextField(labelWithString: "")
-    private let sizeLabel = NSTextField(labelWithString: "")
-    private let argsContainer = NSView()
-    private let argsLabel = NSTextField(labelWithString: "")
-
-    // MARK: State
-
-    nonisolated(unsafe) private var pulseTimer: Timer?
-    private var isPulseUp = false
-
-    // MARK: Init
+    private let header = ActivityHeaderView()
+    private var metrics = ActivityRowMetrics(LightTheme())
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        buildViews()
+        translatesAutoresizingMaskIntoConstraints = false
+        addSubview(header)
+        NSLayoutConstraint.activate([
+            header.leadingAnchor.constraint(equalTo: leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: trailingAnchor),
+            header.topAnchor.constraint(equalTo: topAnchor),
+            header.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    deinit {
-        pulseTimer?.invalidate()
-    }
-
-    /// Stop the pulse when the cell leaves the window so recycled/offscreen
-    /// instances don't keep driving CATransaction ticks.
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window != nil {
-            startPulse()
-        } else {
-            pulseTimer?.invalidate()
-            pulseTimer = nil
-        }
-    }
-
-    // MARK: Configure
-
-    func configure(
-        toolName: String,
-        argPreview: String?,
-        argSize: Int,
-        theme: any ThemeProtocol
-    ) {
-        let category = ToolCategory.from(toolName: toolName)
-        categoryIcon.image = SymbolImageCache.image(category.icon, accessibilityDescription: nil)
-        categoryIcon.contentTintColor = NSColor(theme.secondaryText)
-
+    func configure(toolName: String, argPreview: String?, argSize: Int, theme: any ThemeProtocol) {
+        metrics = ActivityRowMetrics(theme)
+        header.apply(metrics: metrics, theme: theme)
+        header.setIcon(ToolCategory.from(toolName: toolName).icon, color: NSColor(theme.secondaryText))
         // Upstream `W-tool-catalog-ui`: the call being written reads as plain
         // words ("Writing a file…") instead of the raw tool name.
-        nameLabel.stringValue = ToolDisplayName.friendly(for: toolName, running: true, pendingBytes: argSize)
-        nameLabel.font = NSFont.systemFont(ofSize: 12, weight: .semibold)
-        nameLabel.textColor = NSColor(theme.primaryText)
-
+        header.setTitle(
+            ToolDisplayName.friendly(for: toolName, running: true, pendingBytes: argSize), running: true,
+            theme: theme)
+        var detail = ActivityDetail(theme: theme)
         if argSize > 0 {
-            let kb = Double(argSize) / 1024.0
-            sizeLabel.stringValue = argSize < 1024 ? "\(argSize) B" : String(format: "%.1f KB", kb)
-            sizeLabel.isHidden = false
-        } else {
-            sizeLabel.isHidden = true
+            detail.add(
+                argSize < 1024 ? "\(argSize) B" : String(format: "%.1f KB", Double(argSize) / 1024.0))
         }
-        sizeLabel.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
-        sizeLabel.textColor = NSColor(theme.tertiaryText)
-
-        pulseLayer.backgroundColor = NSColor(theme.accentColor).cgColor
-
+        // Intel keeps the streaming arguments readable: their newest end.
         if let preview = argPreview, !preview.isEmpty {
-            argsLabel.stringValue = Self.normalizedArgPreviewForDisplay(preview)
-            argsLabel.font = NSFont.monospacedSystemFont(ofSize: 10, weight: .regular)
-            argsLabel.textColor = NSColor(theme.tertiaryText)
-            argsContainer.isHidden = false
-            argsContainer.layer?.backgroundColor = NSColor(theme.secondaryBackground).withAlphaComponent(0.5).cgColor
-        } else {
-            argsContainer.isHidden = true
+            detail.add(Self.oneLine(preview))
         }
-
-        startPulse()
+        header.setDetail(detail.text)
+        header.setExpanded(nil)
     }
 
-    /// streamed JSON often contains literal `\n` / `\t` pairs; show them as real newlines for the preview
-    private static func normalizedArgPreviewForDisplay(_ raw: String) -> String {
-        raw
-            .replacingOccurrences(of: "\\n", with: "\n")
-            .replacingOccurrences(of: "\\r", with: "\r")
-            .replacingOccurrences(of: "\\t", with: "\t")
-    }
+    func measuredHeight() -> CGFloat { metrics.height }
 
-    override func layout() {
-        super.layout()
-        let w = argsContainer.bounds.width - 16
-        if w > 1, abs(argsLabel.preferredMaxLayoutWidth - w) > 0.5 {
-            argsLabel.preferredMaxLayoutWidth = w
-            argsLabel.invalidateIntrinsicContentSize()
-        }
-    }
-
-    // MARK: - Private: Build
-
-    private func buildViews() {
-        translatesAutoresizingMaskIntoConstraints = false
-        wantsLayer = true
-
-        // Pulse dot host
-        pulseHost.translatesAutoresizingMaskIntoConstraints = false
-        pulseHost.wantsLayer = true
-        pulseLayer.cornerRadius = 4
-        pulseLayer.frame = CGRect(x: 0, y: 0, width: 8, height: 8)
-        pulseHost.layer?.addSublayer(pulseLayer)
-        addSubview(pulseHost)
-
-        // Category icon
-        categoryIcon.translatesAutoresizingMaskIntoConstraints = false
-        categoryIcon.imageScaling = .scaleProportionallyUpOrDown
-        addSubview(categoryIcon)
-
-        // Name label
-        nameLabel.translatesAutoresizingMaskIntoConstraints = false
-        nameLabel.isEditable = false
-        nameLabel.isBordered = false
-        nameLabel.drawsBackground = false
-        nameLabel.maximumNumberOfLines = 1
-        addSubview(nameLabel)
-
-        // Size label
-        sizeLabel.translatesAutoresizingMaskIntoConstraints = false
-        sizeLabel.isEditable = false
-        sizeLabel.isBordered = false
-        sizeLabel.drawsBackground = false
-        sizeLabel.isHidden = true
-        addSubview(sizeLabel)
-
-        // Args container
-        argsContainer.translatesAutoresizingMaskIntoConstraints = false
-        argsContainer.wantsLayer = true
-        argsContainer.layer?.cornerRadius = 4
-        argsContainer.isHidden = true
-        addSubview(argsContainer)
-
-        // Args label inside container
-        argsLabel.translatesAutoresizingMaskIntoConstraints = false
-        argsLabel.isEditable = false
-        argsLabel.isBordered = false
-        argsLabel.drawsBackground = false
-        argsLabel.usesSingleLineMode = false
-        argsLabel.maximumNumberOfLines = 3
-        argsLabel.lineBreakMode = .byWordWrapping
-        if let cell = argsLabel.cell as? NSTextFieldCell {
-            cell.wraps = true
-        }
-        argsContainer.addSubview(argsLabel)
-
-        let rowH: CGFloat = 32
-        NSLayoutConstraint.activate([
-            pulseHost.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            pulseHost.centerYAnchor.constraint(equalTo: topAnchor, constant: rowH / 2),
-            pulseHost.widthAnchor.constraint(equalToConstant: 8),
-            pulseHost.heightAnchor.constraint(equalToConstant: 8),
-
-            categoryIcon.leadingAnchor.constraint(equalTo: pulseHost.trailingAnchor, constant: 8),
-            categoryIcon.centerYAnchor.constraint(equalTo: pulseHost.centerYAnchor),
-            categoryIcon.widthAnchor.constraint(equalToConstant: 12),
-            categoryIcon.heightAnchor.constraint(equalToConstant: 12),
-
-            nameLabel.leadingAnchor.constraint(equalTo: categoryIcon.trailingAnchor, constant: 8),
-            nameLabel.centerYAnchor.constraint(equalTo: pulseHost.centerYAnchor),
-
-            sizeLabel.leadingAnchor.constraint(equalTo: nameLabel.trailingAnchor, constant: 6),
-            sizeLabel.centerYAnchor.constraint(equalTo: nameLabel.centerYAnchor),
-
-            argsContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
-            argsContainer.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            argsContainer.topAnchor.constraint(equalTo: topAnchor, constant: rowH + 4),
-            argsContainer.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
-            // ~3 lines of 10pt monospace + vertical padding
-            argsContainer.heightAnchor.constraint(equalToConstant: 52),
-
-            argsLabel.leadingAnchor.constraint(equalTo: argsContainer.leadingAnchor, constant: 8),
-            argsLabel.trailingAnchor.constraint(equalTo: argsContainer.trailingAnchor, constant: -8),
-            argsLabel.topAnchor.constraint(equalTo: argsContainer.topAnchor, constant: 4),
-            argsLabel.bottomAnchor.constraint(lessThanOrEqualTo: argsContainer.bottomAnchor, constant: -4),
-        ])
-    }
-
-    private func startPulse() {
-        pulseTimer?.invalidate()
-        pulseTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                self?.applyPulseTick()
-            }
-        }
-    }
-
-    private func applyPulseTick() {
-        isPulseUp.toggle()
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.4)
-        pulseLayer.opacity = isPulseUp ? 1.0 : 0.3
-        CATransaction.commit()
+    /// streamed JSON often contains literal `\n` / `\t` pairs; show them as spaces
+    private static func oneLine(_ raw: String) -> String {
+        let flat = raw.suffix(60)
+            .replacingOccurrences(of: "\\n", with: " ")
+            .replacingOccurrences(of: "\\r", with: " ")
+            .replacingOccurrences(of: "\\t", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+        return raw.count > 60 ? "…" + flat : flat
     }
 }
 

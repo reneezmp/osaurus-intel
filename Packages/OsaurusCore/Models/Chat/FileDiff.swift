@@ -51,10 +51,29 @@ struct FileDiff: Equatable {
     /// still streaming — content is a partial prefix of the file, so the
     /// renderer skips syntax highlighting and shows a "writing" badge.
     var isStreamingPreview: Bool = false
+    /// Carried over from the write's tool row, which the file row replaces on
+    /// screen (`ContentBlock.foldFileWrites`).
+    var duration: TimeInterval?
+    var approvalSkip: ToolApprovalSkipReason?
+    var toolResult: String?
 
     /// File name component for the card header.
     var fileName: String {
         (path as NSString).lastPathComponent
+    }
+
+    /// Title while the write is still running.
+    var liveTitle: String {
+        fileName.isEmpty ? L("Writing a file") : L("Writing \(fileName)")
+    }
+
+    /// The result's warnings (an overwrite, a relaxed edit match), shown under
+    /// the diff now that the write has no tool row. Parsed only when open.
+    var resultWarnings: [String] {
+        guard let toolResult, toolResult.contains("\"warnings\""),
+            let envelope = try? JSONSerialization.jsonObject(with: Data(toolResult.utf8)) as? [String: Any]
+        else { return [] }
+        return envelope["warnings"] as? [String] ?? []
     }
 
     // MARK: - Parsing

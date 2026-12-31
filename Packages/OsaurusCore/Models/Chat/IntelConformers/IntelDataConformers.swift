@@ -752,15 +752,25 @@ struct ContentBlock: Identifiable, Equatable, @unchecked Sendable {
         )
     }
 
-    /// Thinking segments count one step each, tool calls one each.
+    /// Each thinking segment, tool call and file change counts as one. A
+    /// failed write keeps its tool row and its file row, and counts once.
     static func activityStepCount(of children: [ContentBlock]) -> Int {
-        children.reduce(0) { acc, child in
+        var steps = 0
+        for (index, child) in children.enumerated() {
             switch child.kind {
-            case .thinking: return acc + 1
-            case let .toolCallGroup(calls): return acc + calls.count
-            default: return acc
+            case .thinking, .pendingToolCall: steps += 1
+            case let .toolCallGroup(calls): steps += calls.count
+            case .fileDiff:
+                if index > 0, case let .toolCallGroup(calls) = children[index - 1].kind,
+                    calls.last?.call.id == child.fileDiffCallId
+                {
+                    continue
+                }
+                steps += 1
+            default: break
             }
         }
+        return steps
     }
 
     /// Rolls every run of consecutive `.thinking` / `.toolCallGroup` blocks
@@ -783,7 +793,7 @@ struct ContentBlock: Identifiable, Equatable, @unchecked Sendable {
 
         for block in blocks {
             switch block.kind {
-            case .thinking, .toolCallGroup:
+            case .thinking, .toolCallGroup, .fileDiff, .pendingToolCall:
                 run.append(block)
             default:
                 flushRun()
@@ -2363,9 +2373,11 @@ final class BlockMemoizer: @unchecked Sendable {
     func blocks(from turns: [ChatTurn], streamingTurnId: UUID? = nil, agentName: String = "", version: Int = 0, thinkingEnabled: Bool = false, sessionSource: SessionSource = .chat) -> [ContentBlock] {
         let blocks = unrolledBlocks(
             from: turns, streamingTurnId: streamingTurnId, agentName: agentName, sessionSource: sessionSource)
+        // A successful file write shows as one row (upstream #3962).
+        let folded = ContentBlock.foldFileWrites(blocks)
         // Display-time roll-up, gated by the Conversation toggle (upstream
         // applies it at the same display chokepoint, `limited`).
-        return ContentBlock.ActivityRollupSetting.isEnabled ? ContentBlock.rollupActivityBlocks(blocks) : blocks
+        return ContentBlock.ActivityRollupSetting.isEnabled ? ContentBlock.rollupActivityBlocks(folded) : folded
     }
 
     /// Per-turn blocks before the activity roll-up (upstream
