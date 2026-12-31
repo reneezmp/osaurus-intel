@@ -102,8 +102,8 @@ public final class ManagementStateManager: ObservableObject {
 
     /// One-shot request to open an agent's detail page on the Agents tab
     /// (upstream). `AgentsView` resets it to nil after applying. It lives here
-    /// because the Settings window is reused: a value passed to its first view
-    /// never reached a window that was already open.
+    /// because Settings is reused: a value passed to its first view never
+    /// reached a page that was already open.
     @Published public var pendingAgentDetailId: UUID?
 
     /// One-shot request to open the Create Agent sheet on the Agents tab,

@@ -175,8 +175,8 @@ final class IntelTrafficLightStripView: NSView {
 
 /// A small hosting-view bridge for settings-style windows.
 ///
-/// The AppDelegate creates the Management window before SwiftUI has rendered
-/// its active theme.  Native AppKit controls inherit that early appearance,
+/// A window made by hand exists before SwiftUI has rendered its active
+/// theme.  Native AppKit controls inherit that early appearance,
 /// while SwiftUI redraws with the current one.  Reapplying the appearance as
 /// the theme changes keeps both systems in agreement and gives Ventura a
 /// correctly coloured text field editor from the first focus.
@@ -476,13 +476,14 @@ enum IntelNativeWindowRendering {
         strip.updateAppearance()
     }
 
-    /// Settings-specific installation plane.
+    /// Windows of their own (Lessons, Insights), not the main one, which
+    /// owns its traffic lights and shows Settings.
     ///
     /// Rosy's lifecycle diagnostics proved that a strip attached beside the
     /// native close button can be present, correctly framed, and owned by a
     /// visible immediate parent while still producing no pixels. The native
-    /// button container therefore sits below a later-composited Settings layer
-    /// on Ventura. Install Settings' strip directly in the persistent window
+    /// button container therefore sits below a later-composited content layer
+    /// on Ventura. Install the strip directly in the persistent window
     /// frame root instead. That root owns both the titlebar and content layers;
     /// adding the strip last places it above both without changing chat's
     /// already-correct native-titlebar installation.
@@ -547,31 +548,11 @@ enum IntelNativeWindowRendering {
             $0.identifier == IntelTrafficLightStripView.viewIdentifier
         } as? IntelTrafficLightStripView
     }
-
-    static func titlebarDiagnosticSummary(in window: NSWindow) -> String {
-        let nativeClose = window.standardWindowButton(.closeButton)
-        let parent = nativeClose?.superview
-        let frameRoot = window.contentView?.superview
-        let strip = managementTrafficLightStrip(in: window)
-        let parentIdentity = parent.map { String(describing: ObjectIdentifier($0)) } ?? "nil"
-        let frameIdentity = frameRoot.map { String(describing: ObjectIdentifier($0)) } ?? "nil"
-        let closeFrame = nativeClose.map { NSStringFromRect($0.frame) } ?? "nil"
-        let stripFrame = strip.map { NSStringFromRect($0.frame) } ?? "nil"
-        let closeHidden = nativeClose.map { String($0.isHidden) } ?? "nil"
-        let parentVisible = parent.map { String(!$0.isHidden) } ?? "nil"
-        return "key=\(window.isKeyWindow) visible=\(window.isVisible) "
-            + "closeHidden=\(closeHidden) "
-            + "closeFrame=\(closeFrame) nativeParent=\(parentIdentity) "
-            + "frameRoot=\(frameIdentity) "
-            + "parentVisible=\(parentVisible) "
-            + "stripInFrameRoot=\((strip?.superview === frameRoot).description) "
-            + "stripFrame=\(stripFrame)"
-    }
 }
 
 extension View {
     /// Synchronize AppKit controls embedded by SwiftUI with the active theme.
-    /// ManagementView uses it for the manually constructed Settings window;
+    /// Settings and windows made by hand use it;
     /// sheets go through `intelSheetChrome`.
     func intelControlRendering(theme: ThemeProtocol, followsThemeAppearance: Bool = false) -> some View {
         background(

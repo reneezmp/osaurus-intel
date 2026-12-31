@@ -9,8 +9,8 @@
 //
 //      event:    { id, name, source_kind }
 //      fired_at: ISO-8601
-//      text:     the occurrence's main text (message text, webhook body,
-//                changed files) — the same binding works for every source
+//      text:     the occurrence's main text (feed item, changed
+//                files) — the same binding works for every source
 //      schedule: { scheduled_for }
 //      folder:   { path, changed_paths }
 //      feed:     { url, title, item: { id, title, link, published, author,

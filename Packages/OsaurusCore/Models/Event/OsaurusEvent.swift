@@ -189,8 +189,8 @@ public struct EventCondition: Codable, Equatable, Sendable, Hashable {
 /// Conditions an occurrence must meet to run the action. Every non-empty
 /// clause must hold. An occurrence that fails is recorded as `filtered`.
 public struct EventFilter: Codable, Equatable, Sendable {
-    /// Channel sender ids/handles, or mail addresses and `@domain`s
-    /// (case-insensitive).
+    /// Only for upstream's mail and channel sources; kept so an imported
+    /// file loses nothing.
     public var senderAllowlist: [String]
     /// The occurrence text contains at least one of these (case-insensitive).
     public var keywordsAny: [String]
@@ -199,7 +199,7 @@ public struct EventFilter: Codable, Equatable, Sendable {
     /// Folder: at least one changed path matches one of these globs
     /// (matched against the file name and the full path).
     public var pathGlobs: [String]
-    /// Payload field equality checks (e.g. `webhook.body.action == opened`).
+    /// Payload field equality checks (e.g. `feed.item.author == Ana`).
     public var conditions: [EventCondition]
 
     public init(
@@ -247,8 +247,7 @@ public struct AgentEventAction: Codable, Equatable, Sendable {
     /// Who runs the turn: an agent hosted here or a teammate's shared
     /// workspace agent. nil = not chosen yet (the event never fires).
     public var target: AgentDispatchTarget?
-    /// The instructions for the turn. Supports `{{…}}` payload bindings. For
-    /// channel messages these are context placed ahead of the message.
+    /// The instructions for the turn. Supports `{{…}}` payload bindings.
     public var instructions: String
     /// Working folder for the run (display path + bookmark). Folder events
     /// always run in the watched folder instead.
@@ -271,9 +270,8 @@ public struct AgentEventAction: Codable, Equatable, Sendable {
         self.freshSessionPerFire = freshSessionPerFire
     }
 
-    /// Schedules and webhooks start a new chat per fire; a folder keeps one
-    /// chat (its follow-up passes build on the previous one) and a channel
-    /// keeps one per conversation.
+    /// A schedule starts a new chat per fire; a folder keeps one chat (its
+    /// follow-up passes build on the previous one).
     public static func defaultFreshSession(for kind: EventSourceKind) -> Bool {
         kind.descriptor.defaultFreshSession
     }
@@ -384,8 +382,8 @@ extension EventAction: Codable {
 public enum EventDeliveryMode: String, Codable, CaseIterable, Sendable {
     /// One run at a time for the event; further fires wait in the queue.
     case serial
-    /// One run at a time per conversation (channel room/thread, webhook
-    /// session key); different conversations run side by side.
+    /// One run at a time per conversation ; different
+    /// conversations run side by side. No source on Intel sets one.
     case perConversation = "per_conversation"
     /// Up to `maxConcurrent` runs of the event at once.
     case parallel
@@ -454,11 +452,11 @@ public struct EventDeliveryPolicy: Codable, Equatable, Sendable {
     /// Fires held while a lane is busy; past this they are suppressed. 0 =
     /// a fire while busy is skipped.
     public var maxQueued: Int
-    /// Channel agent runs: a message for a conversation whose turn is still
-    /// streaming joins that turn instead of waiting for a new one.
+    /// Only for upstream's channel runs; kept so an imported file loses
+    /// nothing.
     public var steerRunningTurn: Bool
-    /// How a repeated delivery id (provider event id, webhook idempotency
-    /// key, schedule slot, mail Message-ID) is recorded as a duplicate.
+    /// How a repeated delivery id (a feed item, a schedule
+    /// slot) is recorded as a duplicate.
     public var dedupe: EventDedupePolicy
     /// Schedule sources only.
     public var missedFirePolicy: EventMissedFirePolicy
@@ -556,7 +554,7 @@ public struct EventDeliveryPolicy: Codable, Equatable, Sendable {
 
     /// Defaults per source that keep the behavior each source had before
     /// events: a busy schedule skips its slot, a folder converges in one
-    /// loop, a webhook queues, a channel runs one turn per conversation.
+    /// loop.
     public static func defaults(for kind: EventSourceKind) -> EventDeliveryPolicy {
         kind.descriptor.defaultDelivery
     }

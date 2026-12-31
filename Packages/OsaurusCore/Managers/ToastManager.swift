@@ -414,8 +414,8 @@ public final class ToastManager: ObservableObject {
             // Lazily create a window from a dispatched execution context
             TaskDispatcher.shared.openWindow(for: contextId)
 #else
-            // Intel: TaskDispatcher is amputated (no scheduled/dispatched
-            // execution contexts on Intel). Silently drop the action.
+            // Intel has no execution contexts to open: its background runs
+            // use `.showChatWindow`. Only a restored upstream toast gets here.
             _ = contextId
 #endif
 

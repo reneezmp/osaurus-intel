@@ -21,7 +21,7 @@ public enum EventDedupeMode: String, Codable, CaseIterable, Sendable {
     /// Every occurrence runs (folder passes, id-less streams).
     case none
     /// A repeated delivery id inside a time window is a duplicate
-    /// (schedule slots, webhook idempotency keys, channel event ids).
+    /// (schedule slots).
     case window
     /// A delivery id is a duplicate forever (mail Message-ID, feed guid):
     /// survives relaunch, cursor resets and ledger pruning.
@@ -54,7 +54,7 @@ protocol EventSourceDescriptor: Sendable {
     var friendlyTitle: String { get }
     /// One example line under `friendlyTitle`.
     var friendlyExample: String { get }
-    /// Top-level payload key this kind fills (`schedule`, `webhook`, …).
+    /// Top-level payload key this kind fills (`schedule`, `feed`, …).
     var payloadRoot: String { get }
     /// Runtime session source of the agent runs it starts — what tool and
     /// publish gates see. The session row persists `.automation` plus this
@@ -66,8 +66,7 @@ protocol EventSourceDescriptor: Sendable {
     var defaultFreshSession: Bool { get }
     var dedupeMode: EventDedupeMode { get }
     var emitMode: EventEmitMode { get }
-    /// Offered in the Add Automation picker. Channel rules are added from
-    /// Channels instead.
+    /// Offered in the Add Automation picker.
     var isOfferedInPicker: Bool { get }
     /// Group title and subtitle on the Automations list (picker kinds only).
     var listTitle: String { get }
@@ -77,8 +76,8 @@ protocol EventSourceDescriptor: Sendable {
     var filterClauses: Set<EventFilterClause> { get }
     /// Label of the `{{text}}` trigger value.
     var textLabel: String { get }
-    /// A caller-supplied conversation key picks the chat (webhook
-    /// `X-Osaurus-Conversation`).
+    /// A caller-supplied conversation key picks the chat. No source on Intel
+    /// has one; upstream's webhooks do.
     var usesConversationSessions: Bool { get }
     /// Payload paths the Senders filter matches against.
     var senderPaths: [String] { get }

@@ -69,7 +69,7 @@ public struct EventRun: Codable, Identifiable, Equatable, Sendable {
     public var firedAt: Date
     public var status: EventRunStatus
     /// Machine reason for a non-run status (`filtered:keywords`,
-    /// `queue_full`, `agent_unavailable`, …) or the matched channel rule.
+    /// `queue_full`, `agent_unavailable`, …).
     public var reason: String?
     public var dedupeKey: String?
     public var conversationKey: String?
