@@ -1158,7 +1158,6 @@ private struct TabActivityRing: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isSpinning = false
 
     static let diameter: CGFloat = 21
     private static let lineWidth: CGFloat = 1.5
@@ -1169,25 +1168,16 @@ private struct TabActivityRing: View {
             if reduceMotion {
                 ring(theme.accentColor.opacity(0.85))
             } else {
-                Circle()
-                    .stroke(
-                        AngularGradient(
-                            gradient: Gradient(colors: [
-                                theme.accentColor.opacity(0.05),
-                                theme.accentColor,
-                            ]),
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round)
-                    )
-                    .frame(width: Self.diameter, height: Self.diameter)
-                    .rotationEffect(.degrees(isSpinning ? 360 : 0))
-                    .animation(
-                        .linear(duration: 1.1).repeatForever(autoreverses: false),
-                        value: isSpinning
-                    )
-                    .onAppear { isSpinning = true }
-                    .onDisappear { isSpinning = false }
+                TurningRing(
+                    stops: [
+                        .init(color: theme.accentColor.opacity(0.05), location: 0),
+                        .init(color: theme.accentColor, location: 1),
+                    ],
+                    outline: RoundedRectangle(cornerRadius: Self.diameter / 2),
+                    lineWidth: Self.lineWidth,
+                    period: 1.1
+                )
+                .frame(width: Self.diameter, height: Self.diameter)
             }
         case .waitingForInput:
             ring(theme.warningColor.opacity(0.9))

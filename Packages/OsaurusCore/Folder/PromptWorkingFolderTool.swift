@@ -5,7 +5,7 @@
 //  `prompt_working_folder` (upstream #2918, adapted for Intel). When a chat
 //  has no working folder the file/shell tools are not registered, so the
 //  model could only ask for a folder in prose. This tool opens the same
-//  folder picker as the chat's Folder button (as a sheet on the chat window,
+//  folder picker as the chat's Add folder (as a sheet on the chat window,
 //  with the model's reason as the panel message) and attaches the pick to
 //  the chat. The chat then ends the run and continues on its own with the
 //  folder bound, so the file tools become callable without the user typing.
@@ -17,7 +17,7 @@
 //     run only. Background dispatches, delegated children (which get no
 //     tools) and HTTP never see it.
 //   - The pick is attached to THIS chat only. Intel's per-agent default
-//     folder stays an explicit choice (Folder chip › "Use as Default for …"),
+//     folder stays an explicit choice (folder menu › "Use as Default for …"),
 //     and there is no sandbox to switch off.
 //
 
@@ -79,7 +79,7 @@ final class PromptWorkingFolderTool: OsaurusTool, @unchecked Sendable {
     /// Shared recovery clause for "no working folder" messages.
     static let attachFolderSteer =
         "Call `prompt_working_folder` to open a folder picker for the user; if that tool is not "
-        + "in your tools, ask the user to choose a folder with the Folder button in the chat bar."
+        + "in your tools, ask the user to attach a folder with Add folder in the chat input's + menu."
 
     /// Test seam: replaces the AppKit picker. Receives the reason and returns
     /// the folder to attach (nil = the user cancelled). Task-local so suites
@@ -176,7 +176,7 @@ final class PromptWorkingFolderTool: OsaurusTool, @unchecked Sendable {
                 kind: .userDenied,
                 message:
                     "The folder picker was dismissed, so no working folder was attached and nothing "
-                    + "was written. To save files, choose a folder with the Folder button or ask again; "
+                    + "was written. To save files, attach a folder with Add folder in the chat input's + menu or ask again; "
                     + "otherwise the content can be given directly in the chat.",
                 tool: toolName,
                 retryable: false
@@ -185,8 +185,8 @@ final class PromptWorkingFolderTool: OsaurusTool, @unchecked Sendable {
             return ToolEnvelope.failure(
                 kind: .executionError,
                 message:
-                    "The folder could not be attached: \(message). Ask the user to choose a folder with "
-                    + "the Folder button, or give the content directly in the chat.",
+                    "The folder could not be attached: \(message). Ask the user to attach a folder with "
+                    + "Add folder in the chat input's + menu, or give the content directly in the chat.",
                 tool: toolName,
                 retryable: false
             )
@@ -211,7 +211,7 @@ extension ChatSession {
         return !folderState.hasActiveFolder
     }
 
-    /// Run the Folder button's pick from a tool call: present the picker as a
+    /// Run the Add folder pick from a tool call: present the picker as a
     /// sheet on this chat's window and attach the choice to the chat.
     func promptWorkingFolderFromTool(
         reason: String,
@@ -235,7 +235,7 @@ extension ChatSession {
             // folder behind to roll back.
             guard picked != nil else { return .cancelled }
         }
-        // As the Folder chip (and upstream) does: a host folder replaces the
+        // As the composer's folder pick (and upstream) does: a host folder replaces the
         // sandbox, never sits beside it. Fails closed.
         let agent = agentId ?? Agent.defaultId
         let manager = AgentManager.shared

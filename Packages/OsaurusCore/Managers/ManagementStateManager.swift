@@ -86,10 +86,9 @@ public final class ManagementStateManager: ObservableObject {
     /// and resets it to nil after applying.
     @Published public var privacySubTabRequest: String?
 
-    /// One-shot request to open a specific section inside the Server → Settings
-    /// pane (raw value of `ServerSettingsSection`). `ServerView` switches to its
-    /// Settings tab and `ServerSettingsTabContent` scrolls to + glows it, then
-    /// resets this to nil.
+    /// One-shot request to open a Server page (see `ServerRoute`: a tab or a
+    /// Network & Access sub-tab). `ServerView` switches to it and resets this
+    /// to nil; the landing anchor then scrolls to and glows the control.
     @Published public var serverSectionRequest: String?
 
     /// One-shot request to open the detail page for a specific plugin id from a deeplink.

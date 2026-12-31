@@ -886,7 +886,7 @@ public final class PendingImportProcessor {
                         + "/admin/config/* and /admin/import/*.")
                 if !settings.hasAccessKeys() {
                     needsUser = true
-                    notes.append("No access key exists yet. Create one in Server → Overview.")
+                    notes.append("No access key exists yet. Create one in Server → Network & Access → Access Keys.")
                 }
             case (.allowedOrigins, _):
                 notes.append("The server restarts to use the new list.")

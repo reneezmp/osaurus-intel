@@ -39,7 +39,7 @@ struct OrchestratorNarrowingTests {
         #expect(withFolder.contains("never write"))
         let without = IntelOrchestratorPrompt.deliverablesLine(folderReadable: false)
         #expect(without.contains("No working folder is set"))
-        #expect(without.contains("Folder chip"))
+        #expect(without.contains("Add folder"))
         #expect(!without.contains("`file_read`"))
     }
 

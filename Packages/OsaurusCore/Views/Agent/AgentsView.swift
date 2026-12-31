@@ -2277,7 +2277,7 @@ struct AgentDetailView: View {
                     }
                 }
                 Text(
-                    "New chats with this agent open in this folder, unless their project has its own. You can also set it from the folder chip in chat.",
+                    "New chats with this agent open in this folder, unless their project has its own. You can also set it from the folder menu beside the model in chat.",
                     bundle: .module
                 )
                 .font(.system(size: 11))
@@ -7459,7 +7459,7 @@ private extension View {
     func bundleSheetChrome(theme: ThemeProtocol) -> some View {
         background(theme.primaryBackground)
             .environment(\.theme, theme)
-            .intelControlRendering(theme: theme)
+            .intelControlRendering(theme: theme, followsThemeAppearance: true)
     }
 }
 

@@ -48,7 +48,7 @@ Each agent runs on **Osaurus (built-in)** or on a runtime you registered under S
 
 ## Working folder
 
-**+** → **Add folder** in the message box gives the current chat access to one folder: file read/write/edit/search, shell, undo/history, and git tools in a repository. Picking a folder (or letting the agent open the picker with `prompt_working_folder`) also remembers it on the agent, so new chats and automations start there. See the Chat topic for the file formats the folder tools handle.
+**+** → **Add folder** in the message box gives the current chat access to one folder (it then shows beside the model, where you can change or remove it): file read/write/edit/search, shell, undo/history, and git tools in a repository. Picking a folder (or letting the agent open the picker with `prompt_working_folder`) also remembers it on the agent, so new chats and automations start there. See the Chat topic for the file formats the folder tools handle.
 
 ## The Orchestrator vs custom agents
 

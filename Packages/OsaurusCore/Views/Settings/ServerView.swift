@@ -13,15 +13,17 @@ import UniformTypeIdentifiers
 
 enum ServerTab: String, CaseIterable, AnimatedTabItem {
     case overview = "Overview"
+    case network
+    case connectApps
     case models = "Models"
-    case settings = "Settings"
     case apiReference = "API Reference"
 
     var title: String {
         switch self {
         case .overview: return L("Overview")
+        case .network: return L("Network & Access")
+        case .connectApps: return L("Connect Apps")
         case .models: return L("Models")
-        case .settings: return L("Settings")
         case .apiReference: return L("API Reference")
         }
     }
@@ -51,15 +53,19 @@ struct ServerView: View {
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
     @State private var selectedTab: ServerTab = .overview
+    @State private var networkTab: ServerNetworkTab = .connection
+    /// Network & Access edits, held here so no tab switch drops them.
+    @State private var draft: ServerConfiguration = ServerController.shared.configuration
+    @State private var generatedKey: String?
     @State private var searchText: String = ""
     @State private var hasAppeared = false
 
-    /// A settings-search result targeting a Server section opens the Settings
-    /// tab (the content view does the section scroll; upstream).
-    private func focusSettingsTabIfRequested() {
-        if managementState.serverSectionRequest != nil {
-            selectedTab = .settings
-        }
+    /// Opens the tab a settings-search result points at.
+    private func openRequestedPage() {
+        guard let raw = managementState.serverSectionRequest, let route = ServerRoute.resolve(raw) else { return }
+        selectedTab = route.tab
+        if let requested = route.networkTab { networkTab = requested }
+        managementState.serverSectionRequest = nil
     }
 
     var body: some View {
@@ -72,11 +78,16 @@ struct ServerView: View {
             Group {
                 switch selectedTab {
                 case .overview:
-                    OverviewTabContent()
+                    OverviewTabContent(onChangeWhoCanConnect: {
+                        networkTab = .connection
+                        selectedTab = .network
+                    })
+                case .network:
+                    ServerSettingsTabContent(draft: $draft, page: $networkTab, generatedKey: $generatedKey)
+                case .connectApps:
+                    ConnectAppsTabContent()
                 case .models:
                     ServerModelsTabContent(searchText: searchText)
-                case .settings:
-                    ServerSettingsTabContent()
                 case .apiReference:
                     APIReferenceTabContent(searchText: searchText)
                 }
@@ -87,12 +98,15 @@ struct ServerView: View {
         .background(theme.primaryBackground)
         .environment(\.theme, themeManager.currentTheme)
         .onAppear {
-            focusSettingsTabIfRequested()
+            openRequestedPage()
             withAnimation(.easeOut(duration: 0.25).delay(0.05)) {
                 hasAppeared = true
             }
         }
-        .onChange(of: managementState.serverSectionRequest) { _ in focusSettingsTabIfRequested() }
+        .onChange(of: managementState.serverSectionRequest) { _ in openRequestedPage() }
+        .onChangeWithPrevious(of: server.configuration) { previous, saved in
+            draft = ServerSettingsDraftRules.rebased(draft, from: previous, to: saved)
+        }
     }
 
     private var headerView: some View {
@@ -102,12 +116,75 @@ struct ServerView: View {
         ) {
             EmptyView()
         } tabsRow: {
-            HeaderTabsRow(
-                selection: $selectedTab,
-                searchText: $searchText,
-                searchPlaceholder: selectedTab == .models ? "Search models" : "Search endpoints",
-                showSearch: selectedTab == .apiReference || selectedTab == .models
+            // Five tabs and a search field don't always fit one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    tabSelector
+                    Spacer(minLength: 0)
+                    searchField
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    ServerScrollingTabs { tabSelector }
+                    searchField
+                }
+            }
+        }
+    }
+
+    private var tabSelector: some View {
+        AnimatedTabSelector(
+            selection: $selectedTab,
+            marked: ServerSettingsDraftRules.hasUnsavedChanges(draft, saved: server.configuration)
+                ? [.network] : []
+        )
+    }
+
+    @ViewBuilder
+    private var searchField: some View {
+        if selectedTab == .apiReference || selectedTab == .models {
+            SearchField(
+                text: $searchText,
+                placeholder: selectedTab == .models ? "Search models" : "Search endpoints",
+                width: 200
             )
+        }
+    }
+}
+
+// MARK: - Page Layout
+
+/// A tab row that scrolls sideways rather than widening the window.
+struct ServerScrollingTabs<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                content()
+                Spacer(minLength: 0)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                content()
+            }
+        }
+    }
+}
+
+/// The scrolling column each Server page uses, with search landing.
+struct ServerPageScroll<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    content()
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 24)
+                .settingsPageColumn()
+            }
+            .settingsLandingScroll(proxy: proxy)
         }
     }
 }
@@ -115,18 +192,60 @@ struct ServerView: View {
 // MARK: - Overview Tab Content
 
 private struct OverviewTabContent: View {
+    let onChangeWhoCanConnect: () -> Void
+
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                ServerStatusCard()
-                AccessKeysSection()
-                CommandLineToolSection()
-                CodexCLISetupSection()
-                RelaysSectionView()
+        ServerPageScroll {
+            ServerStatusCard()
+                .settingsLandingAnchor("server.url")
+            WhoCanConnectCard(onChange: onChangeWhoCanConnect)
+                .settingsLandingAnchor("server.whoCanConnect")
+            RelaysSectionView()
+                .settingsLandingAnchor("server.relays")
+        }
+    }
+}
+
+private struct ConnectAppsTabContent: View {
+    var body: some View {
+        ServerPageScroll {
+            CommandLineToolSection()
+            CodexCLISetupSection()
+        }
+    }
+}
+
+// MARK: - Who Can Connect
+
+private struct WhoCanConnectCard: View {
+    let onChange: () -> Void
+
+    @Environment(\.theme) private var theme
+    @EnvironmentObject var server: ServerController
+    @ObservedObject private var relayManager = RelayTunnelManager.shared
+    @ObservedObject private var agentManager = AgentManager.shared
+
+    private var relayAgents: Int {
+        agentManager.agents.filter { relayManager.isTunnelEnabled(for: $0.id) }.count
+    }
+
+    var body: some View {
+        SettingsTitledCard(theme: theme, title: L("Who Can Connect")) {
+            Button(action: onChange) {
+                Text("Change", bundle: .module)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 24)
-            .settingsPageColumn()
+            .buttonStyle(SettingsButtonStyle(isCompact: true))
+        } content: {
+            ForEach(
+                ServerOverviewCopy.whoCanConnect(
+                    exposed: server.configuration.exposeToNetwork, relayAgents: relayAgents),
+                id: \.self
+            ) { line in
+                Text(verbatim: line)
+                    .font(.system(size: 12))
+                    .foregroundColor(theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -137,53 +256,26 @@ private struct ServerStatusCard: View {
     @Environment(\.theme) private var theme
     @EnvironmentObject var server: ServerController
 
-    private var serverURL: String {
-        "http://\(server.localNetworkAddress):\(server.port)"
-    }
-
     var body: some View {
         SettingsTitledCard(theme: theme, title: L("Status")) {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Server URL", bundle: .module)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.secondaryText)
-
-                    HStack(spacing: 10) {
-                        Text(serverURL)
-                            .font(.system(size: 14, weight: .medium, design: .monospaced))
-                            .foregroundColor(theme.primaryText)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .settingsControlSurface(theme)
-
-                        Button(action: {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(serverURL, forType: .string)
-                        }) {
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(theme.secondaryText)
-                                .padding(8)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .fill(theme.tertiaryBackground)
-                                )
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .localizedHelp("Copy URL")
-                    }
-                }
+            HStack {
+                Text("Server URL", bundle: .module)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(theme.secondaryText)
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 8) {
-                    Text("Status", bundle: .module)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(theme.secondaryText)
+                ServerStatusBadge(health: server.serverHealth)
+            }
 
-                    ServerStatusBadge(health: server.serverHealth)
-                }
+            ForEach(
+                ServerOverviewCopy.addresses(
+                    exposed: server.configuration.exposeToNetwork,
+                    port: server.port,
+                    networkAddress: server.localNetworkAddress
+                )
+            ) { address in
+                addressRow(address)
             }
 
             if !server.isRunning && server.serverHealth == .stopped {
@@ -207,11 +299,49 @@ private struct ServerStatusCard: View {
             }
         }
     }
+
+    private func addressRow(_ address: ServerOverviewCopy.Address) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: address.title)
+                .font(.system(size: 11))
+                .foregroundColor(theme.tertiaryText)
+
+            HStack(spacing: 10) {
+                Text(verbatim: address.url)
+                    .font(.system(size: 14, weight: .medium, design: .monospaced))
+                    .foregroundColor(theme.primaryText)
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .settingsControlSurface(theme)
+
+                Button(action: {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(address.url, forType: .string)
+                }) {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(theme.secondaryText)
+                        .padding(8)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(theme.tertiaryBackground)
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .localizedHelp("Copy URL")
+            }
+        }
+    }
 }
 
 // MARK: - Access Keys Section
 
-private struct AccessKeysSection: View {
+struct AccessKeysSection: View {
+    @Binding var generatedKey: String?
+
     @Environment(\.theme) private var theme
     @EnvironmentObject var server: ServerController
 
@@ -224,7 +354,6 @@ private struct AccessKeysSection: View {
     @State private var showingKeyGenerator = false
     @State private var newKeyLabel = ""
     @State private var newKeyExpiration: AccessKeyExpiration = .days90
-    @State private var generatedKey: String?
     @State private var isGeneratingKey = false
     @State private var keyGenError: String?
     @State private var accessKeyError: String?
@@ -704,7 +833,7 @@ private struct CodexCLISetupSection: View {
                 note(
                     String(
                         format: L(
-                            "Network exposure is on, so Codex must send an access key even from this Mac. Create one under Access Keys and export %@ in the shell that runs codex."
+                            "Network exposure is on, so Codex must send an access key even from this Mac. Create one under Network & Access → Access Keys and export %@ in the shell that runs codex."
                         ),
                         CodexCLIConfiguration.accessKeyEnvironmentVariable
                     ))

@@ -178,7 +178,7 @@ struct SettingsSearchIndexTests {
     }
 
     /// The local access-key switch: found by search, anchored on its row, and
-    /// the result opens Server → Settings.
+    /// the result opens Server → Network & Access → Connection.
     @Test("The local access key switch is findable")
     func localAccessKeySwitchIsSearchable() throws {
         let hit = try #require(
@@ -192,7 +192,7 @@ struct SettingsSearchIndexTests {
         #expect(
             try Self.source("Management/ManagementView.swift")
                 .contains("stateManager.serverSectionRequest = subTab"))
-        #expect(try Self.source("Settings/ServerView.swift").contains("focusSettingsTabIfRequested()"))
+        #expect(try Self.source("Settings/ServerView.swift").contains("openRequestedPage()"))
     }
 
     @Test("Mobile, Browser Use and Web Search controls are findable")

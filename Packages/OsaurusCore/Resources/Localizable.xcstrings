@@ -465,6 +465,34 @@
         }
       }
     },
+    "Agents with the relay on: %lld. Anyone with one of their public links can reach this Mac, and needs an access key for chats, agents and tools." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten mit eingeschaltetem Relay: %lld. Wer einen ihrer öffentlichen Links hat, kann diesen Mac erreichen und braucht für Chats, Agenten und Tools einen Zugangsschlüssel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启中继的智能体：%lld。任何持有其公开链接的人都能访问这台 Mac，聊天、智能体和工具仍需访问密钥。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "릴레이가 켜진 에이전트: %lld. 공개 링크를 가진 사람은 누구나 이 Mac에 접근할 수 있으며, 채팅, 에이전트, 도구에는 액세스 키가 필요합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агентов с включённым ретранслятором: %lld. Любой, у кого есть их публичная ссылка, может обратиться к этому Mac; для чатов, агентов и инструментов нужен ключ доступа."
+          }
+        }
+      }
+    },
     "Alex" : {
       "localizations" : {
         "de" : {
@@ -534,6 +562,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Автоматизация запускает агента или задаёт вопрос модели, когда что-то происходит."
+          }
+        }
+      }
+    },
+    "Animation and Shadows" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animation und Schatten"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动画与阴影"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애니메이션 및 그림자"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Анимация и тени"
           }
         }
       }
@@ -1413,6 +1469,34 @@
         }
       }
     },
+    "Connect Apps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps verbinden"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接应用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 연결"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение приложений"
+          }
+        }
+      }
+    },
     "Continuation of a task delegated by another agent" : {
       "localizations" : {
         "de" : {
@@ -2238,6 +2322,34 @@
         }
       }
     },
+    "Expose to Network is on, so chats, agents and tools need an access key, even from this Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Im Netzwerk freigeben“ ist an, deshalb brauchen Chats, Agenten und Tools einen Zugangsschlüssel, auch von diesem Mac aus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启“暴露到网络”，因此聊天、智能体和工具需要访问密钥，即使在这台 Mac 上也是如此。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "'네트워크에 노출'이 켜져 있어, 이 Mac에서도 채팅, 에이전트, 도구에는 액세스 키가 필요합니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включён параметр «Выставить в сеть», поэтому для чатов, агентов и инструментов нужен ключ доступа, даже с этого Mac."
+          }
+        }
+      }
+    },
     "Failed at" : {},
     "Failure handlers" : {
       "localizations" : {
@@ -2864,6 +2976,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Увеличить"
+          }
+        }
+      }
+    },
+    "Installed at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installiert unter %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装到 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@에 설치됨"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установлено в %@"
           }
         }
       }
@@ -3859,6 +3999,62 @@
         }
       }
     },
+    "Network & Access" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk & Zugriff"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络与访问"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 및 접근"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть и доступ"
+          }
+        }
+      }
+    },
+    "Network exposure is on, so Codex must send an access key even from this Mac. Create one under Network & Access → Access Keys and export %@ in the shell that runs codex." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Netzwerkfreigabe ist an, deshalb muss Codex auch von diesem Mac aus einen Zugangsschlüssel senden. Erstelle einen unter „Netzwerk & Zugriff → Zugangsschlüssel“ und exportiere %@ in der Shell, in der codex läuft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络开放已启用，因此即使在这台 Mac 上，Codex 也必须发送访问密钥。请在“网络与访问 → 访问密钥”中创建一个，并在运行 codex 的终端中导出 %@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 노출이 켜져 있어 이 Mac에서도 Codex가 액세스 키를 보내야 합니다. '네트워크 및 접근 → 액세스 키'에서 키를 만들고 codex를 실행하는 셸에서 %@을(를) export하세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ из сети включён, поэтому Codex должен отправлять ключ доступа даже с этого Mac. Создайте его в разделе «Сеть и доступ → Ключи доступа» и экспортируйте %@ в оболочке, где запускается codex."
+          }
+        }
+      }
+    },
     "New Automation" : {
       "localizations" : {
         "de" : {
@@ -3911,6 +4107,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Новая автоматизация…"
+          }
+        }
+      }
+    },
+    "New chats with this agent open in this folder, unless their project has its own. You can also set it from the folder menu beside the model in chat." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Chats mit diesem Agenten öffnen sich in diesem Ordner, außer ihr Projekt hat einen eigenen. Du kannst ihn auch über das Ordnermenü neben dem Modell im Chat festlegen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与此智能体的新聊天会在此文件夹中打开，除非其项目有自己的文件夹。你也可以在聊天中通过模型旁边的文件夹菜单设置。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 에이전트와의 새 채팅은 프로젝트에 자체 폴더가 없으면 이 폴더에서 열립니다. 채팅에서 모델 옆의 폴더 메뉴로도 설정할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые чаты с этим агентом открываются в этой папке, если у их проекта нет своей. Её также можно задать через меню папки рядом с моделью в чате."
           }
         }
       }
@@ -4576,6 +4800,34 @@
         }
       }
     },
+    "Only this Mac. Other devices can't connect." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur dieser Mac. Andere Geräte können sich nicht verbinden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅这台 Mac。其他设备无法连接。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac만 가능합니다. 다른 기기는 연결할 수 없습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только этот Mac. Другие устройства подключиться не могут."
+          }
+        }
+      }
+    },
     "Only when" : {
       "localizations" : {
         "de" : {
@@ -4842,6 +5094,34 @@
       "comment" : "Label for a macOS app event trigger value.",
       "isCommentAutoGenerated" : true
     },
+    "Proxy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프록시"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прокси"
+          }
+        }
+      }
+    },
     "Published" : {},
     "Quits" : {
       "comment" : "A verb describing the action of quitting an app.",
@@ -4989,6 +5269,34 @@
         }
       }
     },
+    "Reinstall" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu installieren"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安装"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 설치"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переустановить"
+          }
+        }
+      }
+    },
     "Release Notes" : {
       "localizations" : {
         "de" : {
@@ -5023,6 +5331,34 @@
         }
       }
     },
+    "Remove Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner entfernen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除文件夹"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 제거"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Убрать папку"
+          }
+        }
+      }
+    },
     "Request timeout" : {
       "localizations" : {
         "de" : {
@@ -5053,6 +5389,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請求超時"
+          }
+        }
+      }
+    },
+    "Reset Network & Access" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzwerk & Zugriff zurücksetzen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置“网络与访问”"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "네트워크 및 접근 재설정"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбросить «Сеть и доступ»"
           }
         }
       }
@@ -70840,6 +71204,34 @@
         }
       }
     },
+    "Text & Code" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text & Code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字与代码"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 및 코드"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст и код"
+          }
+        }
+      }
+    },
     "Text & Image" : {
       "localizations" : {
         "de" : {
@@ -72392,7 +72784,34 @@
         }
       }
     },
-    "The folder can change after this reply finishes." : {},
+    "The folder can change after this reply finishes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst den Ordner ändern, sobald diese Antwort fertig ist."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 답변이 끝난 후에 폴더를 변경할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Папку можно будет сменить после завершения этого ответа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此回复完成后即可更改文件夹。"
+          }
+        }
+      }
+    },
     "The get_state request was rejected." : {
       "localizations" : {
         "de" : {
@@ -74224,6 +74643,34 @@
         }
       }
     },
+    "This Mac and other devices on your network." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac und andere Geräte in deinem Netzwerk."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 和你网络中的其他设备。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac과 네트워크의 다른 기기에서 연결할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac и другие устройства в вашей сети."
+          }
+        }
+      }
+    },
     "This Mac cannot run the sandbox (sandbox-exec was not found). Claude Code can use a selected chat folder instead." : {
       "localizations" : {
         "de" : {
@@ -74304,6 +74751,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Этот Mac не может запустить песочницу."
+          }
+        }
+      }
+    },
+    "This Mac, and the internet through the relay. Other devices on your network can't connect directly." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac und das Internet über das Relay. Andere Geräte in deinem Netzwerk können sich nicht direkt verbinden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac，以及通过中继访问的互联网。你网络中的其他设备无法直接连接。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac, 그리고 릴레이를 통한 인터넷에서 연결할 수 있습니다. 네트워크의 다른 기기는 직접 연결할 수 없습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac и интернет через ретранслятор. Другие устройства в вашей сети не могут подключиться напрямую."
+          }
+        }
+      }
+    },
+    "This Mac, other devices on your network, and the internet through the relay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Mac, andere Geräte in deinem Netzwerk und das Internet über das Relay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac、你网络中的其他设备，以及通过中继访问的互联网。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac, 네트워크의 다른 기기, 그리고 릴레이를 통한 인터넷에서 연결할 수 있습니다."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Mac, другие устройства в вашей сети и интернет через ретранслятор."
           }
         }
       }
@@ -82708,6 +83211,34 @@
         }
       }
     },
+    "Who Can Connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer sich verbinden kann"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谁可以连接"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 가능한 대상"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кто может подключиться"
+          }
+        }
+      }
+    },
     "Who drove this" : {
       "comment" : "A heading for the user who generated the log.",
       "isCommentAutoGenerated" : true
@@ -82736,6 +83267,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Будет импортирован как копия"
+          }
+        }
+      }
+    },
+    "Window" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "윈도우"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Окно"
           }
         }
       }
@@ -83494,6 +84053,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You.com API 金鑰"
+          }
+        }
+      }
+    },
+    "Your Network" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Netzwerk"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的网络"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 네트워크"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша сеть"
           }
         }
       }

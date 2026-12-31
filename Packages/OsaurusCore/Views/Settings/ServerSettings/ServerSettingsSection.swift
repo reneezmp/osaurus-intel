@@ -17,8 +17,9 @@ import SwiftUI
 enum ServerSettingsSection: String, CaseIterable, Hashable, Identifiable {
     case connection
     case globalProxy
-    case authentication
+    case accessKeys
     #if !OSAURUS_INTEL
+    case authentication
     case sampling
     case concurrency
     case cache
@@ -38,8 +39,9 @@ enum ServerSettingsSection: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .connection: return "Connection"
         case .globalProxy: return "Global Proxy"
-        case .authentication: return "Authentication"
+        case .accessKeys: return "Access Keys"
         #if !OSAURUS_INTEL
+        case .authentication: return "Authentication"
         case .sampling: return "Sampling Defaults"
         case .concurrency: return "Concurrency & Batching"
         case .cache: return "Cache"
@@ -59,8 +61,9 @@ enum ServerSettingsSection: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .connection: return "network"
         case .globalProxy: return "shield.lefthalf.filled"
-        case .authentication: return "key.horizontal"
+        case .accessKeys: return "key"
         #if !OSAURUS_INTEL
+        case .authentication: return "key.horizontal"
         case .sampling: return "slider.horizontal.3"
         case .concurrency: return "gauge.low"
         case .cache: return "externaldrive.connected.to.line.below"
@@ -77,9 +80,11 @@ enum ServerSettingsSection: String, CaseIterable, Hashable, Identifiable {
 
     var group: ServerSettingsSectionGroup {
         switch self {
-        case .connection, .globalProxy, .authentication:
+        case .connection, .globalProxy, .accessKeys:
             return .server
         #if !OSAURUS_INTEL
+        case .authentication:
+            return .server
         case .sampling:
             return .generation
         case .concurrency, .cache, .speculative, .liveActivity:

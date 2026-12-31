@@ -1829,7 +1829,7 @@ private struct ActionsPopoverButton: View {
 // MARK: - Session Activity Ring
 
 /// Ring drawn around a row's 24pt avatar while its run is live. `.working`
-/// continuously rotates an angular-gradient stroke (a steady ring under
+/// turns an angular-gradient stroke (`TurningRing`; a steady ring under
 /// Reduce Motion); `.waitingForInput` renders a steady warning ring with a
 /// question-mark badge, matching `BackgroundTaskStatus.waitingForInput`'s
 /// iconography.
@@ -1838,7 +1838,6 @@ struct SessionActivityRing: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isSpinning = false
 
     private static let diameter: CGFloat = 30
     private static let lineWidth: CGFloat = 2
@@ -1849,25 +1848,16 @@ struct SessionActivityRing: View {
             if reduceMotion {
                 ring(theme.accentColor.opacity(0.85))
             } else {
-                Circle()
-                    .stroke(
-                        AngularGradient(
-                            gradient: Gradient(colors: [
-                                theme.accentColor.opacity(0.05),
-                                theme.accentColor,
-                            ]),
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round)
-                    )
-                    .frame(width: Self.diameter, height: Self.diameter)
-                    .rotationEffect(.degrees(isSpinning ? 360 : 0))
-                    .animation(
-                        .linear(duration: 1.1).repeatForever(autoreverses: false),
-                        value: isSpinning
-                    )
-                    .onAppear { isSpinning = true }
-                    .onDisappear { isSpinning = false }
+                TurningRing(
+                    stops: [
+                        .init(color: theme.accentColor.opacity(0.05), location: 0),
+                        .init(color: theme.accentColor, location: 1),
+                    ],
+                    outline: RoundedRectangle(cornerRadius: Self.diameter / 2),
+                    lineWidth: Self.lineWidth,
+                    period: 1.1
+                )
+                .frame(width: Self.diameter, height: Self.diameter)
             }
         case .waitingForInput:
             ring(theme.warningColor.opacity(0.9))
