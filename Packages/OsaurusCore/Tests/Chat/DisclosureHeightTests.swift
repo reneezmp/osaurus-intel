@@ -126,7 +126,8 @@ struct DisclosureHeightTests {
             window.contentView!.addSubview(view)
             window.orderFront(nil)
             let lines = (0 ..< 20).map { FileDiff.Line(kind: .added, text: "line \($0)") }
-            let diff = FileDiff(path: "a.txt", language: nil, lines: lines, addedCount: 20, removedCount: 0)
+            let diff = FileDiff(path: "a.txt", language: nil, lines: lines, addedCount: 20, removedCount: 0, isPreview: false,
+                truncated: false, rawDiff: "")
             var heights: [CGFloat] = []
             view.configure(diff: diff, collapsed: true, width: 560, theme: DarkTheme())
             view.onHeightChanged = { heights.append(view.displayedHeight(cardWidth: 560)) }
