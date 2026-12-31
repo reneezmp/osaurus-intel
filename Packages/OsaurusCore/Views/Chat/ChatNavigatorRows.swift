@@ -228,7 +228,6 @@ struct NavigatorActivityIndicator: View {
 
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isSpinning = false
 
     var body: some View {
         Group {
@@ -236,17 +235,26 @@ struct NavigatorActivityIndicator: View {
             case .working:
                 ZStack {
                     Circle().stroke(theme.border.subtle, lineWidth: 1.5)
-                    Circle()
-                        .trim(from: 0, to: reduceMotion ? 0.75 : 0.25)
-                        .stroke(theme.accentColor, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-                        .rotationEffect(.degrees(isSpinning ? 360 : 0))
-                        .animation(
-                            reduceMotion ? nil : .linear(duration: 1.2).repeatForever(autoreverses: false),
-                            value: isSpinning)
+                    if reduceMotion {
+                        Circle()
+                            .trim(from: 0, to: 0.75)
+                            .stroke(theme.accentColor, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    } else {
+                        // A quarter arc: the gradient is clear up to its start.
+                        TurningRing(
+                            stops: [
+                                .init(color: theme.accentColor.opacity(0), location: 0),
+                                .init(color: theme.accentColor.opacity(0), location: 0.75),
+                                .init(color: theme.accentColor, location: 0.75),
+                                .init(color: theme.accentColor, location: 1),
+                            ],
+                            outline: RoundedRectangle(cornerRadius: diameter / 2),
+                            lineWidth: 1.5,
+                            period: 1.2
+                        )
+                    }
                 }
                 .frame(width: diameter, height: diameter)
-                .onAppear { isSpinning = !reduceMotion }
-                .onDisappear { isSpinning = false }
             case .waitingForInput:
                 if diameter > 11 {
                     Circle().stroke(theme.warningColor, lineWidth: 1.5)
