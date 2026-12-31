@@ -22,7 +22,7 @@ An agent's page opens with a header: **‹ Agents** goes back, clicking the agen
 - **General** — Configure (name, description, instructions, default model, **Lock Model**, temperature, max tokens) and Appearance (avatar, greeting, quick actions, theme). Lock Model keeps every chat of the agent, older ones too, on its default model; if that model is missing, Send is refused instead of switching. Duplicate keeps the lock. A per-agent context cap (`generation_settings.context_length_cap`) is set through configuration and shown for review first.
 - **Abilities** — Overview (what the agent may do), Tools (which tools and skills it can use, Auto or Manual selection; counts show how many are assigned, and hovering a tool shows where it comes from).
 - **Connections** — Network (Bonjour discovery on your local network); Remote Connections and Channels are shown but belong to features not in this build.
-- **Automation** — the agent's schedules and watchers. With Self-scheduling on, a **Next Run** banner above the tabs shows the agent's next wake-up, with Run now, Pause and editing its instructions.
+- **Automation** — the agent's automations. With Self-scheduling on, a **Next Run** banner above the tabs shows the agent's next wake-up, with Run now, Pause and editing its instructions.
 - **Memory** — the agent's memory and its private Database.
 
 ## Tool approvals per agent (agent → Abilities → Tools)
@@ -48,7 +48,7 @@ Each agent runs on **Osaurus (built-in)** or on a runtime you registered under S
 
 ## Working folder
 
-**+** → **Add folder** in the message box gives the current chat access to one folder: file read/write/edit/search, shell, undo/history, and git tools in a repository. Picking a folder (or letting the agent open the picker with `prompt_working_folder`) also remembers it on the agent, so new chats, schedules, and watchers start there. See the Chat topic for the file formats the folder tools handle.
+**+** → **Add folder** in the message box gives the current chat access to one folder: file read/write/edit/search, shell, undo/history, and git tools in a repository. Picking a folder (or letting the agent open the picker with `prompt_working_folder`) also remembers it on the agent, so new chats and automations start there. See the Chat topic for the file formats the folder tools handle.
 
 ## The Orchestrator vs custom agents
 

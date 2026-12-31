@@ -12,7 +12,7 @@ Ask the assistant to change declarative settings in chat (`osaurus_config`); eve
 
 ## Settings sidebar
 
-General (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys, Identity, Permissions, Privacy), Models (Cloud Models, Model Defaults), Agents (Orchestrator, Agents, Runtimes), Capabilities (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), Automation (Schedules, Watchers, Computer Use, Browser Use), Developer Tools (Tasks, Server, Sandbox, Insights). Local Models is listed under "Not Available on This Mac".
+General (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys, Identity, Permissions, Privacy), Models (Cloud Models, Model Defaults), Agents (Orchestrator, Agents, Runtimes), Capabilities (Web Search, Knowledge, Memory, Tools & MCP, Skills, Commands, Plugins), Automation (Automations, Computer Use, Browser Use), Developer Tools (Tasks, Server, Sandbox, Insights). Local Models is listed under "Not Available on This Mac".
 
 ## What the assistant can change in chat
 
@@ -21,7 +21,7 @@ General (Approvals, General, Conversation, Voice, Themes, Credits, Mobile, Keys,
 - Agents: create and update custom agents, their capability toggles, which agent new chats open with (`new_chat_agent`), and which built-in Apple apps an agent may use (`capabilities.apple_apps`). The Orchestrator never calls the Apple app tools itself; ask it to "give Planner access to Calendar" and it patches that custom agent.
 - Tools: global enablement and permission policies.
 - Delegation: which custom agents the Orchestrator may delegate to (`delegation.spawnable_agents`).
-- Also: MCP servers, plugins, cloud providers (a provider key goes through a secure sheet, never chat), web-search providers, slash commands, knowledge collections, schedules and watchers.
+- Also: MCP servers, plugins, cloud providers (a provider key goes through a secure sheet, never chat), web-search providers, slash commands, knowledge collections, automations.
 
 ## What lives only in the Settings UI
 

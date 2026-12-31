@@ -25,7 +25,7 @@ A chat you open and type into is not a task: you are already watching it.
 
 ## After a restart
 
-Tasks left open when Osaurus quit are closed at the next launch: a waiting one as **Stopped**, a running one as **Interrupted**, with "Closed when Osaurus quit". A queued run's prompt lived only in memory, so **nothing is re-run or resumed automatically**; the list is history, not work. A schedule that came due while Osaurus was closed is handled by Schedules, not here.
+Tasks left open when Osaurus quit are closed at the next launch: a waiting one as **Stopped**, a running one as **Interrupted**, with "Closed when Osaurus quit". A queued run's prompt lived only in memory, so **nothing is re-run or resumed automatically**; the list is history, not work. A schedule that came due while Osaurus was closed is handled by Automations, not here.
 
 ## Privacy and limits
 

@@ -1,17 +1,24 @@
 ---
-title: Watchers
-summary: Point an agent at a folder; it runs your instructions automatically whenever the folder changes.
+title: Watching a Folder
+summary: Point a folder automation at a folder; it runs your instructions automatically whenever the folder changes.
 order: 92
 ---
 
-# Watchers
+# Watching a Folder
 
-Watchers are event-driven automation: while schedules run on a timer, a watcher reacts to files being added, changed, or removed in a folder and dispatches an agent with your instructions. Typical uses: a Downloads organizer, a screenshot renamer, an auto-commit for an Obsidian vault.
+A folder automation reacts to files being added, changed, or removed in a folder, and runs an agent with your instructions. While schedules run on a timer, this runs when the folder changes. Typical uses: a Downloads organizer, a screenshot renamer, an auto-commit for an Obsidian vault.
 
-## Creating a watcher
+## Creating a folder automation
 
-- Settings… (⌘,) → Watchers → Create Watcher: name, watched folder (Browse), instructions, and the custom agent that handles the task. Every watcher needs a custom agent — the built-in Default agent cannot run watchers.
-- Options: **Recursive** monitors subdirectories (off by default); **Responsiveness** sets the debounce window.
+- Settings… (⌘,) → **Automations** → **Add Automation**, then pick **When a file shows up**.
+- **Choose the folder to watch**: pick the folder with **Browse**.
+- **Include subfolders**: watches subfolders too. Off by default.
+- **Responsiveness**: how long to wait after changes before a run. See below.
+- **Only when** → **Only files matching**: patterns such as `*.pdf, *.md`. Leave it empty to run on every change.
+- **Do**: usually **Run Agent**. The agent must be one you created. The built-in Default agent cannot run automations.
+- **Instructions**: what the agent should do. Use **Add a value** to add **Changed files** or **Watched folder**.
+
+A folder automation works in the folder it watches. It has no **If it happens again** section, because one loop handles each set of changes (see below).
 
 ## Responsiveness
 
@@ -25,12 +32,13 @@ The debounce coalesces rapid changes into a single trigger:
 ## How it runs
 
 - Changes are detected via FSEvents; only file metadata is read for change detection, never contents.
-- Each trigger dispatches the agent with your instructions plus folder context (structure and recently changed files). All triggers from one watcher accumulate into a single chat, shown as a tab of its agent.
+- Each trigger dispatches the agent with your instructions plus folder context (structure and recently changed files). By default, all triggers from one automation accumulate into a single chat, shown as a tab of its agent. Turn on **Start a new chat each time** to get a new chat for each trigger.
 - A convergence loop re-checks the folder after the agent finishes: if the agent itself changed files, it runs again until the folder stabilizes (max 5 iterations), so an organizer can't re-trigger itself endlessly.
-- Card badges: **Watching** (idle), **Running** (agent in progress), **Paused** (disabled). The context menu offers Edit, Trigger Now, Pause/Resume, and Delete.
+- The row badges are **On** (waiting for changes), **Running** (agent in progress), **Off** (turned off), and **Needs an agent** (no agent you created is set). The row has a switch to turn it on or off, a play button for **Run Now**, and a **…** menu with **Edit**, **Duplicate**, **Export…**, and **Delete**.
 
 ## Tips
 
 - Write idempotent instructions ("skip files already in a subfolder") so repeat runs are harmless.
-- Watchers only fire while Osaurus is running.
-- If a watcher stops triggering, check it is enabled, the folder still exists, and — if the bookmark went stale after a move — re-select the folder via Edit → Browse.
+- Folder automations only fire while Osaurus is running.
+- If a folder automation stops triggering, check it is on, the folder still exists, and — if the bookmark went stale after a move — re-select the folder via Edit → Browse.
+- Click **Run Now** to test the instructions on the folder's current contents before you rely on the trigger.

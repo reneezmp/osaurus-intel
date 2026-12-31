@@ -354,7 +354,7 @@ struct LessonRunnerTests {
         host.current.counts[.automations] = 2
         runner.refresh()
         let state = runner.questState(schedule)
-        #expect(state.isShortcut && state.title == "Go to Your Schedules")
+        #expect(state.isShortcut && state.title == "Go to Your Automations")
         host.visited = []
         runner.open(quest: schedule)
         #expect(host.visited == [.automations])
