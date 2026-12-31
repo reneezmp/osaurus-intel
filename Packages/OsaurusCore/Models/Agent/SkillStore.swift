@@ -101,13 +101,16 @@ public enum SkillStore {
     }
 
     /// Save a skill to disk. Built-in skills are immutable and never persisted.
-    public static func save(_ skill: Skill) async {
+    /// Returns the folder it was saved in, nil when nothing was written.
+    @discardableResult
+    public static func save(_ skill: Skill) async -> String? {
         if skill.isBuiltIn {
-            return
+            return nil
         }
 
         let slug = skill.xplaceholder_agentSkillsNamex
         var skillDir = skillsDirectory().appendingPathComponent(slug)
+        var placed = false
 
         if let oldName = skill.directoryName, oldName != slug {
             let oldDir = skillsDirectory().appendingPathComponent(oldName)
@@ -115,9 +118,18 @@ public enum SkillStore {
             let targetExists = FileManager.default.fileExists(atPath: skillDir.path)
             if oldExists && !targetExists {
                 try? FileManager.default.moveItem(at: oldDir, to: skillDir)
+                placed = true
             } else if oldExists {
                 skillDir = oldDir
+                placed = true
             }
+        }
+        // Same-named skills (a plugin's `pdf` next to your own `pdf`) used to
+        // share `skills/<slug>/`, so saving one overwrote the other. A new
+        // skill takes the first folder that is free or already its own
+        // (upstream).
+        if !placed {
+            skillDir = availableDirectory(for: skill, preferred: skill.directoryName ?? slug)
         }
 
         do {
@@ -140,7 +152,9 @@ public enum SkillStore {
             }
         } catch {
             print("[Osaurus] Failed to save skill \(skill.id): \(error)")
+            return nil
         }
+        return skillDir.lastPathComponent
     }
 
     /// Delete a skill by ID
@@ -231,6 +245,27 @@ public enum SkillStore {
 
     private static func skillsDirectory() -> URL {
         OsaurusPaths.skills()
+    }
+
+    /// `preferred`, else `preferred-2`, `-3`, …: the first folder that does
+    /// not exist or already holds this skill (matched by id). Scans every
+    /// existing candidate first so a re-save finds its own `-2` folder even
+    /// when `preferred` has since been freed.
+    static func availableDirectory(for skill: Skill, preferred: String) -> URL {
+        let base = skillsDirectory()
+        let name = preferred.isEmpty ? "skill-\(skill.id.uuidString.prefix(8).lowercased())" : preferred
+        var firstFree: URL?
+        for index in 1 ... 100 {
+            let candidate = base.appendingPathComponent(index == 1 ? name : "\(name)-\(index)")
+            guard FileManager.default.fileExists(atPath: candidate.path) else {
+                if firstFree == nil { firstFree = candidate }
+                // A gap ends the run of numbered folders this skill could own.
+                if index > 2 { break }
+                continue
+            }
+            if loadFromDirectory(candidate)?.id == skill.id { return candidate }
+        }
+        return firstFree ?? base.appendingPathComponent("\(name)-\(skill.id.uuidString.prefix(8).lowercased())")
     }
 
     private static func writeSkillFile(_ content: Data, named name: String, in baseDirectory: URL) throws {

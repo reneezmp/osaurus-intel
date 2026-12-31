@@ -3407,7 +3407,8 @@ final class ChatSession: ObservableObject {
             let chunkIdx = turns.count
             let userChunkIndex = chunkIdx - 1
             let conversationTitle = title
-            let userContent = context.userContent
+            // A delegated task is remembered without its contract (#3974).
+            let userContent = DispatchEnvelope.withoutDelegationContract(context.userContent)
             let userTokenCount = TokenEstimator.estimate(userContent)
 
             // Move the SQL insert + Vectura indexing off the main
@@ -3456,6 +3457,7 @@ final class ChatSession: ObservableObject {
                         title: conversationTitle
                     )
                 }
+                await MemoryService.shared.removeTranscriptIfDeleted(chat: convId)
             }
 
             if let assistantContent, !assistantContent.isEmpty {
@@ -3497,6 +3499,7 @@ final class ChatSession: ObservableObject {
                             title: conversationTitle
                         )
                     }
+                    await MemoryService.shared.removeTranscriptIfDeleted(chat: convId)
                 }
             }
         }
@@ -3507,7 +3510,7 @@ final class ChatSession: ObservableObject {
             let today = formatter.string(from: Date())
             Task.detached {
                 await MemoryService.shared.bufferTurn(
-                    userMessage: context.userContent,
+                    userMessage: DispatchEnvelope.withoutDelegationContract(context.userContent),
                     assistantMessage: assistantContent,
                     agentId: context.memoryAgentId,
                     conversationId: context.memoryConversationId,
@@ -6511,7 +6514,7 @@ extension ChatView {
             // the concatenated copy.
             if event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command,
                 event.charactersIgnoringModifiers?.lowercased() == "c",
-                ChatCrossSelection.shared.copyIfActive(window: event.window)
+                ChatCrossSelection.shared.copyForKeyCommand(window: event.window)
             {
                 return nil
             }

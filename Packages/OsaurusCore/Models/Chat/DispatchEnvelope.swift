@@ -97,6 +97,7 @@ struct DispatchEnvelope: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case selfScheduledRun(scheduledBy: String?, scheduledAt: String?, previousRun: String?)
         case watcherRun(watchedFolder: String?, changedPaths: [String], overflowCount: Int, iteration: Int?)
+        case delegatedTask(resuming: Bool)
     }
 
     let kind: Kind?
@@ -110,7 +111,10 @@ struct DispatchEnvelope: Equatable, Sendable {
     static func parse(_ content: String, sessionSource: SessionSource) -> DispatchEnvelope? {
         var kind: Kind?
         var display = content
-        if let scheduled = parseSelfScheduled(content) {
+        if let delegated = parseDelegation(content) {
+            kind = .delegatedTask(resuming: delegated.resuming)
+            display = delegated.input
+        } else if let scheduled = parseSelfScheduled(content) {
             kind = scheduled.kind
             display = scheduled.instructions
         } else if sessionSource == .watcher, let watcher = parseWatcher(content) {
@@ -121,6 +125,34 @@ struct DispatchEnvelope: Equatable, Sendable {
         let trimmedDisplay = display.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedDisplay.isEmpty else { return nil }
         return DispatchEnvelope(kind: kind, displayText: trimmedDisplay)
+    }
+
+    /// The task alone when `content` is a delegated task or follow-up, else
+    /// `content` unchanged. Memory stores and searches this text: the
+    /// delegation contract is the same about 1,000 characters every time, so
+    /// with it in place unrelated short tasks look alike (upstream #3974).
+    static func withoutDelegationContract(_ content: String) -> String {
+        guard let envelope = parse(content, sessionSource: .delegation), case .delegatedTask = envelope.kind
+        else { return content }
+        return envelope.displayText
+    }
+
+    // MARK: Delegation
+
+    private static func parseDelegation(_ text: String) -> (input: String, resuming: Bool)? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidates: [(open: String, close: String, resuming: Bool)] = [
+            (AgentDelegationDispatcher.delegatedTaskOpen, AgentDelegationDispatcher.delegatedTaskClose, false),
+            (AgentDelegationDispatcher.delegatedFollowUpOpen, AgentDelegationDispatcher.delegatedFollowUpClose, true),
+        ]
+        for candidate in candidates where trimmed.hasSuffix(candidate.close) {
+            // The contract is appended as "\n\n[Open]\n…"; the LAST opener is
+            // the real one even if the task text quotes the marker.
+            let marker = "\n\n" + candidate.open + "\n"
+            guard let range = trimmed.range(of: marker, options: .backwards) else { return nil }
+            return (String(trimmed[..<range.lowerBound]), candidate.resuming)
+        }
+        return nil
     }
 
     // MARK: Self-scheduled run
@@ -297,6 +329,17 @@ extension DispatchEnvelope {
     var badges: [Badge] {
         var out: [Badge] = []
         switch kind {
+        case let .delegatedTask(resuming):
+            out.append(
+                Badge(
+                    symbol: "arrow.turn.down.right",
+                    label: resuming ? L("Follow-up") : L("Delegated task"),
+                    tooltip: resuming
+                        ? L("Continuation of a task delegated by another agent")
+                        : L("Task delegated by another agent")
+                )
+            )
+
         case let .selfScheduledRun(scheduledBy, scheduledAt, previousRun):
             var tooltipLines: [String] = []
             if let scheduledBy { tooltipLines.append(L("Scheduled by \(scheduledBy)")) }

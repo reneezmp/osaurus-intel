@@ -3,8 +3,8 @@
 //  osaurusTests
 //
 //  Upstream's round-trip tests for the kinds Intel produces (plain text,
-//  self-scheduled runs), plus Intel's watcher framing. Channel and delegated
-//  envelopes are staged with their producers (docs/CHAT_UX_INTEL.md).
+//  self-scheduled runs, delegated tasks), plus Intel's watcher framing. Channel
+//  envelopes are staged with their producer (docs/CHAT_UX_INTEL.md).
 //
 
 import Foundation
@@ -33,6 +33,48 @@ struct DispatchEnvelopeTests {
     @Test
     func partialMarkers_returnNil() {
         #expect(DispatchEnvelope.parse("[Self-scheduled run] but no instructions header", sessionSource: .selfSchedule) == nil)
+    }
+
+    // MARK: - Delegation (upstream)
+
+    @Test
+    func withoutDelegationContract_keepsOnlyTheTask_andLeavesOtherTextAlone() {
+        let task = "Check this sentence."
+        for resuming in [false, true] {
+            let prompt = AgentDelegationDispatcher.delegatedPrompt(
+                input: task, workingFolderPath: "/tmp/project", resuming: resuming)
+            #expect(prompt != task)
+            #expect(DispatchEnvelope.withoutDelegationContract(prompt) == task)
+        }
+        for text in ["Hello", "I saw [Delegated task] in a log once", "  spaced  ", ""] {
+            #expect(DispatchEnvelope.withoutDelegationContract(text) == text)
+        }
+        #expect(DispatchEnvelope.parse("do the thing\n[/Delegated task]", sessionSource: .delegation) == nil)
+    }
+
+    @Test
+    func delegatedPrompt_showsTheTaskUnderABadge() throws {
+        let input = "Step 1: read [Delegated task] from the spec.\n\nStep 2: implement it."
+        let first = try #require(
+            DispatchEnvelope.parse(AgentDelegationDispatcher.delegatedPrompt(input: input), sessionSource: .delegation))
+        #expect(first.displayText == input)
+        #expect(first.kind == .delegatedTask(resuming: false))
+        #expect(first.badges.count == 1)
+        let next = try #require(
+            DispatchEnvelope.parse(
+                AgentDelegationDispatcher.delegatedPrompt(input: "Yes, the second.", resuming: true),
+                sessionSource: .delegation))
+        #expect(next.displayText == "Yes, the second.")
+        #expect(next.kind == .delegatedTask(resuming: true))
+    }
+
+    @Test
+    func recallSearchesADelegatedTaskWithoutItsContract() {
+        let prompt = AgentDelegationDispatcher.delegatedPrompt(input: "Explain the word lantern.")
+        #expect(SystemPromptComposer.resolveEffectiveQuery(query: prompt, messages: []) == "Explain the word lantern.")
+        #expect(
+            SystemPromptComposer.resolveEffectiveQuery(
+                query: "", messages: [ChatMessage(role: "user", content: prompt)]) == "Explain the word lantern.")
     }
 
     // MARK: - Self-scheduled run (upstream)

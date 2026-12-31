@@ -18,6 +18,7 @@ Memory is what Osaurus learns from your conversations; Knowledge is what you tea
 
 - Settings… (⌘,) → Memory: the Memory console (search, inspect, forget items), your Identity, **Your Overrides** (explicit facts always included), episode retention, consolidation, diagnostics, a bounded context preview, and Clear All Memory (irreversible).
 - Per-agent **Memory Recall** (the `search_memory` and `remember` tools) is a separate opt-in: agent → Abilities → Overview → Memory Recall. `remember` saves a fact when you ask the agent to remember something, and only while Memory is on for that agent. A newer fact about the same thing replaces the older one.
+- Deleting a chat also removes its word-for-word text from memory, so `search_memory` can no longer quote it. Facts and summaries already learned from it stay until you remove them in Memory.
 
 ## Storage
 

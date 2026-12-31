@@ -62,7 +62,6 @@ public enum AppMenuSymbol {
     public static let keyboardShortcuts = "keyboard"
     public static let lessons = "graduationcap"
     public static let layoutTour = "map"
-    public static let wrapped = "snowflake"
     public static let changelog = "list.bullet.rectangle"
     public static let reportIssue = "ladybug"
     public static let acknowledgements = "heart.text.square"
@@ -75,7 +74,7 @@ public enum AppMenuSymbol {
         toggleSidebar, toggleContextPanel, theme, zoomIn, zoomOut, actualSize,
         stopGenerating, focusMessageField, nextAgent, previousAgent, voiceDetectionOff, voiceDetectionOn,
         nextTab, previousTab, models, tools, server,
-        help, keyboardShortcuts, lessons, layoutTour, wrapped, changelog, reportIssue, acknowledgements,
+        help, keyboardShortcuts, lessons, layoutTour, changelog, reportIssue, acknowledgements,
     ]
 }
 

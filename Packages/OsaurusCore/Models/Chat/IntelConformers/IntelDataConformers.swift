@@ -1424,10 +1424,36 @@ final class SkillManager: ObservableObject, @unchecked Sendable {
     // doesn't compile.
 
     /// Register a skill from a plugin. If a skill with the same pluginId and name already exists, update it.
+    ///
+    /// Most plugins ship a `SKILL.md` with no id, so each launch parses it
+    /// under a new one. The installed copy keeps its id and folder, and extra
+    /// copies are removed (upstream #3969). Upstream also moves agents'
+    /// skill lists; Intel has no per-agent list naming a copy by its folder.
     func registerPluginSkill(_ skill: Skill) async {
+        // The launch refresh may still be reading: the copy on disk decides.
+        let slug = Skill.agentSkillsSlug(for: skill.name)
+        let installed = await SkillStore.loadAll().filter {
+            $0.pluginId == skill.pluginId && Skill.agentSkillsSlug(for: $0.name) == slug
+        }
+        // The first copy has the shortest folder name: `fetch`, then `fetch-2`.
+        let kept = installed.first { $0.id == skill.id } ?? installed.min {
+            let (a, b) = ($0.directoryName ?? "", $1.directoryName ?? "")
+            return (a.count, a) < (b.count, b)
+        }
+        var registered = skill
+        if let kept {
+            registered = Skill(
+                id: kept.id, name: skill.name, description: skill.description, version: skill.version,
+                author: skill.author, category: skill.category, keywords: skill.keywords,
+                instructions: skill.instructions, createdAt: kept.createdAt, references: skill.references,
+                assets: skill.assets, directoryName: kept.directoryName, pluginId: skill.pluginId)
+            for copy in installed where copy.id != kept.id {
+                _ = await SkillStore.delete(id: copy.id)
+            }
+        }
         // Upstream #2050: skills are a toggle-free library, so there is no
         // enabled state to preserve across a plugin update.
-        await SkillStore.save(skill)
+        await SkillStore.save(registered)
         await refreshUnlessBatching()
     }
 
@@ -2866,15 +2892,16 @@ final class SystemPromptComposer: @unchecked Sendable {
         }
     }
     /// Upstream `resolveEffectiveQuery`: the explicit `query`, else the most
-    /// recent user message. Feeds memory recall only.
+    /// recent user message. Feeds memory recall only. A delegated task is
+    /// searched without its contract, as memory stores it (#3974).
     static func resolveEffectiveQuery(query: String, messages: [ChatMessage]) -> String {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { return trimmed }
+        if !trimmed.isEmpty { return DispatchEnvelope.withoutDelegationContract(trimmed) }
         for message in messages.reversed() where message.role == "user" {
             if let content = message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !content.isEmpty
             {
-                return content
+                return DispatchEnvelope.withoutDelegationContract(content)
             }
         }
         return ""

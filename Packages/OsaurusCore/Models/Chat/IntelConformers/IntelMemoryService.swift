@@ -35,6 +35,8 @@ public actor MemoryService {
     public static let shared = MemoryService()
 
     private let db = MemoryDatabase.shared
+    /// Chats deleted since launch, see `removeTranscriptIfDeleted`.
+    private var deletedChats: Set<String> = []
 
     // MARK: Core-model breaker (Intel port of upstream 93513e8d6)
     //
@@ -286,6 +288,31 @@ public actor MemoryService {
             agentId: namespaceKey
         )
         await MemorySearchService.shared.indexTranscriptTurn(turn)
+    }
+
+    /// Takes the verbatim turns of deleted chats out of memory, for the agent
+    /// and for the project a chat was in; their vectors live in the same rows.
+    /// What was learned from them stays (upstream #3967).
+    func removeTranscripts(ofDeletedChats chats: Set<String>) async {
+        deletedChats.formUnion(chats)
+        // Closed (memory off, or not open yet): `MemorySearchService.initialize`
+        // calls again once it opens.
+        guard !deletedChats.isEmpty, db.isOpen else { return }
+        // All of them, so a removal that failed is tried again.
+        for chat in deletedChats {
+            do {
+                try db.deleteTranscriptForConversation(chat)
+            } catch {
+                MemoryLogger.database.error("Failed to remove a deleted chat from the transcript: \(error)")
+            }
+        }
+    }
+
+    /// A turn can still be on its way into the transcript when its chat is
+    /// deleted. Called once it is written, this takes it out again.
+    func removeTranscriptIfDeleted(chat: String) async {
+        guard deletedChats.contains(chat) else { return }
+        await removeTranscripts(ofDeletedChats: [chat])
     }
 
     /// Distill every pending conversation. `force` is kept for call-site parity

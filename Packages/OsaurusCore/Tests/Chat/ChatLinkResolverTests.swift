@@ -341,6 +341,38 @@ struct ChatLinkResolverTests {
         #expect(spy.openedURLs.isEmpty)
     }
 
+    @Test("sandbox: links resolve like file: links, on this Mac (Intel has no sandbox VM)")
+    func sandboxSchemeLinksResolve() throws {
+        let fx = try TempFixture()
+        defer { fx.cleanup() }
+
+        let artifact = try fx.writeFile("comparison_v4.html", under: fx.sessionArtifactsDir)
+        let spaced = try fx.writeFile("对比 报告.html", under: fx.sessionArtifactsDir)
+        let cases: [(Any, URL)] = [
+            (try markdownLinkAttribute("[a](sandbox:\(artifact.path))"), artifact),
+            ("sandbox://\(artifact.path)", artifact),
+            ("SANDBOX:\(artifact.path)", artifact),
+            ("sandbox:comparison_v4.html", artifact),
+            ("sandbox:\(spaced.path)", spaced),
+        ]
+        for (link, expected) in cases {
+            let res = ChatLinkResolver.resolve(rawLink: link, context: fx.context, knowledgeLookup: { _ in nil })
+            guard case .openFile(let found) = res else {
+                Issue.record("Expected \(link) to open a file, got \(res)")
+                continue
+            }
+            #expect(sameFile(found, expected))
+        }
+
+        for raw in ["sandbox:/mnt/data/gone.pdf", "sandbox:../outside/secret.html"] {
+            let res = ChatLinkResolver.resolve(rawLink: raw, context: fx.context, knowledgeLookup: { _ in nil })
+            guard case .fileNotFound = res else {
+                Issue.record("Expected \(raw) to be not found, got \(res)")
+                continue
+            }
+        }
+    }
+
     @Test("Mail, Calendar, Reminders and Contacts deep links open in their apps")
     func appleAppDeepLinksOpen() throws {
         let fx = try TempFixture()

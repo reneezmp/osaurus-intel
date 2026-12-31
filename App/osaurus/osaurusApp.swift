@@ -365,9 +365,6 @@ private extension osaurusApp {
                 MenuLabel(LCached("Chat Layout Tour"), AppMenuSymbol.layoutTour)
             }
 
-            // Seasonal (Dec 1 to Jan 2) and only for users with enough history.
-            WrappedHelpMenuItem()
-
             Divider()
 
             // Intel: this fork's own releases and tracker, not upstream's.

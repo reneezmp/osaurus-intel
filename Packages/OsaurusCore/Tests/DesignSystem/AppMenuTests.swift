@@ -69,11 +69,4 @@ struct AppMenuTests {
         #expect(!source.contains("github.com/osaurus-ai/"))
         #expect(source.components(separatedBy: "https://docs.osaurus.ai/").count == 2)
     }
-
-    @MainActor
-    @Test func closingWrappedCoversThatYearOnly() {
-        #expect(WrappedWindow.isDismissed(year: WrappedWindow.reviewYear))
-        #expect(!WrappedWindow.isDismissed(year: WrappedWindow.reviewYear - 1))
-        #expect(!WrappedWindow.isDismissed(year: 0))
-    }
 }

@@ -72,6 +72,10 @@ One per session. Created by `MemoryService.distillSession` once the writer's deb
 
 Raw user/assistant turns. Never injected into the default context block. Used only when the user asks for literal recall ("what did I exactly say...") or as fallback search via the `transcript` scope of `search_memory`.
 
+A task one agent delegates to another is stored as the task itself, without the delegation instructions sent around it (#3974).
+
+Deleting a chat deletes its transcript rows (their vectors are in the same rows), for the agent and for the project the chat was in. Pinned facts, episodes and identity learned from it stay; remove those in Settings → Memory (#3967).
+
 ### Memory vs. SOUL.md (sandbox)
 
 Memory and `SOUL.md` are **separate surfaces by design** — do not cross-pollinate them.

@@ -2146,6 +2146,11 @@ final class ChatSessionsManager: ObservableObject, @unchecked Sendable {
             removeFromDisk(at: fileURL)
             removeFromDisk(at: artifactsURL)
         }
+        // `search_memory` quotes the transcript word for word, so a deleted
+        // chat leaves it too (upstream #3967).
+        Task.detached(priority: .utility) {
+            await MemoryService.shared.removeTranscripts(ofDeletedChats: [id.uuidString])
+        }
         // Drop the session's file history and collect its now-unreferenced
         // snapshot blobs (upstream #2907 part A).
         Task { await FileChangeJournal.shared.purgeSession(id.uuidString) }

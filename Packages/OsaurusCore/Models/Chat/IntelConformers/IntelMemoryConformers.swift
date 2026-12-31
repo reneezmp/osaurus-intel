@@ -28,6 +28,8 @@ final class MemorySearchService: @unchecked Sendable {
         } catch {
             MemoryLogger.database.warning("Intel memory DB open failed: \(error)")
         }
+        // Chats deleted while the database was still closed.
+        await MemoryService.shared.removeTranscripts(ofDeletedChats: [])
         await EmbeddingClient.shared.prewarm(for: cfg)
         // Rows written before the model existed (it is never downloaded
         // automatically) or by another embedder have no usable vector, so
