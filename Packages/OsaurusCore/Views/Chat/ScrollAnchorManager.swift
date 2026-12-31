@@ -116,6 +116,7 @@ final class ScrollAnchorManager {
     /// manager. Prevents our own bounds change from being mis-classified
     /// as a user scroll (which would extend the grace window forever).
     private var isMutatingScrollOrigin: Bool = false
+    private var lastOriginY: CGFloat = 0
 
     /// Snapshot of the topmost visible row + pixel offset from its top edge
     /// to the clip view's top. Used by `saveAnchor`/`restoreAnchor` and
@@ -136,6 +137,52 @@ final class ScrollAnchorManager {
         let row: Int
         let blockId: String?
         let offsetFromRowTop: CGFloat
+    }
+
+    // MARK: - Glide
+
+    /// Whether content added at the bottom eases into place. Set while a
+    /// reply streams.
+    var easesFollowing = false
+
+    /// Carries a following reader down as a streamed line is added.
+    private let glide = ChatDisplayTicker()
+    private var lastGlideAt: CFTimeInterval = 0
+    /// Time for a glide to cover about two thirds of what is left.
+    private static let glideTimeConstant: CFTimeInterval = 0.07
+    /// Further than this is a jump (a card, a pasted block), not a new line.
+    static let maxGlideDistance: CGFloat = 120
+
+    var isGliding: Bool { glide.isRunning }
+
+    /// Stop a glide where it stands.
+    func stopGlide() {
+        glide.stop()
+    }
+
+    private var bottomOriginY: CGFloat {
+        guard let scrollView, let documentView = scrollView.documentView else { return 0 }
+        return max(0, documentView.frame.height - scrollView.contentView.bounds.height)
+    }
+
+    /// Covers a share of the remaining distance each frame. Reading the
+    /// bottom every time means a line added mid-glide just extends it.
+    private func glideStep(now: CFTimeInterval) {
+        guard isPinnedToBottom, !holdUnpinned, !isLiveScrolling, let scrollView else {
+            glide.stop()
+            return
+        }
+        let originY = scrollView.contentView.bounds.origin.y
+        let distance = bottomOriginY - originY
+        let elapsed = min(now - lastGlideAt, 0.05)
+        lastGlideAt = now
+        guard distance > 0.5 else {
+            glide.stop()
+            setScrollOriginY(bottomOriginY)
+            return
+        }
+        let step = distance * CGFloat(1 - exp(-elapsed / Self.glideTimeConstant))
+        setScrollOriginY(min(bottomOriginY, originY + max(step, 0.5)))
     }
 
     // MARK: - Setup & Teardown
@@ -167,7 +214,10 @@ final class ScrollAnchorManager {
             object: scrollView,
             queue: nil
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.isLiveScrolling = true }
+            MainActor.assumeIsolated {
+                self?.isLiveScrolling = true
+                self?.glide.stop()
+            }
         }
         didEndLiveScrollObserver = NotificationCenter.default.addObserver(
             forName: NSScrollView.didEndLiveScrollNotification,
@@ -213,6 +263,7 @@ final class ScrollAnchorManager {
     /// `updateNSView` → `applyBlocks` → ... loops back here.
     func applyAnchor(_ anchor: Anchor) {
         guard let tableView, let scrollView else { return }
+        glide.stop()
         let row: Int
         if let blockId = anchor.blockId, let resolved = rowForBlockId?(blockId),
             resolved < tableView.numberOfRows
@@ -287,6 +338,7 @@ final class ScrollAnchorManager {
             row < tableView.numberOfRows
         else { return false }
 
+        glide.stop()
         let rowRect = tableView.rect(ofRow: row)
         let targetY = rowRect.origin.y + position.offsetFromRowTop
         // Re-applied on every layout change while settling; skip no-ops so
@@ -317,6 +369,19 @@ final class ScrollAnchorManager {
         if !animated, abs(clipView.bounds.origin.y - maxY) <= 1.0 {
             return
         }
+
+        // A line's worth of new content is scrolled to over a few frames.
+        let distance = maxY - clipView.bounds.origin.y
+        if !animated, easesFollowing, isPinnedToBottom, distance > 0, distance <= Self.maxGlideDistance,
+            !ChatFrameAnimator.reduceMotion
+        {
+            if !glide.isRunning {
+                lastGlideAt = CACurrentMediaTime()
+                glide.start(on: scrollView) { [weak self] now in self?.glideStep(now: now) }
+            }
+            if glide.isRunning { return }
+        }
+        glide.stop()
 
         if animated {
             isMutatingScrollOrigin = true
@@ -355,6 +420,7 @@ final class ScrollAnchorManager {
     /// row wouldn't move into view.
     func scrollToRow(_ row: Int, animated: Bool = false) {
         guard let tableView, row >= 0, row < tableView.numberOfRows else { return }
+        glide.stop()
         isMutatingScrollOrigin = true
         HoverTrackingTableView.allowProgrammaticScroll = true
         defer {
@@ -382,6 +448,7 @@ final class ScrollAnchorManager {
     /// post-jump anchor restores).
     func scrollToY(_ y: CGFloat, animated: Bool) {
         guard let scrollView else { return }
+        glide.stop()
         let clipView = scrollView.contentView
         if animated {
             isMutatingScrollOrigin = true
@@ -402,6 +469,7 @@ final class ScrollAnchorManager {
     /// instead of re-snapping to bottom. Fires `onScrolledAwayFromBottom`
     /// if we were previously pinned.
     func unpinFromBottom() {
+        glide.stop()
         guard isPinnedToBottom else { return }
         isPinnedToBottom = false
         let cb = onScrolledAwayFromBottom
@@ -413,6 +481,8 @@ final class ScrollAnchorManager {
     /// `boundsDidChangeNotification` (e.g. content growing while the
     /// clip view stays at origin 0,0).
     func checkPinnedState() {
+        // Mid-glide the bottom is deliberately a little way off.
+        guard !glide.isRunning else { return }
         handleBoundsChanged()
     }
 
@@ -440,6 +510,15 @@ final class ScrollAnchorManager {
     /// discrete mouse-wheel ticks).
     private func handleBoundsChanged() {
         guard let scrollView else { return }
+        let originY = scrollView.contentView.bounds.origin.y
+        let movedUp = originY < lastOriginY - 0.5
+        lastOriginY = originY
+        if glide.isRunning {
+            // A glide only moves down, and still counts as at the bottom.
+            // Anything that moved the view up is someone else's scroll.
+            guard !isMutatingScrollOrigin, movedUp else { return }
+            glide.stop()
+        }
         if !isMutatingScrollOrigin {
             lastUserScrollTime = CACurrentMediaTime()
         }

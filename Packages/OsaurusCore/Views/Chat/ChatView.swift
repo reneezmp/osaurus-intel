@@ -3224,6 +3224,10 @@ final class ChatSession: ObservableObject {
     }
 
     private func completeRunCleanup() {
+        // Before the trim and the save below: a Stop lands between two beats
+        // of the reply, with the newest text still on its way to the turn.
+        liveStreamProcessor?.finishImmediately()
+        liveStreamProcessor = nil
         currentTask = nil
         isStreaming = false
         // The run ended; background workers it launched now outlive it on
@@ -3541,6 +3545,9 @@ final class ChatSession: ObservableObject {
 
     // MARK: - Private Helpers
 
+    /// The processor of the reply streaming now.
+    private weak var liveStreamProcessor: StreamingDeltaProcessor?
+
     /// Processes the streaming delta loop from the chat engine, updating the given
     /// assistant turn and UI state. Returns any parsed tool invocations and the
     /// final updated assistant turn.
@@ -3594,6 +3601,10 @@ final class ChatSession: ObservableObject {
         var processor = StreamingDeltaProcessor(turn: currentTurn) { [weak self] in
             self?.rebuildVisibleBlocks()
         }
+        liveStreamProcessor = processor
+        // A thrown error or a cancel leaves text received within the last
+        // beat: hand it over before anyone writes after it.
+        defer { processor.finishImmediately() }
 
         // The engine surfaces parsed tool calls by *throwing* a
         // `ServiceToolInvocation` (or `ServiceToolInvocations`) at end-of-
@@ -3609,7 +3620,7 @@ final class ChatSession: ObservableObject {
                 // envelopes: a call starting or finishing) are discrete.
                 noteRunProgress(delta.first == "\u{FFFE}" ? .discrete : .stream)
                 if !isRunActive(runId) {
-                    await processor.finalize(immediately: true)
+                    await processor.finalize()
                     return ([], currentTurn)
                 }
                 // Server-side tool call complete: add the call card + result turn to the chat log
@@ -3644,6 +3655,7 @@ final class ChatSession: ObservableObject {
                     processor = StreamingDeltaProcessor(
                         turn: newAssistantTurn
                     ) { [weak self] in self?.rebuildVisibleBlocks() }
+                    liveStreamProcessor = processor
                     rebuildVisibleBlocks()
                     continue
                 }
@@ -3674,6 +3686,7 @@ final class ChatSession: ObservableObject {
                     processor = StreamingDeltaProcessor(
                         turn: retryTurn
                     ) { [weak self] in self?.rebuildVisibleBlocks() }
+                    liveStreamProcessor = processor
                     rebuildVisibleBlocks()
                     continue
                 }
@@ -3807,7 +3820,7 @@ final class ChatSession: ObservableObject {
 
         // Flush any remaining buffered content; with smooth streaming this
         // waits for the paced tail to finish typing (upstream).
-        await processor.finalize(immediately: !isRunActive(runId))
+        await processor.finalize()
 
         if let first = firstDeltaTime {
             currentTurn.timeToFirstToken = first.timeIntervalSince(streamStartTime)
@@ -4977,6 +4990,8 @@ final class ChatSession: ObservableObject {
                             ) { [weak self] in
                                 self?.rebuildVisibleBlocks()
                             }
+                            liveStreamProcessor = processor
+                            defer { processor.finishImmediately() }
 
                             let stream = try await ChatExecutionContext.$currentFolderRoot
                                 .withValue(folderState.rootPath) {
@@ -5028,7 +5043,7 @@ final class ChatSession: ObservableObject {
                                     processor.receiveDelta(delta)
                                 }
                             }
-                            await processor.finalize(immediately: !isRunActive(runId))
+                            await processor.finalize()
                             // Nothing visible (thinking only, or nothing): say
                             // where the work stands (upstream).
                             if isRunActive(runId), assistantTurn.contentIsBlank {

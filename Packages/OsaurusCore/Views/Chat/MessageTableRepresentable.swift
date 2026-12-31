@@ -650,6 +650,7 @@ extension MessageTableRepresentable {
         /// The user took over scrolling: stop holding or re-pinning.
         func userDidScroll() {
             pinSettleDeadline = .distantPast
+            scrollAnchor.stopGlide()
             if heldScrollRestore != nil {
                 restoreHoldDeadline = .distantPast
                 endRestoreHold()
@@ -1112,6 +1113,8 @@ extension MessageTableRepresentable {
             let previousSearchCurrentTurnId = ctx.searchCurrentTurnId
             let previousSearchCurrentOccurrence = ctx.searchCurrentOccurrence
             let previousStreaming = ctx.isStreaming
+            // The update that ends a reply adds its footer, which eases in too.
+            scrollAnchor.easesFollowing = isStreaming || previousStreaming
             let previousLastAssistantTurnId = ctx.lastAssistantTurnId
             // NSView backed cells snapshot the theme
             // imperatively in configure(...). wen the user edits the theme

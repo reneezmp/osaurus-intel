@@ -209,3 +209,17 @@ private extension String {
         return self[idx ..< endIndex]
     }
 }
+
+/// Byte-wise prefix test: `String.hasPrefix` compares by grapheme, which is
+/// too slow to run on a long reply at every update.
+func utf8HasPrefix(_ text: String, _ prefix: String) -> Bool {
+    let fast = text.utf8.withContiguousStorageIfAvailable { a in
+        prefix.utf8.withContiguousStorageIfAvailable { b -> Bool in
+            guard b.count <= a.count else { return false }
+            guard let haystack = a.baseAddress, let bytes = b.baseAddress else { return b.isEmpty }
+            return memcmp(haystack, bytes, b.count) == 0
+        }
+    }
+    if let fast, let result = fast { return result }
+    return text.utf8.starts(with: prefix.utf8)
+}

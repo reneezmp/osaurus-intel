@@ -37,6 +37,14 @@ struct StringCleaningTests {
 
         #expect(cleaned == "Dependencies installed.")
     }
+
+    @Test
+    func stripGeminiDisplayMetadata_keepsIndentationWithoutMarkers() {
+        let input = "Run:\n\n```python\nif ok:\n    go()\n```\n\n- one\n  - nested"
+
+        #expect(StringCleaning.stripGeminiDisplayMetadata(input) == input)
+    }
+
     // MARK: - Leaked Harmony channel labels
 
     /// The bug: Gemma-4 emits `<|channel>thought\n…<channel|>`; when the closing

@@ -64,6 +64,11 @@ struct SelectableTextView: NSViewRepresentable {
     /// Optional cache key (turn ID) for persisting measured height across view recycling
     var cacheKey: String? = nil
 
+    struct SettledParagraph {
+        var source = ""
+        var renderedLength = 0
+    }
+
     final class Coordinator {
         var lastBlocks: [SelectableTextBlock] = []
         var lastWidth: CGFloat = 0
@@ -71,6 +76,9 @@ struct SelectableTextView: NSViewRepresentable {
         var lastMeasuredHeight: CGFloat = 0
         var cacheKey: String? = nil
         var blockLengths: [Int] = []  // per-block rendered lengths for incremental updates
+        /// The start of the last paragraph that is styled for good (see
+        /// `SettledInlineText`): its source, and its length once rendered.
+        var settledParagraph: SettledParagraph?
         /// Disables ThreadCache lookups once content changes (prevents stale heights during streaming)
         var contentChangedSinceInit: Bool = false
 
@@ -224,10 +232,11 @@ struct SelectableTextView: NSViewRepresentable {
 
     // MARK: - Incremental Updates
 
-    /// Apply an incremental text-storage update and bound the dirty rect to
-    /// the changed tail so WindowServer composites only the affected region.
-    /// Returns the character offset where the change begins, so callers can
-    /// skip the unbounded `needsDisplay = true` fallback.
+    /// Bring the text storage from `oldBlocks` to `newBlocks`, replacing only
+    /// the characters that differ. A streamed word is then an insertion at the
+    /// end: the paragraph it joins keeps its layout, its selection and any
+    /// fade in progress.
+    /// Returns the character offset where the change begins.
     @discardableResult
     func updateTextStorageIncrementally(
         textView: SelectableNSTextView,
@@ -258,49 +267,161 @@ struct SelectableTextView: NSViewRepresentable {
             prefixLength = 0
         }
 
-        let damageStart = prefixLength
-
-        // Delete everything after the common prefix
-        let deleteRange = NSRange(location: prefixLength, length: storage.length - prefixLength)
-        if deleteRange.length > 0 { storage.deleteCharacters(in: deleteRange) }
-
         var newLengths = Array(coordinator.blockLengths.prefix(diffIndex))
+        let tail = NSMutableAttributedString()
 
-        // If appending to a previously-last block, add the missing newline separator
-        if diffIndex > 0 && diffIndex == oldBlocks.count && diffIndex < newBlocks.count {
-            storage.append(NSAttributedString(string: "\n"))
-            if diffIndex - 1 < newLengths.count {
-                newLengths[diffIndex - 1] += 1
-            }
+        if diffIndex > 0, diffIndex == oldBlocks.count, diffIndex < newBlocks.count {
+            // The block that was last gains a separator.
+            tail.append(NSAttributedString(string: "\n"))
+            newLengths[diffIndex - 1] += 1
+        } else if diffIndex > 0, diffIndex == newBlocks.count, diffIndex < oldBlocks.count {
+            // The block that is now last loses the one it had.
+            prefixLength -= 1
+            newLengths[diffIndex - 1] -= 1
         }
 
-        // Render and append changed/new blocks
         let scale = Typography.scale(for: Typography.baseWidth)
         let bodyFontSize = CGFloat(theme.bodySize) * scale
 
-        for i in diffIndex ..< newBlocks.count {
+        if let grown = growingParagraph(at: diffIndex, oldBlocks: oldBlocks, newBlocks: newBlocks) {
+            let growth = renderGrowth(
+                of: grown, settled: coordinator.settledParagraph,
+                spacingBefore: diffIndex == 0
+                    ? 0 : spacingBefore(block: newBlocks[diffIndex], previousBlock: newBlocks[diffIndex - 1]),
+                fontSize: bodyFontSize)
+            if prefixLength + growth.kept <= storage.length {
+                tail.append(growth.rendered)
+                newLengths.append(growth.kept + growth.rendered.length)
+                prefixLength += growth.kept
+                coordinator.settledParagraph = growth.settled
+            }
+        }
+        if newLengths.count < newBlocks.count { coordinator.settledParagraph = nil }
+
+        // Render and append changed/new blocks
+        for i in newLengths.count ..< max(newLengths.count, newBlocks.count) {
             let isFirst = i == 0
-            let attrString = renderBlock(
+            let rendered = renderBlock(
                 newBlocks[i],
                 isFirst: isFirst,
                 previousBlock: isFirst ? nil : newBlocks[i - 1],
                 bodyFontSize: bodyFontSize,
                 scale: scale
             )
-            storage.append(attrString)
-            var blockLen = attrString.length
-
+            tail.append(rendered)
+            var blockLength = rendered.length
             if i < newBlocks.count - 1 {
-                storage.append(NSAttributedString(string: "\n"))
-                blockLen += 1
+                tail.append(NSAttributedString(string: "\n"))
+                blockLength += 1
             }
-
-            newLengths.append(blockLen)
+            newLengths.append(blockLength)
         }
-
         coordinator.blockLengths = newLengths
 
-        return damageStart
+        let kept = Self.commonPrefixLength(of: storage, from: prefixLength, with: tail)
+        let start = prefixLength + kept
+        let replaced = NSRange(location: start, length: storage.length - start)
+        guard replaced.length > 0 || kept < tail.length else { return start }
+        ChatPerfTrace.shared.count("storage.replacedChars", replaced.length)
+        storage.beginEditing()
+        storage.replaceCharacters(
+            in: replaced,
+            with: tail.attributedSubstring(from: NSRange(location: kept, length: tail.length - kept)))
+        storage.endEditing()
+        return start
+    }
+
+    /// The last block's text, when all that changed is that long paragraph.
+    private func growingParagraph(
+        at index: Int, oldBlocks: [SelectableTextBlock], newBlocks: [SelectableTextBlock]
+    ) -> String? {
+        guard index == newBlocks.count - 1, index == oldBlocks.count - 1,
+            case .paragraph = oldBlocks[index], case let .paragraph(text) = newBlocks[index],
+            text.utf8.count >= SettledInlineText.minimumLength
+        else { return nil }
+        return text
+    }
+
+    /// Renders what follows the settled start of `text`, and moves that start
+    /// up to the last point nothing after can restyle.
+    private func renderGrowth(
+        of text: String, settled previous: SettledParagraph?, spacingBefore: CGFloat, fontSize: CGFloat
+    ) -> (kept: Int, rendered: NSMutableAttributedString, settled: SettledParagraph) {
+        var settled = SettledParagraph()
+        if let previous, utf8HasPrefix(text, previous.source) { settled = previous }
+        let rest = text[text.utf8.index(text.utf8.startIndex, offsetBy: settled.source.utf8.count)...]
+        let cut = rest.utf8.index(rest.startIndex, offsetBy: SettledInlineText.settledLength(of: rest))
+
+        let rendered = renderInlineMarkdown(String(rest[..<cut]), fontSize: fontSize, weight: .regular)
+        let settledGrowth = rendered.length
+        rendered.append(renderInlineMarkdown(String(rest[cut...]), fontSize: fontSize, weight: .regular))
+        applyParagraphStyle(to: rendered, lineSpacing: LineSpacing.paragraph, spacingBefore: spacingBefore)
+        return (
+            settled.renderedLength, rendered,
+            SettledParagraph(
+                source: String(text[..<cut]), renderedLength: settled.renderedLength + settledGrowth)
+        )
+    }
+
+    /// How many leading characters of `tail` the storage already holds from
+    /// `location` on, with the same attributes.
+    static func commonPrefixLength(
+        of storage: NSTextStorage, from location: Int, with tail: NSAttributedString
+    ) -> Int {
+        let limit = min(storage.length - location, tail.length)
+        guard limit > 0 else { return 0 }
+        var old = [unichar](repeating: 0, count: limit)
+        var new = [unichar](repeating: 0, count: limit)
+        storage.mutableString.getCharacters(&old, range: NSRange(location: location, length: limit))
+        (tail.string as NSString).getCharacters(&new, range: NSRange(location: 0, length: limit))
+        var common = 0
+        while common < limit, old[common] == new[common] { common += 1 }
+
+        var checked = 0
+        while checked < common {
+            var oldRun = NSRange()
+            var newRun = NSRange()
+            let oldAttributes = storage.attributes(at: location + checked, effectiveRange: &oldRun)
+            let newAttributes = tail.attributes(at: checked, effectiveRange: &newRun)
+            let end = min(oldRun.upperBound - location, newRun.upperBound)
+            let run = NSRange(location: checked, length: end - checked)
+            guard sameRendering(oldAttributes, newAttributes, run: run, of: tail) else { break }
+            checked = end
+        }
+        common = min(common, checked)
+
+        // Never cut a composed character in two.
+        if common > 0, common < tail.length {
+            common = min(common, (tail.string as NSString).rangeOfComposedCharacterSequence(at: common).location)
+        }
+        if common > 0, location + common < storage.length {
+            let boundary = storage.mutableString.rangeOfComposedCharacterSequence(at: location + common).location
+            common = max(0, min(common, boundary - location))
+        }
+        return common
+    }
+
+    /// Whether the storage's attributes match the rendered ones over `run` of
+    /// `tail`, looking past what the storage changed after taking the text.
+    private static func sameRendering(
+        _ stored: [NSAttributedString.Key: Any], _ rendered: [NSAttributedString.Key: Any],
+        run: NSRange, of tail: NSAttributedString
+    ) -> Bool {
+        // `RedactionHighlighter` recolors the text it marks.
+        if stored[.redactionPlaceholder] != nil { return true }
+        if (stored as NSDictionary).isEqual(rendered as NSDictionary) { return true }
+        // A text storage swaps in another font where the rendered one has no
+        // glyph (emoji, some scripts). Apply the same swap before comparing.
+        var (storedRest, renderedRest) = (stored, rendered)
+        let storedFont = storedRest.removeValue(forKey: .font) as? NSFont
+        renderedRest[.font] = nil
+        guard (storedRest as NSDictionary).isEqual(renderedRest as NSDictionary) else { return false }
+        let substituted = NSMutableAttributedString(attributedString: tail.attributedSubstring(from: run))
+        substituted.fixFontAttribute(in: NSRange(location: 0, length: substituted.length))
+        var fontRun = NSRange()
+        let font = substituted.attribute(
+            .font, at: 0, longestEffectiveRange: &fontRun, in: NSRange(location: 0, length: substituted.length))
+        return fontRun.length == substituted.length && (font as? NSFont) == storedFont
     }
 
     // MARK: - Package-Internal Convenience Builder
@@ -347,6 +468,7 @@ struct SelectableTextView: NSViewRepresentable {
         }
 
         coordinator.blockLengths = lengths
+        coordinator.settledParagraph = nil
         return result
     }
 
