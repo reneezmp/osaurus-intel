@@ -17,6 +17,12 @@
             "value" : "Osaurus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54,6 +60,12 @@
           }
         },
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurus"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Osaurus"
@@ -101,6 +113,12 @@
             "value" : "Osaurus plugins may use automation to control other applications on your behalf."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、オートメーションを使って、ほかのアプリケーションを代わりに操作することがあります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -141,6 +159,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Osaurus plugins may access your calendar to read and create events."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、予定の読み取りと作成のためにカレンダーにアクセスすることがあります。"
           }
         },
         "ko" : {
@@ -185,6 +209,12 @@
             "value" : "Osaurus plugins may access your calendar to read and create events."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、予定の読み取りと作成のためにカレンダーにアクセスすることがあります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -225,6 +255,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Osaurus plugins may access your contacts to search and read contact information."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、連絡先情報の検索と読み取りのために連絡先にアクセスすることがあります。"
           }
         },
         "ko" : {
@@ -281,6 +317,12 @@
             "value" : "Osaurus uses the local network to discover and connect to agents running on other devices."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusは、ほかのデバイスで動作しているエージェントを見つけて接続するためにローカルネットワークを使用します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -321,6 +363,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Osaurus plugins may access your location to provide location-based services."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、位置情報を使ったサービスを提供するために位置情報にアクセスすることがあります。"
           }
         },
         "ko" : {
@@ -365,6 +413,12 @@
             "value" : "Osaurus plugins may access your location to provide location-based services."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、位置情報を使ったサービスを提供するために位置情報にアクセスすることがあります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -405,6 +459,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Osaurus uses the microphone for voice input and dictation, transcribed with Apple Speech."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusは、音声入力とディクテーションのためにマイクを使用します。文字起こしにはAppleの音声認識を使用します。"
           }
         },
         "ko" : {
@@ -449,6 +509,12 @@
             "value" : "Osaurus plugins may access your reminders to read and create tasks."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusのプラグインは、タスクの読み取りと作成のためにリマインダーにアクセスすることがあります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
@@ -489,6 +555,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Osaurus uses Apple Speech to turn what you say into text for chat, dictation and wake words. It stays on this Mac unless you allow Apple's servers in Voice settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osaurusは、Appleの音声認識を使って、話した内容をチャット、ディクテーション、ウェイクワード用のテキストに変換します。「音声」設定でAppleのサーバーを許可しない限り、内容はこのMacの外に出ません。"
           }
         },
         "ko" : {

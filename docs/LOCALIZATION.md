@@ -22,7 +22,7 @@ All SwiftUI and `String` UI text in **OsaurusCore** must resolve against the **p
 | Russian | `ru` | Required |
 | Traditional Chinese | `zh-Hant` | Maintained (not yet CI-required) |
 | Spanish | `es` | Help wanted |
-| Japanese | `ja` | Help wanted |
+| Japanese | `ja` | Beta on Intel since 1.0.68: AI-translated, not reviewed by a person, not CI-required |
 
 All of the above are listed in the Xcode project's `knownRegions`, so the
 "help wanted" locales already have empty columns ready in the String Catalog

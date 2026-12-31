@@ -73,6 +73,13 @@ struct ConfigurationView: View {
                     subtitle: LCached("App behavior, the Core Model, notifications, and data")
                 )
             } content: {
+                // Only Japanese is a beta: made by an AI, reviewed by nobody
+                // (docs/LOCALIZATION.md).
+                if Bundle.module.preferredLocalizations.first == "ja" {
+                    SettingsGroupFooter(
+                        "Japanese (beta): these texts were translated by an AI and not reviewed yet, so some may read oddly. You can report one from the Help menu."
+                    )
+                }
                 generalSection
                 coreModelSection
                 notificationsSection
