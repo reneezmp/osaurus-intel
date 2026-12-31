@@ -153,6 +153,7 @@ public final class ChatWindowManager: NSObject, ObservableObject {
         if BackgroundTaskManager.shared.isWindowDetachedToBackground(windowId: id) {
             return true
         }
+        if asksAboutServerDraft(closing: id, then: { [weak self] in self?.closeWindow(id: id) }) { return false }
         guard state.session.isStreaming else { return true }
         state.showCloseConfirmation = true
         return false
@@ -1450,7 +1451,23 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
 
     /// Settings shows in one window at a time.
     func leaveSettings(except windowId: UUID) {
-        for (id, state) in windowStates where id != windowId { state.showMainSurface(.chat) }
+        for (id, state) in windowStates where id != windowId {
+            state.showMainSurface(.chat, settingsMoved: true)
+        }
+    }
+
+    /// The window that shows Settings, if any.
+    var settingsWindowId: UUID? { windowStates.first { $0.value.mainSurface == .settings }?.key }
+
+    /// Closing or quitting from the Server page with unsaved edits asks first
+    /// and carries on afterwards. True means "wait for the answer".
+    func asksAboutServerDraft(closing id: UUID? = nil, then: @escaping @MainActor () -> Void) -> Bool {
+        guard ManagementStateManager.shared.selectedTab == .server,
+            let windowId = settingsWindowId, id == nil || id == windowId,
+            ServerSettingsDraft.shared.askBeforeLeaving(windowId: windowId, then: then)
+        else { return false }
+        if let window = nsWindows[windowId] { bringToFront(window) }
+        return true
     }
 
     /// The person is looking at Settings (read by Lessons).

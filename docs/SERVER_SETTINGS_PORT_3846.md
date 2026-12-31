@@ -116,8 +116,8 @@ overview copy for off-network, exposed, relay; addresses.
   Proxy; the side list and the Authentication pointer card are gone. The pure
   rules (search routing, save/reset/dots, overview wording, command-line link
   check) are in `Views/Settings/ServerSettings/ServerPages.swift`.
-- **Draft:** `ServerView` owns it, so tab switches keep edits (leaving the
-  Server page still drops them, as before). Save writes only the six settings
+- **Draft:** `ServerView` owns it, so tab switches keep edits (since the same day the
+  draft is shared and leaving asks, see below). Save writes only the six settings
   the page shows. A setting changed elsewhere while editing is followed unless
   the same setting was edited here.
 - **Reset** ("Reset Network & Access") puts back only those six. It is enabled
@@ -142,3 +142,17 @@ Checked in the running app 2026-12-31 (M4): all tabs, dots, edits kept across ta
 switches, saving a port (server rebinds to 127.0.0.1), search landing, widths
 1470, 740 and 580 pt, window buttons clear. Not checked by eye: exposure on,
 a relay on, light theme.
+
+## Unsaved changes warning (2026-12-31, Intel's own)
+
+Upstream drops unsaved Server edits when the page goes away. Here even a word in
+the Settings search did that, because results replace the page. Now:
+
+- `ServerSettingsDraft.shared` holds the edits outside the view, so nothing on
+  screen can drop them. It still follows settings changed elsewhere, one by one.
+- Another Settings page, back to chat, closing the Settings tab or window, and
+  quitting ask first: Go Back, Discard, Save. One place builds the question
+  (`askBeforeLeaving`); the callers are `ManagementView.handleTabChange`,
+  `ChatWindowState.showMainSurface`, `ChatWindowManager.shouldAllowClose` and
+  `AppDelegate.applicationShouldTerminate`.
+- Tests: `ServerSettingsDraftTests`.

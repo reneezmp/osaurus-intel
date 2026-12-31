@@ -54,8 +54,8 @@ struct ServerView: View {
 
     @State private var selectedTab: ServerTab = .overview
     @State private var networkTab: ServerNetworkTab = .connection
-    /// Network & Access edits, held here so no tab switch drops them.
-    @State private var draft: ServerConfiguration = ServerController.shared.configuration
+    /// Network & Access edits, held outside the page so nothing drops them.
+    @ObservedObject private var draft = ServerSettingsDraft.shared
     @State private var generatedKey: String?
     @State private var searchText: String = ""
     @State private var hasAppeared = false
@@ -83,7 +83,7 @@ struct ServerView: View {
                         selectedTab = .network
                     })
                 case .network:
-                    ServerSettingsTabContent(draft: $draft, page: $networkTab, generatedKey: $generatedKey)
+                    ServerSettingsTabContent(draft: draft, page: $networkTab, generatedKey: $generatedKey)
                 case .connectApps:
                     ConnectAppsTabContent()
                 case .models:
@@ -104,9 +104,6 @@ struct ServerView: View {
             }
         }
         .onChange(of: managementState.serverSectionRequest) { _ in openRequestedPage() }
-        .onChangeWithPrevious(of: server.configuration) { previous, saved in
-            draft = ServerSettingsDraftRules.rebased(draft, from: previous, to: saved)
-        }
     }
 
     private var headerView: some View {
@@ -134,8 +131,7 @@ struct ServerView: View {
     private var tabSelector: some View {
         AnimatedTabSelector(
             selection: $selectedTab,
-            marked: ServerSettingsDraftRules.hasUnsavedChanges(draft, saved: server.configuration)
-                ? [.network] : []
+            marked: draft.hasUnsavedChanges ? [.network] : []
         )
     }
 

@@ -794,7 +794,8 @@ final class ChatWindowState: ObservableObject {
     /// header is a row of its own.
     var titlebarInset: CGFloat { isFullScreen ? 12 : 52 }
 
-    func showMainSurface(_ surface: MainSurface) {
+    /// `settingsMoved`: Settings goes on in another window, so nobody left it.
+    func showMainSurface(_ surface: MainSurface, settingsMoved: Bool = false) {
         guard surface != mainSurface else { return }
         // Settings covers what the tour points at.
         if surface == .settings, ChatLayoutTour.shared.windowId == windowId { ChatLayoutTour.shared.skip() }
@@ -804,7 +805,13 @@ final class ChatWindowState: ObservableObject {
         // The covered page must not keep the keyboard.
         ChatWindowManager.shared.getNSWindow(id: windowId)?.makeFirstResponder(nil)
         mainSurface = surface
-        if surface == .chat { focusComposer() }
+        if surface == .chat {
+            focusComposer()
+            if !settingsMoved, ManagementStateManager.shared.selectedTab == .server {
+                ServerSettingsDraft.shared.askBeforeLeaving(
+                    windowId: windowId, stay: ServerSettingsDraft.reopenPage)
+            }
+        }
     }
 
     func focusSettingsSearch() {

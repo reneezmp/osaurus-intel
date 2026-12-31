@@ -262,7 +262,7 @@ struct ServerSettingsTabContent: View {
 // unsaved edits; Save writes it and restarts the server in place. See
 // docs/SERVER_SETTINGS_PORT_3846.md.
 struct ServerSettingsTabContent: View {
-    @Binding var draft: ServerConfiguration
+    @ObservedObject var draft: ServerSettingsDraft
     @Binding var page: ServerNetworkTab
     /// A just-generated access key, shown once; kept while tabs change.
     @Binding var generatedKey: String?
@@ -275,12 +275,10 @@ struct ServerSettingsTabContent: View {
 
     private var theme: ThemeProtocol { themeManager.currentTheme }
 
-    private var hasUnsavedChanges: Bool {
-        ServerSettingsDraftRules.hasUnsavedChanges(draft, saved: server.configuration)
-    }
+    private var hasUnsavedChanges: Bool { draft.hasUnsavedChanges }
 
     private var requiresRestart: Bool {
-        server.isRunning && ServerSettingsDraftRules.needsRestart(draft, saved: server.configuration)
+        server.isRunning && ServerSettingsDraftRules.needsRestart(draft.value, saved: draft.saved)
     }
 
     var body: some View {
@@ -289,7 +287,7 @@ struct ServerSettingsTabContent: View {
                 ServerScrollingTabs {
                     AnimatedTabSelector(
                         selection: $page,
-                        marked: ServerSettingsDraftRules.unsavedTabs(draft, saved: server.configuration)
+                        marked: draft.unsavedTabs
                     )
                 }
                 .padding(.horizontal, 24)
@@ -299,14 +297,14 @@ struct ServerSettingsTabContent: View {
                 ServerPageScroll {
                     switch page {
                     case .connection:
-                        ConnectionSection(draft: $draft)
+                        ConnectionSection(draft: $draft.value)
                     case .accessKeys:
                         AccessKeysSection(generatedKey: $generatedKey)
                             .settingsLandingAnchor("server.accessKeys")
                     case .requestLimits:
-                        AdvancedHTTPSection(draft: $draft)
+                        AdvancedHTTPSection(draft: $draft.value)
                     case .globalProxy:
-                        GlobalProxySection(draft: $draft)
+                        GlobalProxySection(draft: $draft.value)
                     }
                 }
                 .id(page)
@@ -337,15 +335,14 @@ struct ServerSettingsTabContent: View {
     // MARK: - Actions
 
     private func resetToDefaults() {
-        draft = ServerSettingsDraftRules.resetToDefaults(draft)
+        draft.value = ServerSettingsDraftRules.resetToDefaults(draft.value)
     }
 
     private func save() async {
         saving = true
         defer { saving = false }
 
-        server.configuration = ServerSettingsDraftRules.applying(draft, to: server.configuration)
-        await server.restartServer()
+        await draft.save()
         showSuccess(L("Settings saved successfully"))
     }
 

@@ -77,7 +77,9 @@ struct ManagementView: View {
             .intelControlRendering(theme: themeManager.currentTheme)
             // Alerts use the main window's scope and host (one window).
             .onAppear(perform: handleAppear)
-            .onChange(of: stateManager.selectedTab) { newTab in handleTabChange(to: newTab) }
+            .onChangeWithPrevious(of: stateManager.selectedTab) { oldTab, newTab in
+                handleTabChange(from: oldTab, to: newTab)
+            }
             .onChange(of: searchText) { newText in handleSearchChange(to: newText) }
             // A leftover search would cover the agent page being opened.
             .onChange(of: stateManager.pendingAgentDetailId) { id in
@@ -345,9 +347,11 @@ private extension ManagementView {
         // (AppDelegate, upstream 66ea84b91), not from Settings.
     }
 
-    func handleTabChange(to newTab: ManagementTab) {
+    func handleTabChange(from oldTab: ManagementTab, to newTab: ManagementTab) {
+        if oldTab == .server, newTab != .server, let windowId = ChatWindowManager.shared.settingsWindowId {
+            ServerSettingsDraft.shared.askBeforeLeaving(windowId: windowId, stay: ServerSettingsDraft.reopenPage)
+        }
         // Picking a tab (from the sidebar or a search result) ends the search.
-        _ = newTab
         if !searchText.isEmpty {
             searchText = ""
         }

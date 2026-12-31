@@ -2636,6 +2636,34 @@
         }
       }
     },
+    "Go Back" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "돌아가기"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуться"
+          }
+        }
+      }
+    },
     "Has all of these words" : {
       "localizations" : {
         "de" : {
@@ -3472,6 +3500,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "條目標題"
+          }
+        }
+      }
+    },
+    "Japanese (beta): these texts were translated by an AI and not reviewed yet, so some may read oddly. You can report one from the Help menu." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語（ベータ版）：この翻訳はAIによるもので、まだ人の確認を受けていません。不自然な表現があるかもしれません。「ヘルプ」メニューから報告できます。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Japanisch (Beta): Diese Texte hat eine KI übersetzt und noch niemand geprüft, manche klingen vielleicht seltsam. Du kannst sie über das Hilfe-Menü melden."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日语（测试版）：这些文字由 AI 翻译，尚未经人工审校，有些可能读起来不自然。你可以从“帮助”菜单反馈。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일본어(베타): AI가 번역했고 아직 사람이 검토하지 않아 어색한 표현이 있을 수 있어요. 도움말 메뉴에서 알려 주세요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Японский (бета): тексты перевёл ИИ, их ещё никто не проверял, поэтому некоторые могут звучать странно. Сообщить о них можно из меню «Справка»."
           }
         }
       }
@@ -5977,6 +6039,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запускается, когда сбоит другая автоматизация. На собственные сбои не реагирует."
+          }
+        }
+      }
+    },
+    "Save your Server changes?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server-Änderungen sichern?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要保存服务器的更改吗？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버 변경 사항을 저장할까요?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранить изменения сервера?"
           }
         }
       }
@@ -84013,6 +84103,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登入後即可使用 Claude Code 模型。更新 Claude Code 後可在此畫面進行狀態檢查和瀏覽器登入。"
+          }
+        }
+      }
+    },
+    "You changed Network & Access but didn't save. Until you save, the server keeps its old settings, including who can connect. Saving restarts the server." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast „Netzwerk & Zugriff“ geändert, aber nicht gesichert. Bis dahin behält der Server seine alten Einstellungen, auch wer sich verbinden darf. Beim Sichern startet der Server neu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你更改了“网络与访问”，但还没有保存。在保存之前，服务器会继续使用旧设置，包括谁可以连接。保存会重启服务器。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘네트워크 및 접근’을 변경했지만 저장하지 않았어요. 저장하기 전까지 서버는 누가 연결할 수 있는지를 포함해 이전 설정을 그대로 사용해요. 저장하면 서버가 다시 시작돼요."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы изменили раздел «Сеть и доступ», но не сохранили изменения. До сохранения сервер работает со старыми настройками, в том числе с прежним списком тех, кто может подключиться. При сохранении сервер перезапустится."
           }
         }
       }

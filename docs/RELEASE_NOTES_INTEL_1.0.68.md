@@ -19,6 +19,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Thinking, tools and file changes line up in one tidy list. A changed file is one row, with View, Copy and Revert.
 - Your working folder sits beside the model in the message box.
 - Sending a message from further up takes you to it.
+- Steps open and close smoothly, instead of popping. With Reduce Motion on, they open at once.
 - Home and End take you to the start and the end of a long chat.
 
 **New app icon**
@@ -26,8 +27,12 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 
 **Settings**
 - Server has clearer pages, and says in plain words who can connect to your Mac.
+- Leaving the Server page with unsaved changes asks what to do with them. They used to be lost without a word.
 - Reset to Defaults on the Server page now resets only the page you see.
 - The theme editor has tabs, with the preview always beside them. Its Raw JSON box is readable again in dark themes.
+
+**Japanese (beta)**
+- Osaurus now speaks Japanese when your Mac does. The translation was made by an AI and nobody has reviewed it yet, so some texts may read oddly. If you find one, please open an issue.
 
 **Fixed**
 - Deleting a chat also removes its text from memory search, so agents can no longer quote it. Anything memory already learned from it stays until you remove it.

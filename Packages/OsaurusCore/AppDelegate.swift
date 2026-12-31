@@ -688,6 +688,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
     // MARK: - Terminate
 
     public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if ChatWindowManager.shared.asksAboutServerDraft(then: { sender.terminate(nil) }) {
+            return .terminateCancel
+        }
         Task { @MainActor in
             // Upstream's phase 0: stop every chat (the tab layout is saved
             // synchronously first) and cancel background runs (queued ones
