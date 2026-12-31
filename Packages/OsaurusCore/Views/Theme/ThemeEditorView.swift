@@ -30,7 +30,8 @@ struct ThemeEditorView: View {
     @State private var editingTheme: CustomTheme
     @State private var showImagePicker = false
     @State private var showSaveConfirmation = false
-    @State private var collapsedSections: Set<String> = ["Advanced Colors", "Advanced", "Raw JSON"]
+    @State private var collapsedSections: Set<String> = ["Advanced Colors"]
+    @State private var tab: ThemeEditorTab
     @State private var animationPreviewTrigger = false
     @State private var showGlassPerformanceWarning = false
     /// Reverts the glass toggle the user just turned on if they cancel the
@@ -72,20 +73,34 @@ struct ThemeEditorView: View {
     init(theme: CustomTheme, initialLandingAnchor: String? = nil, onDismiss: @escaping () -> Void) {
         self.initialLandingAnchor = initialLandingAnchor
         _editingTheme = State(initialValue: theme)
+        // A search result opens the tab that holds its control.
+        _tab = State(initialValue: initialLandingAnchor.flatMap(ThemeEditorTab.tab(forLandingAnchor:)) ?? .colors)
         _rawThemeJSON = State(initialValue: (try? ThemeJSONEditorCodec.encode(theme)) ?? "{}")
         self.onDismiss = onDismiss
     }
 
     // MARK: - Body
 
+    /// The preview keeps this width; the controls take the rest.
+    private static let previewWidth: CGFloat = 440
+    private static let sheetSize = CGSize(width: 1040, height: 760)
+
     var body: some View {
-        HSplitView {
-            editorPanel
-                .frame(minWidth: 360, idealWidth: 400, maxWidth: 450)
-            previewPanel
-                .frame(minWidth: 500, idealWidth: 600)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                editorPanel
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Rectangle()
+                    .fill(currentTheme.primaryBorder.opacity(0.4))
+                    .frame(width: 1)
+                previewPanel
+                    .frame(width: Self.previewWidth)
+            }
+            .frame(maxHeight: .infinity)
+            editorFooter
         }
-        .frame(minWidth: 900, minHeight: 650)
+        // Fitted to the screen, so the footer stays reachable on small ones.
+        .fittedSheetFrame(width: Self.sheetSize.width, height: Self.sheetSize.height)
         .background(currentTheme.primaryBackground)
         // The editor is a sheet (its own window), so it needs its own theme
         // injection and the Intel caret/appearance repair; without them the
@@ -100,6 +115,16 @@ struct ThemeEditorView: View {
                 rawThemeJSONIsStale = true
             }
             scheduleRawThemeJSONSync()
+        }
+        .onChange(of: editingTheme.background.type) { newType in
+            // Image backgrounds composite poorly with behind-window blur;
+            // force all three glass toggles off when the user switches to
+            // an image background.
+            if newType == .image {
+                editingTheme.glass.enabled = false
+                editingTheme.glass.sidebarEnabled = false
+                editingTheme.glass.inputEnabled = false
+            }
         }
         .onChange(of: editingTheme.colors.accentColor) { newHex in
             // macOS 13: the single-value onChange has no old value, so track it.
@@ -153,22 +178,19 @@ struct ThemeEditorView: View {
     private var editorPanel: some View {
         VStack(spacing: 0) {
             editorHeader
+            tabRow
 
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
-                        appearanceSection
-                        glassSection
-                        codeSection
-                        colorsSection
-                        messagesSection
-                        textAndFontsSection
-                        bordersAndEffectsSection
-                        advancedSection
-                        rawJSONSection
+                        ForEach(tab.sections, id: \.self) { section in
+                            sectionView(section)
+                        }
                     }
                     .padding(20)
                 }
+                // Each tab starts at its own top.
+                .id(tab)
                 .onPreferenceChange(SettingsLandingAnchorsKey.self) { anchors in
                     guard let initialLandingAnchor else { return }
                     landingAnchorIsRendered = anchors.contains(initialLandingAnchor)
@@ -195,10 +217,34 @@ struct ThemeEditorView: View {
                     }
                 }
             }
-
-            editorFooter
         }
         .background(currentTheme.secondaryBackground)
+    }
+
+    /// Scrolls sideways when the labels don't fit (narrow screens, long languages).
+    private var tabRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            AnimatedTabSelector(selection: $tab)
+                .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private func sectionView(_ section: ThemeEditorSection) -> some View {
+        switch section {
+        case .appearance: appearanceSection
+        case .colors: colorsSection
+        case .advancedColors: advancedColorsSection
+        case .textAndFonts: textAndFontsSection
+        case .code: codeSection
+        case .background: backgroundSection
+        case .glass: glassSection
+        case .bordersAndEffects: bordersAndEffectsSection
+        case .messages: messagesSection
+        case .animationAndShadows: animationSection
+        case .rawJSON: rawJSONSection
+        }
     }
 
     private var editorHeader: some View {
@@ -302,9 +348,17 @@ struct ThemeEditorView: View {
                     )
                     .frame(width: 140)
                 }
+            }
+        }
+    }
 
+    // MARK: - Section: Background
+
+    private var backgroundSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            editorSection("Background") {
                 HStack {
-                    Text("Background", bundle: .module)
+                    Text("Type", bundle: .module)
                         .font(.system(size: 13))
                         .foregroundColor(currentTheme.primaryText)
                     ThemedSegmentedPicker(
@@ -320,6 +374,7 @@ struct ThemeEditorView: View {
                 if editingTheme.background.type == .image {
                     imageBackgroundControls
                 }
+                solidAndGradientControls
             }
         }
     }
@@ -359,16 +414,6 @@ struct ThemeEditorView: View {
                         .font(.system(size: 11))
                         .foregroundColor(currentTheme.tertiaryText)
                 }
-            }
-        }
-        .onChange(of: editingTheme.background.type) { newType in
-            // Image backgrounds composite poorly with behind-window blur;
-            // force all three glass toggles off when the user switches to
-            // an image background.
-            if newType == .image {
-                editingTheme.glass.enabled = false
-                editingTheme.glass.sidebarEnabled = false
-                editingTheme.glass.inputEnabled = false
             }
         }
     }
@@ -415,7 +460,6 @@ struct ThemeEditorView: View {
                 colorRow("Code Block BG", hex: $editingTheme.colors.codeBlockBackground)
                 colorRow("Text Selection", hex: $editingTheme.colors.selectionColor)
                 colorRow("Cursor", hex: $editingTheme.colors.cursorColor)
-                colorRow("Shadow", hex: $editingTheme.colors.shadowColor)
             }
         }
     }
@@ -435,8 +479,12 @@ struct ThemeEditorView: View {
                 colorRow("Secondary BG", hex: $editingTheme.colors.secondaryBackground)
                 colorRow("Tertiary BG", hex: $editingTheme.colors.tertiaryBackground)
             }
+        }
+    }
 
-            editorSection("Advanced Colors", itemCount: 7) {
+    private var advancedColorsSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            editorSection("Advanced Colors", itemCount: 10) {
                 colorRowOptional("Placeholder", hex: $editingTheme.colors.placeholderText)
 
                 Text("Status", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
@@ -692,11 +740,96 @@ struct ThemeEditorView: View {
         }
     }
 
-    // MARK: - Section 6: Advanced (collapsed by default)
+    @ViewBuilder
+    private var solidAndGradientControls: some View {
+            if editingTheme.background.type == .solid {
+                Divider().opacity(0.3)
 
-    private var advancedSection: some View {
+                Text("Solid Background", bundle: .module).font(.system(size: 12, weight: .medium))
+                    .foregroundColor(
+                        currentTheme.tertiaryText
+                    )
+                colorRow(
+                    "Color",
+                    hex: Binding(
+                        get: { editingTheme.background.solidColor ?? editingTheme.colors.primaryBackground },
+                        set: { editingTheme.background.solidColor = $0 }
+                    )
+                )
+            }
+
+            if editingTheme.background.type == .gradient {
+                Divider().opacity(0.3)
+
+                Text("Gradient", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
+                    currentTheme.tertiaryText
+                )
+                VStack(spacing: 8) {
+                    ForEach(
+                        Array((editingTheme.background.gradientColors ?? ["#000000", "#333333"]).enumerated()),
+                        id: \.offset
+                    ) { index, _ in
+                        colorRow(
+                            L("Color \(index + 1)"),
+                            hex: Binding(
+                                get: {
+                                    let colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
+                                    return index < colors.count ? colors[index] : "#000000"
+                                },
+                                set: { newValue in
+                                    var colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
+                                    if index < colors.count {
+                                        colors[index] = newValue
+                                        editingTheme.background.gradientColors = colors
+                                    }
+                                }
+                            )
+                        )
+                    }
+
+                    HStack {
+                        Button(action: {
+                            var colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
+                            colors.append("#000000")
+                            editingTheme.background.gradientColors = colors
+                        }) {
+                            Label {
+                                Text("Add Color", bundle: .module)
+                            } icon: {
+                                Image(systemName: "plus")
+                            }
+                        }
+                        .buttonStyle(ThemedBorderedButtonStyle())
+
+                        if (editingTheme.background.gradientColors?.count ?? 0) > 2 {
+                            Button(action: { editingTheme.background.gradientColors?.removeLast() }) {
+                                Label {
+                                    Text("Remove", bundle: .module)
+                                } icon: {
+                                    Image(systemName: "minus")
+                                }
+                            }
+                            .buttonStyle(ThemedBorderedButtonStyle())
+                        }
+                    }
+
+                    sliderRow(
+                        "Angle",
+                        value: Binding(
+                            get: { editingTheme.background.gradientAngle ?? 180 },
+                            set: { editingTheme.background.gradientAngle = $0 }
+                        ),
+                        range: 0 ... 360
+                    )
+                }
+            }
+    }
+
+    // MARK: - Section 6: Animation and Shadows
+
+    private var animationSection: some View {
         VStack(alignment: .leading, spacing: 16) {
-            editorSection("Advanced") {
+            editorSection("Animation and Shadows") {
                 Text("Animation", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
                     currentTheme.tertiaryText
                 )
@@ -733,88 +866,12 @@ struct ThemeEditorView: View {
                 sliderRow("Response", value: $editingTheme.animationConfig.springResponse, range: 0.1 ... 1.0)
                 sliderRow("Damping", value: $editingTheme.animationConfig.springDamping, range: 0.3 ... 1.0)
 
-                if editingTheme.background.type == .solid {
-                    Divider().opacity(0.3)
+                Divider().opacity(0.3)
 
-                    Text("Solid Background", bundle: .module).font(.system(size: 12, weight: .medium))
-                        .foregroundColor(
-                            currentTheme.tertiaryText
-                        )
-                    colorRow(
-                        "Color",
-                        hex: Binding(
-                            get: { editingTheme.background.solidColor ?? editingTheme.colors.primaryBackground },
-                            set: { editingTheme.background.solidColor = $0 }
-                        )
-                    )
-                }
-
-                if editingTheme.background.type == .gradient {
-                    Divider().opacity(0.3)
-
-                    Text("Gradient", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
-                        currentTheme.tertiaryText
-                    )
-                    VStack(spacing: 8) {
-                        ForEach(
-                            Array((editingTheme.background.gradientColors ?? ["#000000", "#333333"]).enumerated()),
-                            id: \.offset
-                        ) { index, _ in
-                            colorRow(
-                                L("Color \(index + 1)"),
-                                hex: Binding(
-                                    get: {
-                                        let colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
-                                        return index < colors.count ? colors[index] : "#000000"
-                                    },
-                                    set: { newValue in
-                                        var colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
-                                        if index < colors.count {
-                                            colors[index] = newValue
-                                            editingTheme.background.gradientColors = colors
-                                        }
-                                    }
-                                )
-                            )
-                        }
-
-                        HStack {
-                            Button(action: {
-                                var colors = editingTheme.background.gradientColors ?? ["#000000", "#333333"]
-                                colors.append("#000000")
-                                editingTheme.background.gradientColors = colors
-                            }) {
-                                Label {
-                                    Text("Add Color", bundle: .module)
-                                } icon: {
-                                    Image(systemName: "plus")
-                                }
-                            }
-                            .buttonStyle(ThemedBorderedButtonStyle())
-
-                            if (editingTheme.background.gradientColors?.count ?? 0) > 2 {
-                                Button(action: { editingTheme.background.gradientColors?.removeLast() }) {
-                                    Label {
-                                        Text("Remove", bundle: .module)
-                                    } icon: {
-                                        Image(systemName: "minus")
-                                    }
-                                }
-                                .buttonStyle(ThemedBorderedButtonStyle())
-                            }
-                        }
-
-                        sliderRow(
-                            "Angle",
-                            value: Binding(
-                                get: { editingTheme.background.gradientAngle ?? 180 },
-                                set: { editingTheme.background.gradientAngle = $0 }
-                            ),
-                            range: 0 ... 360
-                        )
-                    }
-                }
-
+                Text("Shadow", bundle: .module).font(.system(size: 12, weight: .medium)).foregroundColor(
+                    currentTheme.tertiaryText
+                )
+                colorRow("Shadow", hex: $editingTheme.colors.shadowColor)
             }
         }
     }
@@ -1691,6 +1748,7 @@ struct ThemeChatPreview: View {
 
                 previewCodeBlock
                 previewButtonTray
+                previewStatusRow
                 previewToast
             }
             .padding(.horizontal, 16)
@@ -1755,6 +1813,29 @@ struct ThemeChatPreview: View {
             RoundedRectangle(cornerRadius: 8).fill(bgColor)
         )
         .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// Status dots, a count badge and a chip, so their colours can be judged.
+    private var previewStatusRow: some View {
+        HStack(spacing: 10) {
+            ForEach(
+                [theme.colors.successColor, theme.colors.warningColor, theme.colors.errorColor], id: \.self
+            ) { hex in
+                Circle().fill(c(hex)).frame(width: 8, height: 8)
+            }
+            Text(verbatim: "3")
+                .font(primaryFont(size: captionSize, weight: .semibold))
+                .foregroundColor(c(theme.colors.primaryBackground))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(Capsule().fill(c(theme.colors.accentColor)))
+            Text("Warning", bundle: .module)
+                .font(primaryFont(size: captionSize, weight: .medium))
+                .foregroundColor(c(theme.colors.warningColor))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(c(theme.colors.warningColor).opacity(0.15)))
+        }
     }
 
     private var previewButtonTray: some View {

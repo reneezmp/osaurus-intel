@@ -96,3 +96,21 @@ catalog (give each one owner).
   the toolbar and `IntelSheetPlacement` in a small window and full screen.
 - Rosy (1280x800 scaled): check the footer is reachable and colour pickers open
   from each tab. Unverified.
+
+## Status (2026-12-31): stages 1-3 built
+
+- **Tabs** (`Views/Theme/ThemeEditorTab.swift`): Colors, Text & Code, Window,
+  Chat, Advanced. Name and author stay above them; search results open the tab
+  that holds their control. The image-background glass rule moved to `body`.
+- Two controls moved with their subject: Solid colour and Gradient now sit in
+  the Background section (they were under Advanced), and the Shadow colour sits
+  in "Animation and Shadows" (it was under Code). The background row is now
+  labelled "Type". "Advanced Colors" is the only section folded by default; its
+  count badge says 10 (it said 7).
+- **Sheet:** 440 pt preview beside flexible controls, `fittedSheetFrame(1040,
+  760)`, footer across both. No `HSplitView`, so the divider no longer drags.
+- **Stage 3:** status dots, a count badge and a warning chip in the preview.
+- Left out, as scoped above: Light/Dark preview switch, outlines, Activity
+  Hover, menu rules, store topics.
+- Tests: `ThemeEditorTabTests` (new), plus the existing suites listed above
+  (38 tests, passed). Not checked by eye.
