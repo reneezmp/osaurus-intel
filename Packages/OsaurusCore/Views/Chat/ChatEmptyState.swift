@@ -211,6 +211,32 @@ struct ChatEmptyState: View {
     }
 
     private var staggeredQuickActions: some View {
+        VStack(spacing: 10) {
+            quickActionGrid
+            if let agent = suggestPromptsAgent {
+                SuggestPromptsButton { ActionBarSuggestions.open(for: agent) }
+                    .opacity(hasAppeared ? 1 : 0)
+                    .animation(
+                        theme.springAnimation().delay(0.35 + Double(effectiveQuickActions.count) * 0.05),
+                        value: hasAppeared
+                    )
+            }
+        }
+        .frame(maxWidth: 440)
+    }
+
+    /// The local custom agent Suggest Prompts asks starters for. Nil on
+    /// remote chats, built-in agents, and agents whose Action Bar is full; a
+    /// hidden bar never renders the row.
+    private var suggestPromptsAgent: Agent? {
+        guard activeDiscoveredAgent == nil, activeRelayAgent == nil,
+            let agent = agents.first(where: { $0.id == activeAgentId }),
+            !agent.isBuiltIn, !ActionBarSuggestions.isFull(agent)
+        else { return nil }
+        return agent
+    }
+
+    private var quickActionGrid: some View {
         LazyVGrid(
             columns: [
                 GridItem(.flexible(), spacing: 12),
@@ -228,7 +254,6 @@ struct ChatEmptyState: View {
                     )
             }
         }
-        .frame(maxWidth: 440)
     }
 
     // MARK: - Helpers
@@ -483,6 +508,54 @@ struct QuickActionButton: View {
                 isHovered = hovering
             }
         }
+    }
+}
+
+// MARK: - Suggest Prompts Button
+
+/// Icon-only pill under a custom agent's Action Bar, in the starter pills'
+/// colours so it reads as part of the bar.
+private struct SuggestPromptsButton: View {
+    let onTap: () -> Void
+
+    @State private var isHovered = false
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button(action: onTap) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(isHovered ? theme.accentColor : theme.secondaryText)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(
+                    Capsule()
+                        .fill(
+                            isHovered
+                                ? theme.secondaryBackground
+                                : theme.secondaryBackground.opacity(theme.isDark ? 0.5 : 0.8)
+                        )
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(
+                                    isHovered
+                                        ? theme.primaryBorder
+                                        : theme.primaryBorder.opacity(theme.isDark ? 0.3 : 0.5),
+                                    lineWidth: 1
+                                )
+                        )
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            withAnimation(theme.animationQuick()) {
+                isHovered = hovering
+            }
+        }
+        .help(Text("Suggest Prompts: ask Osaurus for starters that fit this agent", bundle: .module))
+        .accessibilityLabel(Text("Suggest Prompts", bundle: .module))
+        .accessibilityHint(Text("Opens an Osaurus chat with the request ready to send.", bundle: .module))
     }
 }
 

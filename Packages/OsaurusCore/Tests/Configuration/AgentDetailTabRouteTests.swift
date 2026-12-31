@@ -112,6 +112,22 @@ struct AgentDetailTabRouteTests {
         }
     }
 
+    /// Action Bar search results open General and have an anchor on the page.
+    @Test func actionBarSearchEntriesLandOnGeneral() throws {
+        let ids = Set(SettingsSearchIndex.entries.map(\.id))
+        let view = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Views/Agent/AgentsView.swift")
+        let source = try String(contentsOf: view, encoding: .utf8)
+        for id in ["agents.actionBar", "agents.actionBar.suggestPrompts"] {
+            #expect(ids.contains(id))
+            #expect(AgentGeneralSettingsLanding.matches(id))
+            #expect(!AgentAdvancedSettingsLanding.matches(id))
+            #expect(source.contains("settingsLandingAnchor(\"\(id)\")"))
+        }
+        #expect(source.contains("AgentGeneralSettingsLanding.matches(settingsLandingPending)"))
+    }
+
     /// Batch 2 (#3697): the page itself. Source scan, since `DetailTab` is private to the view.
     @Test func agentPageHasAdvancedTabAndNoAppearanceTab() throws {
         let view = URL(fileURLWithPath: #filePath)

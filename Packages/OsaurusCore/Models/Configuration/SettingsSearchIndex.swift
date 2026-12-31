@@ -1002,6 +1002,18 @@ public enum SettingsSearchIndex {
             id: "agents.overview", tab: .agents, title: "Agents",
             keywords: ["create agent", "new agent", "agent settings", "abilities", "database", "bundles"]),
         .init(
+            id: "agents.actionBar", tab: .agents, section: "Empty State", title: "Action Bar",
+            keywords: ["starter prompts", "starters", "quick actions", "quick_actions", "action icon"],
+            disambiguation:
+                "Custom agent → General → Action Bar: the starter buttons of a new chat with this agent; a click fills the message field with the starter's prompt. Declarative key: `quick_actions` on agents[] (label, prompt, icon); from a chat it only adds, at most 4 per apply and 8 per agent."
+        ),
+        .init(
+            id: "agents.actionBar.suggestPrompts", tab: .agents, section: "Empty State", title: "Suggest Prompts",
+            keywords: ["suggest starters", "generate starters", "generate prompts", "starter ideas"],
+            disambiguation:
+                "Custom agent → General → Action Bar: opens an Osaurus chat with a request for new starters, ready to send. Nothing is sent or changed until the person sends it and approves the plan."
+        ),
+        .init(
             id: "agents.toolApprovals", tab: .agents, section: "Tools", title: "Tool Approvals",
             keywords: [
                 "tool approvals", "approval card", "never ask", "ask before running", "approvals off",
