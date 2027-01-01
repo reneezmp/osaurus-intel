@@ -259,7 +259,9 @@ private extension SidebarNavigation {
         .frame(width: sidebarWidth)
         // The chat sidebar's fill, so both destinations match the rail.
         .background { SidebarBackground() }
-        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isCollapsed)
+        // Without Reduce Motion, every frame lays out the page beside it again.
+        .animation(
+            ThemeMotion.reduceMotionEnabled ? nil : .spring(response: 0.3, dampingFraction: 0.8), value: isCollapsed)
     }
 
     var searchField: some View {

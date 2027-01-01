@@ -102,7 +102,7 @@ Ordered by user impact: Port, then Needs work, then Covered.
 | `78fccf9c1` | #2539 | Make denied chat tool outcomes visible and bounded | Covered | Stage 5c row 9 (denied or rejected call ends the chat run, cca77a0a8) |
 | `bd5cc8d8d` | #2541 | Remove the hidden Orchestrator tool kill switch | Covered | Intel never had `toolsDisabledForTesting` (grep: none); no hidden kill switch |
 | `dd9de43f8` | #2534 | simplify tools and plugins in settings | Covered | W-tools-tab-sync complete 2026-11-12 (0dbdf399f); PluginsView/ToolsManagerView 78/82 symbols |
-| `bebc6f3fd` | #2522 | fix settings crash on macos 15 when opening tabs with header sub tabs | Covered | HeaderTabsRow is a plain HStack (Views/Management/ManagerHeader.swift:429); it never had the ViewThatFits that crashes on macOS 15 |
+| `bebc6f3fd` | #2522 | fix settings crash on macos 15 when opening tabs with header sub tabs | Covered | HeaderTabsRow is a plain HStack (Views/Management/ManagerHeader.swift:429); it never had the ViewThatFits that crashes on macOS 15. It came back with the narrow-window work of 2026-12-31 (builds 112 to 114) and left again in 115: keep it out (ROSY_BUILD_114_RESULTS.md) |
 | `affef475d` | #2411 | fix custom agents failing to spawn subagents by name | Covered | W-subagents (SubagentCapabilityRegistry); 42/45 lines present |
 | `b9b8b7fc8` | #2392 | Persist the cancelled marker when Stop beats the first delta | Covered | COV stage 2 (c02c007cd): `ChatTurn.terminalStopReason`, `stop(preservesCancelledMarker:)` |
 | `ccd310ed0` | #2388 | Record a user Stop as `cancelled`, not as a natural `stop` | Covered | COV stage 2 (c02c007cd): `ChatTurn.terminalStopReason`, `stop(preservesCancelledMarker:)` |

@@ -48,9 +48,11 @@ struct AnimatedTabSelector<Tab: AnimatedTabItem>: View where Tab.AllCases: Rando
     /// instead of pushing the page past the window (German Voice tabs in a
     /// narrow window, 2026-12-31).
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            strip
-            ScrollView(.horizontal, showsIndicators: false) { strip }
+        ScrollViewReader { proxy in
+            SidewaysScroll { strip }
+                // A tab opened from Settings search can be past the edge.
+                .onAppear { proxy.scrollTo(selection) }
+                .onChange(of: selection) { proxy.scrollTo($0) }
         }
         // Beside a Spacer, take the width the tabs need first.
         .layoutPriority(1)

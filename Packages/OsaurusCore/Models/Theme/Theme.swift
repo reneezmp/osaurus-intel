@@ -317,30 +317,33 @@ extension ThemeProtocol {
     }
 
     // MARK: - Animation Helpers
+    // Intel: like the `motion` role, these land at once under Reduce Motion.
+    // Rosy has it on and redraws whole pages for every frame.
 
     /// Quick animation using theme settings
     func animationQuick() -> Animation {
-        .easeInOut(duration: animationDurationQuick)
+        ThemeMotion.reduceMotionEnabled ? .linear(duration: 0) : .easeInOut(duration: animationDurationQuick)
     }
 
     /// Medium animation using theme settings
     func animationMedium() -> Animation {
-        .easeInOut(duration: animationDurationMedium)
+        ThemeMotion.reduceMotionEnabled ? .linear(duration: 0) : .easeInOut(duration: animationDurationMedium)
     }
 
     /// Slow animation using theme settings
     func animationSlow() -> Animation {
-        .easeInOut(duration: animationDurationSlow)
+        ThemeMotion.reduceMotionEnabled ? .linear(duration: 0) : .easeInOut(duration: animationDurationSlow)
     }
 
     /// Spring animation using theme settings
     func springAnimation() -> Animation {
-        .spring(response: animationSpringResponse, dampingFraction: animationSpringDamping)
+        springAnimation(responseMultiplier: 1, dampingMultiplier: 1)
     }
 
     /// Spring animation with custom response multiplier
     func springAnimation(responseMultiplier: Double = 1.0, dampingMultiplier: Double = 1.0) -> Animation {
-        .spring(
+        if ThemeMotion.reduceMotionEnabled { return .linear(duration: 0) }
+        return .spring(
             response: animationSpringResponse * responseMultiplier,
             dampingFraction: min(1.0, animationSpringDamping * dampingMultiplier)
         )

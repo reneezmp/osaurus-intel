@@ -522,7 +522,7 @@ private struct ProviderConnectivityCenterPanel: View {
                 .localizedHelp("Copy diagnostics")
             }
 
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 ProviderConnectivityMetricPill(
                     title: L("Connected"),
                     value: "\(snapshot.connectedCount)",

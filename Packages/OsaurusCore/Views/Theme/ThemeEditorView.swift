@@ -223,11 +223,10 @@ struct ThemeEditorView: View {
 
     /// Scrolls sideways when the labels don't fit (narrow screens, long languages).
     private var tabRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            AnimatedTabSelector(selection: $tab)
-                .padding(.horizontal, 16)
-        }
-        .padding(.bottom, 4)
+        AnimatedTabSelector(selection: $tab)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 4)
     }
 
     @ViewBuilder

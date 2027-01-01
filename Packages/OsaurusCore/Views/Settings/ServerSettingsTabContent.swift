@@ -284,12 +284,11 @@ struct ServerSettingsTabContent: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
-                ServerScrollingTabs {
-                    AnimatedTabSelector(
-                        selection: $page,
-                        marked: draft.unsavedTabs
-                    )
-                }
+                AnimatedTabSelector(
+                    selection: $page,
+                    marked: draft.unsavedTabs
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
                 .settingsPageColumn()

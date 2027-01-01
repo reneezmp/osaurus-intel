@@ -114,16 +114,9 @@ struct ServerView: View {
             EmptyView()
         } tabsRow: {
             // Five tabs and a search field don't always fit one line.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    tabSelector
-                    Spacer(minLength: 0)
-                    searchField
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    ServerScrollingTabs { tabSelector }
-                    searchField
-                }
+            EndsOrStack {
+                tabSelector
+                searchField
             }
         }
     }
@@ -148,23 +141,6 @@ struct ServerView: View {
 }
 
 // MARK: - Page Layout
-
-/// A tab row that scrolls sideways rather than widening the window.
-struct ServerScrollingTabs<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                content()
-                Spacer(minLength: 0)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                content()
-            }
-        }
-    }
-}
 
 /// The scrolling column each Server page uses, with search landing.
 struct ServerPageScroll<Content: View>: View {

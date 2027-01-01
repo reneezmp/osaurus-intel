@@ -172,6 +172,11 @@ final class IntelTrafficLightStripView: NSView {
             // A full-screen window can't be minimized; AppKit greys it too.
             let isAvailable = !(kind == .minimize && isFullScreen)
             button.isEnabled = isAvailable
+            let help = kind == .zoom && isFullScreen ? L("Exit Full Screen") : LCached(kind.help)
+            if button.toolTip != help {
+                button.toolTip = help
+                button.setAccessibilityLabel(help)
+            }
             let glyph: String
             switch kind {
             case .zoom where isFullScreen: glyph = "arrow.down.right.and.arrow.up.left"
