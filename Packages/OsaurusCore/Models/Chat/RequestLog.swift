@@ -1007,7 +1007,9 @@ struct RequestLog: Identifiable, Sendable, Codable {
 
     /// Is this an error state?
     var isError: Bool {
-        !isSuccess || finishReason == .error || errorMessage != nil
+        // Intel: closing a page or panel while it loads is not a failure.
+        if finishReason == .cancelled, errorMessage == nil { return false }
+        return !isSuccess || finishReason == .error || errorMessage != nil
     }
 
     /// Formatted timestamp for display

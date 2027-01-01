@@ -108,6 +108,36 @@ struct OsaurusRouterAccountServiceTests {
             inputTokens: 10, outputTokens: 5, billedTo: nil)
     }
 
+    // MARK: - Cancelled loads
+
+    /// Closing the credits panel while it loads cuts the request off. Insights
+    /// lists it as cancelled, not failed, and no error stays behind.
+    @Test func closingWhileLoading_isNotAnError() async throws {
+        let h = try makeHarness()
+        defer { h.restoreRouter() }
+        let gate = DispatchSemaphore(value: 0)
+        h.log.gate = gate
+        let before = Set(InsightsService.shared.logs.map(\.id))
+
+        let load = Task { await h.service.refreshUsage(reset: true) }
+        for _ in 0 ..< 200 where h.log.count(of: "/credits/usage") == 0 {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        load.cancel()
+        gate.signal()
+        await load.value
+
+        #expect(h.log.count(of: "/credits/usage") == 1)
+        #expect(h.service.lastError == nil)
+        func row() -> RequestLog? {
+            InsightsService.shared.logs.first { !before.contains($0.id) && $0.finishReason == .cancelled }
+        }
+        for _ in 0 ..< 200 where row() == nil { try await Task.sleep(for: .milliseconds(25)) }
+        let logged = try #require(row())
+        #expect(logged.path == "/credits/usage")
+        #expect(!logged.isError)
+    }
+
     // MARK: - Activation
 
     /// Cmd-Tabbing in and out of the app is not a reason to ask the Router

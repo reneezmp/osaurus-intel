@@ -245,7 +245,7 @@ final class OsaurusRouterAccountService: ObservableObject {
                 webSearchNeedsTopUp = false
             }
         } catch {
-            lastError = error.localizedDescription
+            noteLoadError(error)
         }
     }
 
@@ -335,6 +335,13 @@ final class OsaurusRouterAccountService: ObservableObject {
         localAPIBalanceFailure = nil
     }
 
+    /// Intel: a panel closed while it loads cancels the request. That is not
+    /// an error the Credits page should show later.
+    private func noteLoadError(_ error: Error) {
+        guard !Task.isCancelled else { return }
+        lastError = error.localizedDescription
+    }
+
     func refreshUsage(reset: Bool = true) async {
         guard OsaurusRouter.isEnabled else { return }
         // Cache-backed gate (upstream #3593): `OsaurusIdentity.exists()` issues a
@@ -357,7 +364,7 @@ final class OsaurusRouterAccountService: ObservableObject {
             nextUsageCursor = response.nextCursor
             lastError = nil
         } catch {
-            lastError = error.localizedDescription
+            noteLoadError(error)
         }
     }
 
@@ -386,7 +393,7 @@ final class OsaurusRouterAccountService: ObservableObject {
             nextTransactionsCursor = response.nextCursor
             lastError = nil
         } catch {
-            lastError = error.localizedDescription
+            noteLoadError(error)
         }
     }
 
@@ -477,7 +484,7 @@ final class OsaurusRouterAccountService: ObservableObject {
             // 404 = hosted web search disabled server-side; leave settings nil
             // without surfacing an error (the Credits card hides itself).
             if !Self.isFeatureUnavailable(error) {
-                lastError = error.localizedDescription
+                noteLoadError(error)
             }
         }
     }
@@ -511,7 +518,7 @@ final class OsaurusRouterAccountService: ObservableObject {
             nextWebUsageCursor = response.nextCursor
         } catch {
             if !Self.isFeatureUnavailable(error) {
-                lastError = error.localizedDescription
+                noteLoadError(error)
             }
         }
     }

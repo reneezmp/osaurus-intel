@@ -52,7 +52,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Settings stays readable in a small window: the sidebar floats over the page, and buttons move below their text when there is no room.
 - With Reduce Motion on, sidebars and panels now appear at once instead of sliding.
 - A corrected news feed address is checked right away.
-- Insights no longer lists requests as failed when they were never sent.
+- Insights no longer lists requests as failed when they were only cut off, for example by closing a page while it loads.
 
 **Gone**
 - Wrapped and the snow.

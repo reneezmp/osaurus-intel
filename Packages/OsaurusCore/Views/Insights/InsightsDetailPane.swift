@@ -1185,7 +1185,7 @@ private struct OverviewTab: View {
     }
 
     private var summaryHeadline: String {
-        let outcome = log.isError ? L("failed") : L("completed")
+        let outcome = log.isError ? L("failed") : (log.finishReason == .cancelled ? L("cancelled") : L("completed"))
         switch log.category {
         case .inference:
             return isRemote
@@ -1447,7 +1447,9 @@ private struct OverviewTab: View {
         FlatGroup(icon: "network", title: Text("Router call", bundle: .module)) {
             if let p = details["purpose"] { DetailRow(label: Text("Purpose", bundle: .module), value: p) }
             if let q = details["query_string"] { DetailRow(label: Text("Query", bundle: .module), value: q) }
-            DetailRow(label: Text("HTTP status", bundle: .module), value: "\(log.statusCode)")
+            DetailRow(
+                label: Text("HTTP status", bundle: .module),
+                value: log.finishReason == .cancelled ? L("Cancelled") : "\(log.statusCode)")
         }
     }
 

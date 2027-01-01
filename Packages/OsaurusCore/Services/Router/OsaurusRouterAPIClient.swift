@@ -779,9 +779,14 @@ actor OsaurusRouterAPIClient {
             return result
         } catch {
             if logged {
+                // Intel: a call cut off half-way may have left the Mac, so it
+                // stays in the log, but as cancelled and not as failed.
+                let cancelled = Task.isCancelled || (error as? URLError)?.code == .cancelled
                 Self.logControlPlaneCall(
-                    request: request, response: nil, responseBytes: nil, error: error.localizedDescription,
-                    durationMs: Date().timeIntervalSince(started) * 1000, attribution: attribution)
+                    request: request, response: nil, responseBytes: nil,
+                    error: cancelled ? nil : error.localizedDescription,
+                    durationMs: Date().timeIntervalSince(started) * 1000, attribution: attribution,
+                    cancelled: cancelled)
             }
             throw OsaurusRouterAPIError.transport(error.localizedDescription)
         }
@@ -817,12 +822,13 @@ actor OsaurusRouterAPIClient {
         responseBytes: Int?,
         error: String?,
         durationMs: Double,
-        attribution: InsightsService.ActivityAttribution
+        attribution: InsightsService.ActivityAttribution,
+        cancelled: Bool = false
     ) {
         let path = request.url?.path ?? "/"
         let host = request.url?.host
-        let status = response?.statusCode ?? (error == nil ? 200 : 0)
-        let isError = error != nil || !(200 ..< 300).contains(status)
+        let status = response?.statusCode ?? (error == nil && !cancelled ? 200 : 0)
+        let isError = !cancelled && (error != nil || !(200 ..< 300).contains(status))
         var details: [String: String] = [
             "purpose": controlPlanePurpose(path: path),
             "method": request.httpMethod ?? "GET",
@@ -845,7 +851,8 @@ actor OsaurusRouterAPIClient {
                 details: details
             ),
             errorMessage: isError ? (error ?? "HTTP \(status)") : nil,
-            attribution: attribution
+            attribution: attribution,
+            cancelled: cancelled
         )
     }
 

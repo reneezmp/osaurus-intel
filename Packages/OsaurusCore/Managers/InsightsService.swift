@@ -986,7 +986,8 @@ extension InsightsService {
         errorMessage: String? = nil,
         toolCalls: [ToolCallLog]? = nil,
         attribution: ActivityAttribution = .none,
-        turnId: UUID? = nil
+        turnId: UUID? = nil,
+        cancelled: Bool = false
     ) {
         logRequest(
             source: source,
@@ -998,7 +999,7 @@ extension InsightsService {
             requestBody: requestBody,
             responseBody: responseBody,
             toolCalls: toolCalls,
-            finishReason: errorMessage == nil ? nil : .error,
+            finishReason: errorMessage != nil ? .error : (cancelled ? .cancelled : nil),
             errorMessage: errorMessage,
             category: category,
             locality: locality,
