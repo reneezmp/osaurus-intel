@@ -370,11 +370,11 @@ private struct UserConfigFieldRow: View {
     private var fieldKindBadge: some View {
         let badge: String = {
             switch field.type {
-            case .string: return field.sensitive ? "Secret" : "Text"
-            case .number: return "Number"
-            case .boolean: return "Boolean"
-            case .directory: return "Directory"
-            case .file: return "File"
+            case .string: return field.sensitive ? L("Secret") : L("Text")
+            case .number: return L("Number")
+            case .boolean: return L("Boolean")
+            case .directory: return L("Directory")
+            case .file: return L("File")
             }
         }()
         Text(badge)

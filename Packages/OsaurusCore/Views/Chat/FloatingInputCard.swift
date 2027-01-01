@@ -3192,15 +3192,15 @@ extension FloatingInputCard {
 
     private var sandboxHelpText: String {
         if let failure = sandboxFailure, isSandboxEnabled {
-            return "Sandbox unavailable: \(failure.message)\nClick to open Sandbox settings."
+            return L("Sandbox unavailable: \(failure.message)") + "\n" + L("Click to open Sandbox settings.")
         } else if isSandboxLoading {
-            return "Sandbox is starting up — click to view progress."
+            return L("Sandbox is starting up — click to view progress.")
         } else if isSandboxEnabled && isSandboxRunning {
-            return "Sandbox is active — click to disable. Right-click for settings."
+            return L("Sandbox is active — click to disable. Right-click for settings.")
         } else if isSandboxEnabled {
-            return "Sandbox enabled — container not running"
+            return L("Sandbox enabled — container not running")
         } else {
-            return "Enable Sandbox for autonomous code execution"
+            return L("Enable Sandbox for autonomous code execution")
         }
     }
 
@@ -3401,7 +3401,7 @@ extension FloatingInputCard {
                     .font(theme.font(size: CGFloat(theme.captionSize), weight: .medium))
                     .foregroundColor(theme.secondaryText)
 
-                Text(clipboardService.lastSourceApp ?? "Clipboard")
+                Text(clipboardService.lastSourceApp ?? L("Clipboard"))
                     .font(theme.font(size: CGFloat(theme.captionSize), weight: .bold))
                     .foregroundColor(theme.accentColor)
             }
@@ -3916,7 +3916,7 @@ extension FloatingInputCard {
                 // the system prompt or the denied alert.
                 InputActionButton(
                     icon: "mic.fill",
-                    help: "Loading voice model…",
+                    help: L("Loading voice model…"),
                     action: {}
                 )
                 .overlay(
@@ -3929,7 +3929,7 @@ extension FloatingInputCard {
             } else {
                 InputActionButton(
                     icon: "mic.fill",
-                    help: "Voice input (speak to type)",
+                    help: L("Voice input (speak to type)"),
                     action: { startVoiceInput() }
                 )
             }
@@ -4122,8 +4122,8 @@ extension FloatingInputCard {
         panel.canChooseFiles = true
         panel.message =
             mediaCapabilities.anyMedia
-            ? "Select files to attach (\(mediaCapabilities.summary) supported)"
-            : "Select files to attach"
+            ? L("Select files to attach (\(mediaCapabilities.summary) supported)")
+            : L("Select files to attach")
 
         attachmentPickerPresented = true
         Task { @MainActor in
@@ -5031,7 +5031,7 @@ private struct ContextBreakdownPopover: View {
                 id.caseInsensitiveCompare("foundation") == .orderedSame
                     || id.caseInsensitiveCompare("default") == .orderedSame
                     ? "Foundation" : id
-            } ?? "this model"
+            } ?? L("this model")
         let ctxBlurb = info.contextLength.map { "(~\(formatTokenCount($0)) ctx)" } ?? ""
         let what: String
         switch (info.disabledTools, info.disabledMemory) {
@@ -5040,7 +5040,7 @@ private struct ContextBreakdownPopover: View {
         case (false, true): what = "Memory"
         case (false, false): return nil
         }
-        return "\(what) auto-disabled — \(modelLabel) \(ctxBlurb) is too small."
+        return L("\(what) auto-disabled — \(modelLabel) \(ctxBlurb) is too small.")
     }
 
     private func color(for tint: ContextBreakdown.Tint) -> Color {

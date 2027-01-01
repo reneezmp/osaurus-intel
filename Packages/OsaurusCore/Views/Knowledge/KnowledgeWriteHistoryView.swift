@@ -302,8 +302,11 @@ struct KnowledgeWriteHistoryView: View {
         if run.records.count == 1, let record = run.records.first {
             return record.relPath
         }
-        let scope = run.collectionName.isEmpty ? "" : " in \(run.collectionName)"
-        return "\(run.records.count) documents\(scope): \(run.summary)"
+        let documents =
+            run.collectionName.isEmpty
+            ? L("\(run.records.count) documents")
+            : L("\(run.records.count) documents in \(run.collectionName)")
+        return "\(documents): \(run.summary)"
     }
 
     /// Collection, what happened, and when — the three facts that separate one
@@ -339,8 +342,8 @@ struct KnowledgeWriteHistoryView: View {
     private func label(for operation: KnowledgeWriteOperation) -> String {
         switch operation {
         case .create: return "NEW"
-        case .replace: return "REPLACE"
-        case .delete: return "DELETE"
+        case .replace: return L("REPLACE")
+        case .delete: return L("DELETE")
         }
     }
 

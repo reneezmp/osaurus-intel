@@ -417,7 +417,7 @@ public struct DataTabView: View {
             controlBarActionsZone
         }
         .confirmationDialog(
-            "Delete \(selectedRowIds.count) rows?",
+            L("Delete \(selectedRowIds.count) rows?"),
             isPresented: $showBulkDeleteConfirm,
             titleVisibility: .visible
         ) {
@@ -427,9 +427,9 @@ public struct DataTabView: View {
             Button(localized: "Cancel", role: .cancel) {}
         } message: {
             Text(
-                "These rows will be soft-deleted (their `_deleted_at` "
-                    + "stamp set), not permanently removed. Switch the "
-                    + "filter to \"Deleted\" to restore them later."
+                L(
+                    "These rows will be soft-deleted (their `_deleted_at` stamp set), not permanently removed. Switch the filter to \"Deleted\" to restore them later."
+                )
             )
         }
     }
@@ -952,7 +952,7 @@ public struct DataTabView: View {
         do {
             try csv.write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            loadError = "CSV write failed: \(error.localizedDescription)"
+            loadError = L("CSV write failed: \(error.localizedDescription)")
         }
     }
 
@@ -1409,7 +1409,7 @@ fileprivate struct MutationsInFlightIndicator: View {
             HStack(spacing: 4) {
                 ProgressView()
                     .controlSize(.mini)
-                Text("\(activity[agentId]) write\(activity[agentId] == 1 ? "" : "s")")
+                Text(activity[agentId] == 1 ? L("1 write") : L("\(activity[agentId]) writes"))
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
             }
@@ -2004,7 +2004,7 @@ public struct ViewsTabView: View {
                     Task { await togglePinned(view) }
                 } label: {
                     Label(
-                        view.pinned ? "Unpin" : "Pin to Home",
+                        view.pinned ? L("Unpin") : L("Pin to Home"),
                         systemImage: view.pinned ? "pin.slash" : "pin"
                     )
                     .font(.system(size: 11, weight: .medium))
@@ -2276,7 +2276,7 @@ public struct HomeTabView: View {
                 }
             }
             if result.rows.count > 8 {
-                Text("+ \(result.rows.count - 8) more").font(.system(size: 10))
+                Text(L("+ \(result.rows.count - 8) more")).font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
             }
         }
@@ -2291,7 +2291,7 @@ public struct HomeTabView: View {
         // here is a follow-up.
         VStack(alignment: .leading, spacing: 4) {
             Label(
-                "Chart preview not yet rendered — showing rows instead.",
+                L("Chart preview not yet rendered — showing rows instead."),
                 systemImage: "chart.bar"
             )
             .font(.system(size: 10))

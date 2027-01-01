@@ -18,3 +18,5 @@ The Insights tab row is cut at the edge by design: it scrolls sideways.
 
 Also seen in the Insights picture: rows marked failed after 0 to 1 ms for Osaurus account requests. Leaving the Credits page while it loads cancels
 the requests it hasn't made yet, and each was logged as failed though nothing was sent. They are no longer logged (`OsaurusRouterAPIClient.perform`).
+
+Later: the thinking step with Reduce Motion, never run on Rosy for lack of a model, is covered by `DisclosureHeightTests.reduceMotionOpensAtOnce`.

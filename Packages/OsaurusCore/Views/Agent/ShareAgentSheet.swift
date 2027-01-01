@@ -194,10 +194,10 @@ struct ShareAgentSheet: View {
 
     private var statusTitle: String {
         switch relayStatus {
-        case .connected: return "Relay Connected"
-        case .connecting: return "Connecting…"
-        case .disconnected: return "Relay Off"
-        case .error(let msg): return "Relay Error: \(msg)"
+        case .connected: return L("Relay Connected")
+        case .connecting: return L("Connecting…")
+        case .disconnected: return L("Relay Off")
+        case .error(let msg): return L("Relay Error: \(msg)")
         case .servedElsewhere: return L("Served From Another Device")
         }
     }
@@ -207,11 +207,11 @@ struct ShareAgentSheet: View {
         case .connected(let url):
             return url
         case .connecting:
-            return "Connecting your agent to the share network."
+            return L("Connecting your agent to the share network.")
         case .disconnected:
-            return "Enable the relay tunnel so others can reach this agent."
+            return L("Enable the relay tunnel so others can reach this agent.")
         case .error:
-            return "Open the Sandbox tab to retry the relay connection."
+            return L("Open the Sandbox tab to retry the relay connection.")
         case .servedElsewhere:
             return L("Another Mac with the same identity is serving this agent over the relay.")
         }
@@ -313,7 +313,7 @@ struct ShareAgentSheet: View {
                         HStack(spacing: 6) {
                             Image(systemName: copiedFlash ? "checkmark" : "doc.on.doc")
                                 .font(.system(size: 11))
-                            Text(copiedFlash ? "Copied" : "Copy")
+                            Text(copiedFlash ? L("Copied") : L("Copy"))
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
@@ -335,7 +335,7 @@ struct ShareAgentSheet: View {
                 Image(systemName: "info.circle")
                     .font(.system(size: 10))
                 Text(
-                    "Single-use — once someone accepts, this link can't be used again. Expires \(invite.expirationDate.formatted(date: .abbreviated, time: .shortened))."
+                    L("Single-use — once someone accepts, this link can't be used again. Expires \(invite.expirationDate.formatted(date: .abbreviated, time: .shortened)).")
                 )
                 .lineLimit(3)
             }
@@ -501,7 +501,7 @@ struct ShareAgentSheet: View {
         } catch let error as AgentInviteError {
             generationError = error.errorDescription
         } catch {
-            generationError = "Could not generate invite: \(error.localizedDescription)"
+            generationError = L("Could not generate invite: \(error.localizedDescription)")
         }
     }
 
@@ -531,11 +531,11 @@ struct ShareAgentSheet: View {
         switch record.displayStatus {
         case .used:
             return
-                "The receiver who accepted this invite will lose access immediately. Their access key will be revoked."
+                L("The receiver who accepted this invite will lose access immediately. Their access key will be revoked.")
         case .active:
-            return "The link will stop working. Anyone trying to use it will be turned away."
+            return L("The link will stop working. Anyone trying to use it will be turned away.")
         case .expired:
-            return "Removes this entry from the list."
+            return L("Removes this entry from the list.")
         }
     }
 

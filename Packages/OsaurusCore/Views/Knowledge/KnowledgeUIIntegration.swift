@@ -88,7 +88,7 @@ public enum KnowledgeUIIntegrationError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .unavailable:
-            return "Knowledge services are not connected in this build yet."
+            return L("Knowledge services are not connected in this build yet.")
         }
     }
 }

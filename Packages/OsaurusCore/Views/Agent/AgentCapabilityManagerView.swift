@@ -111,7 +111,7 @@ enum CapabilityFilter: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .all: return "All"
-        case .assigned: return "Assigned"
+        case .assigned: return L("Assigned")
         }
     }
 }

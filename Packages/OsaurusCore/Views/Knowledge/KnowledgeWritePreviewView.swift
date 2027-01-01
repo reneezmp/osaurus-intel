@@ -102,7 +102,7 @@ struct KnowledgeWritePreviewView: View {
                         // after line counts cannot mislead either way.
                         Text(
                             (entry.diffTruncated || !entry.countsDescribeDocument)
-                                ? "\(entry.priorLineCount) → \(entry.newLineCount) lines"
+                                ? L("\(entry.priorLineCount) → \(entry.newLineCount) lines")
                                 : "+\(entry.addedLines) -\(entry.removedLines)"
                         )
                         .font(theme.monoFont(size: 10))
@@ -203,8 +203,8 @@ struct KnowledgeWritePreviewView: View {
     private func label(for operation: KnowledgeWriteOperation) -> String {
         switch operation {
         case .create: return "NEW"
-        case .replace: return "REPLACE"
-        case .delete: return "DELETE"
+        case .replace: return L("REPLACE")
+        case .delete: return L("DELETE")
         }
     }
 

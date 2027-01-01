@@ -8,6 +8,9 @@ from pathlib import Path
 
 ALLOW_EMPTY_KEYS = frozenset()
 
+# Names and protocol words that stay the same in every language.
+SAME_IN_EVERY_LANGUAGE = frozenset({"Claude Code", "Osaurus Connect", "User agent"})
+
 
 def load_catalog(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -54,6 +57,7 @@ def locale_issues(entry: dict, locale: str, *, key: str) -> list[str]:
             value.strip()
             and locale == "zh-Hans"
             and key not in ALLOW_EMPTY_KEYS
+            and key not in SAME_IN_EVERY_LANGUAGE
             and value == key
             and state == "translated"
             and "%" not in key

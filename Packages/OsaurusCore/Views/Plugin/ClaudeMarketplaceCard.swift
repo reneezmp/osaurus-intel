@@ -80,14 +80,14 @@ struct ClaudeMarketplaceCard: View {
         guard let summary = componentSummary, !summary.isEmpty else { return nil }
         var parts: [String] = []
         if !summary.skills.isEmpty {
-            parts.append("\(summary.skills.count) skill\(summary.skills.count == 1 ? "" : "s")")
+            parts.append(summary.skills.count == 1 ? L("1 skill") : L("\(summary.skills.count) skills"))
         }
         if !summary.agents.isEmpty {
-            parts.append("\(summary.agents.count) agent\(summary.agents.count == 1 ? "" : "s")")
+            parts.append(summary.agents.count == 1 ? L("1 agent") : L("\(summary.agents.count) agents"))
         }
         if !summary.commands.isEmpty {
             parts.append(
-                "\(summary.commands.count) command\(summary.commands.count == 1 ? "" : "s")"
+                summary.commands.count == 1 ? L("1 command") : L("\(summary.commands.count) commands")
             )
         }
         if summary.mcp { parts.append("MCP") }
@@ -131,7 +131,7 @@ struct ClaudeMarketplaceCard: View {
         .themedAlert(
             "Installation Failed",
             isPresented: $showError,
-            message: errorMessage ?? "Unknown error",
+            message: errorMessage ?? L("Unknown error"),
             primaryButton: .primary("OK") {}
         )
     }

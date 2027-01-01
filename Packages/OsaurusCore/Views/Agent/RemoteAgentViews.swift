@@ -88,7 +88,7 @@ struct RemoteAgentCard: View {
         .themedAlert(
             "Remove this remote agent?",
             isPresented: $showRemoveConfirm,
-            message: "You'll lose access to \"\(remote.name)\" via this share link. You can be re-invited later.",
+            message: L("You'll lose access to \"\(remote.name)\" via this share link. You can be re-invited later."),
             primaryButton: .destructive("Remove") {
                 onRemove()
             },
@@ -195,9 +195,9 @@ struct RemoteAgentCard: View {
 
     private var stats: some View {
         HStack(spacing: 12) {
-            statChip(icon: "calendar", text: "Paired \(remote.pairedAt.formatted(.relative(presentation: .named)))")
+            statChip(icon: "calendar", text: L("Paired \(remote.pairedAt.formatted(.relative(presentation: .named)))"))
             if let used = remote.lastUsedAt {
-                statChip(icon: "clock", text: "Used \(used.formatted(.relative(presentation: .named)))")
+                statChip(icon: "clock", text: L("Used \(used.formatted(.relative(presentation: .named)))"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,7 +338,7 @@ struct RemoteAgentDetailView: View {
         .themedAlert(
             "Remove this remote agent?",
             isPresented: $showRemoveConfirm,
-            message: "You'll lose access via this share link. You can be re-invited later.",
+            message: L("You'll lose access via this share link. You can be re-invited later."),
             primaryButton: .destructive("Remove") {
                 _ = manager.remove(id: remoteId)
                 onRemoved()
@@ -371,7 +371,7 @@ struct RemoteAgentDetailView: View {
                 Image(systemName: "antenna.radiowaves.left.and.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(theme.accentColor)
-                Text(remote?.name ?? "Remote Agent")
+                Text(remote?.name ?? L("Remote Agent"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(theme.primaryText)
                     .lineLimit(1)

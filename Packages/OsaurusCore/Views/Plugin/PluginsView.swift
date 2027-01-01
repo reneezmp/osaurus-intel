@@ -331,7 +331,7 @@ struct PluginsView: View {
         HeaderIconButton(
             "arrow.clockwise",
             isLoading: isRefreshButtonLoading,
-            help: isRefreshButtonLoading ? "Refreshing..." : "Refresh repository"
+            help: isRefreshButtonLoading ? L("Refreshing...") : L("Refresh repository")
         ) {
             Task {
                 isRefreshButtonLoading = true
@@ -378,8 +378,8 @@ struct PluginsView: View {
                     icon: "puzzlepiece.extension",
                     title: L("No plugins installed"),
                     subtitle: searchText.isEmpty
-                        ? "Browse the repository to install plugins"
-                        : "Try a different search term"
+                        ? L("Browse the repository to install plugins")
+                        : L("Try a different search term")
                 )
             } else {
                 ScrollView {
@@ -514,8 +514,8 @@ struct PluginsView: View {
             } else if filteredPlugins.isEmpty {
                 emptyState(
                     icon: "puzzlepiece.extension",
-                    title: searchText.isEmpty ? "No plugins available" : "No plugins match your search",
-                    subtitle: searchText.isEmpty ? nil : "Try a different search term"
+                    title: searchText.isEmpty ? L("No plugins available") : L("No plugins match your search"),
+                    subtitle: searchText.isEmpty ? nil : L("Try a different search term")
                 )
             } else {
                 browseGrid
@@ -965,7 +965,7 @@ private struct PluginCard: View {
         .themedAlert(
             "Error",
             isPresented: $showError,
-            message: errorMessage ?? "Unknown error",
+            message: errorMessage ?? L("Unknown error"),
             primaryButton: .primary("OK") {}
         )
         .themedAlert(
@@ -1020,7 +1020,7 @@ private struct PluginCard: View {
         } else if plugin.isInstalled {
             StatusCapsuleBadge(
                 icon: "checkmark.circle.fill",
-                text: isBrowseContext ? "Installed" : "Loaded",
+                text: isBrowseContext ? L("Installed") : L("Loaded"),
                 color: .green
             )
         }
@@ -1298,7 +1298,7 @@ private struct PluginDetailView: View {
         .themedAlert(
             "Error",
             isPresented: $showError,
-            message: errorMessage ?? "Unknown error",
+            message: errorMessage ?? L("Unknown error"),
             primaryButton: .primary("OK") {}
         )
         .themedAlert(
@@ -1322,7 +1322,7 @@ private struct PluginDetailView: View {
         .themedAlert(
             "Uninstall Plugin",
             isPresented: $showDeleteConfirm,
-            message: "Are you sure you want to uninstall \"\(plugin.displayName)\"? This action cannot be undone.",
+            message: L("Are you sure you want to uninstall \"\(plugin.displayName)\"? This action cannot be undone."),
             primaryButton: .destructive("Uninstall") {
                 Task {
                     do {

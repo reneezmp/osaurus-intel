@@ -183,7 +183,7 @@ struct AcknowledgementsView: View {
     private func licenseSection(title: String, packages: [Acknowledgement]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(title)
+                Text(LCached(title))
                     .font(.system(size: 18, weight: .semibold, design: .rounded))
                     .foregroundColor(theme.primaryText)
 

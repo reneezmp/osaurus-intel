@@ -315,7 +315,7 @@ struct ToolPermissionView: View {
                 Spacer()
 
                 Button(action: copyArguments) {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(copied ? L("Copied") : L("Copy"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(copied ? theme.successColor : theme.secondaryText)
                         .padding(.horizontal, 8)

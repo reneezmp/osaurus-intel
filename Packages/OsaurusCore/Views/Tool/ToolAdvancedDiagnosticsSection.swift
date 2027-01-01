@@ -40,7 +40,7 @@ private enum ToolExposureSourceFilter: String, CaseIterable, Identifiable {
     }
 
     var title: String {
-        source?.displayLabel ?? "All Sources"
+        source?.displayLabel ?? L("All Sources")
     }
 }
 
@@ -68,7 +68,7 @@ private enum ToolExposureStateFilter: String, CaseIterable, Identifiable {
     }
 
     var title: String {
-        state?.displayLabel ?? "All States"
+        state?.displayLabel ?? L("All States")
     }
 
     static func filter(for state: ToolExposureState) -> ToolExposureStateFilter {

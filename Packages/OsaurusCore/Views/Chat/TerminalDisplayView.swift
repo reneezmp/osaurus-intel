@@ -170,7 +170,7 @@ final class TerminalDisplayView: NSView {
         liveEntry = entry
 
         terminateButton.isHidden = false
-        statusLabel.stringValue = "running"
+        statusLabel.stringValue = L("running")
         elapsedLabel.stringValue = "0:00"
         elapsedLabel.isHidden = false
         currentMeasuredHeight = Self.headerHeight + Self.maxBodyHeight
@@ -291,18 +291,18 @@ final class TerminalDisplayView: NSView {
     private func applyLiveStatus(_ status: LiveExecRegistry.LiveExecStatus) {
         switch status {
         case .running:
-            statusLabel.stringValue = "running"
+            statusLabel.stringValue = L("running")
             statusDot.layer?.backgroundColor = NSColor.systemGreen.cgColor
             terminateButton.isHidden = false
         case .exited(let code):
-            statusLabel.stringValue = code == 0 ? "exited" : "exited (\(code))"
+            statusLabel.stringValue = code == 0 ? L("exited") : L("exited (\(Int(code)))")
             statusDot.layer?.backgroundColor =
                 (code == 0 ? NSColor.systemGray : NSColor.systemRed).cgColor
             terminateButton.isHidden = true
             elapsedTimer?.invalidate()
             elapsedTimer = nil
         case .killed(let reason):
-            statusLabel.stringValue = "terminated (\(reason))"
+            statusLabel.stringValue = L("terminated (\(reason))")
             statusDot.layer?.backgroundColor = NSColor.systemOrange.cgColor
             terminateButton.isHidden = true
             elapsedTimer?.invalidate()
@@ -312,13 +312,13 @@ final class TerminalDisplayView: NSView {
 
     private func applyCompletedStatus(exitCode: Int32, killedByUser: Bool) {
         if killedByUser {
-            statusLabel.stringValue = "terminated (user)"
+            statusLabel.stringValue = L("terminated (user)")
             statusDot.layer?.backgroundColor = NSColor.systemOrange.cgColor
         } else if exitCode == 0 {
-            statusLabel.stringValue = "exited"
+            statusLabel.stringValue = L("exited")
             statusDot.layer?.backgroundColor = NSColor.systemGray.cgColor
         } else {
-            statusLabel.stringValue = "exited (\(exitCode))"
+            statusLabel.stringValue = L("exited (\(Int(exitCode)))")
             statusDot.layer?.backgroundColor = NSColor.systemRed.cgColor
         }
     }

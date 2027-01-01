@@ -162,8 +162,8 @@ struct BrowserSettingsView: View {
                         icon: "person.crop.rectangle",
                         // Intel: Ventura shares one profile (`BrowserProfileStore`).
                         text: BrowserProfileStore.isolatesAgents
-                            ? "Each agent gets its own isolated browser profile. Cookies and sign-ins persist between chats but are never shared with other agents or your regular browser."
-                            : "On this Mac (macOS 13) all agents share one browser profile: cookies and sign-ins persist between chats and are visible to every agent that uses Browser Use. They're never shared with your regular browser."
+                            ? L("Each agent gets its own isolated browser profile. Cookies and sign-ins persist between chats but are never shared with other agents or your regular browser.")
+                            : L("On this Mac (macOS 13) all agents share one browser profile: cookies and sign-ins persist between chats and are visible to every agent that uses Browser Use. They're never shared with your regular browser.")
                     )
                     aboutRow(
                         icon: "key",
@@ -306,8 +306,8 @@ struct BrowserSettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 bodyText(
                     BrowserProfileStore.isolatesAgents
-                        ? "One browser profile per agent. Open a session to see it live (or restore it at its last page). Sign-in badges reflect what Osaurus has actually observed — never guessed from cookies."
-                        : "One session per agent, all on the shared browser profile. Open a session to see it live (or restore it at its last page). Sign-in badges reflect what Osaurus has actually observed — never guessed from cookies."
+                        ? L("One browser profile per agent. Open a session to see it live (or restore it at its last page). Sign-in badges reflect what Osaurus has actually observed — never guessed from cookies.")
+                        : L("One session per agent, all on the shared browser profile. Open a session to see it live (or restore it at its last page). Sign-in badges reflect what Osaurus has actually observed — never guessed from cookies.")
                 )
 
                 if records.isEmpty {

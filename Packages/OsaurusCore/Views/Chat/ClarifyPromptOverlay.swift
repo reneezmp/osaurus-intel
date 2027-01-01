@@ -220,8 +220,8 @@ private struct ClarifyPromptCard: View {
         HStack {
             Text(
                 selectedOptions.isEmpty
-                    ? "Pick one or more above."
-                    : "\(selectedOptions.count) selected"
+                    ? L("Pick one or more above.")
+                    : L("\(selectedOptions.count) selected")
             )
             .textStyle(.caption)
             .foregroundColor(theme.text.tertiary)

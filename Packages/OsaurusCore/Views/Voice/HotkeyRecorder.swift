@@ -120,7 +120,7 @@ struct HotkeyRecorder: View {
     private func normalizedDisplay(from raw: String?) -> String? {
         guard let s = raw, !s.isEmpty else { return nil }
         switch s {
-        case " ": return "Space"
+        case " ": return L("Space")
         case "\t": return "⇥"
         case "\r", "\n": return "⏎"
         default:
@@ -229,7 +229,7 @@ struct HotkeyRecorder: View {
         case kVK_Return: return "⏎"
         case kVK_Tab: return "⇥"
         case kVK_Delete: return "⌫"
-        case kVK_Space: return "Space"
+        case kVK_Space: return L("Space")
 
         // Function keys (explicit common ones)
         case kVK_F1: return "F1"

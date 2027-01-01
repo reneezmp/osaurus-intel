@@ -41,7 +41,7 @@ extension MemoryView {
             .disabled(backfillRunning || !config.enabled)
 
             MemorySectionActionButton(
-                probeBufferRunning ? "Probing..." : "Test buffer",
+                probeBufferRunning ? L("Probing...") : L("Test buffer"),
                 icon: "syringe"
             ) {
                 runBufferProbe()
@@ -97,11 +97,11 @@ extension MemoryView {
     // MARK: - Backfill
 
     var backfillButtonTitle: String {
-        guard backfillRunning else { return "Backfill history" }
+        guard backfillRunning else { return L("Backfill history") }
         switch backfillProgress.stage {
-        case .buffering: return "Buffering..."
-        case .distilling: return "Distilling..."
-        case .done, .cancelled: return "Backfilling..."
+        case .buffering: return L("Buffering...")
+        case .distilling: return L("Distilling...")
+        case .done, .cancelled: return L("Backfilling...")
         }
     }
 
@@ -111,12 +111,12 @@ extension MemoryView {
         switch p.stage {
         case .buffering:
             stageText =
-                "Buffering session \(p.sessionsProcessed + p.sessionsSkipped)/\(p.sessionsTotal)"
+                L("Buffering session \(p.sessionsProcessed + p.sessionsSkipped)/\(p.sessionsTotal)")
         case .distilling:
             stageText =
-                "Distilling \(p.sessionsProcessed) buffered session\(p.sessionsProcessed == 1 ? "" : "s")..."
+                p.sessionsProcessed == 1 ? L("Distilling 1 buffered session...") : L("Distilling \(p.sessionsProcessed) buffered sessions...")
         case .done, .cancelled:
-            stageText = "Wrapping up..."
+            stageText = L("Wrapping up...")
         }
         return HStack(alignment: .top, spacing: 10) {
             ProgressView().controlSize(.small)
@@ -131,7 +131,7 @@ extension MemoryView {
                         .lineLimit(1)
                 }
                 Text(
-                    "buffered \(p.turnsBuffered) turn\(p.turnsBuffered == 1 ? "" : "s") · skipped \(p.sessionsSkipped) session\(p.sessionsSkipped == 1 ? "" : "s")"
+                    L("Turns buffered: \(p.turnsBuffered) · sessions skipped: \(p.sessionsSkipped)")
                 )
                 .font(.system(size: 11))
                 .foregroundColor(theme.tertiaryText)
@@ -254,23 +254,23 @@ extension MemoryView {
         VStack(alignment: .leading, spacing: 8) {
             diagnosticRow(
                 label: "Memory enabled",
-                value: config.enabled ? "yes" : "no",
+                value: config.enabled ? L("yes") : L("no"),
                 statusColor: config.enabled ? .green : .red
             )
             diagnosticRow(
                 label: "Memory DB open",
-                value: memoryDBOpen ? "yes" : "no",
+                value: memoryDBOpen ? L("yes") : L("no"),
                 statusColor: memoryDBOpen ? .green : .red,
                 detail: memoryDBOpen
                     ? nil
-                    : "Memory database failed to open. Check Console for SQLCipher errors and the storage migration logs."
+                    : L("Memory database failed to open. Check Console for SQLCipher errors and the storage migration logs.")
             )
             diagnosticRow(
                 label: "Extraction mode",
                 value: extractionModeDescription(config.extractionMode),
                 statusColor: config.extractionMode == .sessionEnd ? .green : .orange,
                 detail: config.extractionMode == .manual
-                    ? "Manual mode never auto-distills. Use 'Distill pending' or set to sessionEnd."
+                    ? L("Manual mode never auto-distills. Use 'Distill pending' or set to sessionEnd.")
                     : nil
             )
             diagnosticRow(
@@ -308,7 +308,7 @@ extension MemoryView {
                 value: chatActive ? L("active") : L("idle"),
                 statusColor: chatActive ? .orange : .green,
                 detail: chatActive
-                    ? "Background distillation is paused while a chat generation is streaming — they share GPU/unified memory."
+                    ? L("Background distillation is paused while a chat generation is streaming — they share GPU/unified memory.")
                     : nil
             )
             diagnosticRow(
@@ -342,11 +342,11 @@ extension MemoryView {
     private var pendingSignalsStatusDetail: String? {
         if pendingSignals.allTimeSignals == 0 {
             return
-                "No turns have ever reached the database. The chat code never calls bufferTurn for this install — see Buffer Telemetry below."
+                L("No turns have ever reached the database. The chat code never calls bufferTurn for this install — see Buffer Telemetry below.")
         }
         if pendingSignals.totalSignals == 0 {
             return
-                "All buffered turns have been distilled (or purged). The pipeline is healthy when episodes are growing."
+                L("All buffered turns have been distilled (or purged). The pipeline is healthy when episodes are growing.")
         }
         return nil
     }
@@ -467,7 +467,7 @@ extension MemoryView {
                     .foregroundColor(theme.tertiaryText)
                 Spacer()
                 if !recentLogs.isEmpty {
-                    Text("\(recentLogs.count) row\(recentLogs.count == 1 ? "" : "s")")
+                    Text(recentLogs.count == 1 ? L("1 row") : L("\(recentLogs.count) rows"))
                         .font(.system(size: 10))
                         .foregroundColor(theme.tertiaryText)
                 }
@@ -527,7 +527,7 @@ extension MemoryView {
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
                 if let ms = row.durationMs, ms > 0 {
-                    Text("\(ms)ms")
+                    Text(L("\(ms)ms"))
                         .font(.system(size: 10))
                         .foregroundColor(theme.tertiaryText)
                 }
@@ -617,9 +617,9 @@ extension MemoryView {
     private func coreModelStatusText(_ status: CoreModelStatus) -> String {
         switch status {
         case .unset: return L("unset")
-        case .available(let modelId, _, _): return "\(modelId) (available)"
-        case .unavailable(let modelId, _): return "\(modelId) (unavailable)"
-        case .breakerOpen(let modelId, _): return "\(modelId ?? "unset") (breaker open)"
+        case .available(let modelId, _, _): return L("\(modelId) (available)")
+        case .unavailable(let modelId, _): return L("\(modelId) (unavailable)")
+        case .breakerOpen(let modelId, _): return L("\(modelId ?? L("unset")) (breaker open)")
         }
     }
 
@@ -639,7 +639,7 @@ extension MemoryView {
             return reason
         case .breakerOpen(_, let until):
             let secs = max(1, Int(until.timeIntervalSinceNow))
-            return "Cooling down for ~\(secs)s after consecutive failures. Next call will probe."
+            return L("Cooling down for ~\(secs)s after consecutive failures. Next call will probe.")
         case .available:
             return nil
         }
@@ -860,14 +860,14 @@ struct MemoryDiagnosticsTabContent: View {
     private func pipelineCard(_ s: MemoryDiagnosticsSnapshot) -> some View {
         MemorySectionCard(title: "Pipeline", icon: "waveform.path.ecg") {
             MemorySectionActionButton(
-                backfillRunning ? backfillButtonTitle : "Backfill history",
+                backfillRunning ? backfillButtonTitle : L("Backfill history"),
                 icon: "tray.and.arrow.down"
             ) {
                 showBackfillConfirm = true
             }
             .disabled(backfillRunning || !s.memoryEnabled)
 
-            MemorySectionActionButton(isRefreshing ? "Refreshing..." : "Refresh", icon: "arrow.clockwise") {
+            MemorySectionActionButton(isRefreshing ? L("Refreshing...") : L("Refresh"), icon: "arrow.clockwise") {
                 refresh()
             }
             .disabled(isRefreshing)
@@ -924,9 +924,9 @@ struct MemoryDiagnosticsTabContent: View {
 
     private var backfillButtonTitle: String {
         switch backfillProgress.stage {
-        case .buffering: return "Buffering..."
-        case .distilling: return "Distilling..."
-        case .done, .cancelled: return "Backfilling..."
+        case .buffering: return L("Buffering...")
+        case .distilling: return L("Distilling...")
+        case .done, .cancelled: return L("Backfilling...")
         }
     }
 
@@ -934,10 +934,10 @@ struct MemoryDiagnosticsTabContent: View {
         HStack(alignment: .top, spacing: 10) {
             ProgressView().controlSize(.small)
             VStack(alignment: .leading, spacing: 3) {
-                Text(backfillProgress.stage == .distilling ? "Distilling buffered sessions..." : "Buffering chat history...")
+                Text(backfillProgress.stage == .distilling ? L("Distilling buffered sessions...") : L("Buffering chat history..."))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.primaryText)
-                Text("\(backfillProgress.sessionsProcessed + backfillProgress.sessionsSkipped)/\(backfillProgress.sessionsTotal) sessions · \(backfillProgress.turnsBuffered) turns buffered")
+                Text(L("\(backfillProgress.sessionsProcessed + backfillProgress.sessionsSkipped)/\(backfillProgress.sessionsTotal) sessions · \(backfillProgress.turnsBuffered) turns buffered"))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
             }
@@ -1221,7 +1221,7 @@ struct MemoryDiagnosticsTabContent: View {
                         .buttonStyle(.plain)
                         .font(.system(size: 10))
                         .foregroundColor(theme.accentColor)
-                        .accessibilityLabel("Copy privacy-safe response shape")
+                        .accessibilityLabel(L("Copy privacy-safe response shape"))
                     }
                 }
             }
@@ -1231,7 +1231,7 @@ struct MemoryDiagnosticsTabContent: View {
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
                 if let ms = row.durationMs, ms > 0 {
-                    Text("\(ms)ms")
+                    Text(L("\(ms)ms"))
                         .font(.system(size: 10))
                         .foregroundColor(theme.tertiaryText)
                 }

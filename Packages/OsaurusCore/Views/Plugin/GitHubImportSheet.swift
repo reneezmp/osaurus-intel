@@ -393,7 +393,7 @@ struct GitHubImportSheet: View {
 
                 Spacer()
 
-                Text("\(result.skills.count) skill\(result.skills.count == 1 ? "" : "s")", bundle: .module)
+                Text(result.skills.count == 1 ? L("1 skill") : L("\(result.skills.count) skills"))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
             }
@@ -825,8 +825,7 @@ struct GitHubImportSheet: View {
                     }
                 } label: {
                     Text(
-                        "Import \(selectedSkillPaths.count) Skill\(selectedSkillPaths.count == 1 ? "" : "s")",
-                        bundle: .module
+                        selectedSkillPaths.count == 1 ? L("Import 1 Skill") : L("Import \(selectedSkillPaths.count) Skills")
                     )
                 }
                 .buttonStyle(GitHubPrimaryButtonStyle())
@@ -840,8 +839,8 @@ struct GitHubImportSheet: View {
                     }
                 } label: {
                     Text(
-                        "Install \(selectedPluginNames.count) Plugin\(selectedPluginNames.count == 1 ? "" : "s")",
-                        bundle: .module
+                        selectedPluginNames.count == 1
+                            ? L("Install 1 Plugin") : L("Install \(selectedPluginNames.count) Plugins")
                     )
                 }
                 .buttonStyle(GitHubPrimaryButtonStyle())
@@ -1124,13 +1123,13 @@ private struct ClaudePluginRow: View {
     private var summaryLine: String {
         var pieces: [String] = []
         if !plugin.skills.isEmpty {
-            pieces.append("\(plugin.skills.count) skill\(plugin.skills.count == 1 ? "" : "s")")
+            pieces.append(plugin.skills.count == 1 ? L("1 skill") : L("\(plugin.skills.count) skills"))
         }
         if !plugin.agents.isEmpty {
-            pieces.append("\(plugin.agents.count) agent\(plugin.agents.count == 1 ? "" : "s")")
+            pieces.append(plugin.agents.count == 1 ? L("1 agent") : L("\(plugin.agents.count) agents"))
         }
         if !plugin.commands.isEmpty {
-            pieces.append("\(plugin.commands.count) cmd\(plugin.commands.count == 1 ? "" : "s")")
+            pieces.append(plugin.commands.count == 1 ? L("1 cmd") : L("\(plugin.commands.count) cmds"))
         }
         if plugin.mcpJsonPath != nil { pieces.append("MCP") }
         if plugin.claudeMdPath != nil { pieces.append("CLAUDE.md") }
@@ -1399,7 +1398,7 @@ private struct InstallReportPendingProvidersNotice: View {
                                 Spacer()
                             }
                             if !item.missingKeys.isEmpty {
-                                Text("needs: \(item.missingKeys.joined(separator: ", "))")
+                                Text(L("needs: \(item.missingKeys.joined(separator: ", "))"))
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundColor(theme.secondaryText)
                                     .lineLimit(2)

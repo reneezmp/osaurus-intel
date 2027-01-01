@@ -100,7 +100,9 @@ struct SearchView: View {
         }.count
         let freeOn = freeProviderRows.filter { $0.provider.enabled }.count
         if readyAPI > 0 {
-            return L("\(readyAPI) provider\(readyAPI == 1 ? "" : "s") connected • \(freeOn) built-in source\(freeOn == 1 ? "" : "s") as backup")
+            let connected = readyAPI == 1 ? L("1 provider connected") : L("\(readyAPI) providers connected")
+            let backup = freeOn == 1 ? L("1 built-in source as backup") : L("\(freeOn) built-in sources as backup")
+            return "\(connected) • \(backup)"
         }
         if freeOn > 0 {
             return L("Running on built-in sources — connect a provider for better results")
@@ -161,8 +163,9 @@ struct SearchView: View {
                 bundle: .module)
         case .healthy(let last):
             Text(
-                "Last search succeeded via \(providerDisplayName(last.providerId)) \(relativeTime(last.date)) — \(last.hitCount) result\(last.hitCount == 1 ? "" : "s").",
-                bundle: .module)
+                last.hitCount == 1
+                    ? L("Last search succeeded via \(providerDisplayName(last.providerId)) \(relativeTime(last.date)) — 1 result.")
+                    : L("Last search succeeded via \(providerDisplayName(last.providerId)) \(relativeTime(last.date)) — \(last.hitCount) results."))
         case .failing(let last):
             Text(
                 "The last search \(relativeTime(last.date)) returned no results. Try a test search below, or connect a provider for more reliable results.",
@@ -416,7 +419,7 @@ struct SearchView: View {
             HStack(spacing: 8) {
                 if let provider = outcome.provider, !provider.isEmpty {
                     Text(
-                        "via \(providerDisplayName(provider)) · \(String(format: "%.1f", outcome.elapsed))s"
+                        L("via \(providerDisplayName(provider)) · \(String(format: "%.1f", outcome.elapsed))s")
                     )
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
@@ -450,7 +453,7 @@ struct SearchView: View {
                         "\(index + 1). \(providerDisplayName(attempt.provider)) — "
                             + (attempt.ok
                                 ? (attempt.count == 1 ? L("1 result") : L("\(attempt.count) results"))
-                                : (attempt.error ?? "failed"))
+                                : (attempt.error ?? L("failed")))
                     )
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundColor(theme.tertiaryText)
@@ -1874,15 +1877,15 @@ private struct SearchCustomProviderSheet: View {
     private func describeDecodingError(_ error: DecodingError) -> String {
         switch error {
         case .keyNotFound(let key, let context):
-            return "Missing \"\(key.stringValue)\" at \(path(context)). "
+            return L("Missing \"\(key.stringValue)\" at \(path(context)). ")
         case .typeMismatch(_, let context):
-            return "Wrong type at \(path(context)): \(context.debugDescription)"
+            return L("Wrong type at \(path(context)): \(context.debugDescription)")
         case .valueNotFound(_, let context):
-            return "Missing value at \(path(context))."
+            return L("Missing value at \(path(context)).")
         case .dataCorrupted(let context):
             return context.debugDescription.isEmpty ? "Invalid JSON." : context.debugDescription
         @unknown default:
-            return "Invalid definition JSON."
+            return L("Invalid definition JSON.")
         }
     }
 

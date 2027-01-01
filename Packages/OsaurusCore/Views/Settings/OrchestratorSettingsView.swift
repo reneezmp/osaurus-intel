@@ -406,7 +406,7 @@ struct OrchestratorSettingsView: View {
             saveError = nil
         } else {
             self.delegation = DefaultAgentConfigurationStore.load().delegation
-            saveError = "Delegation admission could not be saved. The switches were restored to the previous configuration."
+            saveError = L("Delegation admission could not be saved. The switches were restored to the previous configuration.")
         }
     }
 
@@ -418,7 +418,7 @@ struct OrchestratorSettingsView: View {
             saveError = nil
         } else {
             load()
-            saveError = "Orchestrator defaults could not be saved. The previous configuration remains active."
+            saveError = L("Orchestrator defaults could not be saved. The previous configuration remains active.")
         }
         loaded = true
     }

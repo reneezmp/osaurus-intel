@@ -95,8 +95,8 @@ struct TTSModeSettingsTab: View {
             SettingsToggle(
                 title: L("Enable Text-to-Speech"),
                 description: config.enabled
-                    ? "Speaker button appears on assistant messages"
-                    : "Enable to read assistant replies aloud",
+                    ? L("Speaker button appears on assistant messages")
+                    : L("Enable to read assistant replies aloud"),
                 isOn: $config.enabled
             )
             .onChange(of: config.enabled) { _ in saveSettings() }

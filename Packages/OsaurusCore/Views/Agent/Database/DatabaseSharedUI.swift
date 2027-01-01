@@ -55,7 +55,7 @@ struct MutationsInFlightIndicator: View {
             HStack(spacing: 4) {
                 ProgressView()
                     .controlSize(.mini)
-                Text("\(activity[agentId]) write\(activity[agentId] == 1 ? "" : "s")")
+                Text(activity[agentId] == 1 ? L("1 write") : L("\(activity[agentId]) writes"))
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
             }

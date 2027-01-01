@@ -150,7 +150,7 @@ struct RecoverFromMnemonicSheet: View {
             Image(systemName: count == 24 ? "checkmark.circle.fill" : "circle.dotted")
                 .font(.system(size: 11))
                 .foregroundColor(count == 24 ? theme.successColor : theme.tertiaryText)
-            Text("\(count) of 24 words")
+            Text(L("\(count) of 24 words"))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundColor(theme.tertiaryText)
             Spacer()
@@ -406,9 +406,9 @@ struct RecoverFromMnemonicSheet: View {
     private func successMessage(for result: OsaurusIdentity.RestoreResult) -> String {
         switch mode {
         case .driftRepair:
-            return "Master key restored. Drift cleared."
+            return L("Master key restored. Drift cleared.")
         case .freshRestore, .replaceExisting:
-            return "Identity \(result.osaurusId) restored."
+            return L("Identity \(result.osaurusId) restored.")
         }
     }
 
@@ -445,6 +445,6 @@ struct RecoverFromMnemonicSheet: View {
 
         let firstStored = mismatched.first?.agentAddress ?? ""
         return
-            "This phrase derives \(candidate) but your agents were derived from \(firstStored). Use \"Restore Anyway\" only if you're sure."
+            L("This phrase derives \(candidate) but your agents were derived from \(firstStored). Use \"Restore Anyway\" only if you're sure.")
     }
 }

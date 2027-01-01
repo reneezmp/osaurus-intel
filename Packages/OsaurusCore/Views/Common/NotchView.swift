@@ -298,7 +298,7 @@ struct NotchView: View {
             .themedAlert(
                 "Cancel Background Task?",
                 isPresented: $showCancelConfirmation,
-                message: "The task is still running. Dismissing will cancel it.",
+                message: L("The task is still running. Dismissing will cancel it."),
                 primaryButton: .destructive("Cancel Task") {
                     if let task = activeTask {
                         BackgroundTaskManager.shared.cancelTask(task.id)

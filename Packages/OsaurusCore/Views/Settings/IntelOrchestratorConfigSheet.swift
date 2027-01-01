@@ -89,13 +89,13 @@ struct LiveIntelOrchestratorConfigurationUIBridge: IntelOrchestratorConfiguratio
         }
         let approval = await service.approve(plan)
         _ = try await service.apply(plan, approval: approval)
-        return plan.isNoOp ? "No changes were needed." : "The approved configuration was saved and verified."
+        return plan.isNoOp ? L("No changes were needed.") : L("The approved configuration was saved and verified.")
     }
 
     private func makeUIPlan(from plan: IntelDeclarativeConfigurationPlan) -> IntelOrchestratorConfigurationUIPlan {
         IntelOrchestratorConfigurationUIPlan(
             id: plan.id.uuidString,
-            summary: plan.isNoOp ? "No changes detected." : String(plan.changes.count) + " change(s) are ready for review.",
+            summary: plan.isNoOp ? L("No changes detected.") : String(plan.changes.count) + " change(s) are ready for review.",
             changes: plan.changes.map { change in
                 IntelOrchestratorConfigurationUIChange(
                     id: change.path,
@@ -118,7 +118,7 @@ enum IntelOrchestratorConfigurationUIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .coreUnavailable:
-            return "The Intel declarative configuration backend is not attached to this build yet. No changes were applied."
+            return L("The Intel declarative configuration backend is not attached to this build yet. No changes were applied.")
         }
     }
 }
@@ -153,11 +153,11 @@ struct IntelOrchestratorConfigSheet: View {
                     documentSection
 
                     if let errorMessage {
-                        messageCard(title: "Configuration error", message: errorMessage, icon: "exclamationmark.triangle", color: .orange)
+                        messageCard(title: L("Configuration error"), message: errorMessage, icon: "exclamationmark.triangle", color: .orange)
                     }
 
                     if let resultMessage {
-                        messageCard(title: "Configuration applied", message: resultMessage, icon: "checkmark.circle", color: .green)
+                        messageCard(title: L("Configuration applied"), message: resultMessage, icon: "checkmark.circle", color: .green)
                     }
 
                     if let plan {
@@ -178,12 +178,12 @@ struct IntelOrchestratorConfigSheet: View {
             document = await bridge.exportDocument()
         }
         .confirmationDialog(
-            "Apply this configuration?",
+            L("Apply this configuration?"),
             isPresented: $showApproval,
             titleVisibility: .visible
         ) {
             Button(localized: "Apply Changes") { applyApprovedPlan() }
-            Button("Cancel", role: .cancel) {}
+            Button(L("Cancel"), role: .cancel) {}
         } message: {
             Text("This applies the exact plan shown below. The operation will be rejected if the current configuration changed since the plan was created.", bundle: .module)
         }
@@ -206,7 +206,7 @@ struct IntelOrchestratorConfigSheet: View {
             }
             .buttonStyle(.plain)
             .foregroundColor(theme.secondaryText)
-            .accessibilityLabel("Close declarative configuration")
+            .accessibilityLabel(L("Close declarative configuration"))
         }
         .padding(24)
         .background(theme.secondaryBackground)
@@ -277,7 +277,7 @@ struct IntelOrchestratorConfigSheet: View {
 
                 if !plan.unsupportedDomains.isEmpty {
                     messageCard(
-                        title: "Unsupported domains",
+                        title: L("Unsupported domains"),
                         message: plan.unsupportedDomains.joined(separator: ", "),
                         icon: "xmark.octagon",
                         color: .orange
@@ -341,13 +341,13 @@ struct IntelOrchestratorConfigSheet: View {
 
     private var footer: some View {
         HStack {
-            Button("Cancel", action: { dismiss() })
+            Button(L("Cancel"), action: { dismiss() })
                 .buttonStyle(SettingsButtonStyle())
             Spacer()
-            Button(isLoading ? "Planning…" : "Preview Plan") { previewPlan() }
+            Button(isLoading ? L("Planning…") : L("Preview Plan")) { previewPlan() }
                 .buttonStyle(SettingsButtonStyle())
                 .disabled(isLoading || isApplying || document.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button(isApplying ? "Applying…" : "Apply") { showApproval = true }
+            Button(isApplying ? L("Applying…") : L("Apply")) { showApproval = true }
                 .buttonStyle(SettingsButtonStyle())
                 .disabled(isLoading || isApplying || plan == nil || plan?.changes.isEmpty == true || plan?.unsupportedDomains.isEmpty == false)
         }

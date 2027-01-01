@@ -1308,7 +1308,7 @@ struct ThemesView: View {
             withAnimation(.easeOut(duration: 0.2)) {
                 isLoading = false
                 if themeManager.installedThemes.isEmpty {
-                    loadError = "No themes could be loaded from disk."
+                    loadError = L("No themes could be loaded from disk.")
                 }
             }
         }
@@ -1764,10 +1764,10 @@ struct ThemePreviewCard: View {
 
     private func sourceLabel(_ source: ThemeLibrarySource) -> String {
         switch source {
-        case .builtIn: return "Built-in"
-        case .local: return "Local"
-        case .imported: return "Imported"
-        case .shared: return "Shared"
+        case .builtIn: return L("Built-in")
+        case .local: return L("Local")
+        case .imported: return L("Imported")
+        case .shared: return L("Shared")
         }
     }
 
@@ -1784,7 +1784,7 @@ struct ThemePreviewCard: View {
         if let first = report.issues.first {
             return "\(first.field): \(first.message)"
         }
-        return "Theme validation passed"
+        return L("Theme validation passed")
     }
 }
 

@@ -1397,7 +1397,7 @@ private struct SessionRow: View {
             }
             ActionsPopoverButton(
                 icon: session.pinned ? "pin.slash" : "pin",
-                label: session.pinned ? "Unpin" : "Pin",
+                label: session.pinned ? L("Unpin") : L("Pin"),
                 isDestructive: false
             ) {
                 showActionsPopover = false
@@ -1406,7 +1406,7 @@ private struct SessionRow: View {
             if !projects.isEmpty, onSetProject != nil {
                 ActionsPopoverButton(
                     icon: "folder",
-                    label: session.projectId == nil ? "Move to Project" : "Change Project",
+                    label: session.projectId == nil ? L("Move to Project") : L("Change Project"),
                     isDestructive: false
                 ) {
                     showProjectPicker = true
@@ -1420,7 +1420,7 @@ private struct SessionRow: View {
             Divider().padding(.vertical, 2)
             ActionsPopoverButton(
                 icon: session.archived ? "tray.and.arrow.up" : "archivebox",
-                label: session.archived ? "Unarchive" : "Archive",
+                label: session.archived ? L("Unarchive") : L("Archive"),
                 isDestructive: false
             ) {
                 showActionsPopover = false

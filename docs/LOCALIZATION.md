@@ -182,6 +182,19 @@ the empty pages' cards and the project dialog did. So:
   (`defaults write com.dinoki.osaurus.intel-dev AppleLanguages -array de`,
   then `scripts/test/run_dev_app.sh`) and look for English.
 
-Still open: in German about 940 texts equal the English, and about 805 keys
-have no de, zh-Hans, ko or ru (mostly older upstream text, for example Web
-Search and Browser Use). Japanese (beta) lacks about 80.
+**Done 2027-01-01:** about a thousand texts the app uses still showed in English in at least one of de, ko, ru, zh-Hans or ja, and about 250 had no
+entry at all. They are translated now, and the old German that used "Sie" or "ue/ae" was rewritten. Entries no Swift code uses were left alone.
+
+`scripts/i18n/check.sh` passes even when a text stays English, because it only sees single-line `L("...")`. Texts hide from it like this:
+
+- Marked as translated, with the English text as the value: `list-english-leftovers.py`.
+- `Text("...")`, `Button("...")`, `.help("...")` or `.alert("...")` without `bundle: .module` look in the app, not in our catalogue. Wrap in `L(...)`.
+- A choice (`busy ? "Syncing..." : "Sync"`) or a function that returns plain text. Wrap each text in `L(...)`, unless the receiver takes a
+  `LocalizedStringKey`: `list-unwrapped-choices.py` lists them with the receiver; what it lists today looks its text up itself or is not shown.
+- A label passed to one of our own views: `list-plain-labels.py`.
+- A `\n` inside an `L(...)` text never matches its entry in the checker. Keep line breaks outside.
+
+After adding texts, open the app in German and click through Settings; that is the only check that sees everything.
+
+**No English plural endings.** `L("\(n) model\(n == 1 ? "" : "s")")` puts an English "s" into every language ("3 Modells"). Write two texts:
+`n == 1 ? L("1 model") : L("\(n) models")`. About 40 places were changed. In Russian put the number after a colon.

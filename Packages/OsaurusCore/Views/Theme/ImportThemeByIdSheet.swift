@@ -315,11 +315,11 @@ struct ImportThemeByIdSheet: View {
 
     private func diagnosticKindLabel(_ kind: ThemeImportInputKind) -> String {
         switch kind {
-        case .empty: return "Waiting"
-        case .rawHash: return "Raw ID"
-        case .deepLink: return "Deep link"
-        case .webURL: return "Web URL"
-        case .invalid: return "Invalid"
+        case .empty: return L("Waiting")
+        case .rawHash: return L("Raw ID")
+        case .deepLink: return L("Deep link")
+        case .webURL: return L("Web URL")
+        case .invalid: return L("Invalid")
         }
     }
 

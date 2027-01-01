@@ -840,7 +840,7 @@ private struct ToolPluginCard: View {
                         Spacer()
 
                         if !tools.isEmpty {
-                            Text("\(tools.count) tool\(tools.count == 1 ? "" : "s")", bundle: .module)
+                            Text(tools.count == 1 ? L("1 tool") : L("\(tools.count) tools"))
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundColor(theme.secondaryText)
                                 .padding(.horizontal, 8)
@@ -1001,7 +1001,7 @@ private struct RemoteProviderToolsCard: View {
 
                         Spacer()
 
-                        Text("\(tools.count) tool\(tools.count == 1 ? "" : "s")", bundle: .module)
+                        Text(tools.count == 1 ? L("1 tool") : L("\(tools.count) tools"))
                             .font(.system(size: 10, weight: .medium))
                             .foregroundColor(theme.secondaryText)
                             .padding(.horizontal, 8)

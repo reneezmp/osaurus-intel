@@ -505,7 +505,7 @@ struct ConfigurationView: View {
                     {
                         Divider().padding(.vertical, 2)
                         coreModelOption(
-                            title: "\(selectedIdentifier) (unavailable)",
+                            title: L("\(selectedIdentifier) (unavailable)"),
                             identifier: selectedIdentifier,
                             selectedIdentifier: selectedIdentifier
                         )
@@ -603,7 +603,7 @@ struct ConfigurationView: View {
     private func showTestToast() {
         ToastManager.shared.success(
             "Test Notification",
-            message: "Toast notifications are working!"
+            message: L("Toast notifications are working!")
         )
     }
 }
@@ -614,7 +614,7 @@ enum CoreModelSelectionPresentation {
         if let selected = items.first(where: { $0.id == identifier }) {
             return selected.displayName
         }
-        return "\(identifier) (unavailable)"
+        return L("\(identifier) (unavailable)")
     }
 }
 

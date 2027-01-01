@@ -734,7 +734,7 @@ struct ModelDetailView: View, Identifiable {
         let size = await modelManager.estimateDownloadSize(for: model)
         await MainActor.run {
             self.estimatedSize = size
-            if size == nil { self.estimateError = "Could not estimate size right now." }
+            if size == nil { self.estimateError = L("Could not estimate size right now.") }
             self.isEstimating = false
         }
     }
@@ -833,7 +833,7 @@ private struct CopyModelIdButton: View {
             HStack(spacing: 5) {
                 Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 10, weight: .medium))
-                Text(showCopied ? "Copied!" : "Copy Model ID")
+                Text(showCopied ? L("Copied!") : L("Copy Model ID"))
                     .font(.system(size: 12, weight: .medium))
             }
             .foregroundColor(showCopied ? theme.successColor : theme.secondaryText)

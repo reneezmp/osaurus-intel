@@ -888,7 +888,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelega
             backing: .buffered,
             defer: false
         )
-        window.title = "Acknowledgements"
+        window.title = L("Acknowledgements")
         window.contentViewController = hostingController
         window.center()
         window.isReleasedWhenClosed = false

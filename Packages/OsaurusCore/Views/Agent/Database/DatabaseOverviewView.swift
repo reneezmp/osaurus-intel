@@ -258,7 +258,7 @@ struct DatabaseOverviewView: View {
                 }
             }
             if result.rows.count > 8 {
-                Text("+ \(result.rows.count - 8) more").font(.system(size: 10))
+                Text(L("+ \(result.rows.count - 8) more")).font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
             }
         }
@@ -272,7 +272,7 @@ struct DatabaseOverviewView: View {
         // in the chat surface; reusing it here is a follow-up.
         VStack(alignment: .leading, spacing: 4) {
             Label(
-                "Chart preview not yet rendered — showing rows instead.",
+                L("Chart preview not yet rendered — showing rows instead."),
                 systemImage: "chart.bar"
             )
             .font(.system(size: 10))

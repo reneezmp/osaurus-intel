@@ -414,20 +414,20 @@ struct ClaudePluginDetailView: View {
         if messages.isEmpty, plugin.hasPartialImport {
             let missing = plugin.missingDeclaredCounts
             if missing.skill > 0 {
-                messages.append("\(missing.skill) skill\(missing.skill == 1 ? "" : "s") declared but not imported")
+                messages.append(missing.skill == 1 ? L("1 skill declared but not imported") : L("\(missing.skill) skills declared but not imported"))
             }
             if missing.schedule > 0 {
                 messages.append(
-                    "\(missing.schedule) schedule\(missing.schedule == 1 ? "" : "s") declared but not imported"
+                    missing.schedule == 1 ? L("1 schedule declared but not imported") : L("\(missing.schedule) schedules declared but not imported")
                 )
             }
             if missing.command > 0 {
                 messages.append(
-                    "\(missing.command) command\(missing.command == 1 ? "" : "s") declared but not imported"
+                    missing.command == 1 ? L("1 command declared but not imported") : L("\(missing.command) commands declared but not imported")
                 )
             }
             if missing.mcp > 0 {
-                messages.append("\(missing.mcp) MCP provider\(missing.mcp == 1 ? "" : "s") declared but not imported")
+                messages.append(missing.mcp == 1 ? L("1 MCP provider declared but not imported") : L("\(missing.mcp) MCP providers declared but not imported"))
             }
         }
 
@@ -583,7 +583,7 @@ struct ClaudePluginDetailView: View {
             icon: ClaudePluginArtifactKind.skill.icon,
             tint: ClaudePluginArtifactKind.skill.tint(theme),
             title: skill.name,
-            subtitle: skill.description.isEmpty ? (skill.category ?? "Skill") : skill.description,
+            subtitle: skill.description.isEmpty ? (skill.category ?? L("Skill")) : skill.description,
             subtitleMonospaced: false,
             trailing: { EmptyView() },
             preview: { SkillPreviewView(theme: theme, skill: skill) }
@@ -684,7 +684,7 @@ struct ClaudePluginDetailView: View {
         let isSandbox = host == .sandbox
         return StatusCapsuleBadge(
             icon: isSandbox ? "shield.lefthalf.filled" : "macwindow",
-            text: isSandbox ? "Sandbox" : "Host",
+            text: isSandbox ? L("Sandbox") : L("Host"),
             color: isSandbox ? theme.accentColor : .orange
         )
     }
@@ -1128,14 +1128,14 @@ private struct SkillPreviewView: View {
                 PreviewMeta(
                     theme: theme,
                     icon: "doc.text",
-                    label: "\(skill.referenceCount) reference\(skill.referenceCount == 1 ? "" : "s")"
+                    label: skill.referenceCount == 1 ? L("1 reference") : L("\(skill.referenceCount) references")
                 )
             }
             if skill.assetCount > 0 {
                 PreviewMeta(
                     theme: theme,
                     icon: "paperclip",
-                    label: "\(skill.assetCount) asset\(skill.assetCount == 1 ? "" : "s")"
+                    label: skill.assetCount == 1 ? L("1 asset") : L("\(skill.assetCount) assets")
                 )
             }
             Spacer(minLength: 0)
@@ -1226,14 +1226,14 @@ private struct SchedulePreviewView: View {
                 PreviewMeta(
                     theme: theme,
                     icon: "clock.arrow.circlepath",
-                    label: "Next run: \(next)"
+                    label: L("Next run: \(next)")
                 )
             }
             if let last = schedule.lastRunAt {
                 PreviewMeta(
                     theme: theme,
                     icon: "clock",
-                    label: "Last run: \(claudePluginRelativeDate(last))"
+                    label: L("Last run: \(claudePluginRelativeDate(last))")
                 )
             }
             if let folder = schedule.folderPath, !folder.isEmpty {
@@ -1346,7 +1346,7 @@ private struct MCPPreviewView: View {
                         StatusCapsuleBadge(
                             icon: mcp.executionHost == .sandbox
                                 ? "shield.lefthalf.filled" : "macwindow",
-                            text: mcp.executionHost == .sandbox ? "Sandbox" : "Host",
+                            text: mcp.executionHost == .sandbox ? L("Sandbox") : L("Host"),
                             color: mcp.executionHost == .sandbox
                                 ? theme.accentColor : .orange
                         )

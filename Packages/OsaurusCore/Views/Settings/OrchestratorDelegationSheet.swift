@@ -162,14 +162,14 @@ struct OrchestratorDelegationSettings: View {
             SettingsSubsection(label: "Bounds") {
                 HStack(spacing: 16) {
                     boundedNumberControl(
-                        label: "Max child tokens",
+                        label: L("Max child tokens"),
                         value: configuration.maximumChildTokens,
                         range: 1 ... 65_536
                     ) { update in
                         mutate { $0.maximumChildTokens = update }
                     }
                     boundedNumberControl(
-                        label: "Timeout (seconds)",
+                        label: L("Timeout (seconds)"),
                         value: Int(configuration.timeoutSeconds),
                         range: 1 ... 600
                     ) { update in
@@ -183,7 +183,7 @@ struct OrchestratorDelegationSettings: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.secondaryText)
                 Spacer()
-                Button("Run One Turn…", action: onRun)
+                Button(L("Run One Turn…"), action: onRun)
                     .buttonStyle(SettingsButtonStyle())
                     .disabled(runnableAgents.isEmpty)
             }
@@ -194,7 +194,7 @@ struct OrchestratorDelegationSettings: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("orchestrator-delegation-status")
             } else {
-                Text("\(runnableAgents.count) admitted target(s) ready for one-turn delegation.")
+                Text(L("\(runnableAgents.count) admitted target(s) ready for one-turn delegation."))
                     .font(.system(size: 11))
                     .foregroundColor(theme.secondaryText)
                     .accessibilityIdentifier("orchestrator-delegation-status")
@@ -230,7 +230,7 @@ struct OrchestratorDelegationSettings: View {
             )
         }
         .themedMenu()
-        .accessibilityLabel("Permission for \(agent.displayName)")
+        .accessibilityLabel(L("Permission for \(agent.displayName)"))
     }
 
     private func permissionTitle(_ permission: OrchestratorDelegationPermission) -> LocalizedStringKey {
@@ -424,7 +424,7 @@ struct OrchestratorDelegationSheet: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundColor(theme.secondaryText)
-                .accessibilityLabel("Cancel delegation")
+                .accessibilityLabel(L("Cancel delegation"))
             }
 
             if selectableAgents.isEmpty {
@@ -488,10 +488,10 @@ struct OrchestratorDelegationSheet: View {
             }
 
             HStack {
-                Button("Cancel", action: cancelAndClose)
+                Button(L("Cancel"), action: cancelAndClose)
                     .buttonStyle(SettingsButtonStyle())
                 Spacer()
-                Button(isRunning ? "Running…" : "Run") {
+                Button(isRunning ? L("Running…") : L("Run")) {
                     beginRun(approval: .none)
                 }
                 .buttonStyle(SettingsButtonStyle())
@@ -506,7 +506,7 @@ struct OrchestratorDelegationSheet: View {
         }
         .onDisappear { runTask?.cancel() }
         .confirmationDialog(
-            "Allow this one turn?",
+            L("Allow this one turn?"),
             isPresented: $showApproval,
             titleVisibility: .visible
         ) {
@@ -514,8 +514,8 @@ struct OrchestratorDelegationSheet: View {
                 guard let approvalScope else { return }
                 beginRun(approval: .approved(approvalScope))
             }
-            Button("Deny", role: .cancel) {
-                resultTitle = "Delegation denied"
+            Button(L("Deny"), role: .cancel) {
+                resultTitle = L("Delegation denied")
                 resultText = "No request was sent."
             }
         } message: {
@@ -550,18 +550,18 @@ struct OrchestratorDelegationSheet: View {
               let agent = agentManager.agent(for: targetID), !agent.isBuiltIn,
               let modelID = agentManager.effectiveModel(for: targetID)
         else {
-            showError("The selected target is no longer available.")
+            showError(L("The selected target is no longer available."))
             return nil
         }
 
         let configuration = DefaultAgentConfigurationStore.load().delegation
         guard configuration.customAgentAllowlist.contains(targetID), configuration.admits(modelID: modelID) else {
-            showError("That target or its model is no longer admitted.")
+            showError(L("That target or its model is no longer admitted."))
             return nil
         }
         let availableModelIDs = remoteModelIDs
         guard availableModelIDs.contains(modelID) else {
-            showError("That remote cloud model is no longer available.")
+            showError(L("That remote cloud model is no longer available."))
             return nil
         }
 
@@ -584,24 +584,24 @@ struct OrchestratorDelegationSheet: View {
         isRunning = false
         switch outcome {
         case let .succeeded(success):
-            resultTitle = "Result from \(success.modelID)"
+            resultTitle = L("Result from \(success.modelID)")
             resultText = success.text
         case .approvalRequired(let approval):
             approvalScope = approval.scope
             showApproval = true
         case let .denied(denial):
-            showError("Delegation was denied: \(denial.rawValue).")
+            showError(L("Delegation was denied: \(denial.rawValue)."))
         case .timedOut:
-            showError("The child exceeded its timeout. No further child work remains active.")
+            showError(L("The child exceeded its timeout. No further child work remains active."))
         case .cancelled:
-            showError("The child was cancelled.")
+            showError(L("The child was cancelled."))
         case let .failed(message):
             showError(boundedError(message))
         }
     }
 
     private func showError(_ message: String) {
-        resultTitle = "Delegation failed"
+        resultTitle = L("Delegation failed")
         resultText = boundedError(message)
     }
 

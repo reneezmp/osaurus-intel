@@ -994,7 +994,7 @@ public final class PendingImportProcessor {
             else { continue }
             var row = await removeItem(dependency, receipts: &receipts, removed: &removed)
             if row.status == .done {
-                row.message = "Removed with \(receipt.name); nothing else uses it."
+                row.message = L("Removed with \(receipt.name); nothing else uses it.")
             }
             results.append(row)
         }

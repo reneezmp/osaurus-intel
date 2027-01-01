@@ -11,8 +11,19 @@
 
 import SwiftUI
 
-func pluralizedMemory(_ count: Int, _ singular: String, _ plural: String? = nil) -> String {
-    count == 1 ? "1 \(singular)" : "\(count) \(plural ?? "\(singular)s")"
+/// What a memory page counts; each unit is a whole translated text, because
+/// languages build plurals differently.
+enum MemoryCountUnit {
+    case memory, token, day, hour
+}
+
+func pluralizedMemory(_ count: Int, _ unit: MemoryCountUnit) -> String {
+    switch unit {
+    case .memory: return count == 1 ? L("1 memory") : L("\(count) memories")
+    case .token: return count == 1 ? L("1 token") : L("\(count) tokens")
+    case .day: return count == 1 ? L("1 day") : L("\(count) days")
+    case .hour: return count == 1 ? L("1 hour") : L("\(count) hours")
+    }
 }
 
 // MARK: - Pinned Facts Panel
@@ -225,9 +236,9 @@ struct PinnedFactRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "Pinned fact: \(fact.content). Salience \(Int(fact.salience * 100)) percent"
+            L("Pinned fact: \(fact.content). Salience \(Int(fact.salience * 100)) percent")
         )
-        .accessibilityHint("Hover to reveal delete option")
+        .accessibilityHint(L("Hover to reveal delete option"))
     }
 }
 
@@ -263,7 +274,7 @@ struct EpisodeRow: View {
                 .foregroundColor(theme.secondaryText)
 
             if !episode.topicsCSV.isEmpty {
-                Text("topics: \(episode.topicsCSV)")
+                Text(L("topics: \(episode.topicsCSV)"))
                     .font(.system(size: 10))
                     .foregroundColor(theme.tertiaryText)
                     .lineLimit(1)
@@ -272,7 +283,7 @@ struct EpisodeRow: View {
         .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            "Episode: \(episode.summary). \(tokenLabel), \(episode.conversationAt)"
+            L("Episode: \(episode.summary). \(tokenLabel), \(episode.conversationAt)")
         )
     }
 }
@@ -477,7 +488,7 @@ struct MemoryAgentRow: View {
 
                     Spacer()
 
-                    Text(pluralizedMemory(count, "memory", "memories"))
+                    Text(pluralizedMemory(count, .memory))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(theme.secondaryText)
                         .padding(.horizontal, 7)
@@ -572,7 +583,7 @@ struct IdentityEditSheet: View {
             Divider().opacity(0.5)
 
             HStack {
-                Text(pluralizedMemory(max(1, editText.count / MemoryConfiguration.charsPerToken), "token"))
+                Text(pluralizedMemory(max(1, editText.count / MemoryConfiguration.charsPerToken), .token))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
 
@@ -759,7 +770,7 @@ struct ContextPreviewSheet: View {
                 Spacer()
 
                 Text(
-                    "~\(pluralizedMemory(max(1, context.count / MemoryConfiguration.charsPerToken), "token"))",
+                    "~\(pluralizedMemory(max(1, context.count / MemoryConfiguration.charsPerToken), .token))",
                     bundle: .module
                 )
                 .font(.system(size: 11, weight: .medium))
@@ -812,8 +823,19 @@ struct ContextPreviewSheet: View {
 
 import SwiftUI
 
-func pluralizedMemory(_ count: Int, _ singular: String, _ plural: String? = nil) -> String {
-    count == 1 ? "1 \(singular)" : "\(count) \(plural ?? "\(singular)s")"
+/// What a memory page counts; each unit is a whole translated text, because
+/// languages build plurals differently.
+enum MemoryCountUnit {
+    case memory, token, day, hour
+}
+
+func pluralizedMemory(_ count: Int, _ unit: MemoryCountUnit) -> String {
+    switch unit {
+    case .memory: return count == 1 ? L("1 memory") : L("\(count) memories")
+    case .token: return count == 1 ? L("1 token") : L("\(count) tokens")
+    case .day: return count == 1 ? L("1 day") : L("\(count) days")
+    case .hour: return count == 1 ? L("1 hour") : L("\(count) hours")
+    }
 }
 
 // MARK: - Section Card
@@ -999,7 +1021,7 @@ struct IdentityEditSheet: View {
             Divider().opacity(0.5)
 
             HStack {
-                Text(pluralizedMemory(max(1, editText.count / MemoryConfiguration.charsPerToken), "token"))
+                Text(pluralizedMemory(max(1, editText.count / MemoryConfiguration.charsPerToken), .token))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
 
@@ -1209,7 +1231,7 @@ struct MemoryAgentRow: View {
 
                     Spacer()
 
-                    Text(pluralizedMemory(count, "memory", "memories"))
+                    Text(pluralizedMemory(count, .memory))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(theme.secondaryText)
                         .padding(.horizontal, 7)
@@ -1289,7 +1311,7 @@ struct MemoryProjectRow: View {
 
             Spacer()
 
-            Text(pluralizedMemory(count, "memory", "memories"))
+            Text(pluralizedMemory(count, .memory))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundColor(theme.secondaryText)
                 .padding(.horizontal, 7)
@@ -1368,7 +1390,7 @@ struct ContextPreviewSheet: View {
                 Spacer()
 
                 Text(
-                    "~\(pluralizedMemory(max(1, context.count / MemoryConfiguration.charsPerToken), "token"))",
+                    "~\(pluralizedMemory(max(1, context.count / MemoryConfiguration.charsPerToken), .token))",
                     bundle: .module
                 )
                 .font(.system(size: 11, weight: .medium))

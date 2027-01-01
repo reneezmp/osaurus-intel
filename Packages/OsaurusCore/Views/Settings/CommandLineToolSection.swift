@@ -135,7 +135,7 @@ extension CommandLineToolSection {
 
         guard let cliURL = resolveCLIExecutableURL() else {
             installSucceeded = false
-            installMessage = "CLI not found. Build the app with 'make app' or install via release DMG."
+            installMessage = L("CLI not found. Build the app with 'make app' or install via release DMG.")
             return
         }
 
@@ -151,7 +151,7 @@ extension CommandLineToolSection {
 
         if tryInstall(cliURL: cliURL, into: usrLocalBin) {
             installSucceeded = true
-            installMessage = "Installed to \(usrLocalBin.appendingPathComponent("osaurus").path)"
+            installMessage = L("Installed to \(usrLocalBin.appendingPathComponent("osaurus").path)")
             return
         }
 
@@ -160,7 +160,7 @@ extension CommandLineToolSection {
             try fm.createDirectory(at: userLocalBin, withIntermediateDirectories: true)
         } catch {
             installSucceeded = false
-            installMessage = "Failed to prepare ~/.local/bin (\(error.localizedDescription))"
+            installMessage = L("Failed to prepare ~/.local/bin (\(error.localizedDescription))")
             return
         }
 
@@ -170,13 +170,13 @@ extension CommandLineToolSection {
             installSucceeded = true
             installMessage =
                 inPath
-                ? "Installed to \(linkPath)"
-                : "Installed to \(linkPath). Add to PATH."
+                ? L("Installed to \(linkPath)")
+                : L("Installed to \(linkPath). Add to PATH.")
             return
         }
 
         installSucceeded = false
-        installMessage = "Installation failed. Try: scripts/install_cli_symlink.sh"
+        installMessage = L("Installation failed. Try: scripts/install_cli_symlink.sh")
     }
 
     private func resolveCLIExecutableURL() -> URL? {

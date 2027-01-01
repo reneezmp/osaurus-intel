@@ -170,8 +170,8 @@ struct ComputerUseSettingsView: View {
 
                         bodyText(
                             isAccessibilityGranted
-                                ? "Computer Use can control apps once you enable it for an agent."
-                                : "Grant Accessibility below so agents can read and control apps."
+                                ? L("Computer Use can control apps once you enable it for an agent.")
+                                : L("Grant Accessibility below so agents can read and control apps.")
                         )
                     }
                     Spacer()

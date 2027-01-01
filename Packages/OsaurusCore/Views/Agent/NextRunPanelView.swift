@@ -138,7 +138,7 @@ public struct NextRunPanelView: View {
                     // why nothing fired and that Run now is the escape hatch.
                     if entry.scheduledAt <= nowTick, !NextRunScheduler.shared.isRunning {
                         Label(
-                            "Scheduler inactive — waiting for storage unlock. Use Run now to start manually.",
+                            L("Scheduler inactive — waiting for storage unlock. Use Run now to start manually."),
                             systemImage: "exclamationmark.triangle.fill"
                         )
                         .font(.system(size: 11, weight: .medium))
@@ -222,8 +222,8 @@ public struct NextRunPanelView: View {
         let isIndefinite = p.pausedUntil.timeIntervalSinceNow > Self.indefinitePauseThreshold
         let base =
             isIndefinite
-            ? "Indefinitely paused"
-            : "Until \(Self.absolute(p.pausedUntil))"
+            ? L("Indefinitely paused")
+            : L("Until \(Self.absolute(p.pausedUntil))")
         let reason = p.reason?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return reason.isEmpty ? base : "\(base) • \(reason)"
     }
@@ -336,10 +336,10 @@ public struct NextRunPanelView: View {
 
     private static func modeLabel(_ mode: AgentScheduleMode) -> String {
         switch mode {
-        case .ambient: return "Ambient"
-        case .reactive: return "Reactive"
-        case .project: return "Project"
-        case .manual: return "Manual"
+        case .ambient: return L("Ambient")
+        case .reactive: return L("Reactive")
+        case .project: return L("Project")
+        case .manual: return L("Manual")
         }
     }
 

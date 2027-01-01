@@ -463,22 +463,22 @@ struct MemoryManagementConsoleView: View {
                     "\(health.pendingSignals)",
                     footnote:
                         health.deadSignals > 0
-                            ? "\(health.deadSignals) dead"
-                            : "of \(health.allTimeSignals) all-time"
+                            ? L("\(health.deadSignals) dead")
+                            : L("of \(health.allTimeSignals) all-time")
                 )
                 healthTile(
                     "Distill",
                     "\(health.distillOK)",
-                    footnote: "\(health.distillErrors) err · \(health.distillSkipped) skipped"
+                    footnote: L("\(health.distillErrors) err · \(health.distillSkipped) skipped")
                 )
-                healthTile("Core model", health.coreModel ?? "None", footnote: health.extractionMode)
+                healthTile("Core model", health.coreModel ?? L("None"), footnote: health.extractionMode)
                 healthTile("Buffer", "\(health.bufferAttempts)", footnote: "attempts this run")
             }
 
             if !health.databaseOpen || health.coreModel == nil || health.distillErrors > 0 || health.deadSignals > 0 {
                 VStack(alignment: .leading, spacing: 4) {
                     if !health.databaseOpen {
-                        diagnosticRow("Memory database is not open.")
+                        diagnosticRow(L("Memory database is not open."))
                     }
                     if let detail = health.coreModelDetail, health.coreModel == nil {
                         diagnosticRow(detail)
@@ -486,12 +486,12 @@ struct MemoryManagementConsoleView: View {
                     if health.distillErrors > 0 {
                         diagnosticRow(
                             health.distillErrors == 1
-                                ? "Distillation recorded 1 error row."
-                                : "Distillation recorded \(health.distillErrors) error rows."
+                                ? L("Distillation recorded 1 error row.")
+                                : L("Distillation recorded \(health.distillErrors) error rows.")
                         )
                     }
                     if health.deadSignals > 0 {
-                        diagnosticRow("Some memory signals were dead-lettered after repeated distillation failures.")
+                        diagnosticRow(L("Some memory signals were dead-lettered after repeated distillation failures."))
                     }
                 }
             }
@@ -579,14 +579,14 @@ struct MemoryManagementConsoleView: View {
 
     private func healthTile(_ label: String, _ value: String, footnote: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label)
+            Text(LCached(label))
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(theme.tertiaryText)
             Text(value)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(theme.primaryText)
                 .lineLimit(1)
-            Text(footnote)
+            Text(LCached(footnote))
                 .font(.system(size: 10))
                 .foregroundColor(theme.tertiaryText)
                 .lineLimit(1)
@@ -918,7 +918,7 @@ private struct MemoryConsoleInspectSheet: View {
 
     private func metadataTile(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label)
+            Text(LCached(label))
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(theme.tertiaryText)
             Text(value)

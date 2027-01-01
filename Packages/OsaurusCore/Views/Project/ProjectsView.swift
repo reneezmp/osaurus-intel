@@ -574,7 +574,7 @@ private struct ProjectSettingsPage: View {
 
                 HStack(spacing: 8) {
                     HeaderSecondaryButton(
-                        path == nil ? "Choose Folder…" : "Change", icon: "folder", action: chooseFolder)
+                        path == nil ? L("Choose Folder…") : L("Change"), icon: "folder", action: chooseFolder)
                     if path != nil {
                         HeaderSecondaryButton("Remove folder", icon: "xmark") {
                             ProjectManager.shared.clearFolder(for: projectId)

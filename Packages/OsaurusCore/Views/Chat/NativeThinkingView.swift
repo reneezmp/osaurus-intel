@@ -225,8 +225,8 @@ final class NativeThinkingView: NSView {
     }
 
     private func formatCharCount(_ count: Int) -> String {
-        if count < 1000 { return count == 1 ? "1 char" : "\(count) chars" }
-        if count < 10_000 { return String(format: "%.1fk chars", Double(count) / 1000) }
-        return "\(count / 1000)k chars"
+        if count < 1000 { return count == 1 ? L("1 char") : L("\(count) chars") }
+        if count < 10_000 { return L("\(String(format: "%.1f", Double(count) / 1000))k chars") }
+        return L("\(String(count / 1000))k chars")
     }
 }

@@ -69,7 +69,7 @@ struct ClaudePluginCard: View {
         .themedAlert(
             "Error",
             isPresented: $showError,
-            message: errorMessage ?? "Unknown error",
+            message: errorMessage ?? L("Unknown error"),
             primaryButton: .primary("OK") {}
         )
     }

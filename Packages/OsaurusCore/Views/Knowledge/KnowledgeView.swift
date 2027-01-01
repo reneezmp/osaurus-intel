@@ -755,7 +755,7 @@ private struct KnowledgeCollectionCard: View {
                             )
                         }
                     }
-                    Text("\(grantedAgents.count) \(grantedAgents.count == 1 ? "agent" : "agents")")
+                    Text(grantedAgents.count == 1 ? L("1 agent") : L("\(grantedAgents.count) agents"))
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(theme.secondaryText)
                 }
@@ -764,7 +764,7 @@ private struct KnowledgeCollectionCard: View {
             let projects = projectManager.projects.filter { $0.knowledgeCollectionIds.contains(collection.id) }
             if let project = projects.first {
                 Label(
-                    projects.count == 1 ? "Used by project \(project.name)" : "Used by \(projects.count) projects",
+                    projects.count == 1 ? L("Used by project \(project.name)") : L("Used by \(projects.count) projects"),
                     systemImage: "folder"
                 )
                 .font(.system(size: 10))
@@ -803,15 +803,16 @@ private struct KnowledgeCollectionCard: View {
 
             HStack(spacing: 8) {
                 if !collection.isAvailable {
-                    Label(collection.statusMessage ?? "Source folder unavailable", systemImage: "exclamationmark.triangle.fill")
+                    Label(collection.statusMessage ?? L("Source folder unavailable"), systemImage: "exclamationmark.triangle.fill")
                         .foregroundColor(theme.errorColor)
                 } else if let documentCount = collection.documentCount, let chunkCount = collection.chunkCount {
                     Label(
-                        "\(documentCount) \(documentCount == 1 ? "document" : "documents") · \(chunkCount) \(chunkCount == 1 ? "chunk" : "chunks")",
+                        (documentCount == 1 ? L("1 document") : L("\(documentCount) documents")) + " · "
+                            + (chunkCount == 1 ? L("1 chunk") : L("\(chunkCount) chunks")),
                         systemImage: "doc.text"
                     )
                 } else {
-                    Label(collection.statusMessage ?? "Not indexed yet", systemImage: "clock")
+                    Label(collection.statusMessage ?? L("Not indexed yet"), systemImage: "clock")
                 }
                 if collection.isIndexing {
                     Label(localized: "Indexing…", systemImage: "arrow.triangle.2.circlepath")
@@ -832,7 +833,7 @@ private struct KnowledgeCollectionCard: View {
             }
 
             HStack {
-                Button("Details", action: onOpenDetail)
+                Button(L("Details"), action: onOpenDetail)
                     .buttonStyle(.plain)
                 Spacer()
                 if collection.gitRemoteURL != nil {
@@ -967,7 +968,7 @@ private struct KnowledgeCollectionEditorSheet: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 13, design: .monospaced))
                         .foregroundColor(theme.primaryText)
-                    Button("Choose…", action: chooseFolder)
+                    Button(L("Choose…"), action: chooseFolder)
                         .buttonStyle(SettingsButtonStyle())
                 }
                 .padding(.horizontal, 12)
@@ -1011,7 +1012,7 @@ private struct KnowledgeCollectionEditorSheet: View {
 
             HStack {
                 Spacer()
-                Button("Cancel", action: onCancel)
+                Button(L("Cancel"), action: onCancel)
                     .buttonStyle(SettingsButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(LocalizedStringKey(saveTitle), action: save)
@@ -1044,11 +1045,11 @@ private struct KnowledgeCollectionEditorSheet: View {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPath = folderPath.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
-            validationMessage = "Enter a name for this collection."
+            validationMessage = L("Enter a name for this collection.")
             return
         }
         guard !trimmedPath.isEmpty else {
-            validationMessage = "Choose a folder for this collection."
+            validationMessage = L("Choose a folder for this collection.")
             return
         }
         onSave(
@@ -1287,14 +1288,14 @@ private struct KnowledgeCollectionDetailSheet: View {
             Divider()
 
             HStack(spacing: 10) {
-                Button("Delete", action: onDelete)
+                Button(L("Delete"), action: onDelete)
                     .buttonStyle(SettingsButtonStyle(isDestructive: true))
-                Button("Edit", action: onEdit)
+                Button(L("Edit"), action: onEdit)
                     .buttonStyle(SettingsButtonStyle())
                 Spacer()
-                Button("Re-index", action: onReindex)
+                Button(L("Re-index"), action: onReindex)
                     .buttonStyle(SettingsButtonStyle())
-                Button("Done", action: onClose)
+                Button(L("Done"), action: onClose)
                     .buttonStyle(SettingsButtonStyle(isPrimary: true))
                     .keyboardShortcut(.cancelAction)
             }
@@ -1336,18 +1337,19 @@ private struct KnowledgeCollectionDetailSheet: View {
             HStack(spacing: 8) {
                 statusPill(
                     icon: "doc.text",
-                    text: "\(live.documentCount ?? documents.count) \((live.documentCount ?? documents.count) == 1 ? "document" : "documents")",
+                    text: (live.documentCount ?? documents.count) == 1
+                        ? L("1 document") : L("\(live.documentCount ?? documents.count) documents"),
                     color: theme.secondaryText)
                 statusPill(
                     icon: "square.stack.3d.up",
-                    text: "\(live.chunkCount ?? 0) \((live.chunkCount ?? 0) == 1 ? "chunk" : "chunks")",
+                    text: live.chunkCount == 1 ? L("1 chunk") : L("\(live.chunkCount ?? 0) chunks"),
                     color: theme.secondaryText)
                 if live.isIndexing {
                     statusPill(icon: "arrow.triangle.2.circlepath", text: "Indexing…", color: theme.accentColor)
                 }
             }
             if !live.isAvailable {
-                Label(live.statusMessage ?? "Source folder unavailable", systemImage: "exclamationmark.triangle.fill")
+                Label(live.statusMessage ?? L("Source folder unavailable"), systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11))
                     .foregroundColor(theme.errorColor)
             }

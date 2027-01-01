@@ -356,7 +356,7 @@ struct VADModeSettingsTab: View {
 
                 // Transcription
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(testTranscription.isEmpty ? "Waiting for speech..." : testTranscription)
+                    Text(testTranscription.isEmpty ? L("Waiting for speech...") : testTranscription)
                         .font(.system(size: 15))
                         .foregroundColor(testTranscription.isEmpty ? theme.tertiaryText : theme.primaryText)
                         .italic(testTranscription.isEmpty)

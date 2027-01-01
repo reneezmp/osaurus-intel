@@ -104,7 +104,7 @@ struct ServerSettingsActionBar: View {
                 )
         )
         .help(
-            "Saving these changes will restart the NIO server to bind the new socket and refresh middleware."
+            L("Saving these changes will restart the NIO server to bind the new socket and refresh middleware.")
         )
     }
 }

@@ -740,8 +740,8 @@ struct ToolRowCell: View {
             TokenBadge(count: catalogTokens)
                 .help(
                     catalogTokens == estimatedTokens
-                        ? "~\(estimatedTokens) tokens"
-                        : "Catalog: ~\(catalogTokens), Full: ~\(estimatedTokens) tokens"
+                        ? L("~\(estimatedTokens) tokens")
+                        : L("Catalog: ~\(catalogTokens), Full: ~\(estimatedTokens) tokens")
                 )
         }
         .padding(.leading, 32)
@@ -757,7 +757,7 @@ struct ToolRowCell: View {
         // it's tooltip-only now, keeping the row to name + description.
         .help(
             groupToggleLabel != nil
-                ? "\(availability.displayDetail) These tools turn on and off together with their app."
+                ? L("\(availability.displayDetail) These tools turn on and off together with their app.")
                 : availability.displayDetail
         )
     }

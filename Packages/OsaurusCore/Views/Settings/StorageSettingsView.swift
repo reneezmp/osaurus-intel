@@ -81,7 +81,7 @@ public struct StorageSettingsView: View {
                 hasAppeared = true
             }
         }
-        .alert("Rotate the storage key?", isPresented: $showRotateConfirm) {
+        .alert(L("Rotate the storage key?"), isPresented: $showRotateConfirm) {
             if !hasExportedBackupThisSession {
                 Button(localized: "Back up first…") { runExport(reason: .beforeRotate) }
             }
@@ -91,14 +91,14 @@ public struct StorageSettingsView: View {
             Text(rotateAlertMessage)
         }
         .alert(
-            "Remove orphaned plugin data?",
+            L("Remove orphaned plugin data?"),
             isPresented: $showCleanupConfirm
         ) {
             Button(localized: "Cancel", role: .cancel) {}
             Button(localized: "Remove", role: .destructive) { cleanupOrphans() }
         } message: {
             Text(
-                "\(pluginMismatchTargets.count) plugin database(s) can't be opened with the current encryption key. They're almost always left over from uninstalled plugins or development test runs. Removing them deletes the corresponding folders under ~/.osaurus/Tools/. Real plugin data won't be touched."
+                L("\(pluginMismatchTargets.count) plugin database(s) can't be opened with the current encryption key. They're almost always left over from uninstalled plugins or development test runs. Removing them deletes the corresponding folders under ~/.osaurus/Tools/. Real plugin data won't be touched.")
             )
         }
     }
@@ -153,10 +153,10 @@ public struct StorageSettingsView: View {
     private var rotateAlertMessage: String {
         if hasExportedBackupThisSession {
             return
-                "A new 256-bit key will be generated and every encrypted database + file under ~/.osaurus will be re-encrypted against it. The old key is destroyed — backups made under the old key will no longer be readable on this Mac."
+                L("A new 256-bit key will be generated and every encrypted database + file under ~/.osaurus will be re-encrypted against it. The old key is destroyed — backups made under the old key will no longer be readable on this Mac.")
         }
         return
-            "A new 256-bit key will be generated and every encrypted database + file under ~/.osaurus will be re-encrypted against it. The old key is destroyed — backups made under the old key will no longer be readable on this Mac. We strongly recommend exporting a plaintext backup first."
+            L("A new 256-bit key will be generated and every encrypted database + file under ~/.osaurus will be re-encrypted against it. The old key is destroyed — backups made under the old key will no longer be readable on this Mac. We strongly recommend exporting a plaintext backup first.")
     }
 
     // MARK: - Header
@@ -292,15 +292,15 @@ public struct StorageSettingsView: View {
     /// line under the status card title.
     private var statusSubtitle: String {
         if !keyPresent {
-            return "Generate a key from the Keychain to encrypt new data."
+            return L("Generate a key from the Keychain to encrypt new data.")
         }
         if !coreMismatchTargets.isEmpty {
-            return "Core data needs your attention — see the recovery card below."
+            return L("Core data needs your attention — see the recovery card below.")
         }
         if !pluginMismatchTargets.isEmpty {
-            return "Your data is encrypted at rest. Stale plugin data is listed below."
+            return L("Your data is encrypted at rest. Stale plugin data is listed below.")
         }
-        return "Your data is encrypted at rest. No action needed."
+        return L("Your data is encrypted at rest. No action needed.")
     }
 
     // MARK: - Core key-mismatch card (loud red)
@@ -338,7 +338,7 @@ public struct StorageSettingsView: View {
                         .stroke(theme.warningColor.opacity(0.4), lineWidth: 1)
                 )
         )
-        .alert("Reset this store?", isPresented: $showStoreResetConfirm) {
+        .alert(L("Reset this store?"), isPresented: $showStoreResetConfirm) {
             Button(localized: "Cancel", role: .cancel) { pendingResetStore = nil }
             Button(localized: "Reset", role: .destructive) {
                 if let store = pendingResetStore { resetStore(store) }
@@ -395,11 +395,11 @@ public struct StorageSettingsView: View {
 
     static func issueKindBadge(_ kind: StorageOpenIssueKind) -> String {
         switch kind {
-        case .locked: return "LOCKED"
-        case .corrupt: return "CORRUPT"
-        case .migration: return "MIGRATION"
-        case .forwardVersion: return "NEWER VERSION"
-        case .unknown: return "ERROR"
+        case .locked: return L("LOCKED")
+        case .corrupt: return L("CORRUPT")
+        case .migration: return L("MIGRATION")
+        case .forwardVersion: return L("NEWER VERSION")
+        case .unknown: return L("ERROR")
         }
     }
 
@@ -416,17 +416,17 @@ public struct StorageSettingsView: View {
         switch kind {
         case .locked:
             return
-                "Encrypted, but the storage key is unavailable on this Mac. Restore the Keychain key and Retry, or Reset to start fresh."
+                L("Encrypted, but the storage key is unavailable on this Mac. Restore the Keychain key and Retry, or Reset to start fresh.")
         case .corrupt:
             return
-                "The file isn't a readable database (corruption or a key mismatch). Reset to recreate it; the original is quarantined."
+                L("The file isn't a readable database (corruption or a key mismatch). Reset to recreate it; the original is quarantined.")
         case .migration:
-            return "A schema migration failed. Retry after updating, or Reset to recreate the store."
+            return L("A schema migration failed. Retry after updating, or Reset to recreate the store.")
         case .forwardVersion:
             return
-                "This store was written by a newer version of Osaurus, so this build won't open it. Update Osaurus to read it again. Do not Reset, your data is intact."
+                L("This store was written by a newer version of Osaurus, so this build won't open it. Update Osaurus to read it again. Do not Reset, your data is intact.")
         case .unknown:
-            return "The store failed to open for an unrecognized reason. Retry, or Reset if it persists."
+            return L("The store failed to open for an unrecognized reason. Retry, or Reset if it persists.")
         }
     }
 
@@ -437,7 +437,7 @@ public struct StorageSettingsView: View {
             await MainActor.run {
                 recoveringStore = nil
                 storeIssues = PersistenceHealth.shared.storeIssues()
-                lastSummary = ok ? "\(store.displayName) opened." : "\(store.displayName) still can't be opened."
+                lastSummary = ok ? L("\(store.displayName) opened.") : L("\(store.displayName) still can't be opened.")
             }
         }
     }
@@ -705,8 +705,8 @@ public struct StorageSettingsView: View {
                     title: "Rotate storage key",
                     buttonLabel: "Rotate",
                     subtitle: rotateBlocked
-                        ? "Disabled while core data can't be decrypted. Rotating now would permanently destroy the unreadable data."
-                        : "Generate a new 256-bit key and re-encrypt every artifact. The old key is destroyed.",
+                        ? L("Disabled while core data can't be decrypted. Rotating now would permanently destroy the unreadable data.")
+                        : L("Generate a new 256-bit key and re-encrypt every artifact. The old key is destroyed."),
                     isPrimary: false,
                     isDisabled: isWorking || rotateBlocked,
                     disabledHelp: rotateBlocked
@@ -914,7 +914,7 @@ public struct StorageSettingsView: View {
                 _ = try await StorageExportService.shared.rotateStorageKey()
                 await MainActor.run {
                     self.isWorking = false
-                    self.lastSummary = "Storage key rotated. All databases re-encrypted."
+                    self.lastSummary = L("Storage key rotated. All databases re-encrypted.")
                     self.hasExportedBackupThisSession = false
                 }
                 await refresh()

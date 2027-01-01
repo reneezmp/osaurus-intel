@@ -164,7 +164,7 @@
                 Spacer()
 
                 if defaultAgentCount > 0 {
-                    Text(pluralizedMemory(defaultAgentCount, "memory", "memories"))
+                    Text(pluralizedMemory(defaultAgentCount, .memory))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(theme.secondaryText)
                         .padding(.horizontal, 7)

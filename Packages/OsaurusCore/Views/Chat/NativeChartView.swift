@@ -117,7 +117,7 @@ final class NativeChartView: NSView {
         downloadButton.bezelStyle = .roundRect
         downloadButton.controlSize = .small
         downloadButton.isBordered = true
-        downloadButton.toolTip = "Save chart as image"
+        downloadButton.toolTip = L("Save chart as image")
         downloadButton.translatesAutoresizingMaskIntoConstraints = false
         downloadButton.target = self
         downloadButton.action = #selector(downloadChart)

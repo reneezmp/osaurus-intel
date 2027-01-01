@@ -39,12 +39,12 @@ public enum AgentMascot: String, CaseIterable, Identifiable, Sendable {
     /// strip in onboarding used to read `"Avatar: blue"`.
     public var displayName: String {
         switch self {
-        case .blue: return "Blue dino"
-        case .green: return "Green dino"
-        case .orange: return "Orange dino"
-        case .purple: return "Purple dino"
-        case .red: return "Red dino"
-        case .yellow: return "Yellow dino"
+        case .blue: return L("Blue dino")
+        case .green: return L("Green dino")
+        case .orange: return L("Orange dino")
+        case .purple: return L("Purple dino")
+        case .red: return L("Red dino")
+        case .yellow: return L("Yellow dino")
         }
     }
 

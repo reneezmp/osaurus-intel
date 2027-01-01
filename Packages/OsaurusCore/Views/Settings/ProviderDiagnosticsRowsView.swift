@@ -55,7 +55,7 @@ struct ProviderDiagnosticsRowsView: View {
                         }
                     } label: {
                         Label(
-                            hiddenCount == 1 ? "Show 1 more detail" : "Show \(hiddenCount) more details",
+                            hiddenCount == 1 ? L("Show 1 more detail") : L("Show \(hiddenCount) more details"),
                             systemImage: "chevron.down"
                         )
                         .font(.system(size: 11, weight: .medium))

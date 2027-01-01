@@ -211,7 +211,7 @@ struct DatabaseSavedViewsView: View {
                     Task { await togglePinned(view) }
                 } label: {
                     Label(
-                        view.pinned ? "Unpin" : "Pin to Overview",
+                        view.pinned ? L("Unpin") : L("Pin to Overview"),
                         systemImage: view.pinned ? "pin.slash" : "pin"
                     )
                     .font(.system(size: 11, weight: .medium))

@@ -120,7 +120,7 @@ struct AgentsView: View {
                     },
                     onRemoved: {
                         withAnimation(Self.navTransition) { selectedRemoteAgentId = nil }
-                        showSuccess("Removed remote agent")
+                        showSuccess(L("Removed remote agent"))
                     },
                     onChat: { _ in ChatWindowManager.shared.toggleLastFocused() }
                 )
@@ -156,7 +156,7 @@ struct AgentsView: View {
                 onSave: { agent in
                     agentManager.add(agent)
                     isCreating = false
-                    showSuccess("Created \"\(agent.name)\"")
+                    showSuccess(L("Created \"\(agent.name)\""))
                 },
                 onCancel: {
                     isCreating = false
@@ -182,7 +182,7 @@ struct AgentsView: View {
                 onClose: { setupSubject = nil },
                 onFinished: { agent in
                     if subject.isDraft {
-                        showSuccess("Created \"\(agent.name)\"")
+                        showSuccess(L("Created \"\(agent.name)\""))
                     }
                 }
             )
@@ -206,7 +206,7 @@ struct AgentsView: View {
                 .intelSheetChrome()
         }
         .themedAlert(
-            sandboxCleanupNotice?.title ?? "Sandbox Cleanup",
+            sandboxCleanupNotice?.title ?? L("Sandbox Cleanup"),
             isPresented: Binding(
                 get: { sandboxCleanupNotice != nil },
                 set: { newValue in
@@ -420,7 +420,7 @@ struct AgentsView: View {
             onChat: { ChatWindowManager.shared.toggleLastFocused() },
             onRemove: {
                 _ = remoteAgentManager.remove(id: remote.id)
-                showSuccess("Removed remote agent")
+                showSuccess(L("Removed remote agent"))
             }
         )
     }
@@ -532,7 +532,7 @@ struct AgentsView: View {
         // Duplicate report success while nothing was written. Persist
         // through the Intel AgentManager instead.
         agentManager.add(duplicated)
-        showSuccess("Duplicated as \"\(newName)\"")
+        showSuccess(L("Duplicated as \"\(newName)\""))
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
             withAnimation(Self.navTransition) {
@@ -4206,7 +4206,7 @@ struct AgentDetailView: View {
                 )
                 await MainActor.run {
                     isBundleBusy = false
-                    bundleSuccessMessage = "Bundle saved to \(result.bundleURL.lastPathComponent)."
+                    bundleSuccessMessage = L("Bundle saved to \(result.bundleURL.lastPathComponent).")
                 }
             } catch {
                 await MainActor.run {
@@ -4252,7 +4252,7 @@ struct AgentDetailView: View {
                 await MainActor.run {
                     isBundleBusy = false
                     agentManager.refresh()
-                    bundleSuccessMessage = "Imported \(imported.displayName)."
+                    bundleSuccessMessage = L("Imported \(imported.displayName).")
                 }
             } catch {
                 await MainActor.run {
@@ -4299,7 +4299,7 @@ struct AgentDetailView: View {
         }
         LocalAgentBridge.shared.forget(agentId: agentId)
         AgentManager.shared.clearStorageWarning(for: agentId)
-        showSuccess("Deleted the agent's database")
+        showSuccess(L("Deleted the agent's database"))
     }
 
     private func featureToggleRow(title: LocalizedStringKey, subtitle: LocalizedStringKey, isOn: Binding<Bool>)
@@ -4368,11 +4368,9 @@ struct AgentDetailView: View {
             AgentDetailSection(title: L("Diagnostics"), icon: "exclamationmark.triangle") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(
-                        String(
-                            format: L("Host emitted %d one-shot warning%@ for this plugin."),
-                            entries.count,
-                            entries.count == 1 ? "" : "s"
-                        )
+                        entries.count == 1
+                            ? L("Osaurus logged 1 warning for this plugin.")
+                            : L("Osaurus logged \(entries.count) warnings for this plugin.")
                     )
                     .font(.system(size: 11))
                     .foregroundColor(theme.secondaryText)
@@ -4411,7 +4409,7 @@ struct AgentDetailView: View {
     /// failure unambiguous in the tab strip.
     private func failedPluginTabLabel(for failed: PluginManager.FailedPlugin) -> String {
         let base = failed.lastKnownManifest?.name ?? failed.pluginId
-        return "\(base) (Failed)"
+        return L("\(base) (Failed)")
     }
 
     /// Tab body for a plugin in `PluginManager.failedPlugins`. Names
@@ -4946,8 +4944,8 @@ struct AgentDetailView: View {
             .opacity(isProvisioned ? 1 : 0.45)
             .help(
                 isProvisioned
-                    ? "Reveal this agent's sandbox home folder in Finder."
-                    : "Set up the sandbox to enable the workspace."
+                    ? L("Reveal this agent's sandbox home folder in Finder.")
+                    : L("Set up the sandbox to enable the workspace.")
             )
         }
     }
@@ -5197,7 +5195,7 @@ struct AgentDetailView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(theme.primaryText)
 
-                Text(!enabled ? "Hidden" : isCustomized ? "\(resolved.count) custom" : "Default")
+                Text(!enabled ? L("Hidden") : isCustomized ? L("\(resolved.count) custom") : L("Default"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.tertiaryText)
 
@@ -5333,11 +5331,11 @@ struct AgentDetailView: View {
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(action.text.isEmpty ? "Untitled" : action.text)
+                    Text(action.text.isEmpty ? L("Untitled") : action.text)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(action.text.isEmpty ? theme.placeholderText : theme.primaryText)
                         .lineLimit(1)
-                    Text(action.prompt.isEmpty ? "No prompt" : action.prompt)
+                    Text(action.prompt.isEmpty ? L("No prompt") : action.prompt)
                         .font(.system(size: 11))
                         .foregroundColor(theme.tertiaryText)
                         .lineLimit(1)
@@ -5527,7 +5525,7 @@ struct AgentDetailView: View {
         AgentDetailSection(
             title: L("History"),
             icon: "clock.arrow.circlepath",
-            subtitle: "\(chatSessions.count) chat\(chatSessions.count == 1 ? "" : "s")"
+            subtitle: chatSessions.count == 1 ? L("1 chat") : L("\(chatSessions.count) chats")
         ) {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -5665,7 +5663,7 @@ struct AgentDetailView: View {
                                 showAllSummaries.toggle()
                             }
                         } label: {
-                            Text(showAllSummaries ? "Show Less" : "View All \(episodes.count) Episodes")
+                            Text(showAllSummaries ? L("Show Less") : L("View All \(episodes.count) Episodes"))
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundColor(theme.accentColor)
                         }
@@ -5792,7 +5790,7 @@ struct AgentDetailView: View {
             return
         }
         loadMemoryData()
-        showSuccess("Pinned fact deleted")
+        showSuccess(L("Pinned fact deleted"))
     }
 
     // MARK: - Data Loading

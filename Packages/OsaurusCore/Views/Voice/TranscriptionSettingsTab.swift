@@ -262,7 +262,7 @@ struct TranscriptionSettingsTab: View {
                 // turning this on costs.
                 description: postProcessTranscription
                     ? "The core model removes filler words like \"uh\" and \"mm\". Each transcript is sent to its provider."
-                    : "Keep the natural transcription, including filler words. Cleanup would send each transcript to your core model's provider.",
+                    : L("Keep the natural transcription, including filler words. Cleanup would send each transcript to your core model's provider."),
                 anchorId: "voice.stt.cleanup",
                 isOn: $postProcessTranscription
             )

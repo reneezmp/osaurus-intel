@@ -112,7 +112,7 @@ struct ModelCacheInspectorView: View {
 
                 // Model count badge
                 if !items.isEmpty {
-                    Text("\(items.count) model\(items.count == 1 ? "" : "s")", bundle: .module)
+                    Text(items.count == 1 ? L("1 model") : L("\(items.count) models"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(theme.secondaryText)
                 }

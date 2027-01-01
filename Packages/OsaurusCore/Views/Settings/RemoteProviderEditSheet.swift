@@ -522,7 +522,7 @@ private struct AddProviderFlow: View {
                                 .foregroundColor(selectedPreset == nil ? theme.secondaryText : .white)
                         }
 
-                        Text("Connect \(selectedPreset?.name ?? "Provider")", bundle: .module)
+                        Text("Connect \(selectedPreset?.name ?? L("Provider"))", bundle: .module)
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundColor(theme.primaryText)
                     }
@@ -1295,7 +1295,7 @@ private struct AddProviderFlow: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12))
                         .foregroundColor(theme.successColor)
-                    Text("\(models.count) model\(models.count == 1 ? "" : "s") found", bundle: .module)
+                    Text(models.count == 1 ? L("1 model found") : L("\(models.count) models found"))
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(theme.successColor)
                 case .failure(let error):

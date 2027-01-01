@@ -32,9 +32,9 @@ final class IntelTrafficLightStripView: NSView {
 
         var help: String {
             switch self {
-            case .close: return "Close"
-            case .minimize: return "Minimize"
-            case .zoom: return "Full Screen"
+            case .close: return L("Close")
+            case .minimize: return L("Minimize")
+            case .zoom: return L("Full Screen")
             }
         }
 

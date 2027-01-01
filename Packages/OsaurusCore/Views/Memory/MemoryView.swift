@@ -291,7 +291,7 @@ struct MemoryView: View {
             // `canDistillCheaply` guard, so it works for users who picked
             // a large local MLX model that isn't resident yet.
             MemorySectionActionButton(
-                isDistilling ? "Distilling..." : "Distill pending",
+                isDistilling ? L("Distilling...") : L("Distill pending"),
                 icon: "wand.and.stars"
             ) {
                 guard !isDistilling else { return }
@@ -311,7 +311,7 @@ struct MemoryView: View {
             }
             .disabled(isDistilling || !config.enabled)
 
-            MemorySectionActionButton(isSyncing ? "Syncing..." : "Sync", icon: "arrow.triangle.2.circlepath") {
+            MemorySectionActionButton(isSyncing ? L("Syncing...") : L("Sync"), icon: "arrow.triangle.2.circlepath") {
                 guard !isSyncing else { return }
                 isSyncing = true
                 Task.detached {
@@ -343,7 +343,7 @@ struct MemoryView: View {
                         if identity.version > 0 {
                             metadataTag("v\(identity.version)")
                         }
-                        metadataTag(pluralizedMemory(identity.tokenCount, "token"))
+                        metadataTag(pluralizedMemory(identity.tokenCount, .token))
                         if !identity.model.isEmpty {
                             metadataTag(identity.model)
                         }
@@ -445,7 +445,7 @@ struct MemoryView: View {
 
                 let totalCount = defaultAgentPinned.count + defaultAgentEpisodes.count
                 if totalCount > 0 {
-                    Text(pluralizedMemory(totalCount, "memory", "memories"))
+                    Text(pluralizedMemory(totalCount, .memory))
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(theme.secondaryText)
                         .padding(.horizontal, 7)
@@ -465,7 +465,7 @@ struct MemoryView: View {
                         let trimmed = ctx.trimmingCharacters(in: .whitespacesAndNewlines)
                         let text =
                             trimmed.isEmpty
-                            ? "(No memory context assembled — memory may be empty or disabled)"
+                            ? L("(No memory context assembled — memory may be empty or disabled)")
                             : trimmed
                         contextPreviewItem = ContextPreviewItem(text: text)
                     }
@@ -598,7 +598,7 @@ struct MemoryView: View {
                                     let trimmed = ctx.trimmingCharacters(in: .whitespacesAndNewlines)
                                     let text =
                                         trimmed.isEmpty
-                                        ? "(No memory context assembled — memory may be empty or disabled)"
+                                        ? L("(No memory context assembled — memory may be empty or disabled)")
                                         : trimmed
                                     contextPreviewItem = ContextPreviewItem(text: text)
                                 }
@@ -648,7 +648,7 @@ struct MemoryView: View {
                         .foregroundColor(theme.secondaryText)
                         .frame(width: 140, alignment: .leading)
 
-                    Text(appConfig.chatConfig.coreModelIdentifier ?? "None")
+                    Text(appConfig.chatConfig.coreModelIdentifier ?? L("None"))
                         .font(.system(size: 13))
                         .foregroundColor(theme.primaryText)
 
@@ -670,7 +670,7 @@ struct MemoryView: View {
                     HStack(spacing: 8) {
                         Stepper("", value: $config.memoryBudgetTokens, in: 100 ... 4000, step: 100)
                             .labelsHidden()
-                        Text(pluralizedMemory(config.memoryBudgetTokens, "token"))
+                        Text(pluralizedMemory(config.memoryBudgetTokens, .token))
                             .font(.system(size: 13))
                             .foregroundColor(theme.primaryText)
                     }
@@ -692,7 +692,7 @@ struct MemoryView: View {
                             .labelsHidden()
                         Text(
                             config.episodeRetentionDays == 0
-                                ? "forever" : pluralizedMemory(config.episodeRetentionDays, "day")
+                                ? L("forever") : pluralizedMemory(config.episodeRetentionDays, .day)
                         )
                         .font(.system(size: 13))
                         .foregroundColor(theme.primaryText)
@@ -713,7 +713,7 @@ struct MemoryView: View {
                     HStack(spacing: 8) {
                         Stepper("", value: $config.consolidationIntervalHours, in: 1 ... 168)
                             .labelsHidden()
-                        Text("every \(pluralizedMemory(config.consolidationIntervalHours, "hour"))", bundle: .module)
+                        Text("every \(pluralizedMemory(config.consolidationIntervalHours, .hour))", bundle: .module)
                             .font(.system(size: 13))
                             .foregroundColor(theme.primaryText)
                     }
@@ -761,7 +761,7 @@ struct MemoryView: View {
                         Circle()
                             .fill(config.enabled ? Color.green : Color.red)
                             .frame(width: 8, height: 8)
-                        Text(config.enabled ? "Active" : "Disabled")
+                        Text(config.enabled ? L("Active") : L("Disabled"))
                             .font(.system(size: 13))
                             .foregroundColor(theme.primaryText)
                     }
@@ -926,7 +926,7 @@ struct MemoryView: View {
             } catch {
                 MemoryLogger.database.error("Failed to load identity: \(error)")
                 loadedIdentity = nil
-                loadError = "Failed to load identity"
+                loadError = L("Failed to load identity")
             }
             do {
                 loadedStats = try db.processingStats()
@@ -1301,7 +1301,7 @@ private struct MemoryIdentityTabContent: View {
             // through `MemoryService.syncNow(force: true)` — see that
             // method's doc comment for why both behave the same on Intel.
             MemorySectionActionButton(
-                isDistilling ? "Distilling..." : "Distill pending",
+                isDistilling ? L("Distilling...") : L("Distill pending"),
                 icon: "wand.and.stars"
             ) {
                 runDistillPending()
@@ -1309,7 +1309,7 @@ private struct MemoryIdentityTabContent: View {
             .disabled(isDistilling || !config.enabled)
 
             MemorySectionActionButton(
-                isSyncing ? "Syncing..." : "Sync",
+                isSyncing ? L("Syncing...") : L("Sync"),
                 icon: "arrow.triangle.2.circlepath"
             ) {
                 runSync()
@@ -1344,7 +1344,7 @@ private struct MemoryIdentityTabContent: View {
                         if identity.version > 0 {
                             metadataTag("v\(identity.version)")
                         }
-                        metadataTag(pluralizedMemory(identity.tokenCount, "token"))
+                        metadataTag(pluralizedMemory(identity.tokenCount, .token))
                         if !identity.model.isEmpty {
                             metadataTag(identity.model)
                         }
@@ -1782,7 +1782,7 @@ private struct MemorySettingsTabContent: View {
                                 set: { v in mutate { $0.consolidationIntervalHours = v } }), in: 1...168
                         ) {
                             Text(
-                                verbatim: "every \(pluralizedMemory(config.consolidationIntervalHours, "hour"))"
+                                verbatim: L("every \(pluralizedMemory(config.consolidationIntervalHours, .hour))")
                             )
                             .font(.system(size: 13, weight: .medium, design: .rounded))
                             .foregroundColor(theme.primaryText)

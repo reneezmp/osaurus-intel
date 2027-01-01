@@ -59,7 +59,7 @@ struct ClaudeMarketplaceDetailView: View {
         let total =
             summary.skills.count + summary.agents.count + summary.commands.count
             + (summary.mcp ? 1 : 0)
-        return "\(total) component\(total == 1 ? "" : "s")"
+        return total == 1 ? L("1 component") : L("\(total) components")
     }
 
     var body: some View {
@@ -85,7 +85,7 @@ struct ClaudeMarketplaceDetailView: View {
         .themedAlert(
             "Installation Failed",
             isPresented: $showError,
-            message: errorMessage ?? "Unknown error",
+            message: errorMessage ?? L("Unknown error"),
             primaryButton: .primary("OK") {}
         )
     }
@@ -293,8 +293,8 @@ struct ClaudeMarketplaceDetailView: View {
                     icon: "checkmark.seal",
                     title: "Listing",
                     value: trustPreview.source.isOfficialMarketplace
-                        ? "Official Claude marketplace"
-                        : "Marketplace catalog"
+                        ? L("Official Claude marketplace")
+                        : L("Marketplace catalog")
                 )
                 trustRow(
                     icon: "building.2",

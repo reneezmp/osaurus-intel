@@ -498,16 +498,16 @@ struct AccessKeysSection: View {
 
     private var accessKeySummaryText: String {
         if isServerNetworkExposed {
-            return "Network and relay callers must present an access key. Local loopback bypass is disabled while network exposure is on."
+            return L("Network and relay callers must present an access key. Local loopback bypass is disabled while network exposure is on.")
         }
-        return "Localhost clients can call the API without a real key. Create access keys for LAN, relay, or clients that require a Bearer value."
+        return L("Localhost clients can call the API without a real key. Create access keys for LAN, relay, or clients that require a Bearer value.")
     }
 
     private var emptyAccessKeyMessage: String {
         if isServerNetworkExposed {
-            return "Network and relay callers are restricted until you create an access key."
+            return L("Network and relay callers are restricted until you create an access key.")
         }
-        return "No keys are stored. Localhost still works without a real token while network exposure is off."
+        return L("No keys are stored. Localhost still works without a real token while network exposure is off.")
     }
 
     private func accessKeyRow(_ key: AccessKeyInfo) -> some View {
@@ -556,8 +556,8 @@ struct AccessKeysSection: View {
                     if let expiresAt = key.expiresAt {
                         Text(
                             key.isExpired
-                                ? "Expired \(sharedMediumDateFormatter.string(from: expiresAt))"
-                                : "Expires \(sharedMediumDateFormatter.string(from: expiresAt))"
+                                ? L("Expired \(sharedMediumDateFormatter.string(from: expiresAt))")
+                                : L("Expires \(sharedMediumDateFormatter.string(from: expiresAt))")
                         )
                         .font(.system(size: 10))
                         .foregroundColor(key.isExpired ? theme.warningColor : theme.tertiaryText)
@@ -1968,7 +1968,7 @@ private struct EndpointRowHeader: View {
 
                 Spacer()
 
-                Text(endpoint.description)
+                Text(LCached(endpoint.description))
                     .font(.system(size: 11))
                     .foregroundColor(theme.tertiaryText)
                     .lineLimit(1)
@@ -2114,7 +2114,7 @@ private struct ResponsePanel: View {
                     Image(systemName: "arrow.left.circle")
                         .font(.system(size: 24))
                         .foregroundColor(theme.tertiaryText.opacity(0.5))
-                    Text(emptyMessage)
+                    Text(LCached(emptyMessage))
                         .font(.system(size: 11))
                         .foregroundColor(theme.tertiaryText)
                 }
@@ -2336,7 +2336,7 @@ private struct TranscriptionTestRow: View {
                         ResponsePanel(
                             isLoading: isLoading,
                             response: response,
-                            emptyMessage: "Select an audio file and send to see transcription",
+                            emptyMessage: L("Select an audio file and send to see transcription"),
                             onClearResponse: onClearResponse
                         )
                     }
@@ -2539,14 +2539,14 @@ private struct TranscriptionTestRow: View {
 
             let data = try Data(contentsOf: url)
             if data.count > 25 * 1024 * 1024 {
-                fileError = "File too large (max 25MB)"
+                fileError = L("File too large (max 25MB)")
                 return
             }
             audioData = data
             selectedFileURL = url
             selectedFileName = url.lastPathComponent
         } catch {
-            fileError = "Failed to read file: \(error.localizedDescription)"
+            fileError = L("Failed to read file: \(error.localizedDescription)")
         }
     }
 

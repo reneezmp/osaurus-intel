@@ -1105,8 +1105,7 @@ private struct ProviderCard: View {
                         .font(.system(size: 11))
                         .foregroundColor(theme.tertiaryText)
                     Text(
-                        "\(provider.customHeaders.count + provider.secretHeaderKeys.count) custom header\(provider.customHeaders.count + provider.secretHeaderKeys.count == 1 ? "" : "s")",
-                        bundle: .module
+                        provider.customHeaders.count + provider.secretHeaderKeys.count == 1 ? L("1 custom header") : L("\(provider.customHeaders.count + provider.secretHeaderKeys.count) custom headers")
                     )
                     .font(.system(size: 12))
                     .foregroundColor(theme.secondaryText)
@@ -2103,7 +2102,7 @@ private struct ProviderEditSheet: View {
 
     private func probeResultCard(_ result: MCPProviderProbeResult) -> some View {
         EditorCard(
-            title: result.succeeded ? "Probe Passed" : "Probe Failed",
+            title: result.succeeded ? L("Probe Passed") : L("Probe Failed"),
             icon: result.succeeded ? "checkmark.seal.fill" : "exclamationmark.triangle.fill"
         ) {
             VStack(alignment: .leading, spacing: 10) {

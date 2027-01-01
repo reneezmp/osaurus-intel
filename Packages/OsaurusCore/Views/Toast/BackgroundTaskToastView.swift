@@ -41,7 +41,7 @@ struct BackgroundTaskToastView: View {
         .themedAlert(
             "Cancel Background Task?",
             isPresented: $showCancelConfirmation,
-            message: "The task is still running. Dismissing will cancel it.",
+            message: L("The task is still running. Dismissing will cancel it."),
             primaryButton: .destructive("Cancel Task") {
                 BackgroundTaskManager.shared.cancelTask(taskState.id)
                 onOpen()
@@ -123,7 +123,7 @@ struct BackgroundTaskToastView: View {
     /// Indeterminate progress + activity feed for an in-flight chat task.
     private var runningContent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(taskState.currentStep ?? "Running...")
+            Text(taskState.currentStep ?? L("Running..."))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundColor(theme.secondaryText)
                 .lineLimit(2)

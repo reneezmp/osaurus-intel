@@ -58,9 +58,9 @@ public enum ClaudePluginArtifactKind: CaseIterable, Sendable {
     public func label(count: Int) -> String {
         switch self {
         case .mcp: return "\(count) MCP"
-        case .skill: return "\(count) skill\(count == 1 ? "" : "s")"
-        case .schedule: return "\(count) schedule\(count == 1 ? "" : "s")"
-        case .command: return "\(count) command\(count == 1 ? "" : "s")"
+        case .skill: return count == 1 ? L("1 skill") : L("\(count) skills")
+        case .schedule: return count == 1 ? L("1 schedule") : L("\(count) schedules")
+        case .command: return count == 1 ? L("1 command") : L("\(count) commands")
         }
     }
 

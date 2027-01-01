@@ -142,8 +142,8 @@ final class NativeArtifactCardView: NSView {
         openInBrowserButton.isHidden = !showBrowser
         openInBrowserButton.isEnabled = showBrowser
 
-        styleFooterButton(openInFinderButton, title: "Open in Finder", symbol: "folder", theme: theme)
-        styleFooterButton(openInBrowserButton, title: "Open in Browser", symbol: "safari", theme: theme)
+        styleFooterButton(openInFinderButton, title: L("Open in Finder"), symbol: "folder", theme: theme)
+        styleFooterButton(openInBrowserButton, title: L("Open in Browser"), symbol: "safari", theme: theme)
 
         updateChrome(theme: theme)
         updateFooterAlpha()
@@ -517,7 +517,7 @@ final class NativeArtifactCardView: NSView {
                 guard let page = doc.page(at: 0) else { return }
                 let thumb = page.thumbnail(of: CGSize(width: 400, height: 520), for: .mediaBox)
                 iv.image = thumb
-                self.pdfPageBadge.stringValue = "\(count) page\(count == 1 ? "" : "s")"
+                self.pdfPageBadge.stringValue = count == 1 ? L("1 page") : L("\(count) pages")
                 self.pdfPageBadge.isHidden = false
                 self.pdfBadgeBackdrop.isHidden = false
                 self.notifyHeightChanged()
@@ -696,7 +696,7 @@ final class NativeArtifactCardView: NSView {
         htmlIcon.contentTintColor = NSColor(theme.secondaryText)
         htmlIcon.imageScaling = .scaleProportionallyUpOrDown
 
-        htmlTitleLabel.stringValue = "Web Page"
+        htmlTitleLabel.stringValue = L("Web Page")
         htmlTitleLabel.font = NSFont.systemFont(ofSize: CGFloat(theme.captionSize), weight: .medium)
         htmlTitleLabel.textColor = NSColor(theme.secondaryText)
 

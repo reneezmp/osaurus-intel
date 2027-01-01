@@ -396,7 +396,7 @@ public struct StorageMigrationOverlay: View {
 
     private var titleBlock: some View {
         VStack(spacing: 6) {
-            Text(isComplete ? "All set" : "Securing your data")
+            Text(isComplete ? L("All set") : L("Securing your data"))
                 .font(.system(size: 20, weight: .semibold, design: .rounded))
                 .foregroundStyle(theme.primaryText)
             Text(subtitleText)
@@ -515,17 +515,17 @@ public struct StorageMigrationOverlay: View {
     /// progress bar.
     private var subtitleText: String {
         if let lastError = coordinator.lastError, !lastError.isEmpty {
-            return "We hit a problem and will retry next launch — your data isn't lost."
+            return L("We hit a problem and will retry next launch — your data isn't lost.")
         }
         if isComplete {
-            return "Your data is encrypted at rest with AES-256."
+            return L("Your data is encrypted at rest with AES-256.")
         }
-        return "First-time setup encrypts your chats, memory, and configuration with AES-256. This only happens once."
+        return L("First-time setup encrypts your chats, memory, and configuration with AES-256. This only happens once.")
     }
 
     private var stepText: String {
-        if isComplete { return "Done" }
-        return coordinator.progress?.stepLabel ?? "Preparing…"
+        if isComplete { return L("Done") }
+        return coordinator.progress?.stepLabel ?? L("Preparing…")
     }
 
     /// `nil` when there's nothing meaningful to count (no progress

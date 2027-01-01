@@ -194,15 +194,15 @@ struct IdentityView: View {
     private var subtitleText: String {
         switch phase {
         case .checking:
-            return "Loading identity..."
+            return L("Loading identity...")
         case .noIdentity:
-            return "Set up your Osaurus Identity"
+            return L("Set up your Osaurus Identity")
         case .ready:
-            if drift?.hasDrift == true { return "Identity drift detected" }
+            if drift?.hasDrift == true { return L("Identity drift detected") }
             if let handle = osaurusID.claimedHandle {
                 return "@\(handle) · Your identity is active"
             }
-            return "Your identity is active"
+            return L("Your identity is active")
         }
     }
 
@@ -347,13 +347,14 @@ struct IdentityView: View {
         // The master always installed if we got here; `failures` lists per-item
         // reconciliation problems (agents/access keys), so surface those rather
         // than claiming an unqualified success.
-        var message = "Master key restored from recovery phrase."
+        var message = L("Master key restored from recovery phrase.")
         if result.rederivedAgentCount > 0 || result.revokedAccessKeyCount > 0 {
             message +=
-                " Re-derived \(result.rederivedAgentCount) agent(s), revoked \(result.revokedAccessKeyCount) stale access key(s)."
+                " "
+                + L("Re-derived \(result.rederivedAgentCount) agent(s), revoked \(result.revokedAccessKeyCount) stale access key(s).")
         }
         if !result.failures.isEmpty {
-            message += " \(result.failures.count) item(s) could not be reconciled: \(result.failures.joined(separator: "; "))"
+            message += " " + L("\(result.failures.count) item(s) could not be reconciled: \(result.failures.joined(separator: "; "))")
         }
         lastActionResult = ActionResult(message: message, isError: !result.failures.isEmpty)
         runRefresh()
@@ -394,11 +395,11 @@ struct IdentityView: View {
         lastActionResult =
             failures.isEmpty
             ? ActionResult(
-                message: "Repair complete. Re-derived agent addresses and revoked stale access keys.",
+                message: L("Repair complete. Re-derived agent addresses and revoked stale access keys."),
                 isError: false
             )
             : ActionResult(
-                message: "Repair completed with errors:\n" + failures.joined(separator: "\n"),
+                message: L("Repair completed with errors:") + "\n" + failures.joined(separator: "\n"),
                 isError: true
             )
 
@@ -413,7 +414,7 @@ struct IdentityView: View {
         OnboardingService.shared.resetOnboarding()
 
         lastActionResult = ActionResult(
-            message: "Identity reset. Re-open the app to start onboarding.",
+            message: L("Identity reset. Re-open the app to start onboarding."),
             isError: false
         )
         phase = .noIdentity
@@ -600,19 +601,19 @@ private struct IdentityDriftBanner: View {
         let agents = drift.mismatchedAgents.count
         let keys = drift.staleAccessKeys.count
         switch (agents, keys) {
-        case (0, 0): return "Drift detected"
+        case (0, 0): return L("Drift detected")
         case (1, 0): return "1 agent address no longer derives from this master."
-        case (let a, 0): return "\(a) agent addresses no longer derive from this master."
+        case (let a, 0): return L("\(a) agent addresses no longer derive from this master.")
         case (0, 1): return "1 access key signed by a previous master."
-        case (0, let k): return "\(k) access keys signed by a previous master."
+        case (0, let k): return L("\(k) access keys signed by a previous master.")
         case (1, 1):
             return "1 agent address and 1 access key reference a previous master."
         case (1, let k):
             return "1 agent address and \(k) access keys reference a previous master."
         case (let a, 1):
-            return "\(a) agent addresses and 1 access key reference a previous master."
+            return L("\(a) agent addresses and 1 access key reference a previous master.")
         case (let a, let k):
-            return "\(a) agent addresses and \(k) access keys reference a previous master."
+            return L("\(a) agent addresses and \(k) access keys reference a previous master.")
         }
     }
 }
@@ -977,7 +978,7 @@ private struct MasterAddressSection: View {
                         HStack(spacing: 4) {
                             Image(systemName: copied ? "checkmark" : "doc.on.doc")
                                 .font(.system(size: 11, weight: .medium))
-                            Text(copied ? "Copied" : "Copy")
+                            Text(copied ? L("Copied") : L("Copy"))
                                 .font(.system(size: 11, weight: .medium))
                         }
                         .foregroundColor(copied ? theme.successColor : theme.secondaryText)
@@ -1392,7 +1393,7 @@ private struct DeviceSection: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(Host.current().localizedName ?? "This Mac")
+                        Text(Host.current().localizedName ?? L("This Mac"))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(theme.primaryText)
                         Text("(this device)", bundle: .module)

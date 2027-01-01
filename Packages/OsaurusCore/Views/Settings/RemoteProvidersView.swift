@@ -201,7 +201,7 @@ struct RemoteProvidersView: View {
         if totalCount == 0 {
             return L("Connect to remote API providers")
         } else if connectedCount == 0 {
-            return L("\(totalCount) provider\(totalCount == 1 ? "" : "s") configured")
+            return totalCount == 1 ? L("1 provider configured") : L("\(totalCount) providers configured")
         } else {
             // Count only the providers this list shows, so paired agents with
             // no shared models (and the managed router) don't inflate the total.
@@ -209,7 +209,8 @@ struct RemoteProvidersView: View {
                 .filter { userProviderIds.contains($0.key) }
                 .values
                 .reduce(0) { $0 + $1.modelCount }
-            return L("\(connectedCount) connected • \(modelCount) model\(modelCount == 1 ? "" : "s") available")
+            let models = modelCount == 1 ? L("1 model available") : L("\(modelCount) models available")
+            return "\(L("\(connectedCount) connected")) • \(models)"
         }
     }
 
@@ -615,7 +616,7 @@ private struct ProviderConnectivityCenterPanel: View {
     private var summaryText: String {
         let modelLabel = snapshot.modelCount == 1 ? L("1 model") : L("\(snapshot.modelCount) models")
         return L(
-            "\(snapshot.connectedCount)/\(snapshot.totalCount) connected - \(snapshot.attentionCount) attention - \(modelLabel)"
+            "\(snapshot.connectedCount)/\(snapshot.totalCount) connected - \(snapshot.attentionCount) need attention - \(modelLabel)"
         )
     }
 
@@ -804,7 +805,7 @@ private struct ProviderCardView: View {
                         .foregroundColor(theme.tertiaryText)
 
                     if isConnected, let modelCount = state?.modelCount, modelCount > 0 {
-                        Text("\(modelCount) model\(modelCount == 1 ? "" : "s") available", bundle: .module)
+                        Text(modelCount == 1 ? L("1 model available") : L("\(modelCount) models available"))
                             .font(.system(size: 12))
                             .foregroundColor(theme.secondaryText)
                     } else if report.hasAttention {

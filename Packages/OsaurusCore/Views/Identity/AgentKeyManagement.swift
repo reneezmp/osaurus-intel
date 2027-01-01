@@ -264,8 +264,8 @@ struct AgentKeyManagementRow: View {
                     if let expiresAt = key.expiresAt {
                         Text(
                             key.isExpired
-                                ? "Expired \(identityMediumDateFormatter.string(from: expiresAt))"
-                                : "Expires \(identityMediumDateFormatter.string(from: expiresAt))"
+                                ? L("Expired \(identityMediumDateFormatter.string(from: expiresAt))")
+                                : L("Expires \(identityMediumDateFormatter.string(from: expiresAt))")
                         )
                         .font(.system(size: 10))
                         .foregroundColor(theme.tertiaryText)

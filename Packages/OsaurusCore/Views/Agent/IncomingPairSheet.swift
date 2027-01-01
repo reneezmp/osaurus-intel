@@ -49,7 +49,7 @@ struct IncomingPairSheet: View {
 
             AgentSheetFooter(
                 primary: AgentSheetFooter.Action(
-                    label: isWorking ? "Adding…" : "Add Remote Agent",
+                    label: isWorking ? L("Adding…") : L("Add Remote Agent"),
                     isEnabled: !isWorking,
                     isLoading: isWorking,
                     handler: { Task { await accept() } }
@@ -91,7 +91,7 @@ struct IncomingPairSheet: View {
             .frame(width: 56, height: 56)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(invite.name.isEmpty ? "Untitled Agent" : invite.name)
+                Text(invite.name.isEmpty ? L("Untitled Agent") : invite.name)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(theme.primaryText)
                 if let desc = invite.desc, !desc.isEmpty {

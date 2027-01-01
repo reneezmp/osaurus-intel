@@ -107,7 +107,7 @@ final class NativeTypingIndicatorView: NSView {
         ])
 
         // "Loading Model..." label (hidden by default, shown during model load)
-        loadingLabel.stringValue = "Loading Model..."
+        loadingLabel.stringValue = L("Loading Model...")
         loadingLabel.font = .systemFont(ofSize: 12, weight: .medium)
         loadingLabel.translatesAutoresizingMaskIntoConstraints = false
         loadingLabel.isHidden = true

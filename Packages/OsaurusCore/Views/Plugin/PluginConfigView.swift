@@ -211,7 +211,7 @@ struct PluginConfigView: View {
         let isFocused = focusedField == field.key
         let placeholder =
             hasStoredSecret(field.key)
-            ? "Configured (saved in Keychain)"
+            ? L("Configured (saved in Keychain)")
             : (field.placeholder ?? "")
 
         VStack(alignment: .leading, spacing: 6) {
@@ -459,7 +459,7 @@ struct PluginConfigView: View {
                 Circle()
                     .fill(isConnected ? Color.green : theme.tertiaryText.opacity(0.4))
                     .frame(width: 8, height: 8)
-                Text(isConnected ? "Connected" : "Not Connected")
+                Text(isConnected ? L("Connected") : L("Not Connected"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(isConnected ? .green : theme.tertiaryText)
             }

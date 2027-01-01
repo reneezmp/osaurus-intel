@@ -112,7 +112,7 @@ struct DocumentChip: View {
 
             if isPasted {
                 if let lines = attachment.pastedContentLineCount {
-                    Text("\(lines) lines")
+                    Text(L("\(lines) lines"))
                         .font(theme.font(size: 9, weight: .regular))
                         .foregroundColor(onRemove != nil ? theme.secondaryText : theme.tertiaryText)
                 }

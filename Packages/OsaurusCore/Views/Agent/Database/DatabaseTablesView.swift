@@ -170,8 +170,9 @@ struct DatabaseTablesView: View {
             Button(localized: "Cancel", role: .cancel) {}
         } message: {
             Text(
-                "These rows are marked deleted, not permanently removed. "
-                    + "Switch the filter to \"Deleted\" to restore them later."
+                L(
+                    "These rows are marked deleted, not permanently removed. Switch the filter to \"Deleted\" to restore them later."
+                )
             )
         }
     }
@@ -696,11 +697,14 @@ struct DatabaseTablesView: View {
     private var rowsFooter: some View {
         HStack(spacing: 8) {
             if let total = browser.totalCount {
-                Text("Showing \(browser.rows.count) of \(total) \(total == 1 ? L("row") : L("rows"))")
+                Text(total == 1
+                    ? L("Showing \(browser.rows.count) of 1 row")
+                    : L("Showing \(browser.rows.count) of \(total) rows"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.secondaryText)
             } else {
-                Text("Showing \(browser.rows.count) \(browser.rows.count == 1 ? L("row") : L("rows"))")
+                Text(browser.rows.count == 1
+                    ? L("Showing 1 row") : L("Showing \(browser.rows.count) rows"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.secondaryText)
             }
@@ -723,7 +727,7 @@ struct DatabaseTablesView: View {
             }
             Spacer(minLength: 8)
             if !selectedRowKeys.isEmpty {
-                Text("\(selectedRowKeys.count) selected")
+                Text(L("\(selectedRowKeys.count) selected"))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(theme.accentColor)
             }
@@ -1106,13 +1110,13 @@ struct DatabaseTablesView: View {
             browser.refresh()
 
             var line =
-                "Imported \(outcome.rowsImported) "
-                + (outcome.rowsImported == 1 ? "row" : "rows")
-                + " into `\(outcome.table)`"
-            if outcome.createdTable { line += " (new table)" }
+                outcome.rowsImported == 1
+                ? L("Imported 1 row into `\(outcome.table)`")
+                : L("Imported \(outcome.rowsImported) rows into `\(outcome.table)`")
+            if outcome.createdTable { line += " (" + L("new table") + ")" }
             if !outcome.droppedColumns.isEmpty {
                 let n = outcome.droppedColumns.count
-                line += " · ignored \(n) unmatched column" + (n == 1 ? "" : "s")
+                line += " · " + (n == 1 ? L("ignored 1 unmatched column") : L("ignored \(n) unmatched columns"))
             }
             importSummary = line
         } catch {
@@ -1186,12 +1190,12 @@ struct DatabaseTablesView: View {
             switch outcome {
             case .success(let result):
                 importSummary =
-                    "Exported \(result.rowsExported) "
-                    + (result.rowsExported == 1 ? "row" : "rows")
-                    + " to \(url.lastPathComponent)"
-                    + (result.truncated ? " (stopped at the 1 GB export limit)" : "")
+                    (result.rowsExported == 1
+                        ? L("Exported 1 row to \(url.lastPathComponent)")
+                        : L("Exported \(result.rowsExported) rows to \(url.lastPathComponent)"))
+                    + (result.truncated ? " " + L("(stopped at the 1 GB export limit)") : "")
             case .failure(let error):
-                actionError = "Export failed: \(error.localizedDescription)"
+                actionError = L("Export failed: \(error.localizedDescription)")
             }
         }
     }

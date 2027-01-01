@@ -24,12 +24,12 @@ enum ModelSortOption: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .recommended: return "Recommended"
-        case .downloadsDesc: return "Most Downloaded"
-        case .nameAsc: return "Name (A–Z)"
-        case .compatibility: return "Compatibility"
-        case .sizeAsc: return "Size (Smallest first)"
-        case .sizeDesc: return "Size (Largest first)"
+        case .recommended: return L("Recommended")
+        case .downloadsDesc: return L("Most Downloaded")
+        case .nameAsc: return L("Name (A–Z)")
+        case .compatibility: return L("Compatibility")
+        case .sizeAsc: return L("Size (Smallest first)")
+        case .sizeDesc: return L("Size (Largest first)")
         }
     }
 
@@ -223,7 +223,7 @@ struct ModelDownloadView: View {
             .environment(\.theme, themeManager.currentTheme)
         }
         .themedAlert(
-            modelManager.downloadAlert?.title ?? "Model download failed",
+            modelManager.downloadAlert?.title ?? L("Model download failed"),
             isPresented: Binding(
                 get: { modelManager.downloadAlert != nil },
                 set: { if !$0 { modelManager.downloadAlert = nil } }
@@ -250,7 +250,7 @@ struct ModelDownloadView: View {
     private func headerView(lists: GridLists) -> some View {
         ManagerHeaderWithTabs(
             title: L("Local Models"),
-            subtitle: "\(completedDownloadedModelsCount) downloaded • \(modelManager.totalDownloadedSizeString)"
+            subtitle: L("\(completedDownloadedModelsCount) downloaded • \(modelManager.totalDownloadedSizeString)")
         ) {
             HStack(spacing: 12) {
                 // Refresh OsaurusAI HF org listing (Recommended section lives inside All)
@@ -1053,7 +1053,7 @@ struct ModelDownloadView: View {
         switch parts.count {
         case 0: return nil
         case 1: return parts[0]
-        default: return "\(parts.count) active"
+        default: return L("\(parts.count) active")
         }
     }
 
@@ -1353,7 +1353,7 @@ private struct DownloadStatusIndicator: View {
                 isHovering = hovering
             }
         }
-        .help(Text(localized: "Downloading \(activeCount) model\(activeCount == 1 ? "" : "s") – Click to view"))
+        .help(activeCount == 1 ? L("Downloading 1 model – Click to view") : L("Downloading \(activeCount) models – Click to view"))
     }
 }
 

@@ -1884,8 +1884,8 @@ final class ChatSession: ObservableObject {
                     ToastManager.shared.update(
                         id: toastId,
                         type: .error,
-                        title: "Chat Title",
-                        message: "Couldn't generate a title. Check that a model is available and try again."
+                        title: L("Chat Title"),
+                        message: L("Couldn't generate a title. Check that a model is available and try again.")
                     )
                     return
                 }
@@ -1895,15 +1895,15 @@ final class ChatSession: ObservableObject {
                 ToastManager.shared.update(
                     id: toastId,
                     type: .success,
-                    title: "Chat Renamed",
+                    title: L("Chat Renamed"),
                     message: cleaned
                 )
             } catch {
                 ToastManager.shared.update(
                     id: toastId,
                     type: .error,
-                    title: "Chat Title",
-                    message: "Couldn't generate a title. Check that a model is available and try again."
+                    title: L("Chat Title"),
+                    message: L("Couldn't generate a title. Check that a model is available and try again.")
                 )
             }
         }
@@ -6819,11 +6819,11 @@ private enum PairingClient {
 
         var errorDescription: String? {
             switch self {
-            case .missingHost: return "Could not resolve the agent's network address."
-            case .signFailed: return "Failed to sign the pairing request."
-            case .networkError(let code): return "Pairing request failed (HTTP \(code))."
-            case .decodingFailed: return "Unexpected response from the remote device."
-            case .denied: return "Pairing was denied by the remote device."
+            case .missingHost: return L("Could not resolve the agent's network address.")
+            case .signFailed: return L("Failed to sign the pairing request.")
+            case .networkError(let code): return L("Pairing request failed (HTTP \(code)).")
+            case .decodingFailed: return L("Unexpected response from the remote device.")
+            case .denied: return L("Pairing was denied by the remote device.")
             }
         }
     }
@@ -6939,9 +6939,9 @@ extension ChatSession {
 
     static func mediaBackendDescription(_ model: MediaModelInfo) -> String {
         switch model.target.backend {
-        case .local: return "Local"
+        case .local: return L("Local")
         case .remoteProvider: return model.providerName
-        case .osaurusCloud: return "Osaurus Cloud"
+        case .osaurusCloud: return L("Osaurus Cloud")
         }
     }
 

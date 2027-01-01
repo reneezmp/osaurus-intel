@@ -83,13 +83,13 @@ public enum WhatsNewContent {
         pages: [
             WhatsNewPage(
                 id: "security-0.17.7:summary",
-                title: "Security update",
+                title: L("Security update"),
                 description:
                     "Chats and memory are now encrypted on disk. Sandbox plugins authenticate with per-agent tokens. Pairings are agent-scoped."
             ),
             WhatsNewPage(
                 id: "security-0.17.7:storage",
-                title: "Encrypted at rest",
+                title: L("Encrypted at rest"),
                 description:
                     "Chat history, memory, and configuration are encrypted with a key kept in your Keychain. Export a plaintext backup any time before reinstalling macOS.",
                 actionLabel: "Backup & key options",
@@ -97,15 +97,15 @@ public enum WhatsNewContent {
             ),
             WhatsNewPage(
                 id: "security-0.17.7:sandbox",
-                title: "Sandbox isolation",
-                description: "Plugins now authenticate with per-agent tokens instead of self-reported headers.",
+                title: L("Sandbox isolation"),
+                description: L("Plugins now authenticate with per-agent tokens instead of self-reported headers."),
                 actionLabel: "Open sandbox",
                 action: .openSandboxSettings
             ),
             WhatsNewPage(
                 id: "security-0.17.7:legacy-keys",
-                title: "Paired devices",
-                description: "New pairings are agent-scoped and expire in 90 days. Older keys are marked Legacy.",
+                title: L("Paired devices"),
+                description: L("New pairings are agent-scoped and expire in 90 days. Older keys are marked Legacy."),
                 actionLabel: "Review",
                 action: .openAPIKeysSettings
             ),

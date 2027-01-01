@@ -42,7 +42,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Osaurus now speaks Japanese when your Mac does. The translation was made by an AI and nobody has reviewed it yet, so some texts may read oddly. If you find one, please open an issue.
 
 **Fixed**
-- About 200 texts that showed in English in every language are now translated, and so are the tabs and headings of an agent's page.
+- Settings, menus and messages no longer mix in English when your Mac is set to another language. About a thousand texts were missing.
 - Deleting a chat also removes its text from memory search, so agents can no longer quote it. Anything memory already learned from it stays until you remove it.
 - A project's instructions no longer go back to an older text when you change them in two places.
 - A plugin's skill can no longer replace one of yours with the same name.
@@ -52,6 +52,7 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Settings stays readable in a small window: the sidebar floats over the page, and buttons move below their text when there is no room.
 - With Reduce Motion on, sidebars and panels now appear at once instead of sliding.
 - A corrected news feed address is checked right away.
+- Insights no longer lists requests as failed when they were never sent.
 
 **Gone**
 - Wrapped and the snow.

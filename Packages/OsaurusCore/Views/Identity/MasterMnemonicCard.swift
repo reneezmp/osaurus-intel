@@ -40,7 +40,7 @@ struct MasterMnemonicCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 11, weight: .medium))
-                        Text(copied ? "Copied" : "Copy phrase")
+                        Text(copied ? L("Copied") : L("Copy phrase"))
                             .font(.system(size: 11, weight: .medium))
                     }
                     .foregroundColor(copied ? theme.successColor : theme.primaryText)

@@ -104,14 +104,14 @@ private extension SandboxView {
 
     var sandboxSubtitle: String {
         if !sandboxState.availability.isAvailable {
-            return "Unavailable"
+            return L("Unavailable")
         }
         switch sandboxState.status {
-        case .running: return "Container running"
-        case .stopped: return "Container stopped"
-        case .starting: return "Container starting..."
-        case .notProvisioned: return "Not provisioned"
-        case .error(let msg): return "Error: \(msg)"
+        case .running: return L("Container running")
+        case .stopped: return L("Container stopped")
+        case .starting: return L("Container starting...")
+        case .notProvisioned: return L("Not provisioned")
+        case .error(let msg): return L("Error: \(msg)")
         }
     }
 }
@@ -215,7 +215,7 @@ private extension SandboxView {
         SettingsEmptyState(
             icon: "shippingbox",
             title: L("Sandbox Unavailable"),
-            subtitle: sandboxState.availability.reason ?? "Sandbox requires macOS 26 or later.",
+            subtitle: sandboxState.availability.reason ?? L("Sandbox requires macOS 26 or later."),
             examples: [
                 .init(
                     icon: "lock.shield",
@@ -491,8 +491,8 @@ private struct SandboxLogConsoleCard: View {
                     .buttonStyle(.plain)
                     .help(
                         showFullHistory
-                            ? "Showing full ring buffer. Click to tail the most recent \(Self.defaultVisibleLimit) lines."
-                            : "Tailing the most recent \(Self.defaultVisibleLimit) lines. Click to show the full ring buffer."
+                            ? L("Showing full ring buffer. Click to tail the most recent \(Self.defaultVisibleLimit) lines.")
+                            : L("Tailing the most recent \(Self.defaultVisibleLimit) lines. Click to show the full ring buffer.")
                     )
 
                     Button(action: { logBuffer.clear() }) {
@@ -650,7 +650,7 @@ private extension SandboxView {
                                 Image(systemName: "stethoscope")
                                     .font(.system(size: 12))
                             }
-                            Text(isRunningDiag ? "Running..." : "Run Diagnostics")
+                            Text(isRunningDiag ? L("Running...") : L("Run Diagnostics"))
                                 .font(.system(size: 12, weight: .medium))
                         }
                         .foregroundColor(theme.action.primary.default.foreground)
