@@ -8,7 +8,9 @@ Test plan: [`ROSY_BUILD_115_SHORT_LIST.md`](ROSY_BUILD_115_SHORT_LIST.md). Run b
 - **Quiet:** Memory, Computer Use, Cloud Models, Keys. Labels on Cloud Models are whole.
 - **Failed: Permissions.** 76% CPU for 20 to 30 seconds after opening it, and bursts of 75 to 100% for 30 to 60 seconds when the sidebar
   unfolds there. It settles by itself.
-- **Not run** (the list stops at a busy page): Runtimes, Insights, the tip on the green button, the check after 30 minutes.
+- **Run later the same day, all passed:** Runtimes and Insights quiet, the tip on the green button, and the check after 31 minutes (Server quiet, 256 MB, sidebar within a second).
+- Permissions was also busy for 20 to 60 seconds each time Osaurus came to the front. Nothing extra runs then: the permission check only publishes changes, so
+  this is the page being laid out again.
 
 ## The busy Permissions page
 

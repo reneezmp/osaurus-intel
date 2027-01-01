@@ -1,6 +1,6 @@
 # Rosy short list: build 116 (1.0.68)
 
-115 plus the fix for the busy Permissions page, and what 115's list didn't get to ([results of 115](ROSY_BUILD_115_RESULTS.md)).
+115 plus the fix for the busy Permissions page ([results of 115](ROSY_BUILD_115_RESULTS.md)).
 
 **The build.** `Osaurus-Intel-1.0.68-116.zip` on the iCloud Desktop, from `@COMMIT@`, SHA-256
 `@SHA@`. Check it before unpacking. Keep 115 in a dated folder.
@@ -24,13 +24,11 @@ Narrow window, sidebar unfolded, Developer Tools on.
 - [ ] 1c 📷 The page: names, "Granted" or "Not Granted", and buttons below the text where there is no room beside it.
 - [ ] 1d 📷 Wide window: buttons beside their text. Quiet.
 
-## 2. The rest of 115's list
-- [ ] 2a Narrow window, seconds to open and quiet on each of: Runtimes, Insights, Skills, Projects, Keys, Cloud Models, Server.
-- [ ] 2b Full screen, pointer on the green button: the tip says "Exit Full Screen".
-- [ ] 2c 📷 Runtimes, and Insights only if its list shows no personal text.
+- [ ] 1e Switch to Finder and back to Osaurus three times with the page open. Quiet within 5 seconds each time (115: 20 to 60).
 
-## 3. At the end
-- [ ] 3a After at least 30 minutes open and all of the above: Permissions and Server open quickly and go quiet, and the sidebar folds within a second.
+## 2. Pages whose rows changed
+- [ ] 2a Narrow window, seconds to open and quiet on each of: Runtimes, Insights, Skills, Projects, Keys, Cloud Models, Server.
+- [ ] 2b 📷 Runtimes, and Insights only if its list shows no personal text.
 
 **Results:** `ROSY_BUILD_116_RESULTS.md` on the iCloud Desktop, one line per check: passed, failed (what you saw), or not run and why.
 Leave chat titles and agent names out.
