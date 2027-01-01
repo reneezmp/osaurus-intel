@@ -287,6 +287,24 @@ struct SourceRuntimeSupervisorTests {
         await supervisor.stopAll()
     }
 
+    /// Rosy, 2026-12-31: a corrected feed address waited for the next check.
+    @Test func anotherTargetIsCheckedAtOnceEvenWhileBackingOff() async throws {
+        let log = RuntimeLog()
+        let sleeper = ManualSleeper()
+        let broken = FakeRuntimeDriver()
+        await broken.setFailTicks(true)
+        let fixed = FakeRuntimeDriver()
+        let supervisor = make(log, sleeper)
+        await supervisor.register(
+            [SourceRuntimeScope(key: "t:a", mode: .poll(interval: 60), target: "old", driver: broken)], owner: "t:")
+        #expect(await eventually { await sleeper.pending == [120] })
+        await supervisor.register(
+            [SourceRuntimeScope(key: "t:a", mode: .poll(interval: 60), target: "new", driver: fixed)], owner: "t:")
+        #expect(await eventually { await fixed.ticks == 1 })
+        #expect(await broken.ticks == 1)
+        await supervisor.stopAll()
+    }
+
     @Test func tickNowEndsTheWait() async throws {
         let log = RuntimeLog()
         let sleeper = ManualSleeper()

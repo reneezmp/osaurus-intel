@@ -117,6 +117,9 @@ struct SourceRuntimeScope: Sendable {
     var key: String
     var mode: SourceRuntimeMode
     var catchUp: SourceCatchUpPolicy = .sinceCursor
+    /// Intel: what the scope reads (a feed's address). Another one restarts
+    /// the scope, so a corrected address is checked at once, not an interval later.
+    var target: String = ""
     var driver: any SourceRuntimeDriver
 }
 
@@ -217,7 +220,7 @@ actor SourceRuntimeSupervisor {
     func mode(of key: String) -> SourceRuntimeMode? { running[key]?.scope.mode }
 
     /// Makes `scopes` the running set for `owner`'s prefix: new scopes start
-    /// (and tick at once), changed modes restart, missing ones stop. An
+    /// (and tick at once), changed modes or targets restart, missing ones stop. An
     /// unchanged scope keeps its schedule and picks up the new driver.
     func register(_ scopes: [SourceRuntimeScope], owner prefix: String) {
         let wanted = Dictionary(scopes.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
@@ -225,7 +228,9 @@ actor SourceRuntimeSupervisor {
             stop(key)
         }
         for (key, scope) in wanted {
-            if var existing = running[key], existing.scope.mode == scope.mode, existing.scope.catchUp == scope.catchUp {
+            if var existing = running[key], existing.scope.mode == scope.mode, existing.scope.catchUp == scope.catchUp,
+                existing.scope.target == scope.target
+            {
                 existing.scope = scope
                 running[key] = existing
                 continue

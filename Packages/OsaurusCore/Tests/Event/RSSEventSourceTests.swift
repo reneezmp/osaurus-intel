@@ -143,6 +143,7 @@ struct RSSEventSourceTests {
         fake.isStarted = true
         await source.reconcile([good, off, broken])
         #expect(fake.registered[RSSEventSource.ownerPrefix]?.map(\.key) == [RSSEventSource.scopeKey(good.id)])
+        #expect(fake.registered[RSSEventSource.ownerPrefix]?.first?.target == url.absoluteString)
         #expect(fake.statuses[broken.id]?.lastError == RSSEventSource.invalidURLMessage)
 
         source.forget(good.id)

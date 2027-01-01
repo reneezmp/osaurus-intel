@@ -57,7 +57,8 @@ action Intel lacks is skipped and **never deleted or rewritten**. Self-schedulin
   quoted line; the feed item itself follows inside an "Untrusted external content" block. Upstream puts the bare text in.
 - **Feeds are read over https.** App Transport Security blocks plain `http` for domain names and the app has no
   exception (nor does upstream's), so `http://` addresses are upgraded, redirects too. Local names and IP addresses stay.
-- **Feed limits:** 5 MB, 90 s, no XML entity declarations, 5,000 items. A changed address starts from a new baseline.
+- **Feed limits:** 5 MB, 90 s, no XML entity declarations, 5,000 items. A changed address starts from a new baseline,
+  and is checked at once (after build 113; before, it waited for the next check).
 - **Long polling intervals work.** Upstream's sleeper cuts every wait at one hour, so a daily feed was checked hourly.
 - **Folder baseline at launch:** changes made while the app was closed run nothing, as Intel's watchers always did.
 - **Mac app:** Osaurus itself never fires.

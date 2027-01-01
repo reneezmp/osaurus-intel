@@ -220,7 +220,7 @@ final class RSSEventSource: EventSourceAdapter {
             scopes.append(
                 SourceRuntimeScope(
                     key: Self.scopeKey(id), mode: .poll(interval: TimeInterval(config.pollIntervalSeconds)),
-                    catchUp: config.catchUp,
+                    catchUp: config.catchUp, target: config.url,
                     driver: RSSScopeDriver(
                         event: event, config: config, url: url, fetcher: fetcher,
                         onReport: { [weak self] report in await self?.apply(report, eventId: id) },

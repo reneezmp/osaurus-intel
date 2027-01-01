@@ -70,3 +70,11 @@ Osaurus was quit from its menu at **18:32 (Rosy local time, 2026-12-31, UTC-3)**
 - The deleted chat: Renée says nothing important was lost. Intel keeps chats as one file each in `~/.osaurus/sessions`
   (not a database), so a lost chat can be put back from any older copy of that folder while Osaurus is closed.
 - Build 113 has the fix; what 112 left open is in `ROSY_BUILD_113_SHORT_LIST.md`.
+
+## Feed while closed (finished 2027-01-01)
+- PASS for catching up: with a busy public feed, the first check ran nothing. After a reopen it ran exactly 15 items (the
+  limit set), and after hours asleep exactly 15 more; all succeeded, no repeats.
+- Rosy couldn't show that items seen before the quit are skipped, because the feed was too busy.
+  `firstCheckIsABaselineThenNewItemsRunOldestFirst` covers that.
+- Found: a corrected address waited for the next scheduled check. Fixed after 113.
+- The first public feed answered 502 and timed out. For a next time, test the feed's address before using it.
