@@ -22,7 +22,7 @@ Fix after 115: `AdaptiveRow`, `NameWithTags`, the page headers, the project head
 `Layout`, `BesideOrBelow` (`Views/Common/AdaptiveRow.swift`). It measures each view and places it, without second versions.
 
 **This cost shows on the M4 after all**, when timed: 15 such rows in a hosting view, resized 40 times, took 334 to 344 ms before and 36 to 38 ms after
-(debug build under Rosetta). Time changes to shared rows like this before asking Rosy. Two `ViewThatFits` remain, both single: the four tiles on Insights and the
-prompt card in the chat.
+(debug build under Rosetta). Time changes to shared rows like this before asking Rosy. One `ViewThatFits`
+remains, in the chat's prompt card.
 
 Smaller: a refresh of all permissions published once per permission, and every row observes it; it is one change now.

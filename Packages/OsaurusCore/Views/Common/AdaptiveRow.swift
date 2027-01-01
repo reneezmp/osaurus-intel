@@ -177,3 +177,41 @@ struct BesideOrBelow: Layout {
             frames: frames)
     }
 }
+
+/// Tiles of one size on one line, or two to a line when the widest needs more
+/// room than that gives it.
+struct EvenTiles: Layout {
+    var spacing: CGFloat = 10
+
+    private func grid(_ proposed: CGFloat?, _ subviews: Subviews) -> (columns: Int, tile: CGSize, width: CGFloat) {
+        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        func tileWidth(_ width: CGFloat, _ columns: Int) -> CGFloat {
+            max(0, (width - CGFloat(columns - 1) * spacing) / CGFloat(columns))
+        }
+        let count = max(1, subviews.count)
+        let width = proposed ?? CGFloat(count) * widest + CGFloat(count - 1) * spacing
+        let columns = tileWidth(width, count) + 0.5 >= widest ? count : min(2, count)
+        let tile = ProposedViewSize(width: tileWidth(width, columns), height: nil)
+        let height = subviews.map { $0.sizeThatFits(tile).height }.max() ?? 0
+        return (columns, CGSize(width: tileWidth(width, columns), height: height), width)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let (columns, tile, width) = grid(proposal.width, subviews)
+        let rows = CGFloat((subviews.count + columns - 1) / columns)
+        return CGSize(width: width, height: rows * tile.height + (rows - 1) * spacing)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let (columns, tile, _) = grid(bounds.width, subviews)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(
+                at: CGPoint(
+                    x: bounds.minX + CGFloat(index % columns) * (tile.width + spacing),
+                    y: bounds.minY + CGFloat(index / columns) * (tile.height + spacing)),
+                proposal: ProposedViewSize(tile))
+        }
+    }
+}

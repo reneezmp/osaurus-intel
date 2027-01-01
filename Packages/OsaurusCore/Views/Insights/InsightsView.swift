@@ -492,10 +492,7 @@ private struct InsightsGlanceStrip: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Intel: two rows of two when four don't fit beside each other.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { tiles }
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) { tiles }
-            }
+            EvenTiles { tiles }
 
             if summary.totalCount > 0 {
                 if summary.remoteCount > 0 {
@@ -678,8 +675,10 @@ private struct GlanceTile: View {
                 Text(value)
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundColor(valueTint ?? (isActive ? theme.accentColor : theme.primaryText))
+                    .lineLimit(1)
                 if let detail {
                     Text(detail)
+                        .lineLimit(1)
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundColor(theme.tertiaryText)
                 }

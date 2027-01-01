@@ -60,6 +60,16 @@ struct AdaptiveRowTests {
         #expect(size(row.frame(width: 100)) == CGSize(width: 100, height: 20))
     }
 
+    @Test func tilesGoTwoToALineWhenTight() {
+        let tiles = EvenTiles {
+            ForEach(0 ..< 4, id: \.self) { Color.clear.frame(width: $0 == 1 ? 120 : 80, height: 50) }
+        }
+        // Four of the widest and three gaps.
+        #expect(size(tiles) == CGSize(width: 510, height: 50))
+        #expect(size(tiles.frame(width: 510)).height == 50)
+        #expect(size(tiles.frame(width: 500)).height == 110)
+    }
+
     private final class Builds { var count = 0 }
 
     private struct Counted: View {

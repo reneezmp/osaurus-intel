@@ -178,7 +178,7 @@ private struct SystemPermissionRow: View {
                     Text(permission.description)
                         .font(.system(size: 11))
                         .foregroundColor(themeManager.currentTheme.tertiaryText)
-                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } trailing: {
                 // Test Button (for automation permissions)
