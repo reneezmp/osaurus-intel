@@ -21,7 +21,6 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Sending a message from further up takes you to it.
 - Steps open and close smoothly, instead of popping. With Reduce Motion on, they open at once.
 - Home and End take you to the start and the end of a long chat.
-
 - The up arrow brings back your last message only when the message box is empty.
 
 **Conversation starters**
@@ -35,7 +34,6 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - Leaving the Server page with unsaved changes asks what to do with them. They used to be lost without a word.
 - Reset to Defaults on the Server page now resets only the page you see.
 - The theme editor has tabs, with the preview always beside them. Its Raw JSON box is readable again in dark themes.
-
 - Projects have their own page: create, edit and delete them, and set their instructions, knowledge, folder and default agent.
 
 **Japanese (beta)**
