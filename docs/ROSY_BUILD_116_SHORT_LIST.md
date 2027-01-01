@@ -2,8 +2,8 @@
 
 115 plus the fix for the busy Permissions page ([results of 115](ROSY_BUILD_115_RESULTS.md)).
 
-**The build.** `Osaurus-Intel-1.0.68-116.zip` on the iCloud Desktop, from `@COMMIT@`, SHA-256
-`@SHA@`. Check it before unpacking. Keep 115 in a dated folder.
+**The build.** `Osaurus-Intel-1.0.68-116.zip` on the iCloud Desktop, from `583353cd8`, SHA-256
+`4ccecfd59f27899ef72c371dda73e57d7e0162877c08dd8c950990898ee5e452`. Check it before unpacking. Keep 115 in a dated folder.
 
 **Pictures.** Checks marked 📷 need a screenshot in `ROSY_BUILD_116_SCREENSHOTS` on the iCloud Desktop, named after the check. The M4 session opens
 them before a check counts as passed. Only Osaurus, and no agent names, descriptions, memory text, chats or keys: look at each
