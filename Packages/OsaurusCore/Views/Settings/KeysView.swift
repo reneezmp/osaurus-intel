@@ -319,7 +319,7 @@ struct KeysView: View {
     }
 
     private func keyRow(_ row: KeyRow) -> some View {
-        HStack(alignment: .center, spacing: 12) {
+        AdaptiveRow(controlSpacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(row.name)
@@ -343,7 +343,7 @@ struct KeysView: View {
                     .foregroundColor(theme.tertiaryText)
                     .lineLimit(1)
             }
-            Spacer(minLength: 8)
+        } trailing: {
             if let value = model.revealed[row.id] {
                 Text(value)
                     .font(.system(size: 11, design: .monospaced))

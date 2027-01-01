@@ -98,6 +98,13 @@ enum SidebarLayout {
     static let collapsedHorizontalPadding: CGFloat = 8
     static let expandedItemSpacing: CGFloat = 4
     static let collapsedItemSpacing: CGFloat = 6
+
+    /// What the page leaves free for the sidebar: a floating one only takes
+    /// its icons' width, except while search results, which stay usable
+    /// beside the search field, are on the page.
+    static func reservedWidth(sidebarWidth: CGFloat, floats: Bool, isSearching: Bool) -> CGFloat {
+        floats && !isSearching ? min(sidebarWidth, collapsedWidth) : sidebarWidth
+    }
 }
 
 // MARK: - Sidebar Navigation
@@ -111,6 +118,10 @@ struct SidebarNavigationColumn {
     var topInset: CGFloat = SidebarLayout.topPadding
     var expandedWidth: CGFloat = SidebarLayout.expandedWidth
     var isCollapsed = false
+    /// Too little room for the sidebar beside a page: unfolded, it floats
+    /// over the page like the chat's, and `onDismiss` folds it again.
+    var floats = false
+    var onDismiss: () -> Void = {}
     var resizeHandle: AnyView?
     /// Bumped by ⌘F to put the cursor in the search field.
     var searchFocusRequest = 0
@@ -185,16 +196,43 @@ struct SidebarNavigation<Content: View, Footer: View>: View {
     // MARK: Body
 
     var body: some View {
-        HStack(spacing: 0) {
+        ZStack(alignment: .leading) {
+            HStack(spacing: 0) {
+                Color.clear.frame(width: reservedWidth)
+                divider
+                contentArea
+            }
+            if isFloating && !isSearching {
+                theme.scrimSubtle
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: column.onDismiss)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
             sidebar
                 .overlay(alignment: .trailing) {
-                    if !isCollapsed, let handle = column.resizeHandle { handle }
+                    if !isCollapsed, !column.floats, let handle = column.resizeHandle { handle }
                 }
-                .zIndex(1)
-            divider
-            contentArea
+                .shadow(
+                    color: .black.opacity(isFloating ? (theme.isDark ? 0.4 : 0.18) : 0),
+                    radius: isFloating ? 18 : 0, x: isFloating ? 4 : 0)
         }
         .ignoresSafeArea(edges: .top)
+        // A page picked from the floating sidebar would stay covered by it.
+        .onChange(of: selection) { _ in
+            if isFloating { column.onDismiss() }
+        }
+    }
+
+    private var isFloating: Bool { column.floats && !isCollapsed }
+
+    private var isSearching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var reservedWidth: CGFloat {
+        SidebarLayout.reservedWidth(
+            sidebarWidth: sidebarWidth, floats: column.floats, isSearching: isSearching)
     }
 }
 

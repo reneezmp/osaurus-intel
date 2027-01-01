@@ -286,7 +286,7 @@ struct SettingsRow<Trailing: View, Description: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 12) {
+        AdaptiveRow {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(LocalizedStringKey(title), bundle: .module)
@@ -305,9 +305,7 @@ struct SettingsRow<Trailing: View, Description: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-
-            Spacer(minLength: 8)
-
+        } trailing: {
             trailing
         }
         .settingsRowChrome()

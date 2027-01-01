@@ -263,7 +263,11 @@ never switched to one of them.
 - **Full screen on macOS 13 to 15** (Rosy build 112, 2026-12-31): there was no way in. Our drawn green button only zoomed, and
   macOS didn't add "Enter Full Screen" to the View menu. The green button now goes full screen (Option zooms) and
   View has "Toggle Full Screen" (Control-Command-F) on those versions. macOS 26 and later keep the system's own.
+  In full screen macOS moves the titlebar, with our buttons in it, into a window of its own and lowers it: the drawn buttons
+  follow the hidden native close button's frame and act on `owner`, never on `window` (fixed after 113).
   To see the older buttons on the M4: `OSAURUS_DRAWN_TRAFFIC_LIGHTS=1` before `scripts/test/run_dev_app.sh` (debug builds).
+  With it, macOS 27 puts the sidebar button under our yellow button in a normal window. That is this switch, not a bug.
+  Full screen checked this way by Renée on 2027-01-01: buttons inside the bar, exit arrows on green, yellow grey.
 - Computer use in the dev copy: if clicks report "raw input on AXGroup" and the
   model picker closes on any click without choosing, restart the copy. Seen once
   on 2026-12-27, in a run where the invisible toast panel existed from launch;

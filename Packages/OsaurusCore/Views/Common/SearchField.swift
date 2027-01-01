@@ -38,6 +38,8 @@ struct SearchField: View {
                     Text(localized: placeholder)
                         .font(.system(size: fontSize))
                         .foregroundColor(theme.placeholderText)
+                        // Intel: a long hint made the field several lines tall.
+                        .lineLimit(1)
                         .allowsHitTesting(false)
                 }
                 IMEAwareTextField(

@@ -48,6 +48,9 @@ Automations run while Osaurus is open. If a scheduled time passes while it's clo
 - A plugin's skill can no longer replace one of yours with the same name.
 - Command-C copies what you selected last.
 - Find goes to the exact line in a long message, not just to the top of it.
+- On macOS 13 to 15 the green window button goes full screen again, as does View › Toggle Full Screen.
+- Settings stays readable in a small window: the sidebar floats over the page, and buttons move below their text when there is no room.
+- A corrected news feed address is checked right away.
 
 **Gone**
 - Wrapped and the snow.

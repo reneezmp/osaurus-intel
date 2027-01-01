@@ -790,7 +790,7 @@ private struct ComputerUsePermissionRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        AdaptiveRow(controlSpacing: 8) {
             Image(systemName: permission.systemIconName)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(isGranted ? theme.successColor : theme.secondaryText)
@@ -801,11 +801,11 @@ private struct ComputerUsePermissionRow: View {
                 )
 
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                NameWithTags {
                     Text(permission.displayName)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(theme.primaryText)
-
+                } tags: {
                     Text(statusText)
                         .font(.system(size: 9, weight: .bold))
                         .foregroundColor(statusColor)
@@ -818,9 +818,7 @@ private struct ComputerUsePermissionRow: View {
                     .foregroundColor(theme.tertiaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            Spacer()
-
+        } trailing: {
             if isGranted {
                 Button(action: { permissionService.openSystemSettings(for: permission) }) {
                     actionLabel(icon: "gear", title: L("Settings"), filled: false)

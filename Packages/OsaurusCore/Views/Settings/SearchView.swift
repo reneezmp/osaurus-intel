@@ -289,7 +289,7 @@ struct SearchView: View {
                 Spacer()
             }
 
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 metricPill(title: L("Providers"), value: "\(readyAPI)", color: theme.accentColor)
                 metricPill(title: L("Built-in sources"), value: "\(freeOn)", color: theme.successColor)
                 metricPill(

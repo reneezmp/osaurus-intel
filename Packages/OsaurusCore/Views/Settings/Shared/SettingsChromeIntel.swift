@@ -143,7 +143,7 @@ struct SettingsTitledCard<Trailing: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+            AdaptiveRow(spacing: 8, textWidth: 110, controlSpacing: 8) {
                 Text(verbatim: LCached(title))
                     .textStyle(.label, weight: 600, theme: theme)
                     .foregroundColor(theme.text.primary)
@@ -162,7 +162,7 @@ struct SettingsTitledCard<Trailing: View, Content: View>: View {
                         .foregroundColor(theme.text.tertiary)
                         .lineLimit(1)
                 }
-                Spacer(minLength: 8)
+            } trailing: {
                 trailing()
             }
             .padding(.leading, 2)

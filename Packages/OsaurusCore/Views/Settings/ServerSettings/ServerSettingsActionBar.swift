@@ -23,7 +23,7 @@ struct ServerSettingsActionBar: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 10) {
+        AdaptiveRow(spacing: 10, textWidth: 150, controlSpacing: 10) {
             // Stacked, so the bar still fits a narrow window.
             VStack(alignment: .leading, spacing: 4) {
                 statusBadge
@@ -31,9 +31,7 @@ struct ServerSettingsActionBar: View {
                     restartChip
                 }
             }
-
-            Spacer(minLength: 12)
-
+        } trailing: {
             Button(action: onReset) {
                 Text(verbatim: resetTitle ?? L("Reset"))
             }

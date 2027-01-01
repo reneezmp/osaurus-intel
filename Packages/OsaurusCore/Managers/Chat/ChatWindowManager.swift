@@ -1890,9 +1890,10 @@ public final class ChatWindowManager: NSObject, ObservableObject, NSWindowDelega
     /// If AppKit restored a toolbar while entering, drop the stash so a
     /// second one is never attached later.
     public func windowDidEnterFullScreen(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow, window.toolbar != nil,
-            let id = windowId(for: window)
-        else { return }
+        guard let window = notification.object as? NSWindow, let id = windowId(for: window) else { return }
+        // The titlebar moved to a window of its own, without the toolbar.
+        IntelNativeWindowRendering.restoreTitlebarControls(in: window)
+        guard window.toolbar != nil else { return }
         stashedToolbars.removeValue(forKey: id)
     }
 
@@ -2024,7 +2025,11 @@ final class IntelChatWindow: NSWindow {
     /// The view routes Escape (`ChatView.routeEscape`). An unhandled cancel
     /// (including one passed through to an input method) must never close
     /// the window (upstream #3788).
-    override func cancelOperation(_ sender: Any?) {}
+    /// On Settings it folds a sidebar that floats over the page.
+    override func cancelOperation(_ sender: Any?) {
+        guard let state = chatWindowState, state.mainSurface == .settings else { return }
+        withAnimation(state.theme.animationQuick()) { _ = state.dismissShellOverlay() }
+    }
 
     override func performClose(_ sender: Any?) {
         // ⌘W on Settings goes back to the chat; it never closes a tab the

@@ -491,34 +491,10 @@ private struct InsightsGlanceStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                GlanceTile(
-                    value: "\(summary.totalCount)",
-                    label: L("Events"),
-                    isActive: false,
-                    action: nil
-                )
-                GlanceTile(
-                    value: "\(summary.remoteCount)",
-                    detail: summary.totalCount > 0 && summary.remoteCount > 0
-                        ? String(format: "%.0f%%", summary.remoteShare * 100) : nil,
-                    label: L("Left this Mac"),
-                    isActive: filter.locality == .remote,
-                    action: { filter.locality = filter.locality == .remote ? nil : .remote }
-                )
-                GlanceTile(
-                    value: "\(summary.errorCount)",
-                    label: L("Failed"),
-                    valueTint: summary.errorCount > 0 ? theme.errorColor : nil,
-                    isActive: filter.status == .error,
-                    action: { filter.status = filter.status == .error ? .all : .error }
-                )
-                GlanceTile(
-                    value: "\(summary.privacyFilteredCount)",
-                    label: L("Privacy-filtered"),
-                    isActive: filter.privacyFilterApplied == true,
-                    action: { filter.privacyFilterApplied = filter.privacyFilterApplied == true ? nil : true }
-                )
+            // Intel: two rows of two when four don't fit beside each other.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { tiles }
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) { tiles }
             }
 
             if summary.totalCount > 0 {
@@ -536,6 +512,36 @@ private struct InsightsGlanceStrip: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder private var tiles: some View {
+        GlanceTile(
+            value: "\(summary.totalCount)",
+            label: L("Events"),
+            isActive: false,
+            action: nil
+        )
+        GlanceTile(
+            value: "\(summary.remoteCount)",
+            detail: summary.totalCount > 0 && summary.remoteCount > 0
+                ? String(format: "%.0f%%", summary.remoteShare * 100) : nil,
+            label: L("Left this Mac"),
+            isActive: filter.locality == .remote,
+            action: { filter.locality = filter.locality == .remote ? nil : .remote }
+        )
+        GlanceTile(
+            value: "\(summary.errorCount)",
+            label: L("Failed"),
+            valueTint: summary.errorCount > 0 ? theme.errorColor : nil,
+            isActive: filter.status == .error,
+            action: { filter.status = filter.status == .error ? .all : .error }
+        )
+        GlanceTile(
+            value: "\(summary.privacyFilteredCount)",
+            label: L("Privacy-filtered"),
+            isActive: filter.privacyFilterApplied == true,
+            action: { filter.privacyFilterApplied = filter.privacyFilterApplied == true ? nil : true }
+        )
     }
 
     private var splitBar: some View {
@@ -714,24 +720,17 @@ private struct InsightsToolbar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                SearchField(
-                    text: filter.text,
-                    placeholder: "Search model, destination, path, agent…",
-                    fillsAvailableWidth: true,
-                    compact: true
-                )
-
-                timeRangeControl
-
-                filterButton
-
-                let count = service.totalRequestCount
-                Text(count == 1 ? L("1 event") : String(format: L("%d events"), count))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.tertiaryText)
-                    .lineLimit(1)
-                    .fixedSize()
+            // Intel: in a narrow window the controls go below the search field,
+            // which they squeezed to nothing.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    searchField.frame(minWidth: 180, idealWidth: 180, maxWidth: .infinity)
+                    controls
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    searchField
+                    FlowLayout(spacing: 10) { controls }
+                }
             }
 
             let tokens = ActivityFilterToken.tokens(for: filter.wrappedValue).filter { $0.kind != .dateRange && $0.kind != .text }
@@ -755,6 +754,28 @@ private struct InsightsToolbar: View {
                 }
             }
         }
+    }
+
+    private var searchField: some View {
+        SearchField(
+            text: filter.text,
+            placeholder: "Search model, destination, path, agent…",
+            fillsAvailableWidth: true,
+            compact: true
+        )
+    }
+
+    @ViewBuilder private var controls: some View {
+        timeRangeControl
+
+        filterButton
+
+        let count = service.totalRequestCount
+        Text(count == 1 ? L("1 event") : String(format: L("%d events"), count))
+            .font(.system(size: 11, weight: .medium))
+            .foregroundColor(theme.tertiaryText)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private var timeRangeControl: some View {

@@ -163,7 +163,7 @@ struct AgentRuntimesView: View {
     private func runtimeRow(_ runtime: HarnessRuntime) -> some View {
         GlassListRow {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top, spacing: 12) {
+                AdaptiveRow(alignment: .top, controlSpacing: 4) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(theme.accentColor.opacity(0.12))
@@ -174,10 +174,11 @@ struct AgentRuntimesView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 6) {
+                        NameWithTags {
                             Text(verbatim: runtime.displayName)
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundColor(theme.primaryText)
+                        } tags: {
                             Text(verbatim: runtime.kind.displayName)
                                 .font(.system(size: 9, weight: .bold))
                                 .foregroundColor(theme.secondaryText)
@@ -204,26 +205,20 @@ struct AgentRuntimesView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        if runtime.kind == .claudeCode {
-                            rowTextButton(L("Sign In")) { signInRuntime = runtime }
-                                .localizedHelp("Check or start Claude Code's sign-in")
-                        }
-                        rowTextButton(L("Test"), busy: tester.isTesting(runtime.id)) { runTest(runtime) }
-                            .localizedHelp("Start this runtime once to check that a chat can launch it")
-                        iconButton("pencil", tint: theme.secondaryText) { editingRuntime = runtime }
-                            .localizedHelp("Edit runtime")
-                        iconButton("trash", tint: theme.errorColor) {
-                            pendingDelete = runtime
-                            showDeleteAlert = true
-                        }
-                        .localizedHelp("Delete runtime")
+                } trailing: {
+                    if runtime.kind == .claudeCode {
+                        rowTextButton(L("Sign In")) { signInRuntime = runtime }
+                            .localizedHelp("Check or start Claude Code's sign-in")
                     }
-                    // Buttons stay on one line; the text beside them wraps.
-                    .fixedSize()
+                    rowTextButton(L("Test"), busy: tester.isTesting(runtime.id)) { runTest(runtime) }
+                        .localizedHelp("Start this runtime once to check that a chat can launch it")
+                    iconButton("pencil", tint: theme.secondaryText) { editingRuntime = runtime }
+                        .localizedHelp("Edit runtime")
+                    iconButton("trash", tint: theme.errorColor) {
+                        pendingDelete = runtime
+                        showDeleteAlert = true
+                    }
+                    .localizedHelp("Delete runtime")
                 }
 
                 if let result = tester.results[runtime.id] {

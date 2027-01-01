@@ -748,7 +748,7 @@ private struct ProviderCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Main content
-            HStack(spacing: 16) {
+            AdaptiveRow(spacing: 16, textWidth: 240, controlSpacing: 12) {
                 // Icon
                 ZStack {
                     iconBackground
@@ -765,11 +765,11 @@ private struct ProviderCardView: View {
 
                 // Info
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
+                    NameWithTags(spacing: 8) {
                         Text(provider.name)
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(theme.primaryText)
-
+                    } tags: {
                         statusBadge
 
                         if let primaryIssueKind = report.primaryIssueKind,
@@ -815,81 +815,76 @@ private struct ProviderCardView: View {
                             .truncationMode(.tail)
                     }
                 }
-
-                Spacer()
-
-                // Actions
-                HStack(spacing: 12) {
-                    Button(action: onReconnect) {
-                        if isReconnecting || isConnecting {
-                            ProgressView()
-                                .scaleEffect(0.55)
-                                .frame(width: 32, height: 32)
-                        } else {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 14))
-                                .foregroundColor(theme.secondaryText)
-                                .frame(width: 32, height: 32)
-                        }
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(theme.tertiaryBackground)
-                    )
-                    .disabled(!provider.enabled || isReconnecting || isConnecting)
-                    .localizedHelp("Reconnect")
-
-                    Button(action: onCopyDiagnostics) {
-                        Image(systemName: "doc.on.doc")
+            } trailing: {
+                Button(action: onReconnect) {
+                    if isReconnecting || isConnecting {
+                        ProgressView()
+                            .scaleEffect(0.55)
+                            .frame(width: 32, height: 32)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
                             .font(.system(size: 14))
                             .foregroundColor(theme.secondaryText)
                             .frame(width: 32, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.tertiaryBackground)
-                            )
                     }
-                    .buttonStyle(PlainButtonStyle())
-                    .localizedHelp("Copy diagnostics")
-
-                    Button(action: onEdit) {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 14))
-                            .foregroundColor(theme.secondaryText)
-                            .frame(width: 32, height: 32)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.tertiaryBackground)
-                            )
-                    }
-                    .buttonStyle(PlainButtonStyle())
-
-                    Button(
-                        action: { showDeleteConfirm = true },
-                        label: {
-                            Image(systemName: "trash")
-                                .font(.system(size: 14))
-                                .foregroundColor(theme.errorColor.opacity(0.8))
-                                .frame(width: 32, height: 32)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(theme.errorColor.opacity(0.1))
-                                )
-                        }
-                    )
-                    .buttonStyle(PlainButtonStyle())
-
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { provider.enabled },
-                            set: { onToggleEnabled($0) }
-                        )
-                    )
-                    .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
-                    .labelsHidden()
                 }
+                .buttonStyle(PlainButtonStyle())
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(theme.tertiaryBackground)
+                )
+                .disabled(!provider.enabled || isReconnecting || isConnecting)
+                .localizedHelp("Reconnect")
+
+                Button(action: onCopyDiagnostics) {
+                    Image(systemName: "doc.on.doc")
+                        .font(.system(size: 14))
+                        .foregroundColor(theme.secondaryText)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(theme.tertiaryBackground)
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .localizedHelp("Copy diagnostics")
+
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 14))
+                        .foregroundColor(theme.secondaryText)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(theme.tertiaryBackground)
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+
+                Button(
+                    action: { showDeleteConfirm = true },
+                    label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 14))
+                            .foregroundColor(theme.errorColor.opacity(0.8))
+                            .frame(width: 32, height: 32)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(theme.errorColor.opacity(0.1))
+                            )
+                    }
+                )
+                .buttonStyle(PlainButtonStyle())
+
+                Toggle(
+                    "",
+                    isOn: Binding(
+                        get: { provider.enabled },
+                        set: { onToggleEnabled($0) }
+                    )
+                )
+                .toggleStyle(ThemedSwitchToggleStyle(hidesLabel: true))
+                .labelsHidden()
             }
             .padding(16)
 

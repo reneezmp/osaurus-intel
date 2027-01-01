@@ -94,6 +94,37 @@ struct IntelVenturaRenderingTests {
         #expect(!IntelTrafficLightStripView.entersFullScreen(behavior: [], optionHeld: false))
     }
 
+    /// In full screen the titlebar is lower and sits in another window.
+    @Test("Our window buttons stay level with the system's hidden ones and act on their own window")
+    func trafficLightsFollowTheTitlebar() throws {
+        let window = IntelChatWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 600, height: 500),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        IntelNativeWindowRendering.installTrafficLightStrip(in: window)
+        let close = try #require(window.standardWindowButton(.closeButton))
+        let strip = try #require(
+            close.superview?.subviews.compactMap { $0 as? IntelTrafficLightStripView }.first)
+        #expect(strip.owner === window)
+        #expect(strip.frame.midY == close.frame.midY)
+
+        close.setFrameOrigin(NSPoint(x: close.frame.minX + 3, y: close.frame.minY - 6))
+        #expect(strip.frame.midY == close.frame.midY)
+        #expect(strip.frame.minX == close.frame.minX)
+
+        // Moved into another window, the buttons still belong to the first.
+        let other = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 100), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        other.isReleasedWhenClosed = false
+        other.contentView?.addSubview(strip)
+        let delegate = CloseDelegate()
+        delegate.allows = true
+        window.delegate = delegate
+        try #require(strip.subviews.first as? NSButton).performClick(nil)
+        #expect(delegate.closed == 1)
+    }
+
     @Test("Windows that can't be closed, such as sheets, get no traffic lights")
     func sheetsGetNoTrafficLights() {
         let window = NSWindow(

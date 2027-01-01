@@ -107,6 +107,30 @@ struct ManagerHeaderIdentity: View {
     }
 }
 
+/// The title with its buttons beside it. In a narrow window they go under the
+/// title, which would otherwise shrink to a few letters, and wrap.
+private struct ManagerHeaderTopRow<Actions: View>: View {
+    let title: String
+    let subtitle: String?
+    let count: Int?
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
+                    .frame(minWidth: 0, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) { actions }
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
+                FlowLayout(spacing: 8) { actions }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 // MARK: - Manager Header With Actions
 
 /// Header with action buttons on the right side
@@ -131,26 +155,7 @@ struct ManagerHeaderWithActions<Actions: View>: View {
     }
 
     var body: some View {
-        // In a narrow window the buttons go under the title, which would
-        // otherwise shrink to a few letters beside them.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-                    .frame(minWidth: 0, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
-
-                HStack(spacing: 8) {
-                    actions
-                }
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-
-                HStack(spacing: 8) {
-                    actions
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        ManagerHeaderTopRow(title: title, subtitle: subtitle, count: count) { actions }
         .padding(.horizontal, 24)
         .padding(.top, 24)
         .padding(.bottom, 16)
@@ -188,15 +193,7 @@ struct ManagerHeaderWithTabs<Actions: View, TabsRow: View>: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            HStack {
-                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-
-                Spacer()
-
-                HStack(spacing: 8) {
-                    actions
-                }
-            }
+            ManagerHeaderTopRow(title: title, subtitle: subtitle, count: count) { actions }
 
             tabsRow
         }

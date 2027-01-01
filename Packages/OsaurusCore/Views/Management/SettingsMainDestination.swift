@@ -25,6 +25,11 @@ struct SettingsMainDestination: View {
                 topInset: windowState.titlebarInset,
                 expandedWidth: CGFloat(width),
                 isCollapsed: windowState.isSettingsSidebarCollapsed,
+                floats: windowState.shellBreakpoint == .compact,
+                onDismiss: { [weak windowState] in
+                    guard let windowState else { return }
+                    withAnimation(windowState.theme.animationQuick()) { _ = windowState.dismissShellOverlay() }
+                },
                 resizeHandle: AnyView(
                     ColumnResizeHandle(
                         edge: .trailing, range: range,

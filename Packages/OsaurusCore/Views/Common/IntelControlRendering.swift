@@ -52,6 +52,11 @@ final class IntelTrafficLightStripView: NSView {
     private var buttons: [(Kind, NSButton)] = []
     private var isHovering = false
     private var hoverTracking: NSTrackingArea?
+    /// The window these buttons act on. In full screen macOS moves the
+    /// titlebar, and this view with it, into a window of its own.
+    weak var owner: NSWindow?
+    /// The hidden native close button, when this strip sits beside it.
+    private weak var anchor: NSButton?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -133,12 +138,47 @@ final class IntelTrafficLightStripView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// Keeps the strip where AppKit puts its own buttons. The titlebar is
+    /// lower without a toolbar, so in full screen a strip that kept its
+    /// distance from the top hung over the bar's edge (Renée, build 113).
+    func follow(_ close: NSButton) {
+        if anchor !== close {
+            if let anchor {
+                NotificationCenter.default.removeObserver(
+                    self, name: NSView.frameDidChangeNotification, object: anchor)
+            }
+            anchor = close
+            close.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(anchorMoved), name: NSView.frameDidChangeNotification, object: close)
+        }
+        anchorMoved()
+    }
+
+    @objc private func anchorMoved() {
+        guard let anchor, let superview, anchor.superview === superview else { return }
+        frame = NSRect(x: anchor.frame.minX, y: anchor.frame.midY - 9, width: 52, height: 18)
+    }
+
+    override func resize(withOldSuperviewSize oldSize: NSSize) {
+        if anchor != nil { anchorMoved() } else { super.resize(withOldSuperviewSize: oldSize) }
+    }
+
     func updateAppearance() {
         // Hovering lights an inactive window's buttons too, as AppKit does.
-        let isActive = window?.isKeyWindow == true || isHovering
+        let isActive = owner?.isKeyWindow == true || isHovering
+        let isFullScreen = owner?.styleMask.contains(.fullScreen) == true
         for (kind, button) in buttons {
-            let glyph = kind == .zoom && !entersFullScreen ? "plus" : kind.glyph
-            if isHovering, let symbol = NSImage(systemSymbolName: glyph, accessibilityDescription: nil) {
+            // A full-screen window can't be minimized; AppKit greys it too.
+            let isAvailable = !(kind == .minimize && isFullScreen)
+            button.isEnabled = isAvailable
+            let glyph: String
+            switch kind {
+            case .zoom where isFullScreen: glyph = "arrow.down.right.and.arrow.up.left"
+            case .zoom where !entersFullScreen: glyph = "plus"
+            default: glyph = kind.glyph
+            }
+            if isHovering, isAvailable, let symbol = NSImage(systemSymbolName: glyph, accessibilityDescription: nil) {
                 let configured = symbol.withSymbolConfiguration(.init(pointSize: 7, weight: .bold)) ?? symbol
                 button.image = configured
                 button.imagePosition = .imageOnly
@@ -146,7 +186,7 @@ final class IntelTrafficLightStripView: NSView {
             } else {
                 button.image = nil
             }
-            let color = isActive ? kind.activeColor : NSColor(calibratedWhite: 0.72, alpha: 1)
+            let color = isActive && isAvailable ? kind.activeColor : NSColor(calibratedWhite: 0.72, alpha: 1)
             button.layer?.backgroundColor = color.cgColor
             button.layer?.borderColor = (isActive
                 ? NSColor.black.withAlphaComponent(0.18)
@@ -156,7 +196,7 @@ final class IntelTrafficLightStripView: NSView {
     }
 
     @objc private func windowKeyStateChanged(_ notification: Notification) {
-        guard notification.object as? NSWindow === window else { return }
+        guard notification.object as? NSWindow === owner else { return }
         updateAppearance()
     }
 
@@ -164,26 +204,31 @@ final class IntelTrafficLightStripView: NSView {
     /// tab (Renée, 2026-11-01). Upstream routes both through `performClose`,
     /// so its red button closes a tab.
     @objc private func closeWindow() {
-        if let chat = window as? IntelChatWindow {
+        if let chat = owner as? IntelChatWindow {
             chat.closeWindowWithAllTabs(nil)
         } else {
-            window?.performClose(nil)
+            owner?.performClose(nil)
         }
     }
-    @objc private func minimizeWindow() { window?.miniaturize(nil) }
+    @objc private func minimizeWindow() { owner?.miniaturize(nil) }
 
     /// Green goes full screen, as macOS's own button does; with Option held,
     /// or in a window that has no full screen, it zooms. Until build 112 it
     /// only zoomed, which left macOS 13 to 15 without a way in (Rosy,
     /// 2026-12-31).
     @objc private func zoomWindow() {
-        if entersFullScreen { window?.toggleFullScreen(nil) } else { window?.performZoom(nil) }
+        if entersFullScreen { owner?.toggleFullScreen(nil) } else { owner?.performZoom(nil) }
     }
 
     private var entersFullScreen: Bool {
-        guard let window else { return false }
+        guard let window = owner else { return false }
+        // The way out, whatever is held.
+        if window.styleMask.contains(.fullScreen) { return true }
+        // The click's own modifiers too: a key held only for the click is
+        // not always in the global state (Rosy build 113).
+        let modifiers = NSEvent.modifierFlags.union(NSApp.currentEvent?.modifierFlags ?? [])
         return Self.entersFullScreen(
-            behavior: window.collectionBehavior, optionHeld: NSEvent.modifierFlags.contains(.option))
+            behavior: window.collectionBehavior, optionHeld: modifiers.contains(.option))
     }
 
     static func entersFullScreen(behavior: NSWindow.CollectionBehavior, optionHeld: Bool) -> Bool {
@@ -463,6 +508,10 @@ enum IntelNativeWindowRendering {
             }
             return
         }
+        installTrafficLightStrip(in: window)
+    }
+
+    static func installTrafficLightStrip(in window: NSWindow) {
         // The native buttons remain the semantic source of the window's style
         // mask, but their Ventura rendering is unreliable below full-size
         // SwiftUI content. Hide only their drawing and install one shared,
@@ -494,13 +543,9 @@ enum IntelNativeWindowRendering {
             strip.autoresizingMask = [.maxXMargin, .minYMargin]
             titlebarView.addSubview(strip, positioned: .above, relativeTo: nil)
         }
-        strip.frame = NSRect(
-            x: nativeClose.frame.minX,
-            y: nativeClose.frame.midY - 9,
-            width: 52,
-            height: 18
-        )
         titlebarView.addSubview(strip, positioned: .above, relativeTo: nil)
+        strip.owner = window
+        strip.follow(nativeClose)
         strip.updateAppearance()
     }
 
@@ -568,6 +613,7 @@ enum IntelNativeWindowRendering {
             height: 18
         )
         frameRoot.addSubview(strip, positioned: .above, relativeTo: nil)
+        strip.owner = window
         strip.updateAppearance()
     }
 

@@ -725,6 +725,11 @@ final class ChatWindowState: ObservableObject {
     @discardableResult
     func dismissShellOverlay() -> Bool {
         guard shellBreakpoint == .compact else { return false }
+        if mainSurface == .settings {
+            guard !isSettingsSidebarCollapsed else { return false }
+            isSettingsSidebarCollapsed = true
+            return true
+        }
         if isCompactSidebarPresented {
             isCompactSidebarPresented = false
         } else if isProjectPageVisible, isCompactProjectInspectorPresented {

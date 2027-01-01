@@ -122,7 +122,7 @@ private struct SystemPermissionRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
+            AdaptiveRow(controlSpacing: 8) {
                 // Permission icon with gradient background
                 ZStack {
                     RoundedRectangle(cornerRadius: 10)
@@ -151,11 +151,11 @@ private struct SystemPermissionRow: View {
 
                 // Permission info
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                    NameWithTags {
                         Text(permission.displayName)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(themeManager.currentTheme.primaryText)
-
+                    } tags: {
                         // Status badge
                         Text(isGranted ? "Granted" : "Not Granted")
                             .font(.system(size: 9, weight: .bold))
@@ -180,23 +180,47 @@ private struct SystemPermissionRow: View {
                         .foregroundColor(themeManager.currentTheme.tertiaryText)
                         .lineLimit(2)
                 }
-
-                Spacer()
-
-                HStack(spacing: 8) {
-                    // Test Button (for automation permissions)
-                    if canTest {
-                        Button(action: runTest) {
-                            if isTesting {
-                                ProgressView()
-                                    .scaleEffect(0.6)
-                                    .frame(width: 12, height: 12)
-                            } else {
-                                Text("Test", bundle: .module)
-                                    .font(.system(size: 12, weight: .medium))
-                            }
+            } trailing: {
+                // Test Button (for automation permissions)
+                if canTest {
+                    Button(action: runTest) {
+                        if isTesting {
+                            ProgressView()
+                                .scaleEffect(0.6)
+                                .frame(width: 12, height: 12)
+                        } else {
+                            Text("Test", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
                         }
-                        .foregroundColor(themeManager.currentTheme.primaryText)
+                    }
+                    .foregroundColor(themeManager.currentTheme.primaryText)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6)
+                            .fill(themeManager.currentTheme.tertiaryBackground)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6)
+                                    .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
+                            )
+                    )
+                    .buttonStyle(PlainButtonStyle())
+                    .disabled(isTesting)
+                    .localizedHelp("Run a diagnostic test to verify permission")
+                }
+
+                // Action button
+                if isGranted {
+                    Button(action: {
+                        permissionService.openSystemSettings(for: permission)
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "gear")
+                                .font(.system(size: 11))
+                            Text("Settings", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundColor(themeManager.currentTheme.secondaryText)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
                         .background(
@@ -207,79 +231,48 @@ private struct SystemPermissionRow: View {
                                         .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
                                 )
                         )
-                        .buttonStyle(PlainButtonStyle())
-                        .disabled(isTesting)
-                        .localizedHelp("Run a diagnostic test to verify permission")
                     }
-
-                    // Action button
-                    if isGranted {
-                        Button(action: {
-                            permissionService.openSystemSettings(for: permission)
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "gear")
-                                    .font(.system(size: 11))
-                                Text("Settings", bundle: .module)
-                                    .font(.system(size: 12, weight: .medium))
-                            }
-                            .foregroundColor(themeManager.currentTheme.secondaryText)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(themeManager.currentTheme.tertiaryBackground)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                                    )
-                            )
+                    .buttonStyle(PlainButtonStyle())
+                } else {
+                    if !permission.isAutomationBased && permission != .location {
+                        Button(action: recheck) {
+                            Image(systemName: isRechecking ? "ellipsis" : "arrow.clockwise")
+                                .font(.system(size: 11))
+                                .foregroundColor(themeManager.currentTheme.secondaryText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .fill(themeManager.currentTheme.tertiaryBackground)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
+                                        )
+                                )
                         }
                         .buttonStyle(PlainButtonStyle())
-                    } else {
-                        if !permission.isAutomationBased && permission != .location {
-                            Button(action: recheck) {
-                                Image(systemName: isRechecking ? "ellipsis" : "arrow.clockwise")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(themeManager.currentTheme.secondaryText)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6)
-                                            .fill(themeManager.currentTheme.tertiaryBackground)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 6)
-                                                    .stroke(themeManager.currentTheme.inputBorder, lineWidth: 1)
-                                            )
-                                    )
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .disabled(isRechecking)
-                            .localizedHelp("Refresh permission status")
-                        }
-                        Button(action: {
-                            permissionService.requestPermission(permission)
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "hand.raised")
-                                    .font(.system(size: 11))
-                                Text("Grant", bundle: .module)
-                                    .font(.system(size: 12, weight: .medium))
-                            }
-                            .foregroundColor(themeManager.currentTheme.action.primary.default.foreground)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .fill(themeManager.currentTheme.action.primary.default.background)
-                            )
-                        }
-                        .buttonStyle(PlainButtonStyle())
+                        .disabled(isRechecking)
+                        .localizedHelp("Refresh permission status")
                     }
+                    Button(action: {
+                        permissionService.requestPermission(permission)
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "hand.raised")
+                                .font(.system(size: 11))
+                            Text("Grant", bundle: .module)
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .foregroundColor(themeManager.currentTheme.action.primary.default.foreground)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6)
+                                .fill(themeManager.currentTheme.action.primary.default.background)
+                        )
+                    }
+                    .buttonStyle(PlainButtonStyle())
                 }
-                // Buttons stay on one line in longer languages; the text
-                // beside them wraps instead.
-                .fixedSize()
             }
 
             // Inline Test Result

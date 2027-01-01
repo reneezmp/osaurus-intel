@@ -44,6 +44,31 @@ struct MainSurfaceTests {
         #expect(!state.stopActiveRun())
     }
 
+    @Test("In a small window the Settings sidebar floats, and Esc or a click beside it folds it")
+    func settingsSidebarFloatsInASmallWindow() {
+        let state = makeState()
+        state.updateShellBreakpoint(.compact)
+        state.showMainSurface(.settings)
+        #expect(state.isSettingsSidebarCollapsed)
+        #expect(!state.dismissShellOverlay(), "nothing to fold")
+        state.toggleSidebar()
+        #expect(!state.isSettingsSidebarCollapsed)
+        #expect(state.dismissShellOverlay())
+        #expect(state.isSettingsSidebarCollapsed)
+        state.updateShellBreakpoint(.regular)
+        #expect(!state.isSettingsSidebarCollapsed, "the docked choice comes back")
+        state.updateShellBreakpoint(.compact)
+        state.toggleSidebar()
+        state.updateShellBreakpoint(.regular)
+        #expect(!state.dismissShellOverlay(), "a docked sidebar is no overlay")
+
+        let icons = SidebarLayout.collapsedWidth
+        #expect(SidebarLayout.reservedWidth(sidebarWidth: 240, floats: true, isSearching: false) == icons)
+        #expect(SidebarLayout.reservedWidth(sidebarWidth: 240, floats: true, isSearching: true) == 240)
+        #expect(SidebarLayout.reservedWidth(sidebarWidth: 240, floats: false, isSearching: false) == 240)
+        #expect(SidebarLayout.reservedWidth(sidebarWidth: icons, floats: true, isSearching: false) == icons)
+    }
+
     @Test("The sidebar button folds the sidebar on screen")
     func sidebarToggleFollowsTheDestination() {
         let state = makeState()
