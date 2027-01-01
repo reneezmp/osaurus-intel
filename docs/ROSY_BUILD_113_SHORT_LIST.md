@@ -22,7 +22,7 @@ the list. If in doubt, leave it for Renée.
 - [ ] The green button in the chat goes full screen; clicking View › Toggle Full Screen comes back. View has only one full screen
       item. Both again from Settings.
 - [ ] In full screen: with the pointer at the top edge, can you see the window buttons, and does green leave full screen?
-      Write down what you see. The M4 draws this part itself, so Rosy is the only place to check it.
+      Write down what you see. This was not checked on the M4, whose newer macOS can behave differently here.
 - [ ] After coming back: the three window buttons show, are coloured and are clear of the items beside them, with the sidebar
       shown and hidden, light and dark.
 - [ ] Option and green makes the window bigger and doesn't go full screen.
