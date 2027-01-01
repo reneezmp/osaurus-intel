@@ -8144,3 +8144,16 @@ Upstream `5b3bc0149`; scope in [`CHAT_LOOK_PORT_3962.md`](CHAT_LOOK_PORT_3962.md
 - Tests: `ReplySegmenterTests` (includes work per update against reply
   length), `StreamingTextRevealTests`, `ChatGlideTests`,
   `StreamingDeltaProcessorTests`.
+
+### Public release 1.0.68 (build 118) — 2027-01-01
+
+Cut with `BUILD_NUMBER=118 scripts/release/cut_intel_release.sh 1.0.68 "$(cat docs/RELEASE_NOTES_INTEL_1.0.68.md)"` from `86bc7d13b`, with Renée's
+explicit yes. Push `intel-fork` first: the release tag points at GitHub's branch head. Contents: Automations, the chat look (#3962), Theme Designer
+(#3843), Server settings (#3846), the green app icon, Projects in Settings, Japanese (beta) and about a thousand missing translations.
+Builds 112 to 117 were its candidates; 117 passed on Rosy, and 118 adds only the cancelled-request fix (tested on the M4, full suite of 8,748).
+Build 118 itself has not been launched on Rosy yet, and Ventura is untested, as the notes say.
+
+Verified after publishing: not a draft or prerelease; the downloaded zip (84,419,143 bytes, SHA-256 `c6d9e738…6430feb4`) equals the local one and the
+appcast `length`; strict codesign with `Osaurus Intel Code Signing`, x86_64, minimum macOS 13.0, CLI prints `Osaurus 1.0.68 (118)`; the live feed serves
+118 and its signature verifies against the same `SUPublicEDKey`. Appcast commit `6b0a79e7e`. **The next release needs a build number above 118.**
+
