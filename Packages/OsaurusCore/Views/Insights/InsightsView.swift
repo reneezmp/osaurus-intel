@@ -722,15 +722,9 @@ private struct InsightsToolbar: View {
         VStack(alignment: .leading, spacing: 8) {
             // Intel: in a narrow window the controls go below the search field,
             // which they squeezed to nothing.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    searchField.frame(minWidth: 180, idealWidth: 180, maxWidth: .infinity)
-                    controls
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    searchField
-                    FlowLayout(spacing: 10) { controls }
-                }
+            BesideOrBelow(leadingWidth: 180, gap: 10, controlSpacing: 10, lineSpacing: 8) {
+                searchField
+                controls
             }
 
             let tokens = ActivityFilterToken.tokens(for: filter.wrappedValue).filter { $0.kind != .dateRange && $0.kind != .text }

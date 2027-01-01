@@ -116,17 +116,9 @@ private struct ManagerHeaderTopRow<Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-                    .frame(minWidth: 0, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 8) { actions }
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
-                FlowLayout(spacing: 8) { actions }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        BesideOrBelow(leadingWidth: 230, gap: 8, lineSpacing: 12) {
+            ManagerHeaderIdentity(title: title, subtitle: subtitle, count: count)
+            actions
         }
     }
 }

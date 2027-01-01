@@ -612,16 +612,7 @@ private struct SkillRow: View {
                         VStack(alignment: .leading, spacing: 3) {
                             // A long name moves its tags to a second line
                             // instead of breaking mid-word.
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 6) {
-                                    nameLabel
-                                    tags
-                                }
-                                VStack(alignment: .leading, spacing: 3) {
-                                    nameLabel
-                                    HStack(spacing: 6) { tags }
-                                }
-                            }
+                            NameWithTags { nameLabel } tags: { tags }
 
                             Text(skill.description.isEmpty ? L("No description") : skill.description)
                                 .font(.system(size: 12))

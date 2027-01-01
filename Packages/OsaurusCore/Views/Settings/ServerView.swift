@@ -114,7 +114,7 @@ struct ServerView: View {
             EmptyView()
         } tabsRow: {
             // Five tabs and a search field don't always fit one line.
-            EndsOrStack {
+            BesideOrBelow {
                 tabSelector
                 searchField
             }

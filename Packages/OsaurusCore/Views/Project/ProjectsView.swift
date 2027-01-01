@@ -362,17 +362,9 @@ private struct ProjectSettingsPage: View {
             .pointingHandCursor()
 
             // In a narrow window the button goes under the name.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
-                    identity(project)
-                        .frame(minWidth: 0, idealWidth: 230, maxWidth: .infinity, alignment: .leading)
-                    openButton
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    identity(project)
-                    openButton
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            BesideOrBelow(leadingWidth: 230, lineSpacing: 12) {
+                identity(project)
+                openButton
             }
         }
         .padding(.horizontal, 24)

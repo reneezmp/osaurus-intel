@@ -27,11 +27,10 @@ header tabs. We had that commit down as covered, as our row was then a plain `HS
 
 After 114:
 
-- The tab row is one copy in `SidewaysScroll`, and the Server header uses the `EndsOrStack` layout
-  (`Views/Common/SidewaysScroll.swift`). Neither swaps views.
-- **Rule: don't nest `ViewThatFits`,** and prefer a small `Layout` for rows that adapt to the window. Single ones remain in `AdaptiveRow`,
-  `NameWithTags`, `ManagerHeader`, Insights, Projects and Skills. `NameWithTags` inside an `AdaptiveRow` is still two deep; look there first
-  if another page keeps the CPU busy.
+- The tab row is one copy in `SidewaysScroll`, and the Server header uses a small `Layout`
+  (`BesideOrBelow` since 116). Neither swaps views.
+- **Rule: no `ViewThatFits` around rows or tabs.** The single ones left here slowed the Permissions page on 115 and went in 116
+  ([results of 115](ROSY_BUILD_115_RESULTS.md)).
 - The theme's `animationQuick/Medium/Slow` and `springAnimation` ignored Reduce Motion, which Rosy has on. They now land at once, like the newer `motion` role,
   so folding the sidebar there is one redraw instead of a slide.
 

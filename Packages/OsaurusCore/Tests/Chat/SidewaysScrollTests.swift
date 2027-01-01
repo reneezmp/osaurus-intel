@@ -40,7 +40,7 @@ struct SidewaysScrollTests {
 
     private func height(at width: CGFloat, hasSearch: Bool = true) -> CGFloat {
         size(
-            EndsOrStack {
+            BesideOrBelow {
                 SidewaysScroll { Color.clear.frame(width: 300, height: 30) }
                 if hasSearch { Color.clear.frame(width: 200, height: 28) }
             }

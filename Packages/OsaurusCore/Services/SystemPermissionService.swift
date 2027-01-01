@@ -131,9 +131,8 @@ final class SystemPermissionService: NSObject, ObservableObject, CLLocationManag
 
     /// Batch update permissions and persist
     private func setPermissions(_ states: [SystemPermission: Bool]) {
-        for (permission, isGranted) in states {
-            permissionStates[permission] = isGranted
-        }
+        // One change, not one per permission: every row of the page observes it.
+        permissionStates.merge(states) { $1 }
         savePermissionStates()
     }
 
