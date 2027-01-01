@@ -341,6 +341,28 @@ struct OsaurusRouterAPIClientTests {
         }
     }
 
+    /// A page closed while loading cancels calls it hasn't made yet: they are
+    /// not sent, and Insights doesn't list them as failed.
+    @Test @MainActor func cancelledCallIsNeitherSentNorLogged() async throws {
+        let client = try makeClient { request in
+            #expect(request.url?.query?.contains("never-sent") == false)
+            return json("{\"data\":[],\"next_cursor\":null}")
+        }
+        func isLogged(_ cursor: String) -> Bool {
+            InsightsService.shared.logs.contains { $0.egress?.details["query_string"]?.contains(cursor) == true }
+        }
+        let cancelled = Task { try await client.usage(cursor: "never-sent") }
+        cancelled.cancel()
+        await #expect(throws: OsaurusRouterAPIError.self) { try await cancelled.value }
+
+        // A later call that is logged shows the first one would be there by now.
+        let marker = "sent-\(UUID().uuidString)"
+        _ = try await client.usage(cursor: marker)
+        for _ in 0 ..< 200 where !isLogged(marker) { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(isLogged(marker))
+        #expect(!isLogged("never-sent"))
+    }
+
     /// Insights must not record the public feed or health probe (no account
     /// data leaves), but every signed control-plane call stays logged.
     @Test func controlPlaneLogging_excludesUnauthenticatedProbes() {

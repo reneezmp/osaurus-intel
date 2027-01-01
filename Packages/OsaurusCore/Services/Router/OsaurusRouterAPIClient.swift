@@ -760,6 +760,11 @@ actor OsaurusRouterAPIClient {
         // workspaces, media, pairing) is cloud egress. Hosted search and
         // contents are excluded here because `SearchActivityLogger` records
         // them as web-search / URL-extract rows with the query and URLs.
+        // Intel: a page that closes while it loads cancels the calls it hasn't
+        // made yet. Nothing left the Mac, so there is nothing to log as failed.
+        if Task.isCancelled {
+            throw OsaurusRouterAPIError.transport(URLError(.cancelled).localizedDescription)
+        }
         let logged = Self.shouldLogControlPlaneCall(path: request.url?.path)
         let attribution = logged ? InsightsService.ActivityAttribution.current() : .none
         let started = Date()
