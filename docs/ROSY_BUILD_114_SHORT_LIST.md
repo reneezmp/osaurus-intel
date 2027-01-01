@@ -3,8 +3,8 @@
 113 plus two fixes it turned up: the window buttons in full screen, and Settings in a narrow window. Only those need Rosy;
 nothing that passed on 112 or 113 (`ROSY_BUILD_112_RESULTS.md`, `ROSY_BUILD_113_RESULTS.md`) has to be repeated.
 
-**The build.** `Osaurus-Intel-1.0.68-114.zip` on the iCloud Desktop, from `COMMIT`, SHA-256
-`SHASUM`. Check it before unpacking. Keep 113 in a dated folder.
+**The build.** `Osaurus-Intel-1.0.68-114.zip` on the iCloud Desktop, from `032579038`, SHA-256
+`d3207efa7d8b7296b941792162d543e345345a8b5d1d579ea6fac57d32cb67cf`. Check it before unpacking. Keep 113 in a dated folder.
 
 **Pictures.** Every check marked 📷 needs a screenshot in `ROSY_BUILD_114_SCREENSHOTS` on the iCloud Desktop, named after the
 check (`1b.png`). The M4 session opens them before a check counts as passed: on 113 misplaced buttons were reported as fine.
